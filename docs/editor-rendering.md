@@ -255,10 +255,11 @@ too, which no tool today draws the same in two editors.
     plans, for a renderer that declares `block` and sends a window that wraps:
     - **A table**: its widest row, with the column it starts at, wider than the window is laid out. Each column's
       natural width is its widest cell's, its least its longest word's; the widest column is narrowed a cell at a
-      time until the table fits. The table is then one `block` over all its lines: the top border, each row with its
-      cells word-wrapped in their columns (as many rows as its tallest cell needs, each cell aligned as its column is),
-      the delimiter row and the bottom border, all at the new widths. When even the least widths don't fit, the table
-      is drawn as decision 7 says.
+      time until the table fits. When even the least widths don't fit, the widest column goes on being narrowed, down
+      to one cell, and a word wider than its column is broken at the column's edge. The table is then one `block` over
+      all its lines: the top border, each row with its cells word-wrapped in their columns (as many rows as its
+      tallest cell needs, each cell aligned as its column is), the delimiter row and the bottom border, all at the new
+      widths. Only when the columns at one cell each don't fit is the table drawn as decision 7 says.
     - **A line in a container**: a line wider than the window with its gutters (one `│ ` for each container it is in)
       is laid out: word-wrapped to the window less the gutters, each row with the gutters before it, one `block` for
       the line. A word wider than that is broken at the width. A line that fits has its gutters as `insert`s.

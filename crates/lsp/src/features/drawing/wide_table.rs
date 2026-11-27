@@ -2,8 +2,9 @@
 //! natural width is its widest cell's and its least its longest word's; the widest column is narrowed a cell at a time
 //! until the table fits, and each cell is word-wrapped in its column, aligned as the column is. The rows are the top
 //! border, the rows each as tall as its tallest cell, the delimiter row and the bottom border, at the new widths,
-//! each after what is drawn before the table on its line (a container's gutter, a quote's bar). A table whose rows
-//! aren't each a pipe, cells and a pipe, or whose least widths don't fit, isn't laid out.
+//! each after what is drawn before the table on its line (a container's gutter, a quote's bar). When the least widths
+//! don't fit, columns are narrowed on, down to one cell, and a word wider than its column is broken. A table whose
+//! rows aren't each a pipe, cells and a pipe, or whose columns at one cell each don't fit, isn't laid out.
 //!
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -109,7 +110,8 @@ impl WideTable {
     }
 
     /// Each column's width for the table to fit `width`: the natural widths, the widest narrowed a cell at a time down
-    /// to its least; `None` when even the least don't fit.
+    /// to its least, then, when those don't fit, down to one cell, its words broken; `None` when even one cell each
+    /// doesn't fit.
     fn widths(&self, rows: &[Row], width: usize) -> Option<Vec<usize>> {
         let columns = self.align.len();
         let rows_with_cells = rows.iter().filter(|row| !row.cells.is_empty());
@@ -127,15 +129,21 @@ impl WideTable {
             .max()
             .unwrap_or(0);
         let total = |widths: &[usize]| prefix + widths.iter().sum::<usize>() + 3 * columns + 1;
-        if total(&least) > width {
+        let one_cell = vec![1; columns];
+        if total(&one_cell) > width {
             return None;
         }
         let mut widths: Vec<usize> = natural.iter().zip(&least).map(|(n, l)| *n.max(l)).collect();
-        while total(&widths) > width {
-            let widest = (0..columns)
-                .filter(|&column| widths[column] > least[column])
-                .max_by_key(|&column| (widths[column], std::cmp::Reverse(column)))?;
-            widths[widest] -= 1;
+        for floor in [&least, &one_cell] {
+            while total(&widths) > width {
+                let Some(widest) = (0..columns)
+                    .filter(|&column| widths[column] > floor[column])
+                    .max_by_key(|&column| (widths[column], std::cmp::Reverse(column)))
+                else {
+                    break;
+                };
+                widths[widest] -= 1;
+            }
         }
         Some(widths)
     }

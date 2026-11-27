@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 5,
+  "next": 6,
   "items": [
     {
       "id": "IN-1",
@@ -60,6 +60,15 @@
       ],
       "decided_at": "2026-11-27T18:50:24Z",
       "decided_by": "claude:89a77ee9"
+    },
+    {
+      "id": "IN-5",
+      "text": "Registry packs in Rust hosts: compmd-host and tauri-plugin-compmd have no registry proxy or fetcher.\n\nA document may import a pack from a registry at runtime (`@compmd/registry`'s `resolvePacks`), and with `fetch: \"host\"`, the default, the page reaches the registry only through a proxy on its own origin (`compmd/registry/`). That proxy exists only in JavaScript (`registryProxy`, for Node or a worker; the Vite dev server and `vite preview` serve it).\n\nA host whose server is Rust has nothing to serve it with:\n- `compmd-host` 0.11.0 has the `Store` and `FolderStore` for \"packs a host fetches later\", and `respond` serves what they keep, but nothing in it fetches them: no npm metadata client, no tarball download, no proxy route.\n- `tauri-plugin-compmd` 0.11.0 has no `compmd/registry/` route on its scheme, so a desktop app's page has no same-origin proxy, and `fetch: \"host\"` can't work there; `direct` would expose readers to the registry, which the app shouldn't do.\n\nSo every Rust or Tauri host must write the proxy itself, with every rule `registryProxy` keeps: the short metadata with each tarball's URL rewritten to the proxy, tarballs fetched only from the registry's origin, no credentials and nothing the reader sent passed on, bounded downloads, and a private registry's token only on the server. atm (atm serve, Rust; the atm app, Tauri) is the first such host: it wants documents to import packs from npm without bundling each one at build time.\n\nWhat would help, in CompMD:\n1. A Rust registry proxy with the same contract as `registryProxy` (`GET <base><name>` and `GET <base>-/tarball/<name>/<version>`), registries by scope as `.npmrc` has them, usable from any HTTP server (an `http::Request` to `http::Response` handler, like `respond`).\n2. Optionally a Rust fetcher that checks a release (the registry's `dist.integrity`, the size cap, the tar's bounds, text files only) and keeps it in a `FolderStore`, so a host can cache releases on its own disk, shared by every page and kept across restarts and offline, and serve them through `respond` like bundled packs.\n3. The route in `tauri-plugin-compmd`, on by the app's configuration (its registries), off by default.\n4. The hosting check (`@compmd/sandbox/check`) covering the proxy: the metadata's tarball URLs rewritten, another origin's tarball refused, nothing of the reader's request passed on.\n\nTwo smaller points found while reviewing this, for the registry companion spec:\n- npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). Worth a line under \"Who fetches\", and maybe a host option that accepts only exact versions with an `integrity`.\n- In WebKit a strict frame that spins can't be stopped (already in the sandbox's \"What a browser can't stop\"); with registry packs any published pack can do it, not only the packs a host chose. Worth saying in the registry companion too.",
+      "state": "created",
+      "created_at": "2026-11-27T23:08:57Z",
+      "created_by": "claude:1638838a",
+      "updated_at": "2026-11-27T23:08:57Z",
+      "from_project": "ATM"
     }
   ]
 }

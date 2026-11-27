@@ -20304,7 +20304,7 @@
       "description": "When a document imports one of CompMD's own packs and no configuration names a registry for them, the server asks whether to add one ([the language server](docs/language-server.md), Q4). On **Add** (or the quick fix), the server sends a `WorkspaceEdit` that creates `compmd.config.json` and then inserts its text.\n\nNeovim (`vim/lsp/util.lua`, `create_file`), Emacs (eglot, `do-create`) and Helix all apply it the same way: they write an **empty file** to disk and put the text into a buffer they don't save. In Neovim the buffer is hidden. The project then fails to load (\"not JSON\") until the writer finds and saves that buffer. An edit to an existing configuration is also left unsaved, so it has no effect.\n\n## Fix\n\n- The added registry reaches the disk, or the writer sees the unsaved change, in Neovim, Helix and Emacs. Helix has no plugin here, so its fix is the server's.\n- An empty configuration file says so in its error (`compmd.config.json is empty`), not a JSON parser's message.\n\n## Tests\n\nThe server's tests for the edit and the error, and `cargo make neovim-check` and the Emacs check for the editors that change.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/lsp/src/add_registry.rs",
@@ -20313,7 +20313,7 @@
         "docs/language-server.md"
       ],
       "created_at": "2026-11-27T22:52:08Z",
-      "updated_at": "2026-11-27T22:57:46Z",
+      "updated_at": "2026-11-27T23:07:22Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20325,7 +20325,24 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 463,
       "started_at": "2026-11-27T22:57:46Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "bdd3c7a3e4ccea369b9cff8996c6cf792a7cbfef",
+      "code_reviews": [
+        {
+          "id": "01a21f43-6c1d-762b-8013-748a4cab0ece",
+          "ref": "CR-198"
+        }
+      ],
+      "review_requested_at": "2026-11-27T23:07:22Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-27T23:07:22Z",
+          "kind": "review",
+          "text": "CR-198: The registry of CompMD’s own packs written by the server; its quick fix anywhere on the import’s line",
+          "by": "claude:89a77ee9"
+        }
+      ]
     }
   ]
 }

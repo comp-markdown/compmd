@@ -122,13 +122,33 @@ fn a_table_without_borders_is_laid_out_without_them() {
 }
 
 #[test]
+fn a_word_wider_than_any_column_that_fits_is_broken_at_its_columns_edge() {
+    let plan = neovim_plan(
+        "| Port | Site |\n| ---- | ---- |\n| Hull | harbourmasters-office |\n",
+        20,
+    );
+    assert_eq!(
+        rows(&plan),
+        [[
+            "┌──────┬───────────┐",
+            "│ Port │ Site      │",
+            "├──────┼───────────┤",
+            "│ Hull │ harbourma │",
+            "│      │ sters-off │",
+            "│      │ ice       │",
+            "└──────┴───────────┘",
+        ]]
+    );
+}
+
+#[test]
 fn a_table_that_fits_or_cant_be_narrowed_enough_is_drawn_as_written() {
     let as_written = drawn(TIDES, neovim());
     assert_eq!(described(&neovim_plan(TIDES, 80)), as_written, "it fits");
     assert_eq!(
-        described(&neovim_plan(TIDES, 12)),
+        described(&neovim_plan(TIDES, 8)),
         as_written,
-        "its longest words don't fit"
+        "its columns at one cell each don't fit"
     );
     let unpiped = "Port | Notes\n---- | -----\nHull | The tide comes in at dawn\n";
     assert_eq!(

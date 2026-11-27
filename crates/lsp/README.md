@@ -80,7 +80,7 @@ Each mark's text is plain characters from the glyph set; a style is a name, neve
 
 For a client that draws `block` in a window that wraps, what is wider than the window is laid out to fit it, as a `block` in place of the marks on its lines:
 
-- **a table**: each column narrowed, the widest first, down to its longest word, and each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose longest words don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
+- **a table**: each column narrowed, the widest first, down to its longest word, and on down to one cell when those don't fit, a word wider than its column broken at its edge; each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose columns at one cell each don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
 - **a line in a container** whose gutter is `insert`ed: word-wrapped to the window less its gutters, with the gutters on each row.
 
 The rows show the drawing's own styles (borders, gutters, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines, a line's on its line. A window that doesn't wrap has nothing laid out.
