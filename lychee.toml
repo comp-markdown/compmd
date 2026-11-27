@@ -22,6 +22,8 @@ exclude_loopback = true
 exclude = [
   # The placeholder hosts of the sources' examples, which are not links.
   '^https?://(host|a\.org)(/|$)',
+  # The made-up packages of the registry rules' examples (`@kit/…`), which npm doesn't have.
+  '^https://registry\.npmjs\.org/@kit(/|%2f)',
   # npm's site answers a checker 403 for every page.
   '^https://www\.npmjs\.com/',
   # The website's analytics, which a check would count as a visit.
@@ -36,4 +38,6 @@ exclude_path = [
   '(^|/)dist/',
   '(^|/)\.out/',
   '\.test\.ts$',
+  '(^|/)tests\.rs$',
+  '(^|/)tests/',
 ]

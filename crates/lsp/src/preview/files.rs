@@ -23,15 +23,18 @@ impl PreviewFiles {
     /// The files embedded in the binary: `None` in a build without them, an error when their bundle can't be used.
     pub(crate) fn embedded() -> Option<Result<Self, String>> {
         let (page, bundle) = EMBEDDED?;
+        Some(Self::from_embedded(page, bundle))
+    }
+
+    /// The page's files and the bundle's as `build.rs` embeds them; an error when the bundle can't be used.
+    fn from_embedded(page: Embedded, bundle: Embedded) -> Result<Self, String> {
         let page = page
             .iter()
             .map(|(path, bytes)| ((*path).to_owned(), Cow::Borrowed(*bytes)))
             .collect();
-        Some(
-            Bundle::embedded(bundle)
-                .map(|bundle| Self { page, bundle })
-                .map_err(|error| format!("the preview's bundle can't be used: {error}")),
-        )
+        Bundle::embedded(bundle)
+            .map(|bundle| Self { page, bundle })
+            .map_err(|error| format!("the preview's bundle can't be used: {error}"))
     }
 
     /// The page's `files`, by path, and `bundle`: a test's preview.
@@ -67,5 +70,25 @@ mod tests {
                 assert_eq!(files.page_file("none.html"), None);
             }
         }
+    }
+
+    #[test]
+    fn embedded_files_are_the_page_and_a_bundle_that_can_be_used() {
+        const PAGE: Embedded = &[("index.html", b"<!doctype html>")];
+        // Sorted by path, as `build.rs` writes them.
+        const BUNDLE: Embedded = &[
+            ("frames/1df336e75685de8c/strict.html", b"<!doctype html>"),
+            (
+                "manifest.json",
+                br#"{"format": 1, "frames": {"hash": "1df336e75685de8c"}}"#,
+            ),
+        ];
+        let files = PreviewFiles::from_embedded(PAGE, BUNDLE).expect("a bundle that can be used");
+        assert_eq!(files.page_file("index.html"), Some(&b"<!doctype html>"[..]));
+        let wrong = PreviewFiles::from_embedded(PAGE, &[]);
+        assert!(
+            wrong.is_err_and(|why| why.starts_with("the preview's bundle can't be used: ")),
+            "no manifest"
+        );
     }
 }
