@@ -148,7 +148,7 @@ describe.each([
     await page.close();
   });
 
-  it.each(["light", "dark"] as const)("draws a code block on its theme's background, padded and rounded, in %s", async (scheme) => {
+  it.each(["light", "dark"] as const)("draws a code block in the site's frame, its code on a tint, in %s", async (scheme) => {
     const page = await opened(scheme);
     change("```ts\nconst tide = { high: 6.12, low: 12.3 };\n```\n", 1);
     const frame = page.frameLocator("iframe");
@@ -159,11 +159,26 @@ describe.each([
     // To look at, beside the built site.
     await frame.locator(".compmd-code").screenshot({ path: join(OUT, `code-${scheme}-${type.name()}.png`) });
     const look = await pre.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { background: style.backgroundColor, radius: style.borderTopLeftRadius, padding: style.paddingInlineStart };
+      const frame = getComputedStyle(element.parentElement ?? element);
+      const page = getComputedStyle(document.body);
+      return {
+        framed: frame.borderTopStyle,
+        radius: frame.borderTopLeftRadius,
+        tinted: getComputedStyle(element).backgroundColor !== page.backgroundColor,
+        numbered: getComputedStyle(element.querySelector(".compmd-line") ?? element, "::before").content,
+      };
     });
     await page.close();
-    expect(look).toEqual({ background: scheme === "light" ? "rgb(255, 255, 255)" : "rgb(36, 41, 46)", radius: "6px", padding: "16px" });
+    expect(look).toEqual({ framed: "solid", radius: "6px", tinted: true, numbered: "counter(line)" });
+  });
+
+  it("draws a render=both block's output, its code folded under Show code", async () => {
+    const page = await opened("dark");
+    change("```compmd {render=both}\nThe **tide** is out.\n```\n", 1);
+    const frame = page.frameLocator("iframe");
+    await expect.poll(() => frame.locator(".compmd-both").count(), { timeout: 20_000 }).toBe(1);
+    await frame.locator(".compmd-both").screenshot({ path: join(OUT, `both-${type.name()}.png`) });
+    await page.close();
   });
 
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {

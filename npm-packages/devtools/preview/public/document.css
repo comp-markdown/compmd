@@ -1,7 +1,7 @@
 /* The preview's look, the host's stylesheet the page's frame links: the playground's reference look
    (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
-   around it, the chart tokens charts read, tables bordered and banded, and code blocks on their theme's background.
-   Boxes and components are the renderer's. */
+   around it, the chart tokens charts read, tables bordered and banded, and code blocks in the site's frame. Boxes and
+   components are the renderer's. */
 
 :root {
   color-scheme: light dark;
@@ -89,17 +89,156 @@ tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--viz-primary) 4%, var(--viz-surface));
 }
 
-/* Code blocks: on their highlighting theme's background (GitHub's light and dark, as the highlighter's), padded and
-   rounded, as @compmd/blog's default theme draws them. */
-pre {
-  overflow-x: auto;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  background: #ffffff;
+/* A code block in its frame, as the site's (`website/src/base.css`): a bar on the desk naming its language and its
+   lines, with Copy, over the code, numbered, on a tint between the desk and the sheet, held at about twelve lines. In a
+   `render=both` block the frame is the box's top, its code folded until the reader shows it, and the output tagged in
+   its corner. */
+:root {
+  --code-desk: #e9edf1;
+  --code-accent: #3557c4;
+  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
-  pre {
-    background: #24292e;
+  :root {
+    --code-desk: #101419;
+    --code-accent: #8da6ee;
+  }
+}
+
+/* No ligatures: source shows what is typed, `>=` and not `≥`. */
+pre {
+  font-family: var(--code-mono);
+  font-variant-ligatures: none;
+}
+
+.compmd-code,
+.compmd-both {
+  --code-tint: color-mix(in srgb, var(--code-desk) 50%, var(--viz-surface));
+  margin-block: 1.2em;
+  border: 1px solid var(--viz-grid);
+  border-radius: var(--compmd-radius-s, 6px);
+  overflow: hidden;
+}
+
+.compmd-both {
+  --compmd-both-gap: 0;
+}
+
+.compmd-both > .compmd-code {
+  margin: 0;
+  border: 0;
+  border-block-end: 1px solid var(--viz-grid);
+  border-radius: 0;
+}
+
+.compmd-code-bar {
+  min-block-size: 2.1rem;
+  padding: 3px 6px 3px 14px;
+  background: var(--code-desk);
+  color: var(--viz-secondary);
+  font-size: 0.78rem;
+}
+
+.compmd-code-bar::before {
+  font-family: var(--code-mono);
+  font-weight: 600;
+}
+
+.compmd-code-bar:not([data-language=""])::after {
+  content: "·\2002" attr(data-lines);
+}
+
+.compmd-code-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--code-accent);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.compmd-code-bar button:hover {
+  border-color: var(--viz-grid);
+  background: var(--viz-surface);
+}
+
+.compmd-code-bar .compmd-code-copy {
+  color: var(--viz-secondary);
+}
+
+.compmd-code-toggle::after {
+  content: "▸";
+  order: -1;
+  transition: transform 0.15s;
+}
+
+.compmd-code-toggle[aria-expanded="true"]::after {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compmd-code-toggle::after {
+    transition: none;
+  }
+}
+
+.compmd-code > pre {
+  max-block-size: calc(12 * 1.6em + 28px);
+  margin: 0;
+  padding: 12px 16px 12px 0;
+  border-block-start: 1px solid var(--viz-grid);
+  background: var(--code-tint);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  overscroll-behavior: contain;
+  overflow: auto;
+  counter-reset: line;
+}
+
+/* Each line numbered. Not part of the text: a reader copies the code alone. */
+.compmd-code > pre .compmd-line::before {
+  counter-increment: line;
+  content: counter(line);
+  position: sticky;
+  inset-inline-start: 0;
+  display: inline-block;
+  box-sizing: border-box;
+  inline-size: 3.4em;
+  margin-inline-end: 1em;
+  padding-inline-end: 1em;
+  border-inline-end: 1px solid var(--viz-grid);
+  background: var(--code-tint);
+  color: var(--viz-secondary);
+  text-align: end;
+  user-select: none;
+}
+
+.compmd-both-tag > span {
+  padding: 2px 8px;
+  border-inline-start: 1px solid var(--viz-grid);
+  border-block-end: 1px solid var(--viz-grid);
+  border-end-start-radius: var(--compmd-radius-s, 6px);
+  background: var(--code-desk);
+  color: var(--viz-secondary);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.compmd-both > :last-child {
+  padding: 18px 14px;
+}
+
+@media print {
+  .compmd-code > pre {
+    max-block-size: none;
   }
 }

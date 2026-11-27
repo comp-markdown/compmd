@@ -20257,14 +20257,14 @@
       "description": "Lines wider than the window break the drawing in Neovim, in two places:\n\n- **Tables.** A table's borders are `line` marks (virtual lines), which Neovim never wraps, while its rows wrap (LazyVim sets `wrap` and `linebreak` for Markdown). A row wider than the window wraps onto several screen rows, each row breaking at a different space: the rows' parts interleave, the columns stop lining up and the borders are cut at the window's edge.\n- **A container's gutter.** The `│` is a `prefix`, drawn in the status column. The status column has one width for the whole window, so a container anywhere on screen pushes every line of the document to the right.\n\n## The approach, chosen by the user (2026-11-27)\n\nrender-markdown.nvim's for tables, and the same model for the gutter:\n\n- When an element's lines fit the window, it is drawn as today.\n- When they don't, the server lays the element out for the window's width: a table's column widths that fit it, each cell word-wrapped in its column; a container's lines wrapped with the gutter on each row. The element's own lines are hidden, and the laid-out rows are drawn as virtual lines, borders and gutter included.\n- It is laid out again when the window is resized.\n- When even the narrowest layout doesn't fit, it falls back to today's drawing.\n\nIf any code of render-markdown.nvim is copied or closely ported, its MIT notice (\"Copyright (c) 2024 Vlad\") goes with it; reimplementing the idea needs none.\n\n## Design first\n\n`docs/editor-rendering.md` changes before the code, settled with the user:\n\n- **Decision 4:** `compmd/drawing` carries the window's width and whether it wraps; a resize asks again.\n- **Decision 7:** the drawing pads and wraps a table visually when it doesn't fit, beside the formatter's alignment in the text.\n- **Decision 2 / 11:** the gutter on wrapped and laid-out rows, without the status column.\n- Open points: wrapped cells' inline styles (sent with the rows, or plain), revealing a laid-out element (decision 5), the other renderers (Emacs, VS Code) and what they declare.\n\n## Then\n\nThe server's table and container plans, the Neovim renderer, `cargo make neovim-check` cases for a long row and a long line in a box, and the other renderers as the design says.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/editor-rendering.md",
         "editors/neovim/lua/compmd/drawing.lua"
       ],
       "created_at": "2026-11-27T20:42:25Z",
-      "updated_at": "2026-11-27T23:11:00Z",
+      "updated_at": "2026-11-27T23:20:04Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20286,15 +20286,35 @@
         }
       ],
       "review_requested_at": "2026-11-27T21:12:22Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-27T21:12:22Z",
           "kind": "review",
           "text": "CR-197: Tables and container lines laid out for the window; the gutter out of the status column",
           "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-27T23:19:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-197 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-27T23:20:04Z",
+          "kind": "outcome",
+          "text": "Tables and container lines wider than the window laid out as a block for it, a word wider than its column broken at its edge; the gutter an insert, out of the status column (CR-197 approved).",
+          "by": "claude:89a77ee9"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-27T21:12:22Z",
+          "to": "2026-11-27T23:19:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-27T23:20:04Z",
+      "completed_by": "claude:89a77ee9"
     },
     {
       "id": "01a21f35-7c56-743c-814c-f6705ead2b09",
@@ -20379,7 +20399,7 @@
         "website/public/playground/frame.css"
       ],
       "created_at": "2026-11-27T23:16:28Z",
-      "updated_at": "2026-11-27T23:16:32Z",
+      "updated_at": "2026-11-27T23:19:55Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20391,7 +20411,8 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 464,
       "started_at": "2026-11-27T23:16:32Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "063edb2680e431e0a9f9bf46dc1ea20033720d83"
     }
   ]
 }

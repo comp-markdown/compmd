@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 6,
+  "next": 7,
   "items": [
     {
       "id": "IN-1",
@@ -69,6 +69,15 @@
       "created_by": "claude:1638838a",
       "updated_at": "2026-11-27T23:08:57Z",
       "from_project": "ATM"
+    },
+    {
+      "id": "IN-6",
+      "text": "CEL functions for reading and showing typed values: strings, pattern captures, locale-free numbers, optional values\n\n## Why\n\nA host that lets users define their own value types (a Duration typed as `1h 30m`, a Distance as `7.5 mi`) describes each type with a few CEL expressions instead of code:\n- `read`: typed text to a value;\n- `show`: a value to its text;\n- `check`: a condition a value must meet.\n\nThese expressions run for every value a document or a table shows, on every replica, so they must be deterministic, locale-free and cheap. The same functions would help any CompMD document's expressions that parse or format text, which is why this is asked of CompMD's CEL rather than kept in a host.\n\n## What is needed\n\n| Need | Example | What exactly |\n|---|---|---|\n| **String functions** | `text.trim().lowerAscii()` | CEL's strings extension: `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring` |\n| **Captures from a pattern** | `\"1h 30m\"`, `\"7.5 mi\"`, `\"1:30\"` | a regex match giving its groups, e.g. `text.extract(re)` → a list of the groups, or `optional.none()` when it doesn't match. RE2 semantics, so a pattern can't run away |\n| **Text to number, locale-free** | `double(\"7.5\")` | parsing that refuses grouping and locale separators and gives `optional` instead of an error |\n| **Durations and their parts** | `d.getHours()`, `d.getMinutes()` | CEL's `duration` in arithmetic with timestamps, and its part accessors |\n| **Formatting** | `\"%.1f %s\".format([value, unit])` | the strings extension's `format`, locale-free, with a fixed number of decimals. Locale-aware display stays the host's job, around the result |\n| **Optional values** | `parts[?1].orValue(\"\")` | CEL's optional types (`?.`, `[?…]`, `orValue`, `optional.of`), so a failed reading is \"no value\", not an evaluation error |\n| **Limits** | a table of 10,000 rows | a cost limit per evaluation, and a program compiled once and evaluated many times |\n| **No clock, no I/O** | | expressions in this role must be able to run with no `now()` and no remote data: either a profile that leaves them out, or a documented way for a host to evaluate a program without them |\n\n## Optional, more specific\n\nA unit table and a duration format (`1h 30m`, `1:30`, `90 min`) are narrower. A small `md.units` / `md.format` pair would let documents use them too. If that doesn't fit CompMD, the host keeps them as its own functions on top; please say which.\n\n## Questions\n\n1. Which of these does CompMD's CEL already offer in the released version, and which would be new?\n2. Do they fit the spec as standard CEL extensions (strings, optional) plus one new `extract`, or is another shape preferred?\n3. Is a \"deterministic profile\" (no clock, no I/O, cost-limited) something the spec should name, so a host can rely on it?",
+      "state": "created",
+      "created_at": "2026-11-27T23:23:06Z",
+      "created_by": "claude:99abbf78",
+      "updated_at": "2026-11-27T23:23:06Z",
+      "from_project": "FIG"
     }
   ]
 }
