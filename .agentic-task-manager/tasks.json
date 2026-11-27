@@ -20509,14 +20509,14 @@
       "description": "Two points for `spec/compmd-registry-v1.md`, a spec change for the maintainer's go:\n\n- **Download counts.** npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). A line under *Who fetches* (section 4), and whether a host option that accepts only exact versions with an `integrity` is worth naming.\n- **A frame that spins.** In WebKit a strict frame that spins can't be stopped (the sandbox's *What a browser can't stop*). With registry packs any published pack can do it, not only the packs a host chose: said in the companion too.\n\nThe wording is proposed and reviewed with the user before it is written, with its changelog entry.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-11-27T23:36:08Z",
-      "updated_at": "2026-11-27T23:50:52Z",
+      "updated_at": "2026-11-27T23:51:15Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20532,7 +20532,24 @@
         "IN-5"
       ],
       "started_at": "2026-11-27T23:50:52Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "57da6391706df7c4dcc906aed8038719fa6e4748",
+      "code_reviews": [
+        {
+          "id": "01a21f6b-9b3c-7061-b7f5-d497fbf35025",
+          "ref": "CR-201"
+        }
+      ],
+      "review_requested_at": "2026-11-27T23:51:15Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-27T23:51:15Z",
+          "kind": "review",
+          "text": "CR-201: Registry companion: what a registry still learns, and what any registry pack can do",
+          "by": "claude:89a77ee9"
+        }
+      ]
     },
     {
       "id": "01a21f5d-c5a4-7440-b937-ec4ea4314592",
@@ -20542,13 +20559,13 @@
       "description": "A host whose users define their own value types (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with a few CEL expressions: `read` (text to a value), `show` (a value to its text) and `check` (a condition it meets). They run for every value shown, so they must be deterministic, locale-free and cheap. The same functions would help any document's expressions that parse or format text.\n\n## What the profile has (spec §8.2)\n\n- Already: the strings extension's `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring`; `duration` with its arithmetic and getters.\n- Partly: `double(\"7.5\")`, which is an evaluation error, not \"no value\", on text that isn't a number.\n- Not: `format` (locale-free, fixed decimals); captures from a pattern (`extract`, RE2 semantics: `matches` is left out because dialects differ and some can be made slow); optional values (`?.`, `[?…]`, `orValue`, `optional.of`); a cost limit per evaluation; a named deterministic profile (no `md.now()`, no remote data).\n\n## The design\n\nA design document, decisions first, settled with the user before any spec change:\n1. Which of these join the profile, and in which shape (CEL's own extensions, or `md.` functions), tried on real expressions.\n2. A regex dialect every implementation can give in linear time, for `extract`.\n3. Whether the spec names a deterministic, cost-limited profile a host can rely on, and how a host evaluates a program compiled once against many values.\n4. Whether a unit table and duration formats (`md.units`, `md.format`) belong in CompMD or stay a host's.\n\nThen the spec changes (with conformance cases and the changelog), as tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/README.md"
       ],
       "created_at": "2026-11-27T23:36:08Z",
-      "updated_at": "2026-11-27T23:36:08Z",
+      "updated_at": "2026-11-27T23:51:45Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20562,7 +20579,9 @@
       "number": 467,
       "from": [
         "IN-6"
-      ]
+      ],
+      "started_at": "2026-11-27T23:51:45Z",
+      "started_by": "claude:89a77ee9"
     }
   ]
 }
