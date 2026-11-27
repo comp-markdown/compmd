@@ -36,12 +36,15 @@ A host that fetches a document's packs from a registry resolves them before proc
 
 A version's tarball never changes, so a host MAY keep what it fetched by its integrity, and serve a pinned import from that cache without fetching. A host MAY keep a pack's version list for as long as the registry says it may be cached.
 
+A registry pack's components run in the host's sandbox, at the trust its configuration gives them (spec §15): strict unless it says otherwise. So any published pack a document imports can do there whatever a sandbox can't stop, not only the packs the host chose. One example is a frame that keeps running and never yields, which WebKit can't stop because it runs such frames in the page's own process. A host that fetches from a registry and doesn't want that MAY allow only the packs its configuration lists (spec §6.4).
+
 ## 4. Who fetches
 
 Which registries a host uses is its configuration, by scope with a default for every other scope, as npm's `.npmrc` does. A document never names a registry, and neither does a pack, so neither can make a host or a reader's browser contact a server of its choosing. Without a registry in its configuration, an import of a pack the host doesn't have is F026.
 
 - **By default, the host fetches**, itself or through its own proxy or cache, so the registry learns nothing about who reads which document (spec §6.4, §15 *Privacy*).
 - **The reader's browser MAY fetch directly**, from the registries the host's configuration names, when that configuration says so; a host with no server, such as a static site, may need to. The registry then learns the reader's address, the time, and the names and versions of the packs the document imports, never the document or what it shows. The host SHOULD tell its readers. Such requests MUST send no cookies or other credentials, and carry nothing from the document but the names and versions of its imports. A document can never choose this; only the host's configuration can.
+- **Even when the host fetches, a registry can count.** npm publishes how many times each version was downloaded, so a pack's publisher can tell that a version was fetched somewhere, at least once per host or cache that fetched it. A host that keeps what it fetched (section 3) tells no more than that. A host that wants to tell less MAY accept from a registry only imports that pin an exact version with its `integrity`, so that what it already keeps answers them.
 
 ## 5. Library packs
 

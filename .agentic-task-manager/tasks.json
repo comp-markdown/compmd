@@ -20392,14 +20392,14 @@
       "description": "A code block, a `render=both` block's code among them, looks better in a blog than in the preview: the blog's theme (`npm-packages/blog/theme/default.css`) gives its `pre` the highlighting theme's background, padding and rounded corners, while the preview's stylesheet (`npm-packages/devtools/preview/public/document.css`) and the playground's it copies (`website/public/playground/frame.css`) have no rule for it. Both highlight with Shiki in GitHub's light and dark themes.\n\n## Change\n\nThe code blocks only, chosen by the user (2026-11-27): the blog's `pre` look, light and dark, in the preview's and the playground's stylesheets. Their column and type stay as they are.\n\n## Check\n\nThe two pages side by side in a browser, light and dark, before and after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/devtools/preview/public/document.css",
         "website/public/playground/frame.css"
       ],
       "created_at": "2026-11-27T23:16:28Z",
-      "updated_at": "2026-11-27T23:40:54Z",
+      "updated_at": "2026-11-27T23:47:42Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20420,15 +20420,35 @@
         }
       ],
       "review_requested_at": "2026-11-27T23:40:54Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-27T23:40:54Z",
           "kind": "review",
           "text": "CR-199: The site’s code frame in the preview and the playground",
           "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-27T23:47:32Z",
+          "kind": "note",
+          "text": "Approved: in CR-199 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-27T23:47:42Z",
+          "kind": "outcome",
+          "text": "The site’s code frame (bar, numbered code on a tint, render=both output under its bar) in the preview’s and the playground’s stylesheets (CR-199 approved).",
+          "by": "claude:89a77ee9"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-27T23:40:54Z",
+          "to": "2026-11-27T23:47:32Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-27T23:47:42Z",
+      "completed_by": "claude:89a77ee9"
     },
     {
       "id": "01a21f5d-c5a4-7440-b937-ec4c155436c2",
@@ -20438,7 +20458,7 @@
       "description": "A host that fetches registry packs through itself (`fetch: \"host\"`) serves a `registry/` proxy: `@compmd/registry`'s `registryProxy` in JavaScript, `compmd_host::registry::Proxy` in Rust (the Tauri plugin's scheme serves it). The hosting check (`@compmd/sandbox`'s) checked the frames' contract but not the proxy.\n\n## Scope, chosen by the user (2026-11-27)\n\nThe check runs in the host's page, so it checks the proxy as the page reaches it:\n- given a pack its registries have (`registry: { pack }`), the pack's metadata comes from `registry/`, every tarball's URL is the proxy's own, and a tarball comes through it;\n- without `registry`, the report lists the proxy under `skipped`.\n\nWhat the proxy sends the registry, and that it never fetches a tarball from another origin, the page can't see: those stay with each proxy's own tests. `registryProxy`'s cover both; `registry::Proxy` passes nothing of the reader's on by its signature, and gains a test for another origin's tarball.\n\n`docs/hosting.md`, decision 11, says so.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/README.md",
@@ -20447,7 +20467,7 @@
         "crates/host/src/registry/proxy/tests.rs"
       ],
       "created_at": "2026-11-27T23:36:08Z",
-      "updated_at": "2026-11-27T23:44:13Z",
+      "updated_at": "2026-11-27T23:50:44Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20462,7 +20482,24 @@
         "IN-5"
       ],
       "started_at": "2026-11-27T23:36:52Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "00002eeb0c0273b6bf78e8f423d9961c03d51c29",
+      "code_reviews": [
+        {
+          "id": "01a21f6b-2223-7483-9816-e187a283de28",
+          "ref": "CR-200"
+        }
+      ],
+      "review_requested_at": "2026-11-27T23:50:44Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-27T23:50:44Z",
+          "kind": "review",
+          "text": "CR-200: The hosting check covers a host’s registry/ proxy",
+          "by": "claude:89a77ee9"
+        }
+      ]
     },
     {
       "id": "01a21f5d-c5a4-7440-b937-ec4d7bc9c111",
@@ -20472,14 +20509,14 @@
       "description": "Two points for `spec/compmd-registry-v1.md`, a spec change for the maintainer's go:\n\n- **Download counts.** npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). A line under *Who fetches* (section 4), and whether a host option that accepts only exact versions with an `integrity` is worth naming.\n- **A frame that spins.** In WebKit a strict frame that spins can't be stopped (the sandbox's *What a browser can't stop*). With registry packs any published pack can do it, not only the packs a host chose: said in the companion too.\n\nThe wording is proposed and reviewed with the user before it is written, with its changelog entry.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-11-27T23:36:08Z",
-      "updated_at": "2026-11-27T23:36:08Z",
+      "updated_at": "2026-11-27T23:50:52Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20493,7 +20530,9 @@
       "number": 466,
       "from": [
         "IN-5"
-      ]
+      ],
+      "started_at": "2026-11-27T23:50:52Z",
+      "started_by": "claude:89a77ee9"
     },
     {
       "id": "01a21f5d-c5a4-7440-b937-ec4ea4314592",

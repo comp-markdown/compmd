@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
+### Unreleased
+
+- **What a registry still learns, and what any registry pack can do (companion §3, §4).** §4 says that npm publishes each version's download count, so even when the host fetches, a pack's publisher can tell a version was fetched somewhere, once per host or cache; a host that wants to tell less MAY accept from a registry only imports pinned to an exact version with its `integrity`. §3 says that any published pack a document imports runs at its configured trust, strict by default, and so can do what a sandbox can't stop, such as a frame WebKit can't stop; a host that doesn't want that MAY allow only the packs its configuration lists. Not breaking: nothing a document or a host does changes.
+
 ### 1.0-draft.21, 2026-11-27
 
 - **A name two ambient packs give is F023 where it is used (§6.3, §10.2).** At level 4, as at level 3: a name two ambient packs provide is not an error until it is used; using it is F023, naming both packs, whatever order the processor has them in, and a local definition or an explicit import of the name resolves it. An explicit import of an ambient pack is an import like any other (its listed names at level 2, its wildcard at level 3), so it chooses between them. Before, §6.3 had no rule for it, and a processor took whichever pack it had first, so a host's order, which no author sees, decided what a document showed. Breaking for a document that used such a name: it now renders the fallback, with F023, until it imports the name.
