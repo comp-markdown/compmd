@@ -5,6 +5,8 @@
 
 use compmd::tree::Alert;
 
+/// The text itself, in a row a `block` draws: what no other mark styles.
+pub(crate) const TEXT: &str = "compmd.text";
 /// A code block's language.
 pub(crate) const CODE_LANGUAGE: &str = "compmd.code.language";
 /// Inline code.

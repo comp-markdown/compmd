@@ -1,4 +1,4 @@
-//! The six primitives ([a document drawn in the editor], decision 2), and a set of them: what a client draws.
+//! The seven primitives ([a document drawn in the editor], decision 2), and a set of them: what a client draws.
 //!
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -17,17 +17,20 @@ pub(crate) enum Primitive {
     Prefix,
     /// A range in a style.
     Style,
+    /// Whole lines not shown, and rows drawn in their place.
+    Block,
 }
 
 impl Primitive {
     /// Every primitive.
-    pub(crate) const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 7] = [
         Self::Hide,
         Self::Replace,
         Self::Insert,
         Self::Line,
         Self::Prefix,
         Self::Style,
+        Self::Block,
     ];
 
     /// Its name, as a client declares it and a mark's `kind` gives it.
@@ -39,6 +42,7 @@ impl Primitive {
             Self::Line => "line",
             Self::Prefix => "prefix",
             Self::Style => "style",
+            Self::Block => "block",
         }
     }
 

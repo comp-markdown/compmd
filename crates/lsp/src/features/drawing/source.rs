@@ -71,6 +71,19 @@ impl<'t> Source<'t> {
         }
     }
 
+    /// The column, in characters, `position` is at on its line; past its last character, the line's length.
+    pub(crate) fn column(&self, position: Position) -> usize {
+        let mut units = 0;
+        let mut buffer = [0; 4];
+        for (column, character) in self.line(position.line as usize).chars().enumerate() {
+            if units >= position.character {
+                return column;
+            }
+            units += self.encoding.units(character.encode_utf8(&mut buffer));
+        }
+        self.len(position.line as usize)
+    }
+
     /// The range of `line` from `from` up to `to`.
     pub(crate) fn range(&self, line: usize, from: usize, to: usize) -> Range {
         Range {
@@ -117,6 +130,12 @@ mod tests {
         assert_eq!(source.line(0), "a😀b", "without its \\r");
         assert_eq!(source.line(9), "");
         assert_eq!(source.position(0, 2), Position::new(0, 3));
+        assert_eq!(
+            source.column(Position::new(0, 3)),
+            2,
+            "after the emoji's two units"
+        );
+        assert_eq!(source.column(Position::new(0, 9)), 3, "past the line's end");
         assert_eq!(
             source.range(0, 1, 2),
             Range::new(Position::new(0, 1), Position::new(0, 3))

@@ -90,10 +90,10 @@ pub(crate) enum DocumentRequest {
     Folding,
     /// The code blocks its code renderers render (`compmd/blocks`).
     Blocks,
-    /// The drawing plan of a range (`compmd/drawing`), made with `planning`, as the server's settings and the client's
-    /// primitives are when it asks.
+    /// The drawing plan of a viewport (`compmd/drawing`), made with `planning`, as the server's settings and the
+    /// client's primitives are when it asks.
     Drawing {
-        range: Range,
+        viewport: drawing::Viewport,
         planning: Arc<drawing::Planning>,
     },
     /// What the server offers to do at a range, of the kinds `only` names (any when `None`).
@@ -357,8 +357,8 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
                 .map(|processor| blocks::blocks(processor, asked))
                 .unwrap_or_default(),
         ),
-        DocumentRequest::Drawing { range, planning } => {
-            serde_json::to_value(drawing::plan(*range, planning, asked))
+        DocumentRequest::Drawing { viewport, planning } => {
+            serde_json::to_value(drawing::plan(*viewport, planning, asked))
         }
         DocumentRequest::CodeActions { range, only } => {
             serde_json::to_value(code_actions::code_actions(*range, only.as_deref(), asked))

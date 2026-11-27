@@ -33,10 +33,10 @@ The server then answers `"experimental": { "compmd": { "drawing": {} } }` in its
 
 ### `compmd/drawing`
 
-A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing.
+A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing. A client that draws `block` also sends its `window`: its text's width in display cells and whether it wraps long lines, and asks again when the window is resized.
 
 ```json
-{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } } }
+{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } }, "window": { "width": 80, "wrap": true } }
 ```
 
 The answer is the plan of the lines of the range, its marks sorted by where they start, every range and position in the encoding agreed at `initialize`:
@@ -62,16 +62,27 @@ A mark is one primitive, named by its `kind`. Lines count from 0. `reveal` is th
 { "kind": "line", "line": 7, "above": true, "segments": [], "fill": { "text": "─", "style": "compmd.rule" }, "reveal": { "first": 7, "last": 7 } }
 { "kind": "prefix", "lines": { "first": 8, "last": 12 }, "text": "│ ", "style": "compmd.container.border" }
 { "kind": "style", "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 8 } }, "style": "compmd.heading.2", "wholeLine": true }
+{ "kind": "block", "lines": { "first": 14, "last": 14 }, "rows": [[{ "text": "│ ", "style": "compmd.container.border" }, { "text": "The harbour wakes", "style": "compmd.text" }], [{ "text": "│ ", "style": "compmd.container.border" }, { "text": "before the boats", "style": "compmd.text" }]], "reveal": { "first": 14, "last": 14 } }
 ```
 
 - `hide`: the range isn't shown. A range from a line's start to the next line's start hides the whole line.
 - `replace`: the range is shown as `text`.
 - `insert`: `text` at `position`, shifting what follows.
 - `line`: a line of its own above (or below) `line`: its `segments` in turn, then, when there is a `fill`, its text repeated to the window's edge. A `line` above a line that a `hide` hides whole stands in that line's place: a rule, a frontmatter's fence.
-- `prefix`: `text` at the start of each of `lines`, on every row of a wrapped line and on the lines of their own drawn on those lines too; the text is never moved under it (Neovim draws it in the status column).
+- `prefix`: `text` at the start of each of `lines`, on every row of a wrapped line and on the lines of their own drawn on those lines too; the text is never moved under it (Emacs's `line-prefix` and `wrap-prefix`).
 - `style`: the range in `style`, to the window's edge when `wholeLine`.
+- `block`: the whole `lines` aren't shown, and its `rows` are drawn in their place, each a line of segments no wider than the window. Neovim draws the rows as virtual lines on the next line shown.
 
-Each mark's text is plain characters from the glyph set; a style is a name, never a colour: the renderer maps it to its highlight group, face or theme colour. The styles: `compmd.heading.1` to `compmd.heading.6`, `compmd.heading.marker` (a heading's level, set back), `compmd.code.language`, `compmd.code.fence` (a fence's marks, set back), `compmd.code.inline`, `compmd.rule`, `compmd.bullet.1` to `compmd.bullet.4`, `compmd.checkbox.checked`, `compmd.checkbox.unchecked`, `compmd.quote.1` and deeper, `compmd.callout.note` (`tip`, `important`, `warning`, `caution`), `compmd.table.border`, `compmd.container.border` (a container's gutter and its markers), `compmd.component`, `compmd.slot`, `compmd.param`, `compmd.frontmatter.md` (set back) and `compmd.frontmatter` (the frontmatter, set back while the cursor is outside it).
+Each mark's text is plain characters from the glyph set; a style is a name, never a colour: the renderer maps it to its highlight group, face or theme colour. The styles: `compmd.heading.1` to `compmd.heading.6`, `compmd.heading.marker` (a heading's level, set back), `compmd.code.language`, `compmd.code.fence` (a fence's marks, set back), `compmd.code.inline`, `compmd.rule`, `compmd.bullet.1` to `compmd.bullet.4`, `compmd.checkbox.checked`, `compmd.checkbox.unchecked`, `compmd.quote.1` and deeper, `compmd.callout.note` (`tip`, `important`, `warning`, `caution`), `compmd.table.border`, `compmd.container.border` (a container's gutter and its markers), `compmd.component`, `compmd.slot`, `compmd.param`, `compmd.frontmatter.md` (set back) and `compmd.frontmatter` (the frontmatter, set back while the cursor is outside it), and `compmd.text` (a `block` row's own text).
+
+### What is wider than the window
+
+For a client that draws `block` in a window that wraps, what is wider than the window is laid out to fit it, as a `block` in place of the marks on its lines:
+
+- **a table**: each column narrowed, the widest first, down to its longest word, and each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose longest words don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
+- **a line in a container** whose gutter is `insert`ed: word-wrapped to the window less its gutters, with the gutters on each row.
+
+The rows show the drawing's own styles (borders, gutters, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines, a line's on its line. A window that doesn't wrap has nothing laid out.
 
 ### What is drawn
 
@@ -86,8 +97,8 @@ Each mark's text is plain characters from the glyph set; a style is a name, neve
 | task item | `[ ]` and `[x]` `replace`d by `checkbox.unchecked` and `checkbox.checked` | no `replace`: styled |
 | block quote | each line's `>` `replace`d by `quote`, in `compmd.quote.N` by depth | no `replace`: styled |
 | GitHub alert | `[!NOTE]` `replace`d by its icon and title (`ℹ Note`); its `>`s in its callout style | no `replace`: styled |
-| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
-| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line |
+| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table; wider than the window, a `block` | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
+| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line, and a line wider than the window a `block` |
 | leaf | its name in `compmd.component`, its params (with their continuation lines) set back | |
 | frontmatter | its fences hidden whole, a `line` filled with `rule` in each one's place (`frontmatter`); its lines between them `style`d in `compmd.frontmatter`, set back; its `md` key set back (`param`); a fence gives way while the cursor is on it, the lines' style while the cursor is anywhere in the frontmatter | no `line`: the fences' text `replace`d by `rule` glyphs |
 

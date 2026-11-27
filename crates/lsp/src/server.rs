@@ -500,9 +500,9 @@ impl Server {
             return self.will_rename_files(id, params);
         }
         let read = if method == drawing::METHOD {
-            Some(drawing::read(params).map(|(uri, range)| {
+            Some(drawing::read(params).map(|(uri, viewport)| {
                 let planning = Arc::clone(&self.planning);
-                (uri, DocumentRequest::Drawing { range, planning })
+                (uri, DocumentRequest::Drawing { viewport, planning })
             }))
         } else {
             DocumentRequest::read(&method, params)

@@ -16,6 +16,7 @@ mod compmd;
 mod fallbacks;
 mod markdown;
 mod plan;
+mod wide;
 
 /// Every primitive.
 fn all() -> Primitives {
@@ -43,8 +44,15 @@ fn plan_with(text: &str, primitives: Primitives, render: RenderSettings) -> Plan
 
 /// The plan of `range` of `text`, made with `planning`.
 fn plan_of(text: &str, range: Range, planning: &Planning) -> Plan {
+    plan_in(text, Viewport::lines(range), planning)
+}
+
+/// The plan of `viewport` of `text`, made with `planning`.
+fn plan_in(text: &str, viewport: Viewport, planning: &Planning) -> Plan {
     let processor = processed(text);
-    asking(text, &processor, &[], |asked| plan(range, planning, asked))
+    asking(text, &processor, &[], |asked| {
+        plan(viewport, planning, asked)
+    })
 }
 
 /// `text`'s plan with `primitives` and the default settings, one mark a line.
@@ -120,6 +128,10 @@ fn describe(mark: &Mark) -> String {
             let whole = if *whole_line { " whole" } else { "" };
             format!("style {} {style}{whole}", range(styled))
         }
+        Drawn::Block {
+            lines: blocked,
+            rows,
+        } => format!("block {} {} rows", lines(blocked), rows.len()),
     };
     match &mark.reveal {
         Some(reveal) => format!("{written} reveal {}", lines(reveal)),

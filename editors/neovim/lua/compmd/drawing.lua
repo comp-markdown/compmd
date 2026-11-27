@@ -1,8 +1,10 @@
--- The drawing ([a document drawn in the editor], decisions 2 to 6): the server's plan for the lines a window shows
--- (`compmd/drawing`), drawn by extmarks, and its prefixes (a container's gutter) in the status column. A mark gives way while the cursor is on one of its `reveal` lines, in insert
--- mode too, and the buffer is drawn only in the modes `compmd.render.modes` names (normal, insert, command and
--- terminal by default; visual shows the raw text). Each style
--- is a highlight group linked to the Markdown one, so a colour scheme or the writer restyles it.
+-- The drawing ([a document drawn in the editor], decisions 2 to 6 and 15): the server's plan for the lines a window
+-- shows and the window's width (`compmd/drawing`), drawn by extmarks. It draws no `prefix`: the status column has one
+-- width for the whole window, so a container's gutter is an inline insert, and what is wider than the window comes
+-- laid out as a `block`, its lines hidden and its rows drawn in their place. A mark gives way while the cursor is on
+-- one of its `reveal` lines, in insert mode too, and the buffer is drawn only in the modes `compmd.render.modes` names
+-- (normal, insert, command and terminal by default; visual shows the raw text). Each style is a highlight group linked
+-- to the Markdown one, so a colour scheme or the writer restyles it.
 --
 -- [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -10,14 +12,15 @@ local M = {}
 
 local namespace = vim.api.nvim_create_namespace('compmd.drawing')
 
---- The primitives this renderer draws, all six.
-M.primitives = { 'hide', 'replace', 'insert', 'line', 'prefix', 'style' }
+--- The primitives this renderer draws: all but `prefix`.
+M.primitives = { 'hide', 'replace', 'insert', 'line', 'style', 'block' }
 
 --- How many lines around a window's are asked for, so a scroll of a few lines needs no new plan.
 local MARGIN = 100
 
 --- The highlight group of each style, and the group it is linked to by default.
 local links = {
+  ['compmd.text'] = { 'CompmdText', 'Normal' },
   ['compmd.heading.1'] = { 'CompmdHeading1', '@markup.heading.1.markdown' },
   ['compmd.heading.2'] = { 'CompmdHeading2', '@markup.heading.2.markdown' },
   ['compmd.heading.3'] = { 'CompmdHeading3', '@markup.heading.3.markdown' },
@@ -166,8 +169,10 @@ local function stood_in_for(marks)
   return lines
 end
 
---- Draws `mark` in `buffer`, whose window is `width` cells wide, the lines `drawn_over` drawn over.
-local function draw(buffer, mark, encoding, width, drawn_over)
+--- Draws `mark` in `buffer`, whose window is `view` (its text's `width`, whether it wraps), the lines `drawn_over`
+--- drawn over.
+local function draw(buffer, mark, encoding, view, drawn_over)
+  local width = view.width
   local set = function(line, col, options)
     pcall(vim.api.nvim_buf_set_extmark, buffer, namespace, line, col, options)
   end
@@ -210,7 +215,12 @@ local function draw(buffer, mark, encoding, width, drawn_over)
     end
     set(mark.line, 0, { virt_text = chunks, virt_text_pos = 'overlay' })
   elseif kind == 'line' then
-    set(mark.line, 0, { virt_lines = { line_chunks(mark, width) }, virt_lines_above = mark.above })
+    -- In a window that doesn't wrap, a line of its own scrolls with the text, so a table's borders stay with its rows.
+    set(mark.line, 0, {
+      virt_lines = { line_chunks(mark, width) },
+      virt_lines_above = mark.above,
+      virt_lines_overflow = view.wrap and 'trunc' or 'scroll',
+    })
   elseif kind == 'style' then
     local range = mark.range
     set(range.start.line, column(buffer, range.start, encoding), {
@@ -225,57 +235,84 @@ local function draw(buffer, mark, encoding, width, drawn_over)
   end
 end
 
---- The prefixes among `marks` (a container's `│ `), each line's in turn, as the status column draws them, and the
---- widest's width: in the margin, so a wrapped line's rows and the lines of its own drawn on it have them too, and
---- the text is never moved under them.
-local function gutters(marks)
-  local by_line, widest = {}, 0
+--- The chunks of a block's row: its segments.
+local function row_chunks(row)
+  local chunks = {}
+  for _, segment in ipairs(row) do
+    table.insert(chunks, { segment.text, M.group(segment.style) })
+  end
+  return chunks
+end
+
+--- Draws the blocks among `marks` in `buffer`: each one's lines hidden, and its rows as virtual lines above the next
+--- line that is shown, or below the last one shown before it at the buffer's end. Neovim hides a hidden line's virtual
+--- lines with it, so the rows of blocks one after another go on the same line, in order.
+local function draw_blocks(buffer, marks, hidden)
+  local count = vim.api.nvim_buf_line_count(buffer)
+  local rows_at = {}
   for _, mark in ipairs(marks) do
-    if mark.kind == 'prefix' then
-      local text = '%#' .. M.group(mark.style) .. '#' .. mark.text:gsub('%%', '%%%%') .. '%*'
-      for line = mark.lines.first, mark.lines.last do
-        local gutter = by_line[line] or { text = '', width = 0 }
-        gutter.text = gutter.text .. text
-        gutter.width = gutter.width + vim.fn.strdisplaywidth(mark.text)
-        by_line[line] = gutter
-        widest = math.max(widest, gutter.width)
+    if mark.kind == 'block' then
+      local lines = mark.lines
+      pcall(vim.api.nvim_buf_set_extmark, buffer, namespace, lines.first, 0, {
+        end_row = lines.last,
+        conceal_lines = '',
+      })
+      local line, above = lines.last + 1, true
+      while line < count and hidden[line] do
+        line = line + 1
+      end
+      if line >= count then
+        line, above = lines.first - 1, false
+        while line >= 0 and hidden[line] do
+          line = line - 1
+        end
+      end
+      if line >= 0 then
+        local key = line .. (above and 'a' or 'b')
+        rows_at[key] = rows_at[key] or { line = line, above = above, rows = {} }
+        for _, row in ipairs(mark.rows) do
+          table.insert(rows_at[key].rows, row_chunks(row))
+        end
       end
     end
   end
-  return by_line, widest
-end
-
---- The status column's part for the line being drawn: its prefixes, padded to the widest so the text stays in line.
---- Called by `'statuscolumn'` for each screen row, with `v:lnum` the line it is a row of.
-function M.gutter()
-  -- `g:statusline_winid` names the window drawn; Neovim's own redraw evaluates it in that window, unnamed.
-  local window = vim.g.statusline_winid or vim.api.nvim_get_current_win()
-  local state = buffers[vim.api.nvim_win_get_buf(window)]
-  if not state or not state.gutters or state.widest == 0 then
-    return ''
-  end
-  local gutter = state.gutters[vim.v.lnum - 1] or { text = '', width = 0 }
-  return gutter.text .. (' '):rep(state.widest - gutter.width)
-end
-
---- The status column a drawn buffer's window shows: the window's own (Neovim's folds, signs and numbers when it has
---- none), then the prefixes.
-local GUTTER = "%{%v:lua.require'compmd.drawing'.gutter()%}"
-local function show_gutter(window)
-  local own = vim.wo[window].statuscolumn
-  if not own:find(GUTTER, 1, true) then
-    -- `%=` right-aligns the number, so a wrapped row, which has none, keeps the gutter in line.
-    vim.wo[window][0].statuscolumn = (own ~= '' and own or '%C%s%=%l ') .. GUTTER
+  for _, at in pairs(rows_at) do
+    pcall(vim.api.nvim_buf_set_extmark, buffer, namespace, at.line, 0, {
+      virt_lines = at.rows,
+      virt_lines_above = at.above,
+    })
   end
 end
 
---- The width of `window`'s text: its own less the number, sign and fold columns.
-local function text_width(window)
+--- The lines `marks` hide whole: a block's, and a `hide` of whole lines but the one a `line` stands in for.
+local function hidden_lines(marks, drawn_over)
+  local hidden = {}
+  for _, mark in ipairs(marks) do
+    if mark.kind == 'block' then
+      for line = mark.lines.first, mark.lines.last do
+        hidden[line] = true
+      end
+    elseif hides_whole_lines(mark) then
+      local first = mark.range.start.line
+      for line = drawn_over[first] and first + 1 or first, mark.range['end'].line - 1 do
+        hidden[line] = true
+      end
+    end
+  end
+  return hidden
+end
+
+--- What the server lays out for: `window`'s text width (its own less the number, sign and fold columns) and whether
+--- it wraps.
+local function view_of(window)
   if window == -1 then
-    return 80
+    return { width = 80, wrap = true }
   end
   local info = vim.fn.getwininfo(window)[1]
-  return vim.api.nvim_win_get_width(window) - (info and info.textoff or 0)
+  return {
+    width = vim.api.nvim_win_get_width(window) - (info and info.textoff or 0),
+    wrap = vim.wo[window].wrap,
+  }
 end
 
 --- Draws `buffer`'s last plan again, as the cursor and the mode are now: nothing outside the drawing's modes, and a
@@ -287,25 +324,20 @@ function M.redraw(buffer)
   end
   vim.api.nvim_buf_clear_namespace(buffer, namespace, 0, -1)
   local window = vim.fn.bufwinid(buffer)
-  -- The gutter covers no text, so it stays in every mode, and the text doesn't move as the mode does.
-  state.gutters, state.widest = gutters(state.plan and state.plan.marks or {})
-  if window ~= -1 and state.widest > 0 then
-    show_gutter(window)
-    pcall(vim.api.nvim__redraw, { win = window, statuscolumn = true })
-  end
   local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
   if not state.plan or not vim.list_contains(M.modes(state.client), mode) then
     return
   end
   local cursor = window ~= -1 and vim.api.nvim_win_get_cursor(window)[1] - 1 or -1
-  local width = text_width(window)
+  local view = view_of(window)
   local shown = vim.tbl_filter(function(mark)
     return not revealed(mark, cursor)
   end, state.plan.marks)
   local drawn_over = stood_in_for(shown)
   for _, mark in ipairs(shown) do
-    draw(buffer, mark, state.client.offset_encoding, width, drawn_over)
+    draw(buffer, mark, state.client.offset_encoding, view, drawn_over)
   end
+  draw_blocks(buffer, shown, hidden_lines(shown, drawn_over))
 end
 
 --- Asks for the plan of the lines `buffer`'s window shows, and draws it unless the buffer changed since.
@@ -323,6 +355,7 @@ function M.request(buffer)
   local params = {
     textDocument = { uri = vim.uri_from_bufnr(buffer), version = vim.lsp.util.buf_versions[buffer] },
     range = { start = { line = first, character = 0 }, ['end'] = { line = last, character = 0 } },
+    window = view_of(window),
   }
   state.client:request('compmd/drawing', params, function(err, plan)
     if err or not plan or plan == vim.NIL or not buffers[buffer] then
@@ -337,7 +370,8 @@ function M.request(buffer)
 end
 
 --- Draws `buffer` with `client`'s plans from now on: asked for when it opens, after each change the client sends, on
---- a scroll, and when the server asks (`compmd/drawing/refresh`); drawn again when the cursor or the mode moves.
+--- a scroll, when its window is resized or its wrapping changes, and when the server asks (`compmd/drawing/refresh`);
+--- drawn again when the cursor or the mode moves.
 function M.attach(client, buffer)
   if buffers[buffer] then
     return
@@ -360,6 +394,26 @@ function M.attach(client, buffer)
   on('WinScrolled', function()
     M.request(buffer)
   end)
+  -- A window resized, or its wrapping changed, is laid out again.
+  vim.api.nvim_create_autocmd('WinResized', {
+    group = group,
+    callback = function()
+      for _, window in ipairs(vim.v.event.windows or {}) do
+        if vim.api.nvim_win_is_valid(window) and vim.api.nvim_win_get_buf(window) == buffer then
+          return M.request(buffer)
+        end
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd('OptionSet', {
+    group = group,
+    pattern = 'wrap',
+    callback = function()
+      if vim.api.nvim_get_current_buf() == buffer then
+        M.request(buffer)
+      end
+    end,
+  })
   on({ 'CursorMoved', 'CursorMovedI', 'ModeChanged' }, function()
     M.redraw(buffer)
   end)

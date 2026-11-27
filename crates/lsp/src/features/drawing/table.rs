@@ -1,7 +1,8 @@
 //! A table ([a document drawn in the editor], decisions 3, 5, 7 and 11), drawn over its text, which the formatter
 //! aligns: each `|` replaced by `│`, the delimiter row by `├─┼─┤`, and, with `table.borders`, a border above it and
 //! below it, each a `line`. Its marks give way on all its lines, so a cell is edited raw. Where the client draws no
-//! `replace`, the pipes and the delimiter row are styled; where it draws no `line`, there are no borders.
+//! `replace`, the pipes and the delimiter row are styled; where it draws no `line`, there are no borders. A table
+//! wider than the window is laid out to fit it (decision 15, [`WideTable`]).
 //!
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -13,16 +14,17 @@ use super::planner::{Part, Planner};
 use super::primitive::Primitive;
 use super::source::Source;
 use super::style;
+use super::wide_table::WideTable;
 
 /// The glyphs a rule across the table is drawn with: its left end, where a pipe crosses it, its right end.
-type Ends = [&'static str; 3];
+pub(crate) type Ends = [&'static str; 3];
 
 /// The delimiter row's.
-const DELIMITER: Ends = ["box.left", "box.cross", "box.right"];
+pub(crate) const DELIMITER: Ends = ["box.left", "box.cross", "box.right"];
 /// The top border's.
-const TOP: Ends = ["box.top-left", "box.top", "box.top-right"];
+pub(crate) const TOP: Ends = ["box.top-left", "box.top", "box.top-right"];
 /// The bottom border's.
-const BOTTOM: Ends = ["box.bottom-left", "box.bottom", "box.bottom-right"];
+pub(crate) const BOTTOM: Ends = ["box.bottom-left", "box.bottom", "box.bottom-right"];
 
 /// Draws `table`.
 pub(crate) fn draw(table: &Table, planner: &mut Planner) {
@@ -48,6 +50,13 @@ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
             draw_pipes(planner, (line, column), part);
         }
     }
+    planner.may_lay_out_table(WideTable {
+        first,
+        last,
+        column,
+        align: table.align.clone(),
+        part,
+    });
 }
 
 /// The columns of the pipes of `line` from `column` on, an escaped one (`\|`) left out.

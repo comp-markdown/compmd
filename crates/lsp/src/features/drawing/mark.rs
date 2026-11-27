@@ -18,7 +18,7 @@ pub(crate) struct Mark {
     pub(crate) reveal: Option<LineSpan>,
 }
 
-/// What a mark draws: one of the six primitives.
+/// What a mark draws: one of the seven primitives.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum Drawn {
@@ -58,6 +58,11 @@ pub(crate) enum Drawn {
         #[serde(rename = "wholeLine")]
         whole_line: bool,
     },
+    /// The whole `lines` not shown, and `rows` in their place, each a line of segments (decision 15).
+    Block {
+        lines: LineSpan,
+        rows: Vec<Vec<Segment>>,
+    },
 }
 
 /// A text in a style: a part of a `line`, or what fills it.
@@ -87,6 +92,7 @@ impl Drawn {
             Self::Line { .. } => Primitive::Line,
             Self::Prefix { .. } => Primitive::Prefix,
             Self::Style { .. } => Primitive::Style,
+            Self::Block { .. } => Primitive::Block,
         }
     }
 
@@ -101,7 +107,7 @@ impl Drawn {
                 line: *line,
                 character: 0,
             },
-            Self::Prefix { lines, .. } => Position {
+            Self::Prefix { lines, .. } | Self::Block { lines, .. } => Position {
                 line: lines.first,
                 character: 0,
             },
@@ -122,7 +128,7 @@ impl Drawn {
                 first: *line,
                 last: *line,
             },
-            Self::Prefix { lines, .. } => *lines,
+            Self::Prefix { lines, .. } | Self::Block { lines, .. } => *lines,
         }
     }
 }

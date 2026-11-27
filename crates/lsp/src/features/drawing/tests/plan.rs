@@ -57,7 +57,7 @@ fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
     };
     let range = Range::new(Position::new(0, 0), Position::new(20, 0));
     assert_eq!(
-        plan(range, &Planning::default(), &asked),
+        plan(Viewport::lines(range), &Planning::default(), &asked),
         Plan {
             version: 7,
             marks: Vec::new()
@@ -253,7 +253,7 @@ fn positions_are_in_the_encoding_agreed() {
         render: RenderSettings::default(),
     };
     let range = Range::new(Position::new(0, 0), Position::new(3, 0));
-    let utf8 = described(&plan(range, &planning, &asked));
+    let utf8 = described(&plan(Viewport::lines(range), &planning, &asked));
     assert_eq!(utf8[1], "style 0:0-0:12 compmd.heading.1 whole", "bytes");
 }
 
@@ -268,7 +268,7 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
             render,
         };
         crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
-            described(&plan(range, &planning, asked))
+            described(&plan(Viewport::lines(range), &planning, asked))
         })
     };
     let markdown = drawn_in("notes.md", RenderSettings::default());

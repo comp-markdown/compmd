@@ -47,6 +47,11 @@ impl LineSpan {
         self.first <= line && line <= self.last
     }
 
+    /// Whether every line of `other` is one of them.
+    pub(crate) const fn covers(self, other: Self) -> bool {
+        self.first <= other.first && other.last <= self.last
+    }
+
     /// Whether the two share a line.
     pub(crate) const fn meets(self, other: Self) -> bool {
         self.first <= other.last && other.first <= self.last
@@ -64,6 +69,7 @@ mod tests {
         let span = LineSpan::of(2, 4);
         assert!(span.contains(2) && span.contains(4) && !span.contains(5));
         assert!(span.meets(LineSpan::one(4)) && !span.meets(LineSpan::one(1)));
+        assert!(span.covers(LineSpan::of(3, 4)) && !span.covers(LineSpan::of(3, 5)));
         assert_eq!(LineSpan::of(3, 1), LineSpan::one(3), "never backwards");
         assert_eq!(lsp_line(usize::MAX), u32::MAX);
     }

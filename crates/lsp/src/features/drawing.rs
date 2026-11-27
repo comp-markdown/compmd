@@ -1,6 +1,6 @@
-//! `compmd/drawing` ([a document drawn in the editor], decisions 1 to 6 and 11): the drawing plan of a range of a
-//! document, made from the processor's tree, positions and tokens, which an editor's renderer draws without knowing
-//! Markdown or CompMD. The plan uses only the primitives the client declared at `initialize` (decision 3), each mark
+//! `compmd/drawing` ([a document drawn in the editor], decisions 1 to 6, 11 and 15): the drawing plan of a range of a
+//! document, for the window it is drawn in, made from the processor's tree, positions and tokens, which an editor's
+//! renderer draws without knowing Markdown or CompMD. The plan uses only the primitives the client declared at `initialize` (decision 3), each mark
 //! with its style and the lines it gives way on, in the order they start; its ranges and positions are in the encoding
 //! agreed at `initialize`.
 //!
@@ -15,6 +15,8 @@ mod checkbox;
 mod client_drawing;
 mod code_block;
 mod container;
+mod drawn_line;
+mod fit;
 mod frontmatter;
 mod glyphs;
 mod heading;
@@ -34,13 +36,19 @@ mod rule;
 mod source;
 mod style;
 mod table;
+mod viewport;
 mod walk;
+mod wide_line;
+mod wide_table;
+mod window;
+mod word_wrap;
 
 pub(crate) use client_drawing::ClientDrawing;
 pub(crate) use layout::Layout;
 pub(crate) use planning::Planning;
 pub(crate) use refresh::Refresh;
 pub(crate) use source::Source;
+pub(crate) use viewport::Viewport;
 
 use compmd::Processor;
 use compmd::processor::Expanded;
@@ -54,6 +62,7 @@ use line_span::LineSpan;
 use mark::Mark;
 use planner::Planner;
 use walk::Nesting;
+use window::Window;
 
 /// The request's method.
 pub(crate) const METHOD: &str = "compmd/drawing";
@@ -64,15 +73,18 @@ pub(crate) const METHOD: &str = "compmd/drawing";
 struct DrawingParams {
     text_document: VersionedTextDocumentIdentifier,
     range: Range,
+    #[serde(default)]
+    window: Option<Window>,
 }
 
-/// The document and the range `params` asks the plan of.
-pub(crate) fn read(params: Value) -> Result<(Uri, Range), serde_json::Error> {
+/// The document `params` asks the plan of, and the lines and window it asks for.
+pub(crate) fn read(params: Value) -> Result<(Uri, Viewport), serde_json::Error> {
     serde_json::from_value(params).map(
         |DrawingParams {
              text_document,
              range,
-         }| (text_document.uri, range),
+             window,
+         }| (text_document.uri, Viewport { range, window }),
     )
 }
 
@@ -83,13 +95,13 @@ pub(crate) struct Plan {
     pub(crate) marks: Vec<Mark>,
 }
 
-/// The plan of the lines of `range` of the document `asked` is about, made with `planning`: no marks when the drawing
+/// The plan of `viewport`'s lines of the document `asked` is about, made with `planning`: no marks when the drawing
 /// is off or the document couldn't be processed.
-pub(crate) fn plan(range: Range, planning: &Planning, asked: &Asked) -> Plan {
+pub(crate) fn plan(viewport: Viewport, planning: &Planning, asked: &Asked) -> Plan {
     let drawn =
         planning.render.enabled && (planning.render.markdown_files || !asked.plain_markdown_file);
     let marks = match asked.processor {
-        Some(processor) if drawn => marks(processor, range, planning, asked),
+        Some(processor) if drawn => marks(processor, viewport, planning, asked),
         _ => Vec::new(),
     };
     Plan {
@@ -100,13 +112,14 @@ pub(crate) fn plan(range: Range, planning: &Planning, asked: &Asked) -> Plan {
 
 fn marks(
     processor: &Processor<Expanded>,
-    range: Range,
+    viewport: Viewport,
     planning: &Planning,
     asked: &Asked,
 ) -> Vec<Mark> {
     let tokens = processor.tokens();
-    let mut planner = Planner::new(Source::new(asked.text, asked.encoding), planning, &tokens);
-    let lines = LineSpan::of_range(&range);
+    let source = Source::new(asked.text, asked.encoding);
+    let mut planner = Planner::new(source, (planning, viewport.window), &tokens);
+    let lines = LineSpan::of_range(&viewport.range);
     for node in &processor.tree().children {
         if lines_of(node).is_none_or(|of| of.meets(lines)) {
             walk::draw(std::slice::from_ref(node), &mut planner, Nesting::default());

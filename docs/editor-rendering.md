@@ -1,6 +1,7 @@
 # A document drawn in the editor
 
-- **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below).
+- **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below). Decision 15, layouts
+  for what is wider than the window, added with CMD-462.
 
 This document designs how CompMD's language server and editor packages draw a document in place, in Markdown and
 CompMD files alike, in every editor as far as the editor allows. Headings, code blocks, tables, lists, callouts, and
@@ -23,8 +24,13 @@ too, which no tool today draws the same in two editors.
   disk and in the buffer stays as written.
 - **Drawing plan**: the language server's answer for a range of a document: a list of **marks**, each one primitive
   (below) at a range, with a style and the lines it gives way on.
-- **Primitive**: one thing an editor can draw. There are six: `hide`, `replace`, `insert`, `line`, `prefix`, `style`
-  (decision 2).
+- **Primitive**: one thing an editor can draw. There are seven: `hide`, `replace`, `insert`, `line`, `prefix`,
+  `style`, `block` (decision 2).
+- **Window**: what the renderer says of the window a plan is drawn in: its text's width, in display cells (the
+  window's width less its number, sign and fold columns), and whether it wraps long lines (decision 4).
+- **Layout**: an element whose lines are wider than the window drawn in rows that fit it: a table's cells wrapped in
+  columns narrowed to fit, a line in a container wrapped with its gutter on each row (decision 15). Its rows are a
+  `block`.
 - **Style**: a name for what a mark is (`compmd.heading.2`, `compmd.container.border`), which each editor maps to its
   own highlight group or face. Never a colour.
 - **Renderer**: the part of an editor's package that asks for the plan and draws its marks with the editor's own API.
@@ -37,7 +43,7 @@ too, which no tool today draws the same in two editors.
    the plan in Rust, once, tested there. A renderer has no Markdown or CompMD knowledge: it applies marks. The logic
    repeated per editor is the six primitives, the style table and revealing.
 
-2. **Six primitives, which every editor that draws can map onto its own API:**
+2. **Seven primitives, which every editor that draws can map onto its own API:**
 
    | Primitive | What it draws | Neovim | Emacs | VS Code |
    |---|---|---|---|---|
@@ -45,8 +51,9 @@ too, which no tool today draws the same in two editors.
    | `replace {range, text, style}` | the range shown as `text` | `conceal` + `virt_text_pos = "inline"`, or `overlay` when the widths match | `display` string | hidden range + `before` attachment |
    | `insert {position, text, style}` | `text` at a position, shifting what follows | `virt_text_pos = "inline"` | `before-string` / `after-string` | `before` / `after` attachment |
    | `line {line, above, segments, fill}` | a line of its own, above or below, optionally filled to the window's width with a character | `virt_lines` (`virt_lines_above`) | `before-string` / `after-string` ending in a newline | none in the stable API: falls back (decision 3) |
-   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | the status column (`'statuscolumn'`, after the window's own), which Neovim draws on every row of a line without moving its text (*settled with the user in CR-186, 2026-11-27*: inline text isn't repeated on wrapped rows) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
+   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for it is laid out (decision 15; *settled with the user in CMD-462, 2026-11-27*) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
    | `style {range, style, whole_line}` | the range in a style; to the window's edge when `whole_line` | `hl_group` (`hl_eol`, `line_hl_group`) | face (`:extend`) | decoration type (`isWholeLine`) |
+   | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | not yet: falls back | none: falls back |
 
    A mark's text is plain characters; the server picks them from a glyph set (decision 6). A width the server can't
    know (the window's) is a `fill`, which the renderer draws to the edge.
@@ -58,13 +65,14 @@ too, which no tool today draws the same in two editors.
    (`ServerCapabilities.experimental.compmd.drawing`). A client that declares nothing is never sent a drawing message.
    Where a primitive is missing, the server draws the
    element another way or leaves that part out: without `line`, a code block's language goes on its opening fence as
-   a `replace`, and without `prefix` a container's gutter is an `insert` on each line. A renderer never
-   works around a missing primitive itself.
+   a `replace`, without `prefix` a container's gutter is an `insert` on each line, and without `block` nothing is laid
+   out (decision 15). A renderer never works around a missing primitive itself.
 
 4. **The plan is asked for, by range: `compmd/drawing`.** A request of the server's own, as `compmd/blocks` is (the
    protocol allows custom methods; `$/` is kept for the protocol's own), with the document as a
-   `VersionedTextDocumentIdentifier` and the visible range (a renderer asks for what is on screen, with some lines
-   around it); the answer is the plan, its marks sorted by position, every range and position in the encoding agreed
+   `VersionedTextDocumentIdentifier`, the visible range (a renderer asks for what is on screen, with some lines
+   around it) and, from a renderer that draws `block`, the window (`window: { width, wrap }`, Terms), which it sends
+   again when the window is resized; the answer is the plan, its marks sorted by position, every range and position in the encoding agreed
    at `initialize`, as the server's other answers are. A plan for an older version than the buffer's is dropped. The
    server asks the editor to ask again as the protocol's own refreshes do (`workspace/semanticTokens/refresh`,
    `workspace/inlayHint/refresh`): a request from the server, `compmd/drawing/refresh`, with no params and no result,
@@ -116,7 +124,8 @@ too, which no tool today draws the same in two editors.
    align theirs by editing the text. Aligned text reads the same in every editor, on GitHub and in a diff, and Helix
    and Zed, which can't draw, get it too. The drawing then only draws over it: the pipes as `│`, the delimiter row as
    `├─┼─┤`, a border above and below. render-markdown pads visually instead, which needs hiding and inline text in every
-   cell; that is kept out.
+   cell; that is kept out. A table wider than the window is the one case the drawing pads and wraps itself: it is laid
+   out (decision 15), and the text stays aligned as written.
 
 8. **VS Code hides text by CSS in a decoration's `textDecoration`, the one way it can.** Its API has no way to hide or
    replace text; extensions that draw Markdown in place (Markless, Markdown Inline Editor) put `none; display: none`
@@ -143,8 +152,8 @@ too, which no tool today draws the same in two editors.
 
     | Editor | Draws | Level |
     |---|---|---|
-    | Neovim 0.12, terminal or GUI (Neovide) | all six primitives, by extmarks | full |
-    | Emacs 30 and 31, terminal | all six, by overlays and text properties | full |
+    | Neovim 0.12, terminal or GUI (Neovide) | every primitive but `prefix`, by extmarks (decision 15) | full |
+    | Emacs 30 and 31, terminal | all but `block`, by overlays and text properties | full |
     | Emacs GUI | the same, and its faces may be larger (a heading's `:height`), as markdown-mode's header scaling | full, richer |
     | VS Code | `insert`, `prefix`, `style`; `hide` and `replace` by decision 8; no `line` | most |
     | Zed | nothing: its extensions have no API to draw in a buffer, and it ignores a server's own notifications | plain LSP |
@@ -163,13 +172,14 @@ too, which no tool today draws the same in two editors.
       depth); GitHub alerts (`[!NOTE]` replaced by its icon and title); tables (decision 7); the frontmatter, its fences
       as rules (each giving way on its own line) and its lines set back until the cursor is in it (*asked by the user in CR-186, 2026-11-27*).
     - **CompMD**: a container as a gutter: the lines inside it, its slots' lines too, `prefix`ed with `│` (in
-      Neovim's status column, so a wrapped line keeps it); its
+      Emacs's `line-prefix` and `wrap-prefix`, so a wrapped line keeps it; in Neovim an `insert`, and a line too wide
+      for the window laid out, decision 15); its
       opener, slots and closer left as written, their markers in the border's style, its name in the component style,
       its params set back, a slot's name in the slot style. No borders: a box's top, bottom and right side broke on a
       line longer than the window or wrapped (*settled with the user in CR-186, 2026-11-27*). A leaf component's line
       with its name in the component style and its params set back; the frontmatter's `md` key set back.
     - **Left out**: images, math and HTML (no drawing at all), link icons, a heading's size in terminals, and
-      everything that would need the window's width beyond a `fill`.
+      everything that would need the window's width beyond a `fill` and the layouts of decision 15.
 
 12. **Where it is built:**
     - the plan in `compmd-lsp`, a module of its own on the processor's tree, its tests a set of documents and the plan
@@ -237,6 +247,33 @@ too, which no tool today draws the same in two editors.
     CommonMark doesn't have but Obsidian's and Marksman's writers do. A heading's anchor is the expanded tree's
     `anchor` in a CompMD file (the spec's gap, below), and the same rule on the plain tree in a `.md` file, so both kinds
     of file link alike. These features go into the language server's design with their task.
+
+15. **What is wider than the window is laid out to fit it** (*settled with the user in CMD-462, 2026-11-27*; the
+    approach is render-markdown's for tables, reimplemented, none of its code copied). Neovim wraps a line wider than
+    the window but never its virtual lines, so a table's rows broke each at a different space, their parts
+    interleaved and its borders cut at the edge, and a container's gutter had to go in the status column. The server
+    plans, for a renderer that declares `block` and sends a window that wraps:
+    - **A table**: its widest row, with the column it starts at, wider than the window is laid out. Each column's
+      natural width is its widest cell's, its least its longest word's; the widest column is narrowed a cell at a
+      time until the table fits. The table is then one `block` over all its lines: the top border, each row with its
+      cells word-wrapped in their columns (as many rows as its tallest cell needs, each cell aligned as its column is),
+      the delimiter row and the bottom border, all at the new widths. When even the least widths don't fit, the table
+      is drawn as decision 7 says.
+    - **A line in a container**: a line wider than the window with its gutters (one `│ ` for each container it is in)
+      is laid out: word-wrapped to the window less the gutters, each row with the gutters before it, one `block` for
+      the line. A word wider than that is broken at the width. A line that fits has its gutters as `insert`s.
+    - **The rows' styles** are the drawing's own: the element's marks (a border, a bullet, a checkbox, inline code, a
+      component's name, params set back) are applied to its text before it is wrapped, as segments. The editor's own
+      highlighting (tree-sitter's emphasis, a link) can't reach virtual text: those rows show it as text, and the
+      cursor's line shows it again as it reveals the raw text.
+    - **Revealing**: a block gives way as its element's marks do (decision 5): a table's on all its lines, a line's on
+      its line. As a block hides its lines whole, it gives way on them with `render.reveal: off` too, so they can be
+      edited.
+    - **Widths** are display cells (Unicode's East Asian width), as Neovim counts them.
+    - **A window that doesn't wrap** has nothing laid out: its long lines scroll, and the renderer scrolls the `line`
+      marks with them (Neovim's `virt_lines_overflow = 'scroll'`), so a table's borders stay with its rows.
+    - **The window** is the one the renderer asks for: in Neovim, a plan is the buffer's, so two windows of different
+      widths on one buffer share the plan of the one that asked last.
 
 ## Settled with the user (2026-11-26)
 

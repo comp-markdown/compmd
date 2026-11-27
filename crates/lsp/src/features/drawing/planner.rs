@@ -1,17 +1,20 @@
 //! What an element's drawing writes its marks into: the document's lines, the primitives and settings the plan
 //! follows, the processor's tokens, and the marks so far. It gives each mark its `reveal` lines by `render.reveal`
-//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), the marks on the lines
-//! asked for, sorted by where they start (decision 4).
+//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), what is wider than the
+//! window laid out (decision 15), the marks on the lines asked for, sorted by where they start (decision 4).
 
 use compmd::tokens::SyntaxToken;
 use lsp_types::{Position, Range};
 
+use super::fit::{self, Wide};
 use super::glyphs::Glyphs;
 use super::line_span::{LineSpan, lsp_line};
 use super::mark::{Drawn, Mark, Segment};
 use super::planning::Planning;
 use super::primitive::Primitive;
 use super::source::Source;
+use super::wide_table::{Fitting, WideTable};
+use super::window::Window;
 use crate::settings::{RenderSettings, Reveal};
 
 /// The part of an element a mark draws, by its lines, and the element's own lines: what it gives way on.
@@ -30,22 +33,45 @@ pub(crate) struct Planner<'a> {
     glyphs: Glyphs<'a>,
     tokens: &'a [SyntaxToken],
     marks: Vec<Mark>,
+    /// The width what is wider is laid out to: `None` unless the client draws `block` in a window that wraps.
+    layout_width: Option<usize>,
+    wide: Wide,
 }
 
 impl<'a> Planner<'a> {
-    /// A plan of `source` with `planning`, the processor's `tokens` for CompMD's own syntax.
+    /// A plan of `source` with `planning` for `window`, the processor's `tokens` for CompMD's own syntax.
     pub(crate) fn new(
         source: Source<'a>,
-        planning: &'a Planning,
+        (planning, window): (&'a Planning, Option<Window>),
         tokens: &'a [SyntaxToken],
     ) -> Self {
         let render = &planning.render;
+        let layout_width = window
+            .and_then(Window::layout_width)
+            .filter(|_| planning.primitives.contains(Primitive::Block));
         Self {
             source,
             planning,
             glyphs: Glyphs::new(render.glyphs, &render.glyph),
             tokens,
             marks: Vec::new(),
+            layout_width,
+            wide: Wide::default(),
+        }
+    }
+
+    /// `table` is laid out if it is wider than the window (decision 15).
+    pub(crate) fn may_lay_out_table(&mut self, table: WideTable) {
+        if self.layout_width.is_some() {
+            self.wide.tables.push(table);
+        }
+    }
+
+    /// `line`, in a container at `column`, is laid out if it is wider than the window (decision 15).
+    pub(crate) fn may_lay_out_line(&mut self, line: usize, column: usize) {
+        if self.layout_width.is_some() {
+            let innermost = self.wide.lines.entry(line).or_default();
+            *innermost = (*innermost).max(column);
         }
     }
 
@@ -173,6 +199,16 @@ impl<'a> Planner<'a> {
             .into_iter()
             .filter(|mark| primitives.contains(mark.drawn.primitive()))
             .collect();
+        if let Some(width) = self.layout_width {
+            let glyph = |name: &str| self.glyphs.get(name);
+            let fitting = Fitting {
+                width,
+                borders: self.planning.render.table.options.borders,
+                glyph: &glyph,
+            };
+            let reveal = self.planning.render.reveal;
+            marks = fit::lay_out(marks, &self.wide, &self.source, (&fitting, reveal));
+        }
         marks.retain(|mark| mark.drawn.lines().meets(asked));
         marks.sort_by_key(|mark| mark.drawn.start());
         marks

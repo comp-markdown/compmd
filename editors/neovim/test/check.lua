@@ -122,17 +122,16 @@ check(drawn, 'the buffer is drawn by the server\'s plan')
 check(on_row(buffer, 4, function(mark)
   return texts(mark) == 'H1' and mark.details.virt_text[1][2] == 'CompmdHeadingMarker'
 end), "a heading's # is replaced by its level, H1, set back")
--- The status column of line `lnum` in the current window, as Neovim draws it on each of the line's rows.
-local function status_column(lnum)
-  return vim.api.nvim_eval_statusline(vim.wo.statuscolumn, { winid = 0, use_statuscol_lnum = lnum }).str
+local function gutter_on(of, row)
+  return on_row(of, row, function(mark)
+    return mark.details.virt_text_pos == 'inline' and texts(mark) == '│ '
+  end)
 end
 check(
-  status_column(8):find('│', 1, true) ~= nil and not status_column(7):find('│', 1, true),
-  "a container's lines have its gutter in the status column, its opener none: " .. status_column(8)
+  gutter_on(buffer, 7) and not gutter_on(buffer, 6),
+  "a container's lines have its gutter before them, its opener none"
 )
-check(not on_row(buffer, 7, function(mark)
-  return mark.details.virt_text ~= nil
-end), 'and its text is as written, so a wrapped row keeps the gutter')
+check(vim.wo.statuscolumn == '', 'and the status column is the window\'s own, so no other line moves')
 check(on_row(buffer, 6, function(mark)
   return mark.details.hl_group == 'CompmdComponent'
 end) and not on_row(buffer, 6, function(mark)
@@ -176,8 +175,10 @@ local function drawn_lines(of)
     local hidden, inserted, concealed, above, below, overlay = false, {}, {}, {}, {}, nil
     for _, mark in ipairs(all) do
       local details = mark.details
+      if details.conceal_lines and mark.row <= row - 1 and row - 1 <= (details.end_row or mark.row) then
+        hidden = true
+      end
       if mark.row == row - 1 then
-        hidden = hidden or details.conceal_lines ~= nil
         if details.virt_text_pos == 'overlay' then
           overlay = vim.trim(texts(mark))
         end
@@ -187,8 +188,11 @@ local function drawn_lines(of)
         if details.virt_text_pos == 'inline' then
           table.insert(inserted, { mark.col, texts(mark) })
         end
-        if details.virt_lines then
-          table.insert(details.virt_lines_above and above or below, texts(mark))
+        for _, chunks in ipairs(details.virt_lines or {}) do
+          local text = table.concat(vim.iter(chunks):map(function(chunk)
+            return chunk[1]
+          end):totable())
+          table.insert(details.virt_lines_above and above or below, text)
         end
       end
     end
@@ -292,16 +296,43 @@ local function boxed_lines()
   return table.concat(drawn_lines(boxed_buffer), ' / ')
 end
 check(vim.wait(20000, function()
-  return status_column(3):find('│', 1, true) ~= nil
-end, 50), 'a box has its gutter on the line inside: ' .. status_column(3))
+  return gutter_on(boxed_buffer, 2)
+end, 50), 'a box has its gutter on the line inside: ' .. boxed_lines())
 check(
-  not status_column(2):find('│', 1, true) and not status_column(4):find('│', 1, true),
+  not gutter_on(boxed_buffer, 1) and not gutter_on(boxed_buffer, 3),
   'and none on its continuation line or its closer'
 )
 check(
-  vim.deep_equal(drawn_lines(boxed_buffer), { '::: box {padding=s}', '::: + gap=m', 'Inside.', '::: /box', '', 'After.' }),
+  vim.deep_equal(drawn_lines(boxed_buffer), { '::: box {padding=s}', '::: + gap=m', '│ Inside.', '::: /box', '', 'After.' }),
   'its lines as written, with no borders: ' .. boxed_lines()
 )
+
+-- What is wider than the window, laid out to fit it: a table's cells wrapped in narrowed columns, a line in a box
+-- wrapped with the gutter on each row; the cursor's line shows as written.
+local wide = folder .. '/wide.comp.md'
+local long = 'The harbour wakes before the boats go out, and the gulls follow the first of them past the bar.'
+vim.fn.writefile({ 'Wide.', '', '| Port | Notes |', '| ---- | ----- |', '| Hull | ' .. long .. ' |', '', '::: box', long, '::: /box' }, wide)
+vim.cmd.edit(wide)
+local wide_buffer = vim.api.nvim_get_current_buf()
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+local window_width = vim.api.nvim_win_get_width(0)
+local function wide_lines()
+  return table.concat(drawn_lines(wide_buffer), ' / ')
+end
+local function laid_out()
+  local lines = drawn_lines(wide_buffer)
+  local narrow = vim.iter(lines):all(function(line)
+    return vim.fn.strdisplaywidth(line) <= window_width
+  end)
+  local boxed_rows = vim.iter(lines):filter(function(line)
+    return line:find('│ ', 1, true) == 1
+  end):totable()
+  return narrow and lines[3] ~= nil and lines[3]:find('┌', 1, true) == 1 and #boxed_rows >= 2
+end
+check(vim.wait(20000, laid_out, 50), 'what is wider than the window is laid out to fit it: ' .. wide_lines())
+vim.api.nvim_win_set_cursor(0, { 8, 0 })
+drawing.redraw(wide_buffer)
+check(vim.list_contains(drawn_lines(wide_buffer), long), "the cursor's line shows as written: " .. wide_lines())
 
 -- A code block where it is written: its fence marks set back, its language coloured, its code left to Neovim.
 local fenced = folder .. '/fenced.md'
