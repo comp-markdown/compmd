@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 465,
+    "next_number": 468,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -20392,14 +20392,14 @@
       "description": "A code block, a `render=both` block's code among them, looks better in a blog than in the preview: the blog's theme (`npm-packages/blog/theme/default.css`) gives its `pre` the highlighting theme's background, padding and rounded corners, while the preview's stylesheet (`npm-packages/devtools/preview/public/document.css`) and the playground's it copies (`website/public/playground/frame.css`) have no rule for it. Both highlight with Shiki in GitHub's light and dark themes.\n\n## Change\n\nThe code blocks only, chosen by the user (2026-11-27): the blog's `pre` look, light and dark, in the preview's and the playground's stylesheets. Their column and type stay as they are.\n\n## Check\n\nThe two pages side by side in a browser, light and dark, before and after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/devtools/preview/public/document.css",
         "website/public/playground/frame.css"
       ],
       "created_at": "2026-11-27T23:16:28Z",
-      "updated_at": "2026-11-27T23:19:55Z",
+      "updated_at": "2026-11-27T23:40:54Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20412,7 +20412,118 @@
       "number": 464,
       "started_at": "2026-11-27T23:16:32Z",
       "started_by": "claude:89a77ee9",
-      "commit": "063edb2680e431e0a9f9bf46dc1ea20033720d83"
+      "commit": "ee48b79c89f5c54fc808bcfdad3f544671db9945",
+      "code_reviews": [
+        {
+          "id": "01a21f62-1ffd-7255-8a7c-96c9fcacf31c",
+          "ref": "CR-199"
+        }
+      ],
+      "review_requested_at": "2026-11-27T23:40:54Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-27T23:40:54Z",
+          "kind": "review",
+          "text": "CR-199: The site’s code frame in the preview and the playground",
+          "by": "claude:89a77ee9"
+        }
+      ]
+    },
+    {
+      "id": "01a21f5d-c5a4-7440-b937-ec4c155436c2",
+      "name": "The hosting check covers a host's registry proxy",
+      "type": "test",
+      "priority": "P1",
+      "description": "A host that fetches registry packs through itself (`fetch: \"host\"`) serves a `registry/` proxy: `@compmd/registry`'s `registryProxy` in JavaScript, `compmd_host::registry::Proxy` in Rust (the Tauri plugin's scheme serves it). The hosting check (`@compmd/sandbox`'s) checked the frames' contract but not the proxy.\n\n## Scope, chosen by the user (2026-11-27)\n\nThe check runs in the host's page, so it checks the proxy as the page reaches it:\n- given a pack its registries have (`registry: { pack }`), the pack's metadata comes from `registry/`, every tarball's URL is the proxy's own, and a tarball comes through it;\n- without `registry`, the report lists the proxy under `skipped`.\n\nWhat the proxy sends the registry, and that it never fetches a tarball from another origin, the page can't see: those stay with each proxy's own tests. `registryProxy`'s cover both; `registry::Proxy` passes nothing of the reader's on by its signature, and gains a test for another origin's tarball.\n\n`docs/hosting.md`, decision 11, says so.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/README.md",
+        "docs/hosting.md",
+        "npm-packages/sandbox/src/check/check.ts",
+        "crates/host/src/registry/proxy/tests.rs"
+      ],
+      "created_at": "2026-11-27T23:36:08Z",
+      "updated_at": "2026-11-27T23:44:13Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-27T23:36:08Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 465,
+      "from": [
+        "IN-5"
+      ],
+      "started_at": "2026-11-27T23:36:52Z",
+      "started_by": "claude:89a77ee9"
+    },
+    {
+      "id": "01a21f5d-c5a4-7440-b937-ec4d7bc9c111",
+      "name": "Registry companion: what a version's download count tells, and a spinning frame from any published pack",
+      "type": "docs",
+      "priority": "P2",
+      "description": "Two points for `spec/compmd-registry-v1.md`, a spec change for the maintainer's go:\n\n- **Download counts.** npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). A line under *Who fetches* (section 4), and whether a host option that accepts only exact versions with an `integrity` is worth naming.\n- **A frame that spins.** In WebKit a strict frame that spins can't be stopped (the sandbox's *What a browser can't stop*). With registry packs any published pack can do it, not only the packs a host chose: said in the companion too.\n\nThe wording is proposed and reviewed with the user before it is written, with its changelog entry.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md"
+      ],
+      "created_at": "2026-11-27T23:36:08Z",
+      "updated_at": "2026-11-27T23:36:08Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-27T23:36:08Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "with": "user",
+      "number": 466,
+      "from": [
+        "IN-5"
+      ]
+    },
+    {
+      "id": "01a21f5d-c5a4-7440-b937-ec4ea4314592",
+      "name": "Design: CEL functions for reading and showing typed values",
+      "type": "docs",
+      "priority": "P1",
+      "description": "A host whose users define their own value types (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with a few CEL expressions: `read` (text to a value), `show` (a value to its text) and `check` (a condition it meets). They run for every value shown, so they must be deterministic, locale-free and cheap. The same functions would help any document's expressions that parse or format text.\n\n## What the profile has (spec §8.2)\n\n- Already: the strings extension's `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring`; `duration` with its arithmetic and getters.\n- Partly: `double(\"7.5\")`, which is an evaluation error, not \"no value\", on text that isn't a number.\n- Not: `format` (locale-free, fixed decimals); captures from a pattern (`extract`, RE2 semantics: `matches` is left out because dialects differ and some can be made slow); optional values (`?.`, `[?…]`, `orValue`, `optional.of`); a cost limit per evaluation; a named deterministic profile (no `md.now()`, no remote data).\n\n## The design\n\nA design document, decisions first, settled with the user before any spec change:\n1. Which of these join the profile, and in which shape (CEL's own extensions, or `md.` functions), tried on real expressions.\n2. A regex dialect every implementation can give in linear time, for `extract`.\n3. Whether the spec names a deterministic, cost-limited profile a host can rely on, and how a host evaluates a program compiled once against many values.\n4. Whether a unit table and duration formats (`md.units`, `md.format`) belong in CompMD or stay a host's.\n\nThen the spec changes (with conformance cases and the changelog), as tasks of their own.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/README.md"
+      ],
+      "created_at": "2026-11-27T23:36:08Z",
+      "updated_at": "2026-11-27T23:36:08Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-27T23:36:08Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "with": "user",
+      "number": 467,
+      "from": [
+        "IN-6"
+      ]
     }
   ]
 }

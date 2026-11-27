@@ -28,7 +28,8 @@ declare module "vitest" {
     /**
      * Hosts serving the frames in the bundle's layout, `<host>/frames/${CHECK_HASH}/` and `<host>/packs/`, one per
      * folder: `good/` serves the contract; `loose/` without its headers; `lax/` answers 200 for any path; `plain/`
-     * has no `highlight.js`; `open/` serves frames whose policy lets them fetch.
+     * has no `highlight.js`; `open/` serves frames whose policy lets them fetch. `good/` serves a `registry/` proxy
+     * with `@kit/drawn`; `unrewritten/`, one that leaves the registry's tarball URL.
      */
     hosts: string;
   }
@@ -66,8 +67,21 @@ function recording(hits: Hits, respond: (path: string, answer: (status: number, 
 }
 
 /**
+ * A `registry/` proxy's answer to `path` on `host`, which has `@kit/drawn` at 1.0.0: `good/`'s passes its metadata on
+ * with its tarball's URL its own and the tarball through; `unrewritten/`'s leaves the registry's URL. `undefined` for
+ * any other host or path.
+ */
+function proxyAnswer(host: string, path: string): { body: string; type: string } | undefined {
+  if (host !== "good" && host !== "unrewritten") return undefined;
+  if (path === "registry/-/tarball/@kit/drawn/1.0.0") return { body: "a tarball", type: "application/octet-stream" };
+  if (path !== "registry/@kit%2fdrawn") return undefined;
+  const tarball = host === "good" ? `/${host}/registry/-/tarball/@kit/drawn/1.0.0` : "https://registry.compmd-check.invalid/@kit/drawn/-/drawn-1.0.0.tgz";
+  return { body: JSON.stringify({ name: "@kit/drawn", versions: { "1.0.0": { version: "1.0.0", dist: { tarball } } } }), type: "application/vnd.npm.install-v1+json" };
+}
+
+/**
  * The hosts the check is tried on: each serves `sandbox` (or, for `open/`, `open`) at `frames/${CHECK_HASH}/` and its
- * `packs/` at `packs/`, as its folder says it breaks the contract.
+ * `packs/` at `packs/`, as its folder says it breaks the contract; `good/` and `unrewritten/` serve `registry/` too.
  */
 function hostsServer(sandbox: string, open: string): Server {
   const contract = Object.fromEntries(Object.entries(CONTRACT_HEADERS).map(([name, value]) => [name.toLowerCase(), value]));
@@ -75,6 +89,8 @@ function hostsServer(sandbox: string, open: string): Server {
     const [, host = "", ...parts] = new URL(request.url ?? "/", "http://localhost").pathname.split("/");
     const path = parts.join("/");
     const frames = `frames/${CHECK_HASH}/`;
+    const proxied = proxyAnswer(host, path);
+    if (proxied) return response.writeHead(200, { "access-control-allow-origin": "*", "content-type": proxied.type }).end(proxied.body);
     const refuse = () => response.writeHead(host === "lax" ? 200 : 404, { "access-control-allow-origin": "*", "content-type": "text/plain" }).end("not a file of the frames or packs this host serves");
     const file = path.startsWith(frames) ? join(host === "open" ? open : sandbox, path.slice(frames.length)) : path.startsWith("packs/") ? join(sandbox, path) : undefined;
     if (file === undefined || parts.includes("..") || (host === "plain" && path.endsWith("highlight.js"))) return refuse();

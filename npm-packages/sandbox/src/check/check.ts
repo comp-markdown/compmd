@@ -1,7 +1,7 @@
 // The hosting check (docs/hosting.md, decision 11): what every host runs in its real browser or webview, so a host
 // knows it serves the bundle as the sandbox needs: a strict frame from its origin, opaque, with no host API and no
 // network; a page whose `frame-src` keeps frames there; a highlighted code block; packs' modules by URL; the
-// contract's headers, and nothing outside it.
+// contract's headers, and nothing outside it; and, given a pack, the `registry/` proxy as the page reaches it.
 
 import type { HostComponent } from "@compmd/processor";
 import type { ExpandedComponent, ExpandedRoot } from "@compmd/render";
@@ -40,15 +40,22 @@ export interface CheckOptions {
   webkitIpc?: "absent" | "guarded";
   /** Packs' modules that must load by their URL and draw: a bundled pack's, and one from the host's store. */
   packs?: readonly CheckedPack[];
+  /**
+   * For a host that fetches registry packs through itself (`fetch: "host"`): a pack its registries have, by name
+   * (`@scope/pack`), which the page asks its `registry/` proxy for. Without it, the proxy is skipped.
+   */
+  registry?: { pack: string };
   /** How long the check waits for what it looks at, in ms (30 000 unless given). */
   timeout?: number;
 }
 
-/** What the check found: whether every check passed, each check that passed and each that failed, with why. */
+/** What the check found: whether every check passed, each check that passed, each that failed with why, and what it skipped. */
 export interface CheckReport {
   ok: boolean;
   passed: string[];
   failed: string[];
+  /** What wasn't checked, with why: the `registry/` proxy when the adapter names no pack. */
+  skipped: string[];
   /** One line for an adapter's output: what passed, or what failed. */
   message: string;
 }
@@ -56,11 +63,12 @@ export interface CheckReport {
 /** A hash no build of the frames has, for a path outside the contract. */
 const NO_BUILD = "frames/0000000000000000/strict.html";
 
-/** One check's outcome: a description, and why it failed when it did. */
-type Outcome = { check: string; failure?: string };
+/** One check's outcome: a description, and why it failed when it did, or why it was skipped. */
+type Outcome = { check: string; failure?: string; skipped?: string };
 
 const passing = (check: string): Outcome => ({ check });
 const failing = (check: string, failure: string): Outcome => ({ check, failure });
+const skipping = (check: string, why: string): Outcome => ({ check, skipped: why });
 
 /** Waits until `done` holds, or `ms` has passed. */
 async function until(done: () => boolean, ms: number): Promise<void> {
@@ -94,6 +102,42 @@ async function refused(url: string): Promise<Outcome> {
   const answer = await asked(url);
   if ("error" in answer) return failing(check, `the page couldn't read the answer: ${answer.error} (a refusal needs \`Access-Control-Allow-Origin: *\`)`);
   return answer.status === 404 ? passing(check) : failing(check, `it answered ${String(answer.status)}`);
+}
+
+/** A pack's versions' tarball URLs in its metadata `body`; `undefined` when it isn't a pack's metadata. */
+function tarballsOf(body: unknown): string[] | undefined {
+  const versions = (body as { versions?: unknown } | null)?.versions;
+  if (typeof versions !== "object" || versions === null) return undefined;
+  return Object.values(versions).map((version) => {
+    const tarball = (version as { dist?: { tarball?: unknown } } | null)?.dist?.tarball;
+    return typeof tarball === "string" ? tarball : "";
+  });
+}
+
+/**
+ * Whether the host's `registry/` proxy, at `base`, passes `pack`'s metadata on with every tarball's URL its own (a
+ * path or a URL under `base`), and a tarball through it. What it sends the registry, and that it never fetches a
+ * tarball from another origin, the page can't see: those are tested with each proxy.
+ */
+async function proxied(base: string, pack: string): Promise<Outcome[]> {
+  const metadataCheck = `\`registry/\` passes on \`${pack}\`'s metadata, every tarball's URL its own`;
+  const tarballCheck = "a tarball comes through `registry/`";
+  const url = `${base}${pack.replace("/", "%2f")}`;
+  let body: unknown;
+  try {
+    const response = await fetch(url, { cache: "no-store", headers: { accept: "application/vnd.npm.install-v1+json" } });
+    if (response.status !== 200) return [failing(metadataCheck, `it answered ${String(response.status)}`), skipping(tarballCheck, "no metadata to take a tarball's URL from")];
+    body = await response.json();
+  } catch (error) {
+    return [failing(metadataCheck, `the page couldn't fetch it: ${messageOf(error)} (does its policy allow \`connect-src\` to \`registry/\`?)`), skipping(tarballCheck, "no metadata to take a tarball's URL from")];
+  }
+  const tarballs = (tarballsOf(body) ?? []).map((tarball) => new URL(tarball, url).href);
+  if (tarballs.length === 0) return [failing(metadataCheck, "its answer has no versions"), skipping(tarballCheck, "no metadata to take a tarball's URL from")];
+  const elsewhere = tarballs.filter((tarball) => !tarball.startsWith(`${base}-/tarball/`));
+  const metadata = elsewhere.length === 0 ? passing(metadataCheck) : failing(metadataCheck, `tarballs are at ${elsewhere.join(", ")}: the page would fetch them from the registry itself`);
+  const answer = await asked(tarballs[0] ?? "");
+  const tarball = "error" in answer ? failing(tarballCheck, `the page couldn't fetch it: ${answer.error}`) : answer.status === 200 ? passing(tarballCheck) : failing(tarballCheck, `it answered ${String(answer.status)}`);
+  return [metadata, tarball];
 }
 
 /** An origin no frame may load from, for the `frame-src` check: `.invalid` never resolves. */
@@ -165,6 +209,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   // A refusal comes at once; a page that lets the frame go has nothing to wait for.
   const confined = await framesConfined(options.container, Math.min(ms, 2000));
   const outside = await Promise.all([refused(new URL(NO_BUILD, at).href), refused(`${base}not-a-file-of-the-frames.js`)]);
+  const proxy = options.registry ? await proxied(new URL("registry/", at).href, options.registry.pack) : [skipping("the `registry/` proxy", "the adapter named no pack its registries have (`registry`)")];
 
   // The packs' modules, asked of the host: each must come by its URL, not as code.
   const byUrl = new Map<string, boolean>();
@@ -217,12 +262,13 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
     }),
   ];
   const other = errors.filter(({ component }) => !/^pack-\d+$/.test(component));
-  return report([...served, ...outside, confined, ...drawn, ...(other.length > 0 ? [failing("the check's document draws without errors", other.map(({ component, message }) => `${component}: ${message}`).join("; "))] : [])]);
+  return report([...served, ...outside, confined, ...proxy, ...drawn, ...(other.length > 0 ? [failing("the check's document draws without errors", other.map(({ component, message }) => `${component}: ${message}`).join("; "))] : [])]);
 }
 
 /** The report of `outcomes`. */
 function report(outcomes: readonly Outcome[]): CheckReport {
   const failed = outcomes.filter((outcome) => outcome.failure !== undefined).map(({ check, failure }) => `${check}: ${failure ?? ""}`);
-  const passed = outcomes.filter((outcome) => outcome.failure === undefined).map(({ check }) => check);
-  return { ok: failed.length === 0, passed, failed, message: failed.length === 0 ? `passed: ${passed.join("; ")}` : `failed: ${failed.join("; ")}` };
+  const skipped = outcomes.filter((outcome) => outcome.skipped !== undefined).map(({ check, skipped }) => `${check}: ${skipped ?? ""}`);
+  const passed = outcomes.filter((outcome) => outcome.failure === undefined && outcome.skipped === undefined).map(({ check }) => check);
+  return { ok: failed.length === 0, passed, failed, skipped, message: failed.length === 0 ? `passed: ${passed.join("; ")}` : `failed: ${failed.join("; ")}` };
 }

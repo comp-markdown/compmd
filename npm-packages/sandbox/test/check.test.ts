@@ -63,6 +63,25 @@ describe("the hosting check", () => {
       ]),
     );
     expect(report.message).toMatch(/^passed: /);
+    expect(report.skipped).toEqual(["the `registry/` proxy: the adapter named no pack its registries have (`registry`)"]);
+  }, 30_000);
+
+  it("passes a host's `registry/` proxy that gives the pack's metadata, its tarballs its own, and a tarball", async () => {
+    const report = await checked("good", { registry: { pack: "@kit/drawn" } });
+    expect(report.failed).toEqual([]);
+    expect(report.skipped).toEqual([]);
+    expect(report.passed).toEqual(expect.arrayContaining(["`registry/` passes on `@kit/drawn`'s metadata, every tarball's URL its own", "a tarball comes through `registry/`"]));
+  }, 30_000);
+
+  it("fails a proxy that leaves the registry's tarball URLs, and a host with none", async () => {
+    const unrewritten = await checked("unrewritten", { registry: { pack: "@kit/drawn" } });
+    expect(unrewritten.failed).toEqual([
+      "`registry/` passes on `@kit/drawn`'s metadata, every tarball's URL its own: tarballs are at https://registry.compmd-check.invalid/@kit/drawn/-/drawn-1.0.0.tgz: the page would fetch them from the registry itself",
+      expect.stringMatching(/^a tarball comes through `registry\/`: /),
+    ]);
+    const none = await checked("plain", { registry: { pack: "@kit/drawn" } });
+    expect(none.failed).toContain("`registry/` passes on `@kit/drawn`'s metadata, every tarball's URL its own: it answered 404");
+    expect(none.skipped).toEqual(["a tarball comes through `registry/`: no metadata to take a tarball's URL from"]);
   }, 30_000);
 
   it("fails a host that leaves out the contract's headers", async () => {
@@ -112,6 +131,7 @@ describe("the hosting check", () => {
       ok: false,
       passed: [],
       failed: ["the bundle has an origin: neither the options nor the host's adapter (`__COMPMD__`) give one"],
+      skipped: [],
       message: "failed: the bundle has an origin: neither the options nor the host's adapter (`__COMPMD__`) give one",
     });
   });

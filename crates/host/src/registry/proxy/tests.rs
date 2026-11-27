@@ -62,6 +62,22 @@ fn a_tarball_passes_on_as_its_bytes_up_to_the_size_cap() {
 }
 
 #[test]
+fn a_tarball_its_metadata_puts_on_another_origin_is_never_fetched() {
+    let registry = LocalRegistry::serve(&[notes()]).expect("served");
+    // The same registry named by another host: its metadata puts the tarball on `127.0.0.1`, another origin.
+    let elsewhere = registry.url().replace("127.0.0.1", "localhost");
+    let options = Options::new(BTreeMap::from([("@kit".to_owned(), elsewhere)]));
+    let proxy = Proxy::new(options, Client::new(Duration::from_secs(5)));
+    let answer = proxy.answer("-/tarball/@kit/notes/1.0.0", BASE);
+    assert_eq!(answer.status(), StatusCode::BAD_GATEWAY);
+    assert_eq!(
+        registry.asked(),
+        ["/@kit%2fnotes"],
+        "its metadata asked, its tarball not"
+    );
+}
+
+#[test]
 fn what_no_registry_has_is_not_found_and_a_failing_registry_is_a_bad_gateway() {
     let registry = LocalRegistry::serve(&[notes()]).expect("served");
     let proxy = proxy(&registry, 1000);

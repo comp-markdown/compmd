@@ -64,20 +64,31 @@
     {
       "id": "IN-5",
       "text": "Registry packs in Rust hosts: compmd-host and tauri-plugin-compmd have no registry proxy or fetcher.\n\nA document may import a pack from a registry at runtime (`@compmd/registry`'s `resolvePacks`), and with `fetch: \"host\"`, the default, the page reaches the registry only through a proxy on its own origin (`compmd/registry/`). That proxy exists only in JavaScript (`registryProxy`, for Node or a worker; the Vite dev server and `vite preview` serve it).\n\nA host whose server is Rust has nothing to serve it with:\n- `compmd-host` 0.11.0 has the `Store` and `FolderStore` for \"packs a host fetches later\", and `respond` serves what they keep, but nothing in it fetches them: no npm metadata client, no tarball download, no proxy route.\n- `tauri-plugin-compmd` 0.11.0 has no `compmd/registry/` route on its scheme, so a desktop app's page has no same-origin proxy, and `fetch: \"host\"` can't work there; `direct` would expose readers to the registry, which the app shouldn't do.\n\nSo every Rust or Tauri host must write the proxy itself, with every rule `registryProxy` keeps: the short metadata with each tarball's URL rewritten to the proxy, tarballs fetched only from the registry's origin, no credentials and nothing the reader sent passed on, bounded downloads, and a private registry's token only on the server. atm (atm serve, Rust; the atm app, Tauri) is the first such host: it wants documents to import packs from npm without bundling each one at build time.\n\nWhat would help, in CompMD:\n1. A Rust registry proxy with the same contract as `registryProxy` (`GET <base><name>` and `GET <base>-/tarball/<name>/<version>`), registries by scope as `.npmrc` has them, usable from any HTTP server (an `http::Request` to `http::Response` handler, like `respond`).\n2. Optionally a Rust fetcher that checks a release (the registry's `dist.integrity`, the size cap, the tar's bounds, text files only) and keeps it in a `FolderStore`, so a host can cache releases on its own disk, shared by every page and kept across restarts and offline, and serve them through `respond` like bundled packs.\n3. The route in `tauri-plugin-compmd`, on by the app's configuration (its registries), off by default.\n4. The hosting check (`@compmd/sandbox/check`) covering the proxy: the metadata's tarball URLs rewritten, another origin's tarball refused, nothing of the reader's request passed on.\n\nTwo smaller points found while reviewing this, for the registry companion spec:\n- npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). Worth a line under \"Who fetches\", and maybe a host option that accepts only exact versions with an `integrity`.\n- In WebKit a strict frame that spins can't be stopped (already in the sandbox's \"What a browser can't stop\"); with registry packs any published pack can do it, not only the packs a host chose. Worth saying in the registry companion too.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-11-27T23:08:57Z",
       "created_by": "claude:1638838a",
-      "updated_at": "2026-11-27T23:08:57Z",
-      "from_project": "ATM"
+      "updated_at": "2026-11-27T23:36:12Z",
+      "from_project": "ATM",
+      "tasks": [
+        "CMD-465",
+        "CMD-466"
+      ],
+      "decided_at": "2026-11-27T23:36:12Z",
+      "decided_by": "claude:89a77ee9"
     },
     {
       "id": "IN-6",
       "text": "CEL functions for reading and showing typed values: strings, pattern captures, locale-free numbers, optional values\n\n## Why\n\nA host that lets users define their own value types (a Duration typed as `1h 30m`, a Distance as `7.5 mi`) describes each type with a few CEL expressions instead of code:\n- `read`: typed text to a value;\n- `show`: a value to its text;\n- `check`: a condition a value must meet.\n\nThese expressions run for every value a document or a table shows, on every replica, so they must be deterministic, locale-free and cheap. The same functions would help any CompMD document's expressions that parse or format text, which is why this is asked of CompMD's CEL rather than kept in a host.\n\n## What is needed\n\n| Need | Example | What exactly |\n|---|---|---|\n| **String functions** | `text.trim().lowerAscii()` | CEL's strings extension: `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring` |\n| **Captures from a pattern** | `\"1h 30m\"`, `\"7.5 mi\"`, `\"1:30\"` | a regex match giving its groups, e.g. `text.extract(re)` → a list of the groups, or `optional.none()` when it doesn't match. RE2 semantics, so a pattern can't run away |\n| **Text to number, locale-free** | `double(\"7.5\")` | parsing that refuses grouping and locale separators and gives `optional` instead of an error |\n| **Durations and their parts** | `d.getHours()`, `d.getMinutes()` | CEL's `duration` in arithmetic with timestamps, and its part accessors |\n| **Formatting** | `\"%.1f %s\".format([value, unit])` | the strings extension's `format`, locale-free, with a fixed number of decimals. Locale-aware display stays the host's job, around the result |\n| **Optional values** | `parts[?1].orValue(\"\")` | CEL's optional types (`?.`, `[?…]`, `orValue`, `optional.of`), so a failed reading is \"no value\", not an evaluation error |\n| **Limits** | a table of 10,000 rows | a cost limit per evaluation, and a program compiled once and evaluated many times |\n| **No clock, no I/O** | | expressions in this role must be able to run with no `now()` and no remote data: either a profile that leaves them out, or a documented way for a host to evaluate a program without them |\n\n## Optional, more specific\n\nA unit table and a duration format (`1h 30m`, `1:30`, `90 min`) are narrower. A small `md.units` / `md.format` pair would let documents use them too. If that doesn't fit CompMD, the host keeps them as its own functions on top; please say which.\n\n## Questions\n\n1. Which of these does CompMD's CEL already offer in the released version, and which would be new?\n2. Do they fit the spec as standard CEL extensions (strings, optional) plus one new `extract`, or is another shape preferred?\n3. Is a \"deterministic profile\" (no clock, no I/O, cost-limited) something the spec should name, so a host can rely on it?",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-11-27T23:23:06Z",
       "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-27T23:23:06Z",
-      "from_project": "FIG"
+      "updated_at": "2026-11-27T23:36:12Z",
+      "from_project": "FIG",
+      "tasks": [
+        "CMD-467"
+      ],
+      "decided_at": "2026-11-27T23:36:12Z",
+      "decided_by": "claude:89a77ee9"
     }
   ]
 }
