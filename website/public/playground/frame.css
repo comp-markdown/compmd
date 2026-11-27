@@ -1,5 +1,5 @@
-/* The preview: the page's surface and ink, the editor's sheet (`src/editor.css`), and the chart tokens the examples'
-   charts read, in light and dark. */
+/* The preview: the page's surface and ink, the editor's sheet (`src/editor.css`), the chart tokens the examples'
+   charts read, and code blocks on their theme's background, in light and dark. */
 
 :root {
   color-scheme: light dark;
@@ -63,6 +63,21 @@ a {
   padding: 28px 32px;
   max-width: 72rem;
   margin: 0 auto;
+}
+
+/* Code blocks: on their highlighting theme's background (GitHub's light and dark, as the highlighter's), padded and
+   rounded, as @compmd/blog's default theme draws them. */
+pre {
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  pre {
+    background: #24292e;
+  }
 }
 
 /* The stylesheets a host might give the page, which the editor lets the author try: the sandbox's frames link this
@@ -417,6 +432,7 @@ a {
 :root:has(link[href$="host=terminal"]) pre {
   padding: 12px 16px;
   border: 1px dashed var(--term-dim);
+  border-radius: 0;
   background: rgb(61 255 139 / 4%);
 }
 
@@ -787,4 +803,11 @@ a {
 :root:has(link[href$="host=unstyled"]) a {
   color: revert;
   text-underline-offset: auto;
+}
+
+:root:has(link[href$="host=unstyled"]) pre {
+  overflow-x: revert;
+  padding: revert;
+  border-radius: revert;
+  background: revert;
 }

@@ -85,11 +85,11 @@ describe.each([
     await browser.close();
   });
 
-  /** A new page of the preview, once it listens to the events. */
-  async function opened(): Promise<Page> {
+  /** A new page of the preview in `colorScheme`, once it listens to the events. */
+  async function opened(colorScheme: "light" | "dark" = "light"): Promise<Page> {
     // The page before it gone, so the one listening is this one: it listens only once it has the request.
     await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(0);
-    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, colorScheme });
     await page.goto(`http://localhost:${String(PORT)}/`);
     await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(1);
     return page;
@@ -146,6 +146,24 @@ describe.each([
     // To look at, beside the built site.
     await frame.locator("table").screenshot({ path: join(OUT, `table-${type.name()}.png`) });
     await page.close();
+  });
+
+  it.each(["light", "dark"] as const)("draws a code block on its theme's background, padded and rounded, in %s", async (scheme) => {
+    const page = await opened(scheme);
+    change("```ts\nconst tide = { high: 6.12, low: 12.3 };\n```\n", 1);
+    const frame = page.frameLocator("iframe");
+    const pre = frame.locator("pre");
+    await expect.poll(() => pre.count(), { timeout: 20_000 }).toBe(1);
+    // Highlighted: its tokens drawn, each a span.
+    await expect.poll(() => pre.locator("span").count(), { timeout: 20_000 }).toBeGreaterThan(1);
+    // To look at, beside the built site.
+    await frame.locator(".compmd-code").screenshot({ path: join(OUT, `code-${scheme}-${type.name()}.png`) });
+    const look = await pre.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, radius: style.borderTopLeftRadius, padding: style.paddingInlineStart };
+    });
+    await page.close();
+    expect(look).toEqual({ background: scheme === "light" ? "rgb(255, 255, 255)" : "rgb(36, 41, 46)", radius: "6px", padding: "16px" });
   });
 
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {

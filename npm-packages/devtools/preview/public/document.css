@@ -1,6 +1,7 @@
 /* The preview's look, the host's stylesheet the page's frame links: the playground's reference look
    (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
-   around it, the chart tokens charts read, and tables bordered and banded. Boxes and components are the renderer's. */
+   around it, the chart tokens charts read, tables bordered and banded, and code blocks on their theme's background.
+   Boxes and components are the renderer's. */
 
 :root {
   color-scheme: light dark;
@@ -86,4 +87,19 @@ thead th {
 
 tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--viz-primary) 4%, var(--viz-surface));
+}
+
+/* Code blocks: on their highlighting theme's background (GitHub's light and dark, as the highlighter's), padded and
+   rounded, as @compmd/blog's default theme draws them. */
+pre {
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  pre {
+    background: #24292e;
+  }
 }
