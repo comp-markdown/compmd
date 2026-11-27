@@ -318,7 +318,7 @@ impl Worker {
                 self.preview.processed(page);
                 self.suggest(registries, &suggest);
                 self.unregistered = (!site_fetches_own).then(|| Unregistered {
-                    add: AddRegistry::of(&self.document.root, self.registry.own(), self.encoding),
+                    add: AddRegistry::of(&self.document.root, self.registry.own()),
                     warnings: Vec::new(),
                 });
                 let diagnostics = self.diagnostics_of(&processor);

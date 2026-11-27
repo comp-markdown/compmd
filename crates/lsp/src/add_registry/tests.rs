@@ -18,26 +18,10 @@ fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
     dir
 }
 
-/// The text of `file` in `root` once `add`'s edit is made to it.
-fn edited(add: &AddRegistry, root: &Path, file: &str) -> String {
-    let path = root.join(file);
-    let text = fs::read_to_string(&path).expect("the file");
-    let uri = uri_of(&path).expect("a URI");
-    let (_, edits) = add
-        .edit
-        .changes
-        .iter()
-        .flatten()
-        .find(|(changed, _)| **changed == uri)
-        .expect("the file's edits");
-    let mut edits = edits.clone();
-    edits.sort_by_key(|edit| std::cmp::Reverse(edit.range.start));
-    let mut chars: Vec<char> = text.chars().collect();
-    for edit in edits {
-        let at = Encoding::Utf16.offset(&text, edit.range.start);
-        chars.splice(at..at, edit.new_text.chars());
-    }
-    chars.into_iter().collect()
+/// The text of `file` in `root` once `add` is written.
+fn written(add: &AddRegistry, root: &Path, file: &str) -> String {
+    add.write().expect("written");
+    fs::read_to_string(root.join(file)).expect("the file")
 }
 
 #[test]
@@ -46,10 +30,10 @@ fn a_configuration_without_registries_gets_them_and_direct_without_a_proxy() {
         "direct",
         &[("compmd.config.json", "{\n  \"imports\": \"any\"\n}\n")],
     );
-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
+    let add = AddRegistry::of(&root, NPM).expect("a change");
     assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Direct));
     assert_eq!(
-        edited(&add, &root, CONFIG_FILE),
+        written(&add, &root, CONFIG_FILE),
         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\",\n  \"imports\": \"any\"\n}\n"
     );
     assert!(add.question().contains("compmd.config.json names it"));
@@ -58,16 +42,23 @@ fn a_configuration_without_registries_gets_them_and_direct_without_a_proxy() {
         add.title(),
         "Add npm for `@comp-markdown` to compmd.config.json"
     );
+    assert_eq!(
+        add.written(),
+        format!(
+            "Added npm for `@comp-markdown` to {}",
+            root.join(CONFIG_FILE).display()
+        )
+    );
 }
 
 #[test]
 fn registries_already_named_get_one_more_and_their_host_fetches_it() {
     let config = "{ \"registries\": { \"@kit\": \"https://npm.kit.example/\" } }";
     let root = project("named", &[("compmd.config.json", config)]);
-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
+    let add = AddRegistry::of(&root, NPM).expect("a change");
     assert_eq!(add.fetch, Fetch::Host);
     assert_eq!(
-        edited(&add, &root, CONFIG_FILE),
+        written(&add, &root, CONFIG_FILE),
         "{ \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\", \"@kit\": \"https://npm.kit.example/\" } }"
     );
     assert!(
@@ -77,13 +68,13 @@ fn registries_already_named_get_one_more_and_their_host_fetches_it() {
 }
 
 #[test]
-fn a_configuration_in_package_json_is_edited_there_and_vite_proxies() {
+fn a_configuration_in_package_json_is_written_there_and_vite_proxies() {
     let manifest = "{\n  \"name\": \"site\",\n  \"devDependencies\": { \"@compmd/vite\": \"^0.11.0\" },\n  \"compmd\": {}\n}\n";
     let root = project("manifest", &[("package.json", manifest)]);
-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
+    let add = AddRegistry::of(&root, NPM).expect("a change");
     assert_eq!((add.file, add.fetch), ("package.json", Fetch::Host));
     assert!(
-        edited(&add, &root, "package.json").contains(
+        written(&add, &root, "package.json").contains(
             "\"compmd\": {\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}"
         )
     );
@@ -95,48 +86,45 @@ fn what_the_configuration_says_of_fetch_stays() {
         "stated",
         &[("compmd.config.json", "{\"fetch\": \"direct\"}")],
     );
-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
+    let add = AddRegistry::of(&root, NPM).expect("a change");
     assert_eq!(add.fetch, Fetch::Direct);
     assert_eq!(
-        edited(&add, &root, CONFIG_FILE),
+        written(&add, &root, CONFIG_FILE),
         "{\"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\"fetch\": \"direct\"}"
     );
     let root = project("host", &[("compmd.config.json", "{\"fetch\": \"host\"}")]);
-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
+    let add = AddRegistry::of(&root, NPM).expect("a change");
     assert_eq!(add.fetch, Fetch::Host);
 }
 
 #[test]
-fn without_a_configuration_one_is_created() {
+fn without_a_configuration_or_with_an_empty_one_one_is_written() {
     let manifest = r#"{"dependencies": {"@compmd/vite": "^0.11.0"}}"#;
     let root = project("created", &[("package.json", manifest)]);
-    let add = AddRegistry::of(&root, NPM, Encoding::Utf16).expect("an edit");
+    let add = AddRegistry::of(&root, NPM).expect("a change");
     assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Host));
-    let Some(DocumentChanges::Operations(operations)) = &add.edit.document_changes else {
-        panic!("operations");
-    };
-    let [
-        DocumentChangeOperation::Op(ResourceOp::Create(created)),
-        DocumentChangeOperation::Edit(edit),
-    ] = operations.as_slice()
-    else {
-        panic!("a file created and written");
-    };
-    assert_eq!(created.uri, uri_of(&root.join(CONFIG_FILE)).expect("a URI"));
-    let [OneOf::Left(written)] = edit.edits.as_slice() else {
-        panic!("one edit");
-    };
     assert_eq!(
-        written.new_text,
+        written(&add, &root, CONFIG_FILE),
         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}\n"
     );
-    let bare = project("bare", &[]);
-    let add = AddRegistry::of(&bare, NPM, Encoding::Utf16).expect("an edit");
+    let empty = project("empty", &[("compmd.config.json", "")]);
+    let add = AddRegistry::of(&empty, NPM).expect("a change");
     assert_eq!(add.fetch, Fetch::Direct, "no proxy");
+    assert_eq!(
+        written(&add, &empty, CONFIG_FILE),
+        "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\"\n}\n"
+    );
 }
 
 #[test]
-fn a_configuration_that_isnt_an_object_has_no_edit() {
+fn a_configuration_that_isnt_an_object_has_no_change() {
     let root = project("broken", &[("compmd.config.json", "[]")]);
-    assert!(AddRegistry::of(&root, NPM, Encoding::Utf16).is_none());
+    assert!(AddRegistry::of(&root, NPM).is_none());
+}
+
+#[test]
+fn a_file_that_cant_be_written_says_why() {
+    let root = project("unwritable", &[]);
+    let add = AddRegistry::of(&root.join("gone"), NPM).expect("a change");
+    assert!(add.write().is_err());
 }

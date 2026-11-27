@@ -1,50 +1,33 @@
-//! Adding the registry of CompMD's own packs to a site's configuration ([the language server], Q4): the edit, which
-//! the writer sees and can undo, made to the file the configuration is in, or to a new `compmd.config.json`; and who
-//! then fetches the packs, which the question says. Nothing is installed.
+//! Adding the registry of CompMD's own packs to a site's configuration ([the language server], Q4): the change, which
+//! the server writes on the writer's word to the file the configuration is in, or to a new `compmd.config.json`; and
+//! who then fetches the packs, which the question says. Nothing is installed.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
-use std::collections::HashMap;
 use std::fs;
-use std::path::Path;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use compmd_project::Fetch;
-use lsp_types::{
-    CreateFile, DocumentChangeOperation, DocumentChanges, OneOf,
-    OptionalVersionedTextDocumentIdentifier, Position, Range, ResourceOp, TextDocumentEdit,
-    TextEdit, Uri, WorkspaceEdit,
-};
 use serde_json::Value;
 
-use crate::encoding::Encoding;
 use crate::json_object::JsonObject;
 use crate::own_packs::SCOPE;
 
 /// The configuration's own file.
 const CONFIG_FILE: &str = "compmd.config.json";
 
-/// The edit that adds a registry for CompMD's own packs to a site's configuration.
+/// The change that adds a registry for CompMD's own packs to a site's configuration.
 #[derive(Clone, Debug)]
 pub(crate) struct AddRegistry {
     /// The file the configuration is in, or will be: `compmd.config.json`, or `package.json`.
     pub(crate) file: &'static str,
     /// Who fetches the packs once it is added.
     pub(crate) fetch: Fetch,
-    /// The edit.
-    pub(crate) edit: WorkspaceEdit,
-}
-
-/// The `file:` URI of `path`.
-fn uri_of(path: &Path) -> Option<Uri> {
-    url::Url::from_file_path(path).ok()?.as_str().parse().ok()
-}
-
-/// The position of the byte `offset` of `text`.
-fn position_of(text: &str, offset: usize, encoding: Encoding) -> Position {
-    let before = &text[..offset];
-    let line_start = before.rfind('\n').map_or(0, |newline| newline + 1);
-    let line = before.matches('\n').count() + 1;
-    encoding.position(text, line, before[line_start..].chars().count() + 1)
+    /// Where that file is.
+    path: PathBuf,
+    /// Its text with the registry added.
+    text: String,
 }
 
 /// Whether the project at `root` has a server to proxy registries: it builds with `@compmd/vite`.
@@ -81,34 +64,45 @@ fn fetch_of(value: &Value, root: &Path) -> (Fetch, bool) {
     }
 }
 
+/// `text` with each of `insertions` (a byte offset and what goes there) made.
+fn inserted(text: &str, mut insertions: Vec<(usize, String)>) -> String {
+    insertions.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+    let mut text = text.to_owned();
+    for (at, insertion) in insertions {
+        text.insert_str(at, &insertion);
+    }
+    text
+}
+
 impl AddRegistry {
-    /// The edit that adds `registry` for CompMD's own packs to the configuration of the project at `root`, its
-    /// positions counted in `encoding`; `None` when the configuration's file isn't a JSON object.
-    pub(crate) fn of(root: &Path, registry: &str, encoding: Encoding) -> Option<Self> {
+    /// The change that adds `registry` for CompMD's own packs to the configuration of the project at `root`; `None`
+    /// when the configuration's file isn't a JSON object. An empty `compmd.config.json` is written whole.
+    pub(crate) fn of(root: &Path, registry: &str) -> Option<Self> {
         let scoped = format!("{}: {}", Value::from(SCOPE), Value::from(registry));
         let config = root.join(CONFIG_FILE);
-        if let Ok(text) = fs::read_to_string(&config) {
+        if let Ok(text) = fs::read_to_string(&config)
+            && !text.trim().is_empty()
+        {
             let object = JsonObject::top(&text)?;
-            return Self::into_object(&config, CONFIG_FILE, &text, &object, &scoped, encoding);
+            return Self::into_object(config, CONFIG_FILE, &text, &object, &scoped);
         }
         let manifest = root.join("package.json");
         if let Ok(text) = fs::read_to_string(&manifest)
             && let Some(object) = JsonObject::top(&text)?.member(&text, "compmd")
         {
-            return Self::into_object(&manifest, "package.json", &text, &object, &scoped, encoding);
+            return Self::into_object(manifest, "package.json", &text, &object, &scoped);
         }
-        Some(Self::new_file(&config, root, &scoped))
+        Some(Self::new_file(config, root, &scoped))
     }
 
-    /// The edit that adds the member `scoped` to the registries of the configuration `object` in `text`, the file at
-    /// `path`, named `file`.
+    /// The change that adds the member `scoped` to the registries of the configuration `object` in `text`, the file
+    /// at `path`, named `file`.
     fn into_object(
-        path: &Path,
+        path: PathBuf,
         file: &'static str,
         text: &str,
         object: &JsonObject,
         scoped: &str,
-        encoding: Encoding,
     ) -> Option<Self> {
         let value: Value = serde_json::from_str(text).ok()?;
         let value = if file == CONFIG_FILE {
@@ -129,59 +123,38 @@ impl AddRegistry {
         if !members.is_empty() {
             added.push(object.adding(text, &members));
         }
-        let edits = added
-            .into_iter()
-            .map(|(at, new_text)| {
-                let at = position_of(text, at, encoding);
-                TextEdit {
-                    range: Range { start: at, end: at },
-                    new_text,
-                }
-            })
-            .collect();
         Some(Self {
             file,
             fetch,
-            edit: WorkspaceEdit {
-                changes: Some(HashMap::from([(uri_of(path)?, edits)])),
-                ..WorkspaceEdit::default()
-            },
+            text: inserted(text, added),
+            path,
         })
     }
 
-    /// The edit that writes a new configuration at `path`, with `scoped` as its registries, of the project at `root`.
-    fn new_file(path: &Path, root: &Path, scoped: &str) -> Self {
+    /// The change that writes a new configuration at `path`, with `scoped` as its registries, of the project at
+    /// `root`.
+    fn new_file(path: PathBuf, root: &Path, scoped: &str) -> Self {
         let (fetch, write_fetch) = fetch_of(&Value::Null, root);
         let fetch_member = if write_fetch {
             ",\n  \"fetch\": \"direct\""
         } else {
             ""
         };
-        let text = format!("{{\n  \"registries\": {{ {scoped} }}{fetch_member}\n}}\n");
-        let operations = uri_of(path).map(|uri| {
-            vec![
-                DocumentChangeOperation::Op(ResourceOp::Create(CreateFile {
-                    uri: uri.clone(),
-                    options: None,
-                    annotation_id: None,
-                })),
-                DocumentChangeOperation::Edit(TextDocumentEdit {
-                    text_document: OptionalVersionedTextDocumentIdentifier { uri, version: None },
-                    edits: vec![OneOf::Left(TextEdit {
-                        range: Range::default(),
-                        new_text: text,
-                    })],
-                }),
-            ]
-        });
         Self {
             file: CONFIG_FILE,
             fetch,
-            edit: WorkspaceEdit {
-                document_changes: operations.map(DocumentChanges::Operations),
-                ..WorkspaceEdit::default()
-            },
+            text: format!("{{\n  \"registries\": {{ {scoped} }}{fetch_member}\n}}\n"),
+            path,
         }
+    }
+
+    /// Writes the change to the disk.
+    ///
+    /// # Errors
+    ///
+    /// The file system's, when the file can't be written.
+    pub(crate) fn write(&self) -> io::Result<()> {
+        fs::write(&self.path, &self.text)
     }
 
     /// The question asked when a document first imports one of CompMD's own packs its site can't load: what adding
@@ -202,6 +175,11 @@ impl AddRegistry {
     /// The quick fix's title.
     pub(crate) fn title(&self) -> String {
         format!("Add npm for `{SCOPE}` to {}", self.file)
+    }
+
+    /// What the writer is told once it is written: the file.
+    pub(crate) fn written(&self) -> String {
+        format!("Added npm for `{SCOPE}` to {}", self.path.display())
     }
 }
 

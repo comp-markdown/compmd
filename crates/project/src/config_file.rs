@@ -19,6 +19,11 @@ fn json_at(path: &Path, files: &impl ProjectFiles) -> Result<Option<Value>, Proj
     files
         .text(path)
         .map(|text| {
+            if text.trim().is_empty() {
+                return Err(ProjectError::Empty {
+                    path: path.to_owned(),
+                });
+            }
             serde_json::from_str(&text).map_err(|error| ProjectError::NotJson {
                 path: path.to_owned(),
                 message: error.to_string(),
@@ -48,7 +53,8 @@ pub fn holds_config(dir: &Path, files: &impl ProjectFiles) -> bool {
 ///
 /// # Errors
 ///
-/// [`ProjectError::NotJson`] when either file isn't JSON, [`ProjectError::TwoConfigurations`] when both have one,
+/// [`ProjectError::Empty`] or [`ProjectError::NotJson`] when either file is empty or isn't JSON,
+/// [`ProjectError::TwoConfigurations`] when both have one,
 /// and [`ProjectError::Config`] when the configuration is wrong.
 pub fn config_of(folder: &Path, files: &impl ProjectFiles) -> Result<Config, ProjectError> {
     let in_manifest = manifest_config(json_at(&folder.join("package.json"), files)?);
@@ -114,8 +120,15 @@ mod tests {
             ("/two/compmd.config.json", "{}"),
             ("/two/package.json", r#"{"compmd": {}}"#),
             ("/broken/compmd.config.json", "{"),
+            ("/empty/compmd.config.json", "\n"),
             ("/wrong/package.json", r#"{"compmd": {"fetch": "proxy"}}"#),
         ]);
+        assert_eq!(
+            config_of(Path::new("/empty"), &files),
+            Err(ProjectError::Empty {
+                path: "/empty/compmd.config.json".into()
+            })
+        );
         assert_eq!(
             config_of(Path::new("/two"), &files),
             Err(ProjectError::TwoConfigurations)

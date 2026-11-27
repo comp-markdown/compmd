@@ -27,7 +27,7 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
     let (client, initialized) = Client::start(settings);
     assert_eq!(
         initialized["capabilities"]["executeCommandProvider"]["commands"],
-        json!(["compmd.preview"])
+        json!(["compmd.preview", "compmd.addRegistry"])
     );
     client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
     let url = preview(&client, 3, &uri)

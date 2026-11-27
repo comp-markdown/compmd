@@ -13,7 +13,7 @@ mod organize_frontmatter;
 mod organize_imports;
 mod pack_imports;
 mod read_as_compmd;
-mod registry_fix;
+pub(crate) mod registry_fix;
 mod signatures;
 mod table_actions;
 

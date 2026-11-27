@@ -16,15 +16,15 @@ use lsp_server::ErrorCode;
 use lsp_server::{Connection, Message, Notification, Request, RequestId, Response};
 use lsp_types::notification::{
     DidChangeConfiguration, DidChangeTextDocument, DidChangeWatchedFiles, DidCloseTextDocument,
-    DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics,
+    DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics, ShowMessage,
 };
 use lsp_types::request::{
-    ApplyWorkspaceEdit, ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _,
-    ShowMessageRequest, WillRenameFiles, WorkspaceConfiguration, WorkspaceSymbolRequest,
+    ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _, ShowMessageRequest,
+    WillRenameFiles, WorkspaceConfiguration, WorkspaceSymbolRequest,
 };
 use lsp_types::{
-    ApplyWorkspaceEditParams, ClientCapabilities, CodeActionOptions, CodeActionProviderCapability,
-    CompletionOptions, ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
+    ClientCapabilities, CodeActionOptions, CodeActionProviderCapability, CompletionOptions,
+    ConfigurationItem, ConfigurationParams, DidChangeConfigurationParams,
     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidCloseTextDocumentParams,
     DidOpenTextDocumentParams, DocumentOnTypeFormattingOptions, ExecuteCommandOptions,
     ExecuteCommandParams, FileEvent, FileOperationFilter, FileOperationPattern,
@@ -32,10 +32,10 @@ use lsp_types::{
     InitializeParams, InitializeResult, LogMessageParams, MessageActionItem, MessageType, OneOf,
     PublishDiagnosticsParams, RegistrationParams, RenameFilesParams, RenameOptions,
     SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
-    ServerCapabilities, ServerInfo, ShowMessageRequestParams, SignatureHelpOptions,
-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
-    WorkDoneProgressOptions, WorkspaceEdit, WorkspaceFileOperationsServerCapabilities,
-    WorkspaceServerCapabilities, WorkspaceSymbolParams,
+    ServerCapabilities, ServerInfo, ShowMessageParams, ShowMessageRequestParams,
+    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
+    TextDocumentSyncOptions, Uri, WorkDoneProgressOptions,
+    WorkspaceFileOperationsServerCapabilities, WorkspaceServerCapabilities, WorkspaceSymbolParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -46,7 +46,7 @@ use crate::document_preview::PreviewSource;
 use crate::encoding::Encoding;
 use crate::error::ServerError;
 use crate::features::broken_links::is_broken_link;
-use crate::features::code_actions::open_preview;
+use crate::features::code_actions::{open_preview, registry_fix};
 use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
 use crate::features::{
     DocumentRequest, code_actions, file_renames, inlay_hints, on_type_formatting, semantic_tokens,
@@ -87,12 +87,10 @@ struct Server {
     output: Sender<Output>,
     /// The fetch thread for registry packs.
     registry: RegistryPacks,
-    /// Whether the client applies the server's edits (`workspace/applyEdit`).
-    applies_edits: bool,
     /// The projects whose writer was asked to add the registry of CompMD's own packs, each once.
     questioned: HashSet<PathBuf>,
-    /// The edit each question still unanswered offers, by its request's id.
-    questions: HashMap<RequestId, WorkspaceEdit>,
+    /// The project root each question still unanswered is about, by its request's id.
+    questions: HashMap<RequestId, PathBuf>,
     /// What opens a page in the browser: the system's, or the one the settings name.
     open_page: Opener,
     /// Where a document's preview gets its page and bundle.
@@ -196,7 +194,10 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
             ..CodeActionOptions::default()
         })),
         execute_command_provider: Some(ExecuteCommandOptions {
-            commands: vec![open_preview::COMMAND.to_owned()],
+            commands: vec![
+                open_preview::COMMAND.to_owned(),
+                registry_fix::COMMAND.to_owned(),
+            ],
             ..ExecuteCommandOptions::default()
         }),
         // Tables aligned (a document drawn in the editor, decision 7).
@@ -265,8 +266,8 @@ impl Server {
     /// The client's answer to a request: the settings, when it answers the last `workspace/configuration`; a client
     /// with none keeps those it gave at `initialize`.
     fn answered(&mut self, response: Response) {
-        if let Some(edit) = self.questions.remove(&response.id) {
-            return self.question_answered(response.result.as_ref(), edit);
+        if let Some(root) = self.questions.remove(&response.id) {
+            return self.question_answered(response.result.as_ref(), &root);
         }
         if self.settings_request.as_ref() != Some(&response.id) {
             return;
@@ -280,9 +281,9 @@ impl Server {
     }
 
     /// Asks the writer whether to add the registry of CompMD's own packs to the configuration of the project at
-    /// `root`, as `add` does: once for each project, and only of a client that applies the server's edits.
+    /// `root`, as `add` does: once for each project.
     fn ask_to_add(&mut self, root: PathBuf, add: &AddRegistry) {
-        if !self.applies_edits || !self.questioned.insert(root) {
+        if !self.questioned.insert(root.clone()) {
             return;
         }
         let action = |title: &str| MessageActionItem {
@@ -294,20 +295,40 @@ impl Server {
             message: add.question(),
             actions: Some(vec![action(ADD), action("Not now")]),
         });
-        self.questions.insert(id, add.edit.clone());
+        self.questions.insert(id, root);
     }
 
-    /// The writer's answer to a question that offers `edit`: **Add** has the client make it; anything else leaves the
-    /// import's warning and its quick fix.
-    fn question_answered(&mut self, answer: Option<&Value>, edit: WorkspaceEdit) {
+    /// The writer's answer to the question about the project at `root`: **Add** writes the registry into its
+    /// configuration; anything else leaves the import's warning and its quick fix.
+    fn question_answered(&self, answer: Option<&Value>, root: &Path) {
         let chosen = answer
             .and_then(|answer| answer.get("title"))
             .and_then(Value::as_str);
         if chosen == Some(ADD) {
-            self.request::<ApplyWorkspaceEdit>(ApplyWorkspaceEditParams {
-                label: Some("Add a registry for CompMD's packs".into()),
-                edit,
-            });
+            self.add_registry(root);
+        }
+    }
+
+    /// Writes the registry of CompMD's own packs into the configuration of the project at `root`, as it is on the disk
+    /// now, tells the writer which file, and processes every document again; or tells why it can't.
+    fn add_registry(&self, root: &Path) {
+        let shown = |typ, message| self.notify::<ShowMessage>(ShowMessageParams { typ, message });
+        let Some(add) = AddRegistry::of(root, self.registry.own()) else {
+            let message = format!(
+                "the configuration in {} isn't a JSON object: npm for CompMD's packs can't be added to it",
+                root.display()
+            );
+            return shown(MessageType::ERROR, message);
+        };
+        match add.write() {
+            Ok(()) => {
+                shown(MessageType::INFO, add.written());
+                self.reload_all();
+            }
+            Err(error) => shown(
+                MessageType::ERROR,
+                format!("{} can't be written: {error}", add.file),
+            ),
         }
     }
 
@@ -459,7 +480,9 @@ impl Server {
         self.respond(response);
     }
 
-    /// `workspace/executeCommand`: `compmd.preview` goes to its document's worker, which opens its preview.
+    /// `workspace/executeCommand`, each command taking the URI of a document open in the editor: `compmd.preview`
+    /// goes to its document's worker, which opens its preview; `compmd.addRegistry` writes the registry of CompMD's own
+    /// packs into its project's configuration.
     fn command(&self, id: RequestId, params: Value) {
         let invalid = |message: String| {
             Response::new_err(id.clone(), ErrorCode::InvalidParams as i32, message)
@@ -468,22 +491,26 @@ impl Server {
             Ok(params) => params,
             Err(error) => return self.respond(invalid(error.to_string())),
         };
-        if params.command != open_preview::COMMAND {
+        let command = params.command.as_str();
+        if ![open_preview::COMMAND, registry_fix::COMMAND].contains(&command) {
             return self.respond(invalid(format!(
-                "`{}` isn't a command this server runs",
-                params.command
+                "`{command}` isn't a command this server runs"
             )));
         }
         let uri = params.arguments.first().and_then(Value::as_str);
-        match uri.and_then(|uri| self.documents.get(uri)) {
-            Some(open) => {
-                let _ = open.jobs.send(Job::Preview { id });
-            }
-            None => self.respond(invalid(format!(
-                "`{}` takes the URI of a document open in the editor",
-                open_preview::COMMAND
-            ))),
+        let Some((uri, open)) = uri.and_then(|uri| Some((uri, self.documents.get(uri)?))) else {
+            return self.respond(invalid(format!(
+                "`{command}` takes the URI of a document open in the editor"
+            )));
+        };
+        if command == open_preview::COMMAND {
+            let _ = open.jobs.send(Job::Preview { id });
+            return;
         }
+        if let Some(path) = file_path(uri) {
+            self.add_registry(&root_of(&path, &self.workspace_folders, &DiskFiles));
+        }
+        self.respond(Response::new_ok(id, Value::Null));
     }
 
     /// The client's request: one about a document goes to its worker, which answers it; one about a document that
@@ -788,12 +815,6 @@ fn serve_with(
         documents: HashMap::new(),
         output,
         registry: RegistryPacks::start(cache, own),
-        applies_edits: initialize
-            .capabilities
-            .workspace
-            .as_ref()
-            .and_then(|workspace| workspace.apply_edit)
-            == Some(true),
         questioned: HashSet::new(),
         questions: HashMap::new(),
         open_page,

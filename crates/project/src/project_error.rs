@@ -15,6 +15,12 @@ pub enum ProjectError {
         /// What the JSON reader found.
         message: String,
     },
+    /// A file that holds JSON is empty.
+    #[error("{} is empty: a JSON file holds `{{}}` at least", path.display())]
+    Empty {
+        /// The file.
+        path: PathBuf,
+    },
     /// The folder has both `compmd.config.json` and `package.json`'s `compmd` object.
     #[error(
         "the configuration is in both compmd.config.json and package.json's `compmd` key: keep one"
@@ -76,6 +82,13 @@ mod tests {
         assert_eq!(
             not_json.to_string(),
             "/site/compmd.config.json isn't JSON: EOF while parsing"
+        );
+        assert_eq!(
+            ProjectError::Empty {
+                path: "/site/compmd.config.json".into()
+            }
+            .to_string(),
+            "/site/compmd.config.json is empty: a JSON file holds `{}` at least"
         );
         assert_eq!(
             ProjectError::TwoConfigurations.to_string(),

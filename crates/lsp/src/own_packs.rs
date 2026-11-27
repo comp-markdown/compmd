@@ -36,9 +36,10 @@ fn is_own(pack: &PackName) -> bool {
 /// them.
 #[derive(Debug, Default)]
 pub(crate) struct Unregistered {
-    /// The edit that adds npm for them, when the configuration's file can be edited.
+    /// The change that adds npm for them, when the configuration's file can be changed.
     pub(crate) add: Option<AddRegistry>,
-    /// Each import of one whose release the editor fetched, the site having none on the disk, as a warning.
+    /// Each import of one whose release the editor fetched, the site having none on the disk, as a warning to the end
+    /// of the import's line.
     pub(crate) warnings: Vec<LspDiagnostic>,
 }
 
@@ -57,9 +58,17 @@ impl Unregistered {
             .into_iter()
             .filter(|(_, release)| is_own(&release.pack) && !places.holds(release))
             .map(|(at, release)| {
-                let at = encoding.position(text, at.line, at.column);
+                let line = text
+                    .lines()
+                    .nth(at.line.saturating_sub(1))
+                    .unwrap_or_default();
+                let line_end = line.trim_end().chars().count() + 1;
+                let range = Range {
+                    start: encoding.position(text, at.line, at.column),
+                    end: encoding.position(text, at.line, line_end),
+                };
                 LspDiagnostic {
-                    range: Range { start: at, end: at },
+                    range,
                     severity: Some(DiagnosticSeverity::WARNING),
                     source: Some(SOURCE.to_owned()),
                     message: format!(
