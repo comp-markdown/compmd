@@ -15,6 +15,7 @@ pub(crate) mod library;
 mod ops;
 pub(crate) mod optionals;
 mod parser;
+mod patterns;
 mod selections;
 mod strings;
 #[cfg(test)]

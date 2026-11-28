@@ -6,6 +6,7 @@ use super::functions::{Function, LEFT_OUT};
 use super::library::{self, INT_HINT};
 use super::ops::BinaryOp;
 use super::optionals::OptionalFunction;
+use super::patterns;
 use super::types::Type;
 use super::{Error, FunctionTypes, Scope};
 use crate::nearest::nearest;
@@ -347,8 +348,10 @@ impl<'a> Checker<'a> {
                 format!("{name}() isn't in the CompMD CEL profile"),
             ));
         }
-        library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
-            .map_err(|message| Error::type_error(at, message))
+        let result = library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
+            .map_err(|message| Error::type_error(at, message))?;
+        patterns::check(name, args)?;
+        Ok(result)
     }
 
     fn md_call(&mut self, name: &str, args: &'a [Expr], at: usize) -> Result<Type, Error> {

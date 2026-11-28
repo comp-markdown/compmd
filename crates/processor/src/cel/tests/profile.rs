@@ -1,6 +1,7 @@
 //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
 
 mod optionals;
+mod patterns;
 
 use crate::cel::{Program, Scope, Type, Value, Values};
 use crate::host::Time;
@@ -200,7 +201,6 @@ fn the_strings_extension() {
 #[test]
 fn what_the_profile_leaves_out_is_refused() {
     check(&[
-        ("\"abc\".matches(\"a.c\")", Refused(7)),
         ("\"abc\".reverse()", Refused(7)),
         ("strings.quote(\"a\")", Refused(1)),
         ("\"%s\".format([\"a\"])", Refused(6)),

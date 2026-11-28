@@ -187,8 +187,19 @@ fn functions_take_the_arguments_they_are_declared_with() {
         says(5, "unknown function 'frobnicate'")
     );
     assert_eq!(
-        refused("'a'.matches('a')"),
-        says(5, "matches() isn't in the CompMD CEL profile")
+        refused("'a'.quote()"),
+        says(5, "quote() isn't in the CompMD CEL profile")
+    );
+    assert_eq!(
+        refused("'a'.matches('a' + 'b')"),
+        says(
+            13,
+            "matches()'s pattern must be a string literal, which is checked with the expression"
+        )
+    );
+    assert_eq!(
+        refused("'a'.captures(r'(\\d')"),
+        says(14, r"'(\d' isn't an RE2 pattern: unclosed group")
     );
     assert_eq!(
         refused("md.today(1)"),

@@ -96,6 +96,8 @@ pub(crate) enum Returns {
     Duration,
     /// `list(string)`.
     Strings,
+    /// `optional(list(string))`: the groups of a pattern, when it matches.
+    OptionalStrings,
     /// The type of the argument at this index, such as a sorted list's.
     Same(usize),
     /// The values' type of the map at this index, such as a plural form's.
@@ -122,6 +124,7 @@ impl Returns {
             Self::Timestamp => Type::Timestamp,
             Self::Duration => Type::Duration,
             Self::Strings => Type::list(Type::String),
+            Self::OptionalStrings => Type::optional(Type::list(Type::String)),
             Self::Same(i) => arg(i),
             Self::Values(i) => match arg(i) {
                 Type::Map(_, value) => (*value).clone(),
@@ -252,6 +255,7 @@ impl<Call> Overload<Call> {
             Returns::Timestamp => "timestamp",
             Returns::Duration => "duration",
             Returns::Strings => "list(string)",
+            Returns::OptionalStrings => "optional(list(string))",
             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
             Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
             Returns::Groups(_) => "map",

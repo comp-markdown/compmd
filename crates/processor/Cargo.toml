@@ -27,6 +27,9 @@ icu.workspace = true
 icu_experimental.workspace = true
 indexmap.workspace = true
 markdown.workspace = true
+# CEL's `matches` and `captures`, RE2 patterns.
+regex.workspace = true
+regex-syntax.workspace = true
 # Import version ranges (`@1`, `@^1.4.2`) matched against a registry's releases.
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }

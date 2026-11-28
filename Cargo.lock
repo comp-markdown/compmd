@@ -489,6 +489,8 @@ dependencies = [
  "indexmap",
  "jsonschema",
  "proptest",
+ "regex",
+ "regex-syntax",
  "semver",
  "serde",
  "serde_json",

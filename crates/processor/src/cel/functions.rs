@@ -8,7 +8,7 @@
 
 use super::library::text;
 use super::value::Value;
-use super::{Functions, getters, optionals, strings, time};
+use super::{Functions, getters, optionals, patterns, strings, time};
 use compmd_macros::library;
 
 /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
@@ -285,6 +285,26 @@ pub(crate) enum Function {
     #[overload(fn(self: String) -> String = strings::trim)]
     Trim,
 
+    /// Whether a part of the string matches the pattern, in RE2's syntax and written as a string literal.
+    ///
+    /// ```cel
+    /// "v1.2".matches(r"^v\d+\.\d+$") // true
+    /// "release 1.2".matches(r"\d") // true
+    /// ```
+    #[overload(fn(self: String, pattern: String) -> Bool = patterns::matches)]
+    Matches,
+
+    /// The groups of the pattern, in RE2's syntax and written as a string literal, when the whole string matches
+    /// it: `""` for a group that took no part. None when it doesn't match.
+    ///
+    /// ```cel
+    /// "2026-10".captures(r"(\d+)-(\d+)").value() // ["2026", "10"]
+    /// "v2".captures(r"v(\d+)(\.\d+)?").value() // ["2", ""]
+    /// "October".captures(r"(\d+)").hasValue() // false
+    /// ```
+    #[overload(fn(self: String, pattern: String) -> OptionalStrings = patterns::captures, size = patterns::captures_size)]
+    Captures,
+
     /// The strings of the list joined, with the separator given.
     ///
     /// ```cel
@@ -329,9 +349,8 @@ pub(crate) enum Function {
 }
 
 /// CEL functions the profile leaves out, named as such when used.
-pub(crate) const LEFT_OUT: [&str; 8] = [
-    "matches", "uint", "bytes", "type", "dyn", "format", "quote", "reverse",
-];
+pub(crate) const LEFT_OUT: [&str; 7] =
+    ["uint", "bytes", "type", "dyn", "format", "quote", "reverse"];
 
 fn size(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     let n = match args.first() {

@@ -230,6 +230,8 @@ fn each_type_takes_its_methods_and_nothing_outside_the_profile() {
         "split",
         "substring",
         "trim",
+        "matches",
+        "captures",
     ];
     assert_eq!(names_of(&Type::String), strings);
     assert_eq!(names_of(&Type::Date), strings, "a date is a string");
