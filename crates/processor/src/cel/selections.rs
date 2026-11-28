@@ -167,6 +167,11 @@ mod tests {
             names("md.doc.title.size() > 0 && md.doc . note != ''"),
             ["title", "note"]
         );
+        // Optionally, and inside a sign, a map and a list.
+        assert_eq!(
+            names("md.doc.?a.orValue(-md.doc.b) + {'k': md.doc.c}.size()"),
+            ["a", "b", "c"]
+        );
         // Code points, not bytes: `é` before the selection is one.
         assert_eq!(
             selected("'é' + md.doc.name"),
@@ -216,9 +221,14 @@ mod tests {
             ]
         );
         assert_eq!(
-            indexed("md.data[0] + md.doc.a[1] + [md.doc][0]"),
+            indexed("md.data[0] + md.doc.a[1] + [md.doc][0] + md.doc[0]"),
             [],
             "not the path's, or a number"
+        );
+        assert_eq!(
+            indexed("md.doc[?'due']"),
+            [(Some("due".into()), "'due']".into())],
+            "optionally"
         );
         assert_eq!(
             indexed("[1].map(md, md.doc['a'])"),

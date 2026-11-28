@@ -171,6 +171,11 @@ fn a_function_or_a_macro_is_found_by_its_name() {
         Some(vec!["md.sum(list: list(number)) → double".to_string()])
     );
     assert!(written("map").is_some() && written("has").is_some());
+    assert_eq!(
+        written("optional.of"),
+        Some(vec!["optional.of(value: dyn) → optional".to_string()])
+    );
+    assert_eq!(written("optional.nothing"), None);
     assert_eq!(written("md.nothing"), None);
     assert_eq!(written("nothing"), None);
 }

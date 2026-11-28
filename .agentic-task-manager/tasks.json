@@ -20708,7 +20708,7 @@
         "crates/processor/src/cel/eval.rs"
       ],
       "created_at": "2026-11-28T00:07:43Z",
-      "updated_at": "2026-11-28T00:08:39Z",
+      "updated_at": "2026-11-28T00:22:20Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "number": 468,
@@ -20720,7 +20720,8 @@
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "started_at": "2026-11-28T00:08:39Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "daf71a1b7c445e81ca99e377f9c5926d8bed8057"
     },
     {
       "id": "01a21f7a-aec7-7231-9e80-e3017715cdc5",

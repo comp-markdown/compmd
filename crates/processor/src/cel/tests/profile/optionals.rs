@@ -86,5 +86,30 @@ fn what_is_still_an_error() {
         ("optional.some(1)", Refused(10)),
         ("1.hasValue()", Refused(3)),
         ("optional.of(1).?a", Refused(17)),
+        // At the start of an optional read, as at any other operand's.
+        ("md.doc.?title + 1", Refused(1)),
+        ("rows[?0] + 1", Refused(1)),
+    ]);
+}
+
+#[test]
+fn what_the_checker_cant_tell_fails_when_evaluated() {
+    // A list of an optional and an int is a list of `dyn`.
+    check(&[
+        ("[optional.of(1), 1][1].optMap(x, x)", Failed(24)),
+        ("[optional.of(1), 1][0].optMap(x, x).value()", V(json!(1))),
+        (
+            "optional.of(1).optFlatMap(x, [x, optional.none()][0])",
+            Failed(16),
+        ),
+        ("[1][?[\"a\", 1][0]]", Failed(4)),
+    ]);
+}
+
+#[test]
+fn none_read_into_is_none() {
+    check(&[
+        ("optional.none().?a.hasValue()", V(json!(false))),
+        ("optional.none()[?0].hasValue()", V(json!(false))),
     ]);
 }
