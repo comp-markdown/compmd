@@ -11,7 +11,7 @@
 
 3. **Text to a number, locale-free: `md.parseNumber(text)`.** An `optional(double)`: `text`, trimmed, when it is a decimal number (`-?digits(.digits)?`, an exponent allowed), and `optional.none()` otherwise; grouping (`1,000`), locale separators (`7,5`), `NaN` and `Infinity` are not numbers. `double(text)` stays as CEL has it.
 
-4. **Formatting, locale-free: the strings extension's `format`.** `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. The verbs are `%s` (a value as interpolation writes it, §8.1), `%d` (an `int`), `%f` and `%.Nf` (a `double` with `N` decimals, 6 without), and `%%`. Locale-aware display stays the job of `md.number`, `md.currency` and `md.date`, or the host's around the result.
+4. **Formatting, locale-free: the strings extension's `format`.** `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. The verbs are `%s` (a value as interpolation writes it, §8.1), `%d` (an `int`), `%f` and `%.Nf` (a `double` with `N` decimals, 6 without), and `%%`. Each verb but `%%` takes a width, the least number of characters it writes, padded with spaces before it, or with zeros after a `0` for `%d` and `%f`: `"%d:%02d".format([1, 5])` is `"1:05"`, `"%5.1f".format([7.5])` is `"  7.5"` (settled in the review). Locale-aware display stays the job of `md.number`, `md.currency` and `md.date`, or the host's around the result.
 
 5. **Durations need nothing new.** `duration("1h30m")`, their arithmetic with timestamps and their getters are in the profile already.
 
@@ -34,6 +34,9 @@ md.captures(text.trim().lowerAscii(), "^(\\d+)\\s*h\\s*(\\d+)\\s*m$").optMap(g, 
 // show: double → string
 int(value) >= 60 ? "%dh %dm".format([int(value) / 60, int(value) % 60]) : "%d min".format([int(value)])
 
+// or, as a clock: 65 → "1:05"
+"%d:%02d".format([int(value) / 60, int(value) % 60])
+
 // check
 value >= 0.0
 ```
@@ -51,13 +54,11 @@ md.captures(text.trim().lowerAscii(), "^([0-9.]+)\\s*(mi|km)$")
 
 ## Gaps found
 
-- **Zero padding.** `1:05` needs `%02d`, which decision 4 leaves out: `value % 60 < 10 ? "0" + string(...)` works, but is clumsy. Add widths (`%02d`, `%5.1f`) to `format`?
 - **`int` from a matched group.** `int(g[0])` is an error on `""` (an optional group that took no part); the examples use `double`, which is too. A pattern with optional groups needs `md.parseNumber` on each, or separate patterns, as above.
 - **Which variables a pure expression gets** (`text`, `value`, the type's own settings) is the host's to name; the spec only says nothing else is read.
 
 ## Open questions
 
 1. Decision 2: is `md.captures`, an `md.` function, the right shape, or a method (`text.captures(pattern)`), as the strings extension's are?
-2. Decision 4: `format` with widths, or without?
-3. Decision 6: the bound in the spec as a number, or only as "a processor MUST bound each evaluation", with 100 000 a note?
-4. Decision 7: are the locale's functions out of a pure expression, or in it with `md.lang` fixed to `en`?
+2. Decision 6: the bound in the spec as a number, or only as "a processor MUST bound each evaluation", with 100 000 a note?
+3. Decision 7: are the locale's functions out of a pure expression, or in it with `md.lang` fixed to `en`?
