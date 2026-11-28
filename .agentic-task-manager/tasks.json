@@ -20599,15 +20599,15 @@
       "description": "A host whose users define their own value types (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with a few CEL expressions: `read` (text to a value), `show` (a value to its text) and `check` (a condition it meets). They run for every value shown, so they must be deterministic, locale-free and cheap. The same functions would help any document's expressions that parse or format text.\n\n## What the profile has (spec §8.2)\n\n- Already: the strings extension's `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring`; `duration` with its arithmetic and getters.\n- Partly: `double(\"7.5\")`, which is an evaluation error, not \"no value\", on text that isn't a number.\n- Not: `format` (locale-free, fixed decimals); captures from a pattern (`extract`, RE2 semantics: `matches` is left out because dialects differ and some can be made slow); optional values (`?.`, `[?…]`, `orValue`, `optional.of`); a cost limit per evaluation; a named deterministic profile (no `md.now()`, no remote data).\n\n## The design\n\nA design document, decisions first, settled with the user before any spec change:\n1. Which of these join the profile, and in which shape (CEL's own extensions, or `md.` functions), tried on real expressions.\n2. A regex dialect every implementation can give in linear time, for `extract`.\n3. Whether the spec names a deterministic, cost-limited profile a host can rely on, and how a host evaluates a program compiled once against many values.\n4. Whether a unit table and duration formats (`md.units`, `md.format`) belong in CompMD or stay a host's.\n\nThen the spec changes (with conformance cases and the changelog), as tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/README.md"
       ],
       "created_at": "2026-11-27T23:36:08Z",
-      "updated_at": "2026-11-28T00:03:31Z",
+      "updated_at": "2026-11-28T00:04:04Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:89a77ee9",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
@@ -20620,17 +20620,15 @@
       "from": [
         "IN-6"
       ],
-      "started_at": "2026-11-27T23:51:45Z",
+      "started_at": "2026-11-28T00:04:04Z",
       "started_by": "claude:89a77ee9",
-      "commit": "8637456a2f23fe734c1f7b4cea6206306bd6c681",
+      "commit": "6dd615f28d6a0da5c00d055f68af01fc66d79207",
       "code_reviews": [
         {
           "id": "01a21f6d-0cba-7352-a949-d351d6afdad7",
           "ref": "CR-202"
         }
       ],
-      "review_requested_at": "2026-11-27T23:52:50Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-11-27T23:52:50Z",
@@ -20651,7 +20649,13 @@
           "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-11-28T00:03:31Z"
+      "reviews": [
+        {
+          "from": "2026-11-27T23:52:50Z",
+          "to": "2026-11-28T00:03:31Z",
+          "outcome": "approved"
+        }
+      ]
     }
   ]
 }
