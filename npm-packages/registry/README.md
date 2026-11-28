@@ -13,7 +13,7 @@ Packs for [CompMD](https://compmd.dev/) documents from an npm registry. A docume
 npm install @compmd/registry @compmd/processor
 ```
 
-It implements version **1.0-draft.21** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.0-draft.22** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 - **0.12.0:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.

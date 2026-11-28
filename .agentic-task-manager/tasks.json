@@ -19459,7 +19459,7 @@
       "description": "Asked by the user (2026-11-27): the release the editor packages are published after, as [releases](docs/releases.md) says (*A release, step by step*).\n\n- The spec's revision cut (`cargo make spec-revision`) and pushed with its tag.\n- `v0.12.0`: every package's version, `cargo make ci` green, the tag pushed; the release workflow stages the npm packages and the crates and builds `compmd-lsp`'s binaries ([editor support](docs/editor-support.md), decision 9).\n- The maintainer approves the staged versions and the `crates-io` environment.\n\nEach push and tag with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21e48-5596-707e-9f29-52ad22db62d1",
         "01a21e58-005e-7636-8bd4-09b2693ffa31",
@@ -19468,7 +19468,7 @@
       ],
       "files": [],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-28T07:00:37Z",
+      "updated_at": "2026-11-28T17:43:36Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -19506,7 +19506,9 @@
           "text": "lease expired (claude:89a77ee9)"
         }
       ],
-      "commit": "62f8b9a01b9e1ecdd2e48ed161116bcc8d0f2fd7"
+      "commit": "62f8b9a01b9e1ecdd2e48ed161116bcc8d0f2fd7",
+      "started_at": "2026-11-28T17:43:36Z",
+      "started_by": "claude:89a77ee9"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabd653a3e87",
@@ -20924,7 +20926,7 @@
       "description": "Decisions 6 and 7 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): the spec says a processor MUST bound each evaluation (F024 past it; 100 000 steps, the bound conformance assumes, in a note), and names a pure expression: its own variables only, no render context, no document data, none of the locale's functions (F024 when compiled).\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go); then a build design of the processor's for a program compiled once and evaluated against each value as a pure expression, and its implementation.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a21f7a-aec7-7231-9e80-e3006fc37973"
       ],
@@ -20934,7 +20936,7 @@
         "crates/processor/docs/"
       ],
       "created_at": "2026-11-28T00:07:43Z",
-      "updated_at": "2026-11-28T07:01:09Z",
+      "updated_at": "2026-11-28T17:42:47Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "number": 471,
@@ -20947,11 +20949,15 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "started_at": "2026-11-28T07:01:09Z",
       "started_by": "claude:89a77ee9",
-      "commit": "c6d9790c01f97702feeef4904841d05321d97625",
+      "commit": "0274bfeb5e6bc372ad64e2322faabea0be1efba2",
       "code_reviews": [
         {
           "id": "01a22014-9dbf-74c7-82e5-6e29910e6fdf",
           "ref": "CR-207"
+        },
+        {
+          "id": "01a22103-9728-7123-b2b5-d3133e28435d",
+          "ref": "CR-208"
         }
       ],
       "notes": [
@@ -20966,6 +20972,24 @@
           "kind": "note",
           "text": "Approved: in CR-207 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-28T07:16:53Z",
+          "kind": "review",
+          "text": "CR-208: Pure expressions: the API, the binding and the conformance cases",
+          "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-28T17:42:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-208 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-28T17:42:47Z",
+          "kind": "outcome",
+          "text": "Pure expressions: the processor API, the WebAssembly binding and the conformance cases (CR-208).",
+          "by": "claude:89a77ee9"
         }
       ],
       "reviews": [
@@ -20973,8 +20997,16 @@
           "from": "2026-11-28T02:55:51Z",
           "to": "2026-11-28T07:00:52Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-11-28T07:16:53Z",
+          "to": "2026-11-28T17:42:36Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-11-28T07:16:53Z",
+      "completed_at": "2026-11-28T17:42:47Z",
+      "completed_by": "claude:89a77ee9"
     }
   ]
 }
