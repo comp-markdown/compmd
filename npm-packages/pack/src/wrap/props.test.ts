@@ -1,17 +1,21 @@
 // A wrapped component's props, from its package's types: only its own, each with its type, whether it is optional, its
-// doc and its default.
+// doc and its default; each package read with its own global declarations, though the programs share TypeScript's.
 import { rm } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { folder, write } from "../../test/folders.ts";
 import { WRAPPED } from "../../test/wrapped.ts";
 import type { Wrap } from "./config.ts";
-import { entryOf, readProps } from "./props.ts";
+import { elementTags, entryOf, readProps } from "./props.ts";
 
 let dir: string;
 
 beforeAll(async () => {
   dir = await folder();
-  await write(dir, WRAPPED);
+  await write(dir, {
+    ...WRAPPED,
+    "node_modules/dial/package.json": { name: "dial", version: "1.0.0", types: "index.d.ts" },
+    "node_modules/dial/index.d.ts": 'export declare class Dial extends HTMLElement { turns: number }\ndeclare global { interface HTMLElementTagNameMap { "x-dial": Dial } }\n',
+  });
 });
 
 afterAll(async () => {
@@ -53,6 +57,16 @@ describe("readProps", () => {
   it("says what TypeScript said when it can't find the component", () => {
     expect(() => readProps(dir, wrap("qr", "react", "Missing"))).toThrow(/can't be read: .*Missing/);
     expect(() => readProps(dir, wrap("nowhere", "react"))).toThrow(/can't be read: .*nowhere/);
+  });
+
+  it("reads each package with its own global declarations only, whichever was read before it", () => {
+    const tagOf = (from: string, tag: string) => readProps(dir, wrap(from, "web-component", tag)).map((prop) => prop.name);
+    expect(tagOf("viewer", "x-viewer")).toEqual(["src", "autoRotate", "play"]);
+    expect(tagOf("dial", "x-dial")).toEqual(["turns"]);
+    expect(elementTags(dir, "dial")).toEqual(["x-dial"]);
+    expect(() => tagOf("viewer", "x-dial")).toThrow(/can't be read: .*x-dial/);
+    expect(() => tagOf("dial", "x-viewer")).toThrow(/can't be read: .*x-viewer/);
+    expect(elementTags(dir, "viewer")).toEqual(["x-viewer"]);
   });
 
   it("imports the component as its kind needs", () => {

@@ -104,23 +104,34 @@ function defaultOf(symbol: ts.Symbol): string | undefined {
   return text === undefined || text.trim() === "" ? undefined : text.trim();
 }
 
+/** The folder of TypeScript's own library files, `lib.dom.d.ts` and the others. */
+const LIBRARIES = dirname(ts.getDefaultLibFilePath(OPTIONS));
+
 /**
- * The props of the component `wrap` names, in the pack in `dir`, where its package is installed, in the order the
- * package declares them.
- *
- * @throws PackError when the checker can't find the component, saying what TypeScript said.
+ * TypeScript's library files, parsed once for the process: they are nearly all of what a program reads, and they parse
+ * the same way each time, with the one `OPTIONS`. A program merges a package's global declarations into copies of their
+ * symbols, never into these files, as TypeScript's language service shares them between programs too.
  */
+const parsedLibraries = new Map<string, ts.SourceFile | undefined>();
+
 /** A program of the one file `text`, in the pack in `dir`, which the checker reads with the pack's packages. */
 function programOf(dir: string, text: string): { program: ts.Program; source: ts.SourceFile | undefined } {
   const entry = join(dir, ENTRY);
   const host = ts.createCompilerHost(OPTIONS);
   const readFile = host.readFile.bind(host);
   const getSourceFile = host.getSourceFile.bind(host);
+  const libraryFile = (file: string, language: ts.ScriptTarget | ts.CreateSourceFileOptions): ts.SourceFile | undefined => {
+    if (!parsedLibraries.has(file)) parsedLibraries.set(file, getSourceFile(file, language));
+    return parsedLibraries.get(file);
+  };
   host.readFile = (file) => (file === entry ? text : readFile(file));
   host.fileExists = (file) => file === entry || ts.sys.fileExists(file);
-  host.getSourceFile = (file, language) => (file === entry ? ts.createSourceFile(file, text, language) : getSourceFile(file, language));
+  host.getSourceFile = (file, language) => {
+    if (file === entry) return ts.createSourceFile(file, text, language);
+    return dirname(file) === LIBRARIES ? libraryFile(file, language) : getSourceFile(file, language);
+  };
   host.getCurrentDirectory = () => dir;
-  host.getDefaultLibLocation = () => dirname(ts.getDefaultLibFilePath(OPTIONS));
+  host.getDefaultLibLocation = () => LIBRARIES;
   const program = ts.createProgram([entry], OPTIONS, host);
   return { program, source: program.getSourceFile(entry) };
 }
@@ -147,6 +158,12 @@ export function elementTags(dir: string, from: string): string[] {
     .map((tag) => tag.name);
 }
 
+/**
+ * The props of the component `wrap` names, in the pack in `dir`, where its package is installed, in the order the
+ * package declares them.
+ *
+ * @throws PackError when the checker can't find the component, saying what TypeScript said.
+ */
 export function readProps(dir: string, wrap: Wrap): Prop[] {
   const { program, source } = programOf(dir, entryOf(wrap));
   const checker = program.getTypeChecker();
