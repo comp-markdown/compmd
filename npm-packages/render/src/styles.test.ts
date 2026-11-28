@@ -60,6 +60,16 @@ describe("blockCss", () => {
     expect(blockCss([p("background", "linear-gradient(to bottom, rgb(0 0 0), blue)")], "block").base).toEqual({ background: "linear-gradient(to bottom, rgb(0 0 0), blue)" });
   });
 
+  it("writes a grid's areas with quotes of its own, and no areas that aren't names in rows of one length", () => {
+    const css = blockCss([p("grid-template-areas", "'map' 'plots' 'notes'"), p("grid-template-areas", `'map notes'  "plots notes"`, "md")], "block", true);
+    expect(css.base).toEqual({ "grid-template-areas": '"map" "plots" "notes"' });
+    expect(css.at).toEqual({ md: { "grid-template-areas": '"map notes" "plots notes"' } });
+    expect(blockCss([p("grid-template-areas", "'head head' '. main'")], "block", true).base).toEqual({ "grid-template-areas": '"head head" ". main"' });
+    for (const value of ["'a\"; color: red; \"'", "'a' b", "'a b' 'c'", "'a", "''", "'a;b'", "'a' 'url(x)'", ""]) {
+      expect(blockCss([p("grid-template-areas", value)], "block", true).base, value).toEqual({});
+    }
+  });
+
   it("writes a gradient for left-to-right text, and its backgrounds again for right-to-left text when one follows the direction", () => {
     const css = blockCss([p("background", "linear-gradient(to block-end inline-end, red, blue)"), p("background", "subtle", "md")], "block");
     expect(css.base).toEqual({ background: "linear-gradient(to bottom right, red, blue)" });

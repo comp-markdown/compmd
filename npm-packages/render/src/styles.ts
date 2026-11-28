@@ -134,6 +134,33 @@ function balanced(value: string): boolean {
  */
 const safe = (value: string): boolean => !/[;{}<>\\"'`]|\/\*|url\s*\(/i.test(value) && balanced(value);
 
+const AREA_CELL = /^(?:\.|[A-Za-z_][A-Za-z0-9_-]*)$/;
+
+/**
+ * `grid-template-areas`, whose rows are quoted, written again with quotes of the renderer's own: each row's cells
+ * must be area names or `.`, as many in each row, as the processor checks (spec §9.2); otherwise nothing.
+ *
+ * @example
+ * areasCss("'map notes' 'plots notes'"); // '"map notes" "plots notes"'
+ */
+function areasCss(written: string): string | undefined {
+  const rows: string[][] = [];
+  let rest = written.trim();
+  while (rest !== "") {
+    const quote = rest[0];
+    if (quote !== "'" && quote !== '"') return undefined;
+    const end = rest.indexOf(quote, 1);
+    if (end < 0) return undefined;
+    const cells = rest.slice(1, end).trim().split(/\s+/).filter(Boolean);
+    if (!cells.every((cell) => AREA_CELL.test(cell))) return undefined;
+    rows.push(cells);
+    rest = rest.slice(end + 1).trimStart();
+  }
+  const width = rows[0]?.length ?? 0;
+  if (width === 0 || rows.some((row) => row.length !== width)) return undefined;
+  return rows.map((row) => `"${row.join(" ")}"`).join(" ");
+}
+
 /** The declarations one param gives. */
 function declarationsOf(key: string, value: unknown, parent: ParentLayout): Declarations {
   const written = text(value);
@@ -183,6 +210,10 @@ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Decl
       return { order: ORDER[written] ?? written };
     case "aspect-ratio":
       return { "aspect-ratio": written === "none" ? "auto" : written };
+    case "grid-template-areas": {
+      const areas = areasCss(written);
+      return areas === undefined ? {} : { "grid-template-areas": areas };
+    }
     // What a component draws in its box, which the component gets as `fit` (spec §7.4): nothing for the box itself.
     case "object-fit":
     case "object-position":
@@ -220,7 +251,8 @@ export function blockCss(params: readonly ExpandedParam[], parent: ParentLayout,
       css[key] = text(value);
       continue;
     }
-    const declarations = Object.entries(declarationsOf(key, value, parent)).filter(([, v]) => safe(v));
+    // Areas are quoted rows, which `areasCss` rebuilt from names alone, so they are the one value with quotes.
+    const declarations = Object.entries(declarationsOf(key, value, parent)).filter(([property, v]) => property === "grid-template-areas" || safe(v));
     Object.assign(breakpoint === null ? css.base : (css.at[breakpoint] ??= {}), Object.fromEntries(declarations));
   }
   const insets: Record<string, string> = {};
