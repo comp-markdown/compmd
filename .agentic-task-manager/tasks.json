@@ -20822,7 +20822,7 @@
       "description": "Decisions 3 and 4 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): `md.parseNumber(text)`, an `optional(double)`, locale-free; and the strings extension's `format` with `%s`, `%d`, `%f`, `%.Nf`, `%%`, widths and zero padding (`\"%d:%02d\".format([1, 5])` is `\"1:05\"`).\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go), then the processor and the function catalog.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a21f7a-aec7-7231-9e80-e3006fc37973"
       ],
@@ -20833,7 +20833,7 @@
         "crates/processor/src/md.rs"
       ],
       "created_at": "2026-11-28T00:07:43Z",
-      "updated_at": "2026-11-28T02:36:26Z",
+      "updated_at": "2026-11-28T02:46:12Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "number": 470,
@@ -20845,7 +20845,24 @@
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "started_at": "2026-11-28T02:36:26Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "46bdea3e9490129da3efd2ad0689802671dc6a33",
+      "code_reviews": [
+        {
+          "id": "01a2200b-c7f5-7687-8f60-a71701c3dcdf",
+          "ref": "CR-206"
+        }
+      ],
+      "review_requested_at": "2026-11-28T02:46:12Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-28T02:46:12Z",
+          "kind": "review",
+          "text": "CR-206: CEL md.parseNumber and format in the profile",
+          "by": "claude:89a77ee9"
+        }
+      ]
     },
     {
       "id": "01a21f7a-aec7-7231-9e80-e30344b653c7",
@@ -20858,7 +20875,7 @@
       "description": "Decisions 6 and 7 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): the spec says a processor MUST bound each evaluation (F024 past it; 100 000 steps, the bound conformance assumes, in a note), and names a pure expression: its own variables only, no render context, no document data, none of the locale's functions (F024 when compiled).\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go); then a build design of the processor's for a program compiled once and evaluated against each value as a pure expression, and its implementation.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21f7a-aec7-7231-9e80-e3006fc37973"
       ],
@@ -20868,7 +20885,7 @@
         "crates/processor/docs/"
       ],
       "created_at": "2026-11-28T00:07:43Z",
-      "updated_at": "2026-11-28T00:08:39Z",
+      "updated_at": "2026-11-28T02:46:18Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "number": 471,
@@ -20878,7 +20895,9 @@
           "from": "2026-11-28T00:08:39Z"
         }
       ],
-      "sprint": "Editors 1: Neovim, Helix and Emacs"
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "started_at": "2026-11-28T02:46:18Z",
+      "started_by": "claude:89a77ee9"
     }
   ]
 }

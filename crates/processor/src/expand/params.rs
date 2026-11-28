@@ -90,7 +90,7 @@ impl<'r> Expander<'r> {
     /// F024 at the column inside the expression.
     fn failed(&mut self, error: &Error, source: &str, param: &Param, env: &Env) {
         let at = value_at(param);
-        let at = Location::new(at.line, at.column + 1 + error.at());
+        let at = Location::new(at.line, at.column + 1 + error.reported_at());
         self.report(
             Code::F024,
             env,

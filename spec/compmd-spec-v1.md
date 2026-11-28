@@ -909,6 +909,10 @@ It excludes protocol buffer messages and every other extension.
 
 **Checking.** Expressions in `compmd` definitions MUST be type-checked when the definition is loaded; expressions in document bodies are checked against the frontmatter when rendered. Any parse, type or evaluation error is F024, reported with the column inside the expression and, for unknown variables, the nearest declared name.
 
+**Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. A processor MAY bound lower, on a small device.
+
+**Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and none of the locale's functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`), and a timestamp's getter names its time zone, an offset such as `"+02:00"`. It gives the same result for the same values wherever it runs; the host writes the result for its reader, in their language, around it. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
+
 ### 8.3 Control flow
 
 Control flow is two ordinary `@compmd/core` containers, `if` and `each`. They use the same syntax, named closers and diagnostics as every other component; there are no keywords.

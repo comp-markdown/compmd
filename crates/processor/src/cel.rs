@@ -105,6 +105,16 @@ impl Error {
         }
     }
 
+    /// Where a document reports it, from the start of the expression: a spent budget at the expression's first
+    /// column (spec §8.2), since where a budget runs out differs between processors; any other error where it is.
+    #[must_use]
+    pub fn reported_at(&self) -> usize {
+        match self {
+            Self::Budget { .. } => 0,
+            other => other.at(),
+        }
+    }
+
     /// The stage that finds it in a document (spec §11): validating finds parse and type errors, evaluating the rest.
     pub(crate) fn stage(&self) -> Stage {
         match self {
@@ -137,7 +147,7 @@ impl Error {
     /// ```
     #[must_use]
     pub fn diagnostic(&self, expression: &str) -> Diagnostic {
-        let at = LineIndex::new(expression).location(self.at());
+        let at = LineIndex::new(expression).location(self.reported_at());
         Diagnostic::new(Code::F024, at, self.message()).in_stage(self.stage())
     }
 }
