@@ -53,7 +53,8 @@ pub(crate) fn conformance() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance")
 }
 
-/// Every folder under `dir` that holds a `case.json`, in order.
+/// Every folder under `dir` that holds a document's case, a `case.json` and its `input.comp.md`, in order: a pure
+/// expression's case has no document.
 pub(crate) fn cases(dir: &Path, out: &mut Vec<PathBuf>) {
     let mut entries: Vec<PathBuf> = fs::read_dir(dir)
         .expect("a readable folder")
@@ -61,7 +62,7 @@ pub(crate) fn cases(dir: &Path, out: &mut Vec<PathBuf>) {
         .map(|e| e.path())
         .collect();
     entries.sort();
-    if dir.join("case.json").is_file() {
+    if dir.join("case.json").is_file() && dir.join("input.comp.md").is_file() {
         out.push(dir.to_path_buf());
     }
     for entry in entries.into_iter().filter(|path| path.is_dir()) {

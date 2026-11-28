@@ -1,10 +1,13 @@
 //! The conformance set (spec §13.2): every parse-only case's tree and diagnostics, every tree checked against the
-//! tree schema (spec §12.4), and every processor case through stages 1 to 4b: its diagnostics and its expanded tree.
+//! tree schema (spec §12.4), every processor case through stages 1 to 4b: its diagnostics and its expanded tree; and
+//! every pure expression's case, compiled and evaluated.
 
 mod common;
 
 use common::{Setup, cases, conformance, read_json, without_positions};
+use compmd::cel::{Pure, Scope, Type, Values};
 use compmd::diagnostic::Diagnostic;
+use compmd::tree::{DeclaredType, TypeName};
 use compmd::{ParseOptions, Processor};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -79,6 +82,7 @@ fn first_difference(path: &str, expected: &Value, actual: &Value) -> Option<Stri
             .zip(a)
             .enumerate()
             .find_map(|(i, (ev, av))| first_difference(&format!("{path}/{i}"), ev, av)),
+        (Value::Number(e), Value::Number(a)) if e.as_f64() == a.as_f64() => None,
         _ if expected == actual => None,
         _ => Some(format!("{path}: expected {expected}, got {actual}")),
     }
@@ -262,6 +266,93 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
         failures.join("\n")
     );
     ran
+}
+
+/// The variables of a pure expression's case, each a type of spec §7.3 by its name.
+fn scope_of(variables: &Value) -> Scope {
+    let variables = variables.as_object().cloned().unwrap_or_default();
+    variables
+        .iter()
+        .fold(Scope::default(), |scope, (name, type_name)| {
+            let declared = type_name
+                .as_str()
+                .and_then(TypeName::from_name)
+                .unwrap_or_else(|| panic!("{name}: {type_name} isn't a type"));
+            scope.with(name, Type::declared(&DeclaredType::Name(declared)))
+        })
+}
+
+/// The values of one evaluation, from JSON.
+fn values_of(values: &Value) -> Values {
+    let values = values.as_object().cloned().unwrap_or_default();
+    values
+        .iter()
+        .fold(Values::default(), |values, (name, value)| {
+            values.with(name, compmd::cel::Value::from_json(value))
+        })
+}
+
+/// Runs a pure expression's case: refused when compiled as `refused` says, or compiled and each evaluation giving
+/// its `result` or its `error`. The reasons it fails, if any.
+fn run_pure(case: &Value) -> Vec<String> {
+    let source = case["expression"].as_str().expect("an expression");
+    let reported = |error: compmd::cel::Error| conformance_form(&error.diagnostic(source));
+    let compiled = Pure::compile(source, &scope_of(&case["variables"]));
+    let pure = match (compiled, case.get("refused")) {
+        (Err(error), Some(refused)) => {
+            let found = reported(error);
+            return first_difference("refused", refused, &found)
+                .into_iter()
+                .collect();
+        }
+        (Err(error), None) => return vec![format!("refused: {}", reported(error))],
+        (Ok(_), Some(refused)) => return vec![format!("compiled, not refused as {refused}")],
+        (Ok(pure), None) => pure,
+    };
+    let evaluations = case["evaluations"].as_array().cloned().unwrap_or_default();
+    evaluations
+        .iter()
+        .enumerate()
+        .filter_map(|(i, evaluation)| {
+            let found = match pure.evaluate(&values_of(&evaluation["values"])) {
+                Ok(value) => json!({ "values": evaluation["values"], "result": value.to_json() }),
+                Err(error) => json!({ "values": evaluation["values"], "error": reported(error) }),
+            };
+            first_difference(&format!("evaluations/{i}"), evaluation, &found)
+        })
+        .collect()
+}
+
+/// Every pure expression's case (spec §13.2), under `pure/`.
+#[test]
+fn pure_cases_pass() {
+    let mut folders: Vec<_> = fs::read_dir(conformance().join("pure"))
+        .expect("the pure cases")
+        .flatten()
+        .map(|entry| entry.path())
+        .collect();
+    folders.sort();
+    let failures: Vec<String> = folders
+        .iter()
+        .flat_map(|folder| {
+            let case = read_json(&folder.join("case.json")).expect("case.json");
+            let name = folder.file_name().unwrap_or_default().display().to_string();
+            run_pure(&case)
+                .into_iter()
+                .map(move |failure| format!("pure/{name}: {failure}"))
+        })
+        .collect();
+    assert!(
+        folders.len() >= 6,
+        "only {} pure cases found",
+        folders.len()
+    );
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]

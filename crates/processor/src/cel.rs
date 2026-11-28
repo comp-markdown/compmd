@@ -17,6 +17,7 @@ mod ops;
 pub(crate) mod optionals;
 mod parser;
 mod patterns;
+mod pure;
 mod selections;
 mod strings;
 #[cfg(test)]
@@ -28,6 +29,7 @@ mod variables;
 
 pub use eval::BUDGET;
 pub use parser::MAX_DEPTH;
+pub use pure::Pure;
 pub use selections::{Indexing, Selection};
 pub use types::Type;
 pub use value::{Key, Value};
@@ -281,7 +283,7 @@ impl Program {
     /// The first type error; an unknown name, field or function comes with the nearest known one, and a `double`
     /// where an `int` is needed with the way out.
     pub fn check(&self, scope: &Scope, functions: &dyn FunctionTypes) -> Result<Type, Error> {
-        check::check(&self.expr, scope, functions)
+        check::check(&self.expr, scope, functions, check::Profile::Document)
     }
 
     /// Evaluates the program within [`BUDGET`] steps.

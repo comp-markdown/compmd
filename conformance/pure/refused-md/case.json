@@ -1,0 +1,6 @@
+{
+  "requires": ["processor"],
+  "expression": "value + md.doc.offset",
+  "variables": { "value": "number" },
+  "refused": { "code": "F024", "line": 1, "column": 9 }
+}

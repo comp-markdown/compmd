@@ -1,0 +1,9 @@
+{
+  "requires": ["processor"],
+  "expression": "int(value) >= 60 ? '%dh %dm'.format([int(value) / 60, int(value) % 60]) : '%d min'.format([int(value)])",
+  "variables": { "value": "number" },
+  "evaluations": [
+    { "values": { "value": 90 }, "result": "1h 30m" },
+    { "values": { "value": 45 }, "result": "45 min" }
+  ]
+}

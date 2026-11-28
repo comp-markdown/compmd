@@ -1,0 +1,9 @@
+{
+  "requires": ["processor"],
+  "expression": "size(digits.map(a, digits.map(b, digits.map(c, digits.map(d, digits.map(e, a))))))",
+  "variables": { "digits": "array" },
+  "evaluations": [
+    { "values": { "digits": [0, 1, 2] }, "result": 3 },
+    { "values": { "digits": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }, "error": { "code": "F024", "line": 1, "column": 1 } }
+  ]
+}

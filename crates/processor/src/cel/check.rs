@@ -11,15 +11,25 @@ use super::types::Type;
 use super::{Error, FunctionTypes, Scope};
 use crate::nearest::nearest;
 
-/// Checks `expr` against the types of the variables in `scope`, and gives its type.
+/// What an expression is checked as: one of a document, or a pure expression (spec §8.2), which reads no `md` and
+/// names a timestamp's time zone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Profile {
+    Document,
+    Pure,
+}
+
+/// Checks `expr` as `profile` against the types of the variables in `scope`, and gives its type.
 pub(crate) fn check(
     expr: &Expr,
     scope: &Scope,
     functions: &dyn FunctionTypes,
+    profile: Profile,
 ) -> Result<Type, Error> {
     Checker {
         scope,
         functions,
+        profile,
         locals: Vec::new(),
         guarded: Vec::new(),
     }
@@ -57,6 +67,7 @@ fn proven(condition: &Expr) -> Vec<Vec<&str>> {
 struct Checker<'a> {
     scope: &'a Scope,
     functions: &'a dyn FunctionTypes,
+    profile: Profile,
     /// Comprehension variables, innermost last.
     locals: Vec<(&'a str, Type)>,
     /// Fields a `has()` proves present where they are checked, so a field a record may lack can be read there.
@@ -68,6 +79,12 @@ impl<'a> Checker<'a> {
         match expr {
             Expr::Literal(literal, _) => Ok(literal_type(literal)),
             Expr::Ident(name, at) => self.lookup(name).ok_or_else(|| {
+                if self.profile == Profile::Pure && name == "md" {
+                    return Error::type_error(
+                        *at,
+                        "a pure expression reads only its own variables, not md",
+                    );
+                }
                 let names = self
                     .locals
                     .iter()
@@ -350,6 +367,18 @@ impl<'a> Checker<'a> {
         }
         let result = library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
             .map_err(|message| Error::type_error(at, message))?;
+        // A timestamp's method without arguments is a getter in md.tz.
+        if self.profile == Profile::Pure
+            && receiver.as_ref().map(Type::cel) == Some(&Type::Timestamp)
+            && args.is_empty()
+        {
+            return Err(Error::type_error(
+                at,
+                format!(
+                    "a pure expression has no md.tz: name the time zone, an offset such as {name}(\"+00:00\")"
+                ),
+            ));
+        }
         patterns::check(name, args)?;
         Ok(result)
     }

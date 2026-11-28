@@ -16,6 +16,7 @@ import { readerJson } from "./reader-json.ts";
 
 export { default as init, initSync } from "../pkg/compmd_wasm.js";
 export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
+export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
 export type * from "./parse-tree.ts";
 export type { ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
 

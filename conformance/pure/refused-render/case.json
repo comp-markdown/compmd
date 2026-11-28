@@ -1,0 +1,6 @@
+{
+  "requires": ["processor"],
+  "expression": "md.daysBetween(md.today(), due) < 7",
+  "variables": { "due": "date" },
+  "refused": { "code": "F024", "line": 1, "column": 19 }
+}

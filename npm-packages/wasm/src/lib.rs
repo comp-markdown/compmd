@@ -4,6 +4,7 @@
 //! types.
 
 mod document;
+mod pure;
 mod reader;
 mod request;
 mod text;
@@ -279,6 +280,49 @@ impl Handle {
     ) -> Result<(), JsError> {
         self.0 = Some(step(self.0.take().ok_or_else(closed)?));
         Ok(())
+    }
+}
+
+/// A pure expression (spec §8.2), compiled once against its variables' types and evaluated for each value.
+#[wasm_bindgen(js_name = PureExpression)]
+pub struct PureHandle(pure::Expression);
+
+#[wasm_bindgen(js_class = PureExpression)]
+impl PureHandle {
+    /// Compiles `source` against `variables`, JSON text from each variable's name to a type of spec §7.3; whether it
+    /// is pure is `diagnostic`'s.
+    ///
+    /// # Errors
+    ///
+    /// `variables` that aren't JSON of that shape, or name a type that isn't one.
+    #[wasm_bindgen(constructor)]
+    pub fn compile(source: &str, variables: &str) -> Result<PureHandle, JsError> {
+        Ok(Self(pure::Expression::compile(source, variables)?))
+    }
+
+    /// The F024 that says why it isn't pure, as JSON text; `undefined` when it compiled.
+    ///
+    /// # Errors
+    ///
+    /// None in practice: a diagnostic always serializes.
+    pub fn diagnostic(&self) -> Result<Option<String>, JsError> {
+        Ok(self.0.diagnostic()?)
+    }
+
+    /// The type it gives (`optional(double)`); `undefined` when it didn't compile.
+    #[wasm_bindgen(js_name = resultType)]
+    #[must_use]
+    pub fn result_type(&self) -> Option<String> {
+        self.0.result_type()
+    }
+
+    /// What it gives for `values`, JSON text from each variable's name to its value: `{value}` or `{error}`.
+    ///
+    /// # Errors
+    ///
+    /// `values` that aren't JSON of that shape.
+    pub fn evaluate(&self, values: &str) -> Result<String, JsError> {
+        Ok(self.0.evaluate(values)?)
     }
 }
 

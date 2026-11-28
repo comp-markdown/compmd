@@ -1,0 +1,11 @@
+{
+  "requires": ["processor"],
+  "expression": "text.trim().lowerAscii().captures(r'^(\\d+)\\s*h\\s*(\\d+)\\s*m$').optMap(g, double(g[0]) * 60.0 + double(g[1])).or(text.trim().captures(r'^(\\d+):(\\d{2})$').optMap(g, double(g[0]) * 60.0 + double(g[1]))).or(text.trim().lowerAscii().captures(r'^(\\d+)\\s*min$').optMap(g, double(g[0])))",
+  "variables": { "text": "string" },
+  "evaluations": [
+    { "values": { "text": "1h 30m" }, "result": 90 },
+    { "values": { "text": "1:05" }, "result": 65 },
+    { "values": { "text": " 45 MIN " }, "result": 45 },
+    { "values": { "text": "soon" }, "result": null }
+  ]
+}
