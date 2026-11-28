@@ -20770,7 +20770,7 @@
       "description": "Decision 2 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): `text.matches(pattern)` and `text.captures(pattern)` (an `optional(list(string))` of the groups when the whole text matches), RE2's dialect, the pattern a string literal checked and compiled with the expression (F024 when it isn't RE2). §8.2's reason for leaving `matches` out goes.\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go), then the processor, on a linear-time engine.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a21f7a-aec7-7231-9e80-e3006fc37973"
       ],
@@ -20780,7 +20780,7 @@
         "crates/processor/src/cel/strings.rs"
       ],
       "created_at": "2026-11-28T00:07:43Z",
-      "updated_at": "2026-11-28T02:16:20Z",
+      "updated_at": "2026-11-28T02:36:22Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "number": 469,
@@ -20792,7 +20792,24 @@
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "started_at": "2026-11-28T02:16:20Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "faaef4d342355d78362659b5cd94da3b1e5a445d",
+      "code_reviews": [
+        {
+          "id": "01a22002-c779-7686-b8f8-f358366f53ab",
+          "ref": "CR-205"
+        }
+      ],
+      "review_requested_at": "2026-11-28T02:36:22Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-28T02:36:22Z",
+          "kind": "review",
+          "text": "CR-205: CEL matches and captures, RE2, in the profile",
+          "by": "claude:89a77ee9"
+        }
+      ]
     },
     {
       "id": "01a21f7a-aec7-7231-9e80-e30216a3981c",
@@ -20805,7 +20822,7 @@
       "description": "Decisions 3 and 4 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): `md.parseNumber(text)`, an `optional(double)`, locale-free; and the strings extension's `format` with `%s`, `%d`, `%f`, `%.Nf`, `%%`, widths and zero padding (`\"%d:%02d\".format([1, 5])` is `\"1:05\"`).\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go), then the processor and the function catalog.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21f7a-aec7-7231-9e80-e3006fc37973"
       ],
@@ -20816,7 +20833,7 @@
         "crates/processor/src/md.rs"
       ],
       "created_at": "2026-11-28T00:07:43Z",
-      "updated_at": "2026-11-28T00:08:39Z",
+      "updated_at": "2026-11-28T02:36:26Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "number": 470,
@@ -20826,7 +20843,9 @@
           "from": "2026-11-28T00:08:39Z"
         }
       ],
-      "sprint": "Editors 1: Neovim, Helix and Emacs"
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "started_at": "2026-11-28T02:36:26Z",
+      "started_by": "claude:89a77ee9"
     },
     {
       "id": "01a21f7a-aec7-7231-9e80-e30344b653c7",

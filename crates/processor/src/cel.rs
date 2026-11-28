@@ -8,6 +8,7 @@
 pub(crate) mod ast;
 mod check;
 mod eval;
+mod format;
 pub(crate) mod functions;
 mod getters;
 mod lexer;

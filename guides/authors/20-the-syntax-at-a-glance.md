@@ -106,7 +106,7 @@ A slot line starts at the container's own level, never indented under a list ite
 
 `{{…}}` takes a path only: names joined by dots, a param named with `-` written with `_`. It works in text, headings, table cells, link addresses and quoted params, never in code. A list, or a record without a `name`, can't be inserted (`F024`).
 
-**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`.
+**In expressions:** `+ - * /`, `== != < <= > >=`, `&& || !`, `a ? b : c`, text in double quotes, `string(…)`, `int(…)`, `double(…)`, `size(…)`, `x in list`, and the list macros `filter`, `map`, `exists`, `all`, `exists_one` (chapter 5). For text: `contains`, `startsWith`, `endsWith`, `lowerAscii`, `upperAscii`, `replace`, `split`, `join`, `substring`, `trim`, `charAt`, `indexOf`, `lastIndexOf`, and with an RE2 pattern, `matches` and `captures`; `"%d:%02d".format([1, 5])` writes `1:05`, and `md.parseNumber(text)` reads a number from text.
 
 | CompMD's functions | |
 | --- | --- |

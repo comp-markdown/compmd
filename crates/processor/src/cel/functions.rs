@@ -8,7 +8,7 @@
 
 use super::library::text;
 use super::value::Value;
-use super::{Functions, getters, optionals, patterns, strings, time};
+use super::{Functions, format, getters, optionals, patterns, strings, time};
 use compmd_macros::library;
 
 /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
@@ -314,6 +314,18 @@ pub(crate) enum Function {
     #[overload(fn(self: Strings, separator: String) -> String = strings::join, size = strings::join_size)]
     Join,
 
+    /// The string with each verb written with its value from the list, locale-free: `%s` a value as interpolation
+    /// writes it, `%d` an int, `%f` and `%.Nf` a number with 6 or `N` decimals, `%%` a `%`. A width pads with spaces
+    /// before, or with zeros after a `0` for `%d` and `%f`.
+    ///
+    /// ```cel
+    /// "%.1f %s".format([7.5, "mi"]) // "7.5 mi"
+    /// "%d:%02d".format([1, 5]) // "1:05"
+    /// "%5.1f".format([7.5]) // "  7.5"
+    /// ```
+    #[overload(fn(self: String, values: List) -> String = format::format, size = format::format_size)]
+    Format,
+
     /// Whether the optional has a value.
     ///
     /// ```cel
@@ -349,8 +361,7 @@ pub(crate) enum Function {
 }
 
 /// CEL functions the profile leaves out, named as such when used.
-pub(crate) const LEFT_OUT: [&str; 7] =
-    ["uint", "bytes", "type", "dyn", "format", "quote", "reverse"];
+pub(crate) const LEFT_OUT: [&str; 6] = ["uint", "bytes", "type", "dyn", "quote", "reverse"];
 
 fn size(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     let n = match args.first() {

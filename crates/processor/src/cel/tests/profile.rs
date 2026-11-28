@@ -2,6 +2,7 @@
 
 mod optionals;
 mod patterns;
+mod reading_and_showing;
 
 use crate::cel::{Program, Scope, Type, Value, Values};
 use crate::host::Time;
@@ -203,7 +204,6 @@ fn what_the_profile_leaves_out_is_refused() {
     check(&[
         ("\"abc\".reverse()", Refused(7)),
         ("strings.quote(\"a\")", Refused(1)),
-        ("\"%s\".format([\"a\"])", Refused(6)),
         ("math.greatest(1, 2)", Refused(1)),
         ("uint(1)", Refused(1)),
         ("'a'.quote()", Refused(5)),

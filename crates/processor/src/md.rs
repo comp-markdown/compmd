@@ -66,6 +66,16 @@ pub(crate) enum MdFunction {
     #[overload(fn(n: Number, forms: Map) -> Values(1) = plural)]
     Plural,
 
+    /// The number the text writes, trimmed, locale-free: digits with a `-` before them or not, a fraction after a
+    /// `.` or not, and an exponent or not. None for anything else, such as `1,000`, `7,5` or `NaN`.
+    ///
+    /// ```cel
+    /// md.parseNumber(" 7.5 ").value() // 7.5
+    /// md.parseNumber("1,000").hasValue() // false
+    /// ```
+    #[overload(fn(text: String) -> OptionalDouble = parse_number)]
+    ParseNumber,
+
     /// The render date, a `date`, in the render's time zone (`md.tz`).
     ///
     /// ```cel
@@ -359,6 +369,36 @@ fn currency(md: &Md, args: &[Value]) -> Result<Value, String> {
 }
 
 /// The shorthand for `{"one": one, "other": other}`.
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "every implementation has an overload's signature, which can fail"
+)]
+fn parse_number(_: &Md, args: &[Value]) -> Result<Value, String> {
+    let text = library::text(args, 0).trim();
+    let number = is_decimal(text)
+        .then(|| text.parse::<f64>().ok())
+        .flatten()
+        .filter(|n| n.is_finite());
+    Ok(Value::optional(number.map(Value::Double)))
+}
+
+/// Whether `text` is `-?digits(.digits)?`, with an exponent (`e`, a sign or not, digits) or not.
+fn is_decimal(text: &str) -> bool {
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    let unsigned = text.strip_prefix('-').unwrap_or(text);
+    let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
+        None => (unsigned, None),
+    };
+    let mantissa = match mantissa.split_once('.') {
+        Some((whole, fraction)) => digits(whole) && digits(fraction),
+        None => digits(mantissa),
+    };
+    let exponent = exponent
+        .is_none_or(|exponent| digits(exponent.strip_prefix(['+', '-']).unwrap_or(exponent)));
+    mantissa && exponent
+}
+
 fn plural_of_two(md: &Md, args: &[Value]) -> Result<Value, String> {
     let one = md.language.is_one(number_arg(args, 0))?;
     Ok(args[if one { 1 } else { 2 }].clone())
