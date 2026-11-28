@@ -6,7 +6,7 @@ use crate::cel::functions::Function as CelFunction;
 use crate::cel::library::Library;
 
 /// The functions a value of type `ty` is called with as `value.f(…)`: CEL's methods whose receiver takes it, then
-/// the comprehensions, for a list, a map or a record. A `date` takes what a `string` takes, and `dyn`, whose type is
+/// the comprehensions, for a list, a map or a record, and `optMap` and `optFlatMap` for an optional. A `date` takes what a `string` takes, and `dyn`, whose type is
 /// known only when evaluated, takes them all; a number, a `bool` or `null` takes none.
 ///
 /// ```
@@ -36,10 +36,11 @@ pub fn of_type(ty: &Type) -> Vec<Function> {
         ty.cel(),
         Type::List(_) | Type::Map(..) | Type::Record(_) | Type::Dyn
     );
-    let comprehensions = if ranged {
-        macros::comprehensions()
-    } else {
-        Vec::new()
-    };
+    let optional = matches!(ty.cel(), Type::Optional(_) | Type::Dyn);
+    let comprehensions = ranged
+        .then(|| macros::comprehensions(false))
+        .into_iter()
+        .chain(optional.then(|| macros::comprehensions(true)))
+        .flatten();
     methods.chain(comprehensions).collect()
 }

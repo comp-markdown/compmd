@@ -58,7 +58,9 @@ fn is_path(expr: &Expr, path: &[&str], bound: &[String]) -> bool {
 fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) {
     match expr {
         Expr::Literal(..) | Expr::Ident(..) => {}
-        Expr::Select(operand, field, at) | Expr::Has(operand, field, _, at) => {
+        Expr::Select(operand, field, at)
+        | Expr::OptSelect(operand, field, at)
+        | Expr::Has(operand, field, _, at) => {
             if is_path(operand, path, bound) {
                 found.selections.push(Selection {
                     name: field.clone(),
@@ -68,7 +70,7 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) 
             walk(operand, path, bound, found);
         }
         Expr::Unary(_, operand, _) => walk(operand, path, bound, found),
-        Expr::Index(left, right, at) => {
+        Expr::Index(left, right, at) | Expr::OptIndex(left, right, at) => {
             if is_path(left, path, bound) {
                 match &**right {
                     Expr::Literal(Literal::String(key), literal) => {

@@ -226,13 +226,21 @@ impl Parser {
         loop {
             if let Some(dot) = self.eat(".") {
                 self.deeper()?;
+                let optional = self.eat("?").is_some();
                 let (Token::Ident(name), at) = self.next() else {
+                    let what = if optional {
+                        "a field"
+                    } else {
+                        "a field or method"
+                    };
                     return Err(Error::syntax(
                         dot,
-                        "expected a field or method name after '.'",
+                        format!("expected {what} name after '.'"),
                     ));
                 };
-                expr = if self.eat("(").is_some() {
+                expr = if optional {
+                    Expr::OptSelect(Box::new(expr), name, at)
+                } else if self.eat("(").is_some() {
                     let args = self.list_until(")")?;
                     macro_or_call(expr, name, args, at)?
                 } else {
@@ -240,9 +248,14 @@ impl Parser {
                 };
             } else if let Some(at) = self.eat("[") {
                 self.deeper()?;
-                let index = self.expr()?;
+                let optional = self.eat("?").is_some();
+                let index = Box::new(self.expr()?);
                 self.expect("]")?;
-                expr = Expr::Index(Box::new(expr), Box::new(index), at);
+                expr = if optional {
+                    Expr::OptIndex(Box::new(expr), index, at)
+                } else {
+                    Expr::Index(Box::new(expr), index, at)
+                };
             } else {
                 return Ok(expr);
             }
@@ -405,6 +418,8 @@ mod tests {
                 Expr::Ident(name, _) => name.clone(),
                 Expr::Select(operand, field, _) => format!("{}.{field}", walk(operand)),
                 Expr::Index(operand, index, _) => format!("{}[{}]", walk(operand), walk(index)),
+                Expr::OptSelect(operand, field, _) => format!("{}.?{field}", walk(operand)),
+                Expr::OptIndex(operand, index, _) => format!("{}[?{}]", walk(operand), walk(index)),
                 Expr::Unary(op, operand, _) => format!("({} {})", op.name(), walk(operand)),
                 Expr::Binary(op, a, b, _) => format!("({} {} {})", op.name(), walk(a), walk(b)),
                 Expr::Call {
@@ -524,11 +539,26 @@ mod tests {
             shape("l.map(x)"),
             "error at 2: map() takes a variable name, optionally a filter, and an expression"
         );
+        assert_eq!(shape("o.optMap(x, x + 1)"), "(optMap o x (+ x 1))");
+        assert_eq!(shape("o.optFlatMap(x, x)"), "(optFlatMap o x x)");
         assert_eq!(shape("has(a.b)"), "(has a.b)");
         assert_eq!(
             shape("has(a)"),
             "error at 0: has() takes one field selection, such as has(md.doc.title)"
         );
+    }
+
+    #[test]
+    fn optional_selections_and_indexes() {
+        assert_eq!(shape("a.?b.c"), "a.?b.c");
+        assert_eq!(shape("l[?0]"), "l[?0]");
+        assert_eq!(shape("m[?'k'].?v"), "m[?String(\"k\")].?v");
+        assert_eq!(shape("a ? b : c"), "(? a b c)", "a conditional still");
+        assert_eq!(shape("a.?1"), "error at 1: expected a field name after '.'");
+        assert!(matches!(
+            parse("a.?b"),
+            Ok(Expr::OptSelect(_, field, 3)) if field == "b"
+        ));
     }
 
     #[test]

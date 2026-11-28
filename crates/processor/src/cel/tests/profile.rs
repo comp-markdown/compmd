@@ -1,5 +1,7 @@
 //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
 
+mod optionals;
+
 use crate::cel::{Program, Scope, Type, Value, Values};
 use crate::host::Time;
 use crate::md::{Md, Signatures};

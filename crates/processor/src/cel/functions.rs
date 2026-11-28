@@ -8,7 +8,7 @@
 
 use super::library::text;
 use super::value::Value;
-use super::{Functions, getters, strings, time};
+use super::{Functions, getters, optionals, strings, time};
 use compmd_macros::library;
 
 /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
@@ -293,6 +293,39 @@ pub(crate) enum Function {
     #[overload(fn(self: Strings) -> String = strings::join, size = strings::join_size)]
     #[overload(fn(self: Strings, separator: String) -> String = strings::join, size = strings::join_size)]
     Join,
+
+    /// Whether the optional has a value.
+    ///
+    /// ```cel
+    /// optional.of(1).hasValue() // true
+    /// [1, 2][?5].hasValue() // false
+    /// ```
+    #[overload(fn(self: Optional) -> Bool = optionals::has_value)]
+    HasValue,
+
+    /// The optional's value; an error without one.
+    ///
+    /// ```cel
+    /// {"a": 1}.?a.value() // 1
+    /// ```
+    #[overload(fn(self: Optional) -> Unwrapped(0) = optionals::value)]
+    Value,
+
+    /// The optional's value, or the value given without one.
+    ///
+    /// ```cel
+    /// {"a": 1}.?b.orValue(0) // 0
+    /// ```
+    #[overload(fn(self: Optional, otherwise: Any) -> UnwrappedOr(0) = optionals::or_value)]
+    OrValue,
+
+    /// The optional when it has a value, the other optional otherwise.
+    ///
+    /// ```cel
+    /// optional.none().or(optional.of(2)).value() // 2
+    /// ```
+    #[overload(fn(self: Optional, otherwise: Optional) -> Same(0) = optionals::or)]
+    Or,
 }
 
 /// CEL functions the profile leaves out, named as such when used.

@@ -6,6 +6,9 @@ use crate::named::named;
 /// Where a node is: the code point its errors are reported at (an operator, a call's name, a `[`, a `.`), 0-based.
 pub(crate) type At = usize;
 
+/// The namespace of CEL's optional functions: `optional.of(v)`, `optional.none()`.
+pub(crate) const OPTIONAL: &str = "optional";
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Literal {
     Int(i64),
@@ -17,13 +20,22 @@ pub(crate) enum Literal {
 }
 
 named! {
-    /// The comprehension macros of the profile.
+    /// The comprehension macros of the profile: those on a list or a map, and those on an optional.
     pub(crate) enum Macro {
         All = "all",
         Exists = "exists",
         ExistsOne = "exists_one",
         Filter = "filter",
         Map = "map",
+        OptMap = "optMap",
+        OptFlatMap = "optFlatMap",
+    }
+}
+
+impl Macro {
+    /// Whether it is called on an optional, `opt.optMap(x, e)`, rather than on a list or a map.
+    pub(crate) fn on_optional(self) -> bool {
+        matches!(self, Self::OptMap | Self::OptFlatMap)
     }
 }
 
@@ -35,6 +47,10 @@ pub(crate) enum Expr {
     Select(Box<Expr>, String, At),
     /// `operand[index]`, at the `[`.
     Index(Box<Expr>, Box<Expr>, At),
+    /// `operand.?field`, an optional: the field when the map has it, none otherwise; at the field's name.
+    OptSelect(Box<Expr>, String, At),
+    /// `operand[?index]`, an optional: the element or the key's value when there is one, none otherwise; at the `[`.
+    OptIndex(Box<Expr>, Box<Expr>, At),
     /// `!operand` or `-operand`, at the operator.
     Unary(UnaryOp, Box<Expr>, At),
     /// `left op right`, at the operator.
@@ -71,6 +87,8 @@ impl Expr {
             | Self::Ident(_, at)
             | Self::Select(_, _, at)
             | Self::Index(_, _, at)
+            | Self::OptSelect(_, _, at)
+            | Self::OptIndex(_, _, at)
             | Self::Unary(_, _, at)
             | Self::Binary(_, _, _, at)
             | Self::Call { at, .. }
@@ -89,6 +107,8 @@ impl Expr {
         match self {
             Self::Select(operand, ..)
             | Self::Index(operand, ..)
+            | Self::OptSelect(operand, ..)
+            | Self::OptIndex(operand, ..)
             | Self::Binary(_, operand, ..)
             | Self::And(operand, ..)
             | Self::Or(operand, ..)
@@ -99,6 +119,12 @@ impl Expr {
             } => operand.start(),
             _ => self.at(),
         }
+    }
+
+    /// Whether this is `optional.<name>(…)`, a function of the `optional.` namespace, unless a variable is named
+    /// `optional`, which the caller checks.
+    pub(crate) fn is_optional_call(target: Option<&Self>) -> bool {
+        matches!(target, Some(Self::Ident(namespace, _)) if namespace == OPTIONAL)
     }
 
     /// Whether this is `md.<name>(…)`, a function of the `md.` namespace rather than a method on the `md` variable.

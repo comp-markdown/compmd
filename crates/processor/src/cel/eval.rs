@@ -1,8 +1,9 @@
 //! The evaluator: CEL's semantics for the profile, with errors at their node's column and a work budget.
 
-use super::ast::{Expr, Macro};
+use super::ast::{Expr, Macro, OPTIONAL};
 use super::functions::Function;
 use super::library;
+use super::optionals::OptionalFunction;
 use super::value::{Key, Value};
 use super::{Error, Functions, Values};
 use indexmap::IndexMap;
@@ -83,20 +84,19 @@ impl<'a> Evaluator<'a> {
             Expr::Ident(name, at) => self
                 .lookup(name)
                 .ok_or_else(|| Error::evaluation(*at, format!("unknown name '{name}'"))),
-            Expr::Select(operand, field, at) => match self.eval(operand)? {
-                Value::Map(entries) => entries
-                    .get(&Key::String(Rc::from(field.as_str())))
-                    .cloned()
-                    .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'"))),
-                other => Err(Error::evaluation(
-                    *at,
-                    format!("{} has no fields", other.kind()),
-                )),
-            },
+            Expr::Select(operand, field, at) => {
+                let operand = self.eval(operand)?;
+                within(&operand, |value| {
+                    select(value, field, *at)?
+                        .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'")))
+                })
+            }
             Expr::Index(operand, index, at) => {
                 let (operand, index) = (self.eval(operand)?, self.eval(index)?);
-                self::index(&operand, &index, *at)
+                within(&operand, |value| self::index(value, &index, *at))
             }
+            Expr::OptSelect(operand, field, at) => self.optional_field(operand, field, *at),
+            Expr::OptIndex(operand, index, at) => self.optional_element(operand, index, *at),
             Expr::Unary(op, operand, at) => {
                 let operand = self.eval(operand)?;
                 op.apply(&operand)
@@ -173,6 +173,33 @@ impl<'a> Evaluator<'a> {
         }
     }
 
+    /// `operand.?field`: the field as an optional, none when the map has no such field.
+    fn optional_field(
+        &mut self,
+        operand: &'a Expr,
+        field: &str,
+        at: usize,
+    ) -> Result<Value, Error> {
+        let operand = self.eval(operand)?;
+        found(&operand, |value| select(value, field, at))
+    }
+
+    /// `operand[?index]`: the element or the key's value as an optional, none when there is none.
+    fn optional_element(
+        &mut self,
+        operand: &'a Expr,
+        index: &'a Expr,
+        at: usize,
+    ) -> Result<Value, Error> {
+        let (operand, index) = (self.eval(operand)?, self.eval(index)?);
+        found(&operand, |value| match self::index(value, &index, at) {
+            Ok(value) => Ok(Some(value)),
+            Err(_) if matches!(value, Value::Map(_)) => Ok(None),
+            Err(_) if matches!((value, &index), (Value::List(_), Value::Int(_))) => Ok(None),
+            Err(error) => Err(error),
+        })
+    }
+
     fn lookup(&self, name: &str) -> Option<Value> {
         let local = self
             .locals
@@ -222,7 +249,11 @@ impl<'a> Evaluator<'a> {
         body: &'a Expr,
         at: usize,
     ) -> Result<Value, Error> {
-        let items = match self.eval(range)? {
+        let range = self.eval(range)?;
+        if kind.on_optional() {
+            return self.on_optional(kind, &range, var, body, at);
+        }
+        let items = match range {
             Value::List(items) => items,
             Value::Map(entries) => Rc::new(entries.keys().map(Key::to_value).collect()),
             other => {
@@ -262,7 +293,46 @@ impl<'a> Evaluator<'a> {
             Macro::All => Ok(Value::Bool(true)),
             Macro::Exists => Ok(Value::Bool(false)),
             Macro::ExistsOne => Ok(Value::Bool(count == 1)),
-            Macro::Filter | Macro::Map => self.built(at, Value::list(results)),
+            // `optMap` and `optFlatMap` were answered by `on_optional`.
+            Macro::Filter | Macro::Map | Macro::OptMap | Macro::OptFlatMap => {
+                self.built(at, Value::list(results))
+            }
+        }
+    }
+
+    /// `optMap` and `optFlatMap`: none stays none; a value is named `var` for the body, whose value is made optional
+    /// (`optMap`) or must be one (`optFlatMap`).
+    fn on_optional(
+        &mut self,
+        kind: Macro,
+        range: &Value,
+        var: &'a str,
+        body: &'a Expr,
+        at: usize,
+    ) -> Result<Value, Error> {
+        let value = match range {
+            Value::Optional(None) => return Ok(Value::optional(None)),
+            Value::Optional(Some(value)) => (**value).clone(),
+            other => {
+                return Err(Error::evaluation(
+                    at,
+                    format!("{}() needs an optional, not {}", kind.name(), other.kind()),
+                ));
+            }
+        };
+        self.locals.push((var, value));
+        let result = self.eval(body);
+        self.locals.pop();
+        match (kind, result?) {
+            (Macro::OptMap, value) => Ok(Value::optional(Some(value))),
+            (_, optional @ Value::Optional(_)) => Ok(optional),
+            (_, other) => Err(Error::evaluation(
+                at,
+                format!(
+                    "optFlatMap() needs an optional expression, not {}",
+                    other.kind()
+                ),
+            )),
         }
     }
 
@@ -293,7 +363,8 @@ impl<'a> Evaluator<'a> {
         at: usize,
     ) -> Result<Value, Error> {
         let md = Expr::is_md_call(target, name, self.functions.names());
-        let receiver = if md {
+        let optional = Expr::is_optional_call(target) && self.lookup(OPTIONAL).is_none();
+        let receiver = if md || optional {
             None
         } else {
             target.map(|t| self.eval(t)).transpose()?
@@ -307,6 +378,12 @@ impl<'a> Evaluator<'a> {
             let size = functions.result_size(name, &args);
             return self.built_by(at, size, || functions.call(name, &args));
         }
+        if optional {
+            let overload = library::select::<OptionalFunction>(name, None, &args)
+                .map_err(|message| Error::evaluation(at, message))?;
+            return (overload.call)(functions, &args)
+                .map_err(|message| Error::evaluation(at, message));
+        }
         // One of the profile's functions from CEL, by the overload its arguments' values select.
         let overload = library::select::<Function>(name, receiver.as_ref(), &args)
             .map_err(|message| Error::evaluation(at, message))?;
@@ -314,6 +391,42 @@ impl<'a> Evaluator<'a> {
         self.built_by(at, overload.result_size(&all), || {
             (overload.call)(functions, &all)
         })
+    }
+}
+
+/// `read` of `operand`, or of its value when it is an optional, which the result then is too: none stays none.
+fn within(
+    operand: &Value,
+    read: impl FnOnce(&Value) -> Result<Value, Error>,
+) -> Result<Value, Error> {
+    match operand {
+        Value::Optional(None) => Ok(Value::optional(None)),
+        Value::Optional(Some(value)) => Ok(Value::optional(Some(read(value)?))),
+        value => read(value),
+    }
+}
+
+/// What `find` finds in `operand`, or in its value when it is an optional, as an optional: none when it finds
+/// nothing.
+fn found(
+    operand: &Value,
+    find: impl FnOnce(&Value) -> Result<Option<Value>, Error>,
+) -> Result<Value, Error> {
+    match operand {
+        Value::Optional(None) => Ok(Value::optional(None)),
+        Value::Optional(Some(value)) => find(value).map(Value::optional),
+        value => find(value).map(Value::optional),
+    }
+}
+
+/// The field `field` of the map `operand`, `None` when it has none.
+fn select(operand: &Value, field: &str, at: usize) -> Result<Option<Value>, Error> {
+    match operand {
+        Value::Map(entries) => Ok(entries.get(&Key::String(Rc::from(field))).cloned()),
+        other => Err(Error::evaluation(
+            at,
+            format!("{} has no fields", other.kind()),
+        )),
     }
 }
 

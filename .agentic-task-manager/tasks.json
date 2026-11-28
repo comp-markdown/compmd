@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 468,
+    "next_number": 472,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -20237,16 +20237,16 @@
         "tools/"
       ],
       "created_at": "2026-11-27T19:42:21Z",
-      "updated_at": "2026-11-27T19:42:21Z",
+      "updated_at": "2026-11-28T00:07:49Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
-          "from": "2026-11-27T19:42:21Z"
+          "from": "2026-11-27T19:42:21Z",
+          "to": "2026-11-28T00:07:49Z"
         }
       ],
-      "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 461
     },
     {
@@ -20599,13 +20599,13 @@
       "description": "A host whose users define their own value types (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with a few CEL expressions: `read` (text to a value), `show` (a value to its text) and `check` (a condition it meets). They run for every value shown, so they must be deterministic, locale-free and cheap. The same functions would help any document's expressions that parse or format text.\n\n## What the profile has (spec §8.2)\n\n- Already: the strings extension's `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring`; `duration` with its arithmetic and getters.\n- Partly: `double(\"7.5\")`, which is an evaluation error, not \"no value\", on text that isn't a number.\n- Not: `format` (locale-free, fixed decimals); captures from a pattern (`extract`, RE2 semantics: `matches` is left out because dialects differ and some can be made slow); optional values (`?.`, `[?…]`, `orValue`, `optional.of`); a cost limit per evaluation; a named deterministic profile (no `md.now()`, no remote data).\n\n## The design\n\nA design document, decisions first, settled with the user before any spec change:\n1. Which of these join the profile, and in which shape (CEL's own extensions, or `md.` functions), tried on real expressions.\n2. A regex dialect every implementation can give in linear time, for `extract`.\n3. Whether the spec names a deterministic, cost-limited profile a host can rely on, and how a host evaluates a program compiled once against many values.\n4. Whether a unit table and duration formats (`md.units`, `md.format`) belong in CompMD or stay a host's.\n\nThen the spec changes (with conformance cases and the changelog), as tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/README.md"
       ],
       "created_at": "2026-11-27T23:36:08Z",
-      "updated_at": "2026-11-28T00:04:04Z",
+      "updated_at": "2026-11-28T00:09:15Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -20622,11 +20622,15 @@
       ],
       "started_at": "2026-11-28T00:04:04Z",
       "started_by": "claude:89a77ee9",
-      "commit": "6dd615f28d6a0da5c00d055f68af01fc66d79207",
+      "commit": "f4e54ae028e30cd7680f4913db67c0460ab75c52",
       "code_reviews": [
         {
           "id": "01a21f6d-0cba-7352-a949-d351d6afdad7",
           "ref": "CR-202"
+        },
+        {
+          "id": "01a21f7a-e301-7047-86b0-97d036c96616",
+          "ref": "CR-203"
         }
       ],
       "notes": [
@@ -20647,6 +20651,24 @@
           "kind": "note",
           "text": "Approved: in CR-202 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-28T00:07:57Z",
+          "kind": "review",
+          "text": "CR-203: Design: typed values in CEL, its questions settled",
+          "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-28T00:08:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-203 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-28T00:09:15Z",
+          "kind": "outcome",
+          "text": "Design approved (CR-202, CR-203): optional values, text.captures (RE2), md.parseNumber, format with widths, a bounded evaluation, pure expressions. Built by CMD-468 to CMD-471.",
+          "by": "claude:89a77ee9"
         }
       ],
       "reviews": [
@@ -20654,8 +20676,151 @@
           "from": "2026-11-27T23:52:50Z",
           "to": "2026-11-28T00:03:31Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-11-28T00:07:57Z",
+          "to": "2026-11-28T00:08:56Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-11-28T00:07:57Z",
+      "completed_at": "2026-11-28T00:09:15Z",
+      "completed_by": "claude:89a77ee9"
+    },
+    {
+      "id": "01a21f7a-aec7-7231-9e80-e3006fc37973",
+      "name": "CEL optional values in the profile",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "cel"
+      ],
+      "description": "Decision 1 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): CEL's optional types join the profile (spec §8.2): `optional.of`, `optional.none`, `x.?field`, `list[?i]`, `map[?key]`, and `hasValue`, `value`, `orValue`, `or`, `optMap`, `optFlatMap`; the checker types them `optional(T)`.\n\n## Change\n\nThe spec (§8.2, with conformance cases and the changelog, for the maintainer's go), then the processor's parser, checker and evaluator, and the function catalog.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/processor/src/cel/parser.rs",
+        "crates/processor/src/cel/check.rs",
+        "crates/processor/src/cel/eval.rs"
+      ],
+      "created_at": "2026-11-28T00:07:43Z",
+      "updated_at": "2026-11-28T00:08:39Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "number": 468,
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-28T00:08:39Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "started_at": "2026-11-28T00:08:39Z",
+      "started_by": "claude:89a77ee9"
+    },
+    {
+      "id": "01a21f7a-aec7-7231-9e80-e3017715cdc5",
+      "name": "CEL matches and captures, RE2, in the profile",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "cel"
+      ],
+      "description": "Decision 2 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): `text.matches(pattern)` and `text.captures(pattern)` (an `optional(list(string))` of the groups when the whole text matches), RE2's dialect, the pattern a string literal checked and compiled with the expression (F024 when it isn't RE2). §8.2's reason for leaving `matches` out goes.\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go), then the processor, on a linear-time engine.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a21f7a-aec7-7231-9e80-e3006fc37973"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/processor/src/cel/strings.rs"
+      ],
+      "created_at": "2026-11-28T00:07:43Z",
+      "updated_at": "2026-11-28T00:08:39Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "number": 469,
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-28T00:08:39Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs"
+    },
+    {
+      "id": "01a21f7a-aec7-7231-9e80-e30216a3981c",
+      "name": "CEL md.parseNumber and format in the profile",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "cel"
+      ],
+      "description": "Decisions 3 and 4 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): `md.parseNumber(text)`, an `optional(double)`, locale-free; and the strings extension's `format` with `%s`, `%d`, `%f`, `%.Nf`, `%%`, widths and zero padding (`\"%d:%02d\".format([1, 5])` is `\"1:05\"`).\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go), then the processor and the function catalog.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a21f7a-aec7-7231-9e80-e3006fc37973"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/processor/src/cel/strings.rs",
+        "crates/processor/src/md.rs"
+      ],
+      "created_at": "2026-11-28T00:07:43Z",
+      "updated_at": "2026-11-28T00:08:39Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "number": 470,
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-28T00:08:39Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs"
+    },
+    {
+      "id": "01a21f7a-aec7-7231-9e80-e30344b653c7",
+      "name": "CEL: a bounded evaluation and pure expressions in the spec, and the processor's compiled programs",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "cel"
+      ],
+      "description": "Decisions 6 and 7 of [reading and showing typed values in CEL](docs/typed-values-in-cel.md): the spec says a processor MUST bound each evaluation (F024 past it; 100 000 steps, the bound conformance assumes, in a note), and names a pure expression: its own variables only, no render context, no document data, none of the locale's functions (F024 when compiled).\n\n## Change\n\nThe spec (with conformance cases and the changelog, for the maintainer's go); then a build design of the processor's for a program compiled once and evaluated against each value as a pure expression, and its implementation.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a21f7a-aec7-7231-9e80-e3006fc37973"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/processor/docs/"
+      ],
+      "created_at": "2026-11-28T00:07:43Z",
+      "updated_at": "2026-11-28T00:08:39Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "number": 471,
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-28T00:08:39Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs"
     }
   ]
 }

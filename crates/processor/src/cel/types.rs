@@ -38,6 +38,8 @@ pub enum Type {
     Map(Rc<Type>, Rc<Type>),
     /// A map from strings whose fields are known: frontmatter, a record of data, `md` itself.
     Record(Rc<BTreeMap<String, Type>>),
+    /// `optional(value)`: a value of the type, or none (CEL's optional types).
+    Optional(Rc<Type>),
     /// Any type, checked when evaluated.
     Dyn,
 }
@@ -59,6 +61,12 @@ impl Type {
     #[must_use]
     pub fn record(fields: BTreeMap<String, Self>) -> Self {
         Self::Record(Rc::new(fields))
+    }
+
+    /// An optional `value`.
+    #[must_use]
+    pub fn optional(value: Self) -> Self {
+        Self::Optional(Rc::new(value))
     }
 
     /// The type of a JSON value: every number is a `double` (spec §8.2), an object a record of its fields, and a
@@ -145,6 +153,9 @@ impl Type {
                 Self::record(fields)
             }
             (Self::List(a), Self::List(b)) => Self::list((*a).clone().join((*b).clone())),
+            (Self::Optional(a), Self::Optional(b)) => {
+                Self::optional((*a).clone().join((*b).clone()))
+            }
             (Self::Map(k, v), Self::Map(l, w)) => Self::map(
                 (*k).clone().join((*l).clone()),
                 (*v).clone().join((*w).clone()),
@@ -170,7 +181,7 @@ impl Type {
             (Self::Dyn, _)
             | (_, Self::Dyn)
             | (Self::String | Self::Grammar(_), Self::String | Self::Grammar(_)) => true,
-            (Self::List(a), Self::List(b)) => a.fits(b),
+            (Self::List(a), Self::List(b)) | (Self::Optional(a), Self::Optional(b)) => a.fits(b),
             (Self::Map(k, v), Self::Map(l, w)) => k.fits(l) && v.fits(w),
             (Self::Record(fields), Self::Map(key, value)) => {
                 Self::String.fits(key) && fields.values().all(|field| field.fits(value))
@@ -196,6 +207,7 @@ impl fmt::Display for Type {
             Self::List(element) => write!(f, "list({element})"),
             Self::Map(key, value) => write!(f, "map({key}, {value})"),
             Self::Record(_) => f.write_str("map(string, dyn)"),
+            Self::Optional(value) => write!(f, "optional({value})"),
             Self::Dyn => f.write_str("dyn"),
         }
     }
@@ -307,6 +319,17 @@ mod tests {
         assert!(!record(&[("a", Type::Int)]).fits(&Type::map(Type::String, Type::String)));
         assert!(!record(&[]).fits(&Type::map(Type::Int, Type::Dyn)));
         assert!(!Type::Null.fits(&Type::Int));
+        assert!(Type::optional(Type::Int).fits(&Type::optional(Type::Dyn)));
+        assert!(!Type::optional(Type::Int).fits(&Type::optional(Type::String)));
+        assert!(!Type::optional(Type::Int).fits(&Type::Int));
+        assert_eq!(
+            Type::optional(Type::Int).join(Type::optional(Type::Int)),
+            Type::optional(Type::Int)
+        );
+        assert_eq!(
+            Type::optional(Type::Int).join(Type::optional(Type::String)),
+            Type::optional(Type::Dyn)
+        );
     }
 
     #[test]
@@ -338,6 +361,7 @@ mod tests {
             Type::list(Type::Int),
             Type::map(Type::String, Type::Dyn),
             record(&[]),
+            Type::optional(Type::String),
         ]
         .iter()
         .map(ToString::to_string)
@@ -355,7 +379,8 @@ mod tests {
                 "duration",
                 "list(int)",
                 "map(string, dyn)",
-                "map(string, dyn)"
+                "map(string, dyn)",
+                "optional(string)"
             ]
         );
     }

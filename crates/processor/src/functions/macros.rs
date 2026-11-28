@@ -5,14 +5,22 @@ use super::{Example, Function, Kind, Param, SECTION, signature};
 use crate::cel::ast::Macro;
 use serde_json::{Map, Value as Json};
 
-/// Every macro: `has`, then the comprehensions.
+/// Every macro: `has`, then the comprehensions, those on a list or a map first.
 pub(super) fn all() -> Vec<Function> {
-    std::iter::once(has()).chain(comprehensions()).collect()
+    std::iter::once(has())
+        .chain(Macro::ALL.iter().copied().map(comprehension))
+        .collect()
 }
 
-/// The comprehensions, which a list or a map is called with: `list.map(x, …)`.
-pub(super) fn comprehensions() -> Vec<Function> {
-    Macro::ALL.iter().copied().map(comprehension).collect()
+/// The comprehensions a list or a map is called with (`list.map(x, …)`), or, when `optional`, those an optional is
+/// called with (`opt.optMap(x, …)`).
+pub(super) fn comprehensions(optional: bool) -> Vec<Function> {
+    Macro::ALL
+        .iter()
+        .copied()
+        .filter(|found| found.on_optional() == optional)
+        .map(comprehension)
+        .collect()
 }
 
 /// The macro written `name`.
@@ -82,15 +90,34 @@ fn comprehension(found: Macro) -> Function {
             "[1, 2, 3].map(x, x * 2)",
             serde_json::json!([2, 4, 6]),
         ),
+        Macro::OptMap => (
+            "expression",
+            "optional",
+            "the optional's value made into another, as an optional; none stays none",
+            "optional.of(2).optMap(x, x * 3).value()",
+            serde_json::json!(6),
+        ),
+        Macro::OptFlatMap => (
+            "expression",
+            "optional",
+            "the optional the expression gives for the optional's value; none stays none",
+            "optional.of(2).optFlatMap(x, x > 1 ? optional.of(x) : optional.none()).hasValue()",
+            Json::Bool(true),
+        ),
     };
     let ty = if body == "predicate" { "bool" } else { "dyn" };
+    // A map's comprehension ranges over its keys (spec §8.2).
+    let receiver = if found.on_optional() {
+        "optional"
+    } else {
+        "list | map"
+    };
     Function {
         name: found.name().to_string(),
         kind: Kind::Macro,
         signatures: vec![signature(
             found.name(),
-            // A map's comprehension ranges over its keys (spec §8.2).
-            Some("list | map".to_string()),
+            Some(receiver.to_string()),
             vec![param("x", "name"), param(body, ty)],
             result,
         )],

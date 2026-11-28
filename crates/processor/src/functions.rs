@@ -21,6 +21,7 @@ pub use by_type::of_type;
 
 use crate::cel::functions::Function as CelFunction;
 use crate::cel::library::{self, Library};
+use crate::cel::optionals::OptionalFunction;
 use crate::md::MdFunction;
 use serde::Serialize;
 use serde_json::{Map, Value as Json};
@@ -105,13 +106,19 @@ pub fn all() -> Vec<Function> {
     let cel = CelFunction::ALL
         .iter()
         .map(|function| of_library(*function, Kind::Cel));
-    md.chain(cel).chain(macros::all()).collect()
+    let optional = OptionalFunction::ALL
+        .iter()
+        .map(|function| of_library(*function, Kind::Cel));
+    md.chain(cel).chain(optional).chain(macros::all()).collect()
 }
 
 /// The function written `name`, `md.` and all (`md.currency`, `trim`, `map`).
 pub(crate) fn named(name: &str) -> Option<Function> {
     if let Some(name) = name.strip_prefix("md.") {
         return MdFunction::from_name(name).map(|function| of_library(function, Kind::Md));
+    }
+    if let Some(name) = name.strip_prefix("optional.") {
+        return OptionalFunction::from_name(name).map(|function| of_library(function, Kind::Cel));
     }
     CelFunction::from_name(name)
         .map(|function| of_library(function, Kind::Cel))

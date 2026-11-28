@@ -1,6 +1,6 @@
 //! The variables an expression reads: the names it doesn't bind itself, in the order it reads them.
 
-use super::ast::Expr;
+use super::ast::{Expr, OPTIONAL};
 
 /// The variables `expr` reads, each once, in order: a comprehension's own variable is left out of its body.
 pub(super) fn variables(expr: &Expr) -> Vec<String> {
@@ -17,10 +17,14 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
                 found.push(name.clone());
             }
         }
-        Expr::Select(operand, ..) | Expr::Unary(_, operand, _) | Expr::Has(operand, ..) => {
+        Expr::Select(operand, ..)
+        | Expr::OptSelect(operand, ..)
+        | Expr::Unary(_, operand, _)
+        | Expr::Has(operand, ..) => {
             read(operand, bound, found);
         }
         Expr::Index(left, right, _)
+        | Expr::OptIndex(left, right, _)
         | Expr::Binary(_, left, right, _)
         | Expr::And(left, right, _)
         | Expr::Or(left, right, _) => {
@@ -33,7 +37,11 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
             }
         }
         Expr::Call { target, args, .. } => {
-            for expr in target.iter().map(AsRef::as_ref).chain(args) {
+            // `optional.of(…)` names a namespace, not a variable, unless one is bound so.
+            let target = target.as_deref().filter(|target| {
+                !Expr::is_optional_call(Some(target)) || bound.contains(&OPTIONAL.to_string())
+            });
+            for expr in target.into_iter().chain(args) {
                 read(expr, bound, found);
             }
         }
@@ -86,6 +94,8 @@ mod tests {
         );
         assert_eq!(variables("[x, {k: y}, \"s\", 1]"), ["x", "k", "y"]);
         assert_eq!(variables("x.trim()"), ["x"]);
+        assert_eq!(variables("a.?b.orValue(c[?d])"), ["a", "c", "d"]);
+        assert_eq!(variables("optional.of(x)"), ["x"], "a namespace");
     }
 
     #[test]

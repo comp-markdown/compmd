@@ -1,10 +1,11 @@
 //! The type-checker: every expression is checked before it is evaluated (spec §8.2), each branch of `&&`, `||` and
 //! `?:` too, so an error in a branch that isn't taken is still found.
 
-use super::ast::{Expr, Literal, Macro};
+use super::ast::{Expr, Literal, Macro, OPTIONAL};
 use super::functions::{Function, LEFT_OUT};
 use super::library::{self, INT_HINT};
 use super::ops::BinaryOp;
+use super::optionals::OptionalFunction;
 use super::types::Type;
 use super::{Error, FunctionTypes, Scope};
 use crate::nearest::nearest;
@@ -73,13 +74,16 @@ impl<'a> Checker<'a> {
                     .chain(self.scope.names());
                 unknown(*at, "name", name, names)
             }),
-            Expr::Select(operand, field, at) => {
-                let operand_type = self.check(operand)?;
-                self.select(expr, &operand_type, field, *at)
+            Expr::Select(operand, field, at) | Expr::OptSelect(operand, field, at) => {
+                let (operand_type, optional) = unwrapped(self.check(operand)?);
+                let selected = self.select(expr, &operand_type, field, *at);
+                read(expr, selected, &operand_type, optional)
             }
-            Expr::Index(operand, index, at) => {
-                let (operand, index_type) = (self.check(operand)?, self.check(index)?);
-                self::index(&operand, &index_type, index, *at)
+            Expr::Index(operand, index, at) | Expr::OptIndex(operand, index, at) => {
+                let (operand, optional) = unwrapped(self.check(operand)?);
+                let index_type = self.check(index)?;
+                let found = self::index(&operand, &index_type, index, *at);
+                read(expr, found, &operand, optional)
             }
             Expr::Unary(op, operand, at) => {
                 let operand = self.check(operand)?;
@@ -150,9 +154,21 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// The type of the elements a macro ranges over: a list's elements, or a map's keys.
+    /// The type of the elements a macro ranges over: a list's elements, or a map's keys; an optional's value for
+    /// `optMap` and `optFlatMap`.
     fn element(&mut self, kind: Macro, range: &'a Expr, at: usize) -> Result<Type, Error> {
-        match self.check(range)? {
+        let range = self.check(range)?;
+        if kind.on_optional() {
+            return match range {
+                Type::Optional(value) => Ok((*value).clone()),
+                Type::Dyn => Ok(Type::Dyn),
+                other => Err(Error::type_error(
+                    at,
+                    format!("{}() needs an optional, not {other}", kind.name()),
+                )),
+            };
+        }
+        match range {
             Type::List(element) => Ok((*element).clone()),
             Type::Map(key, _) => Ok((*key).clone()),
             Type::Record(_) => Ok(Type::String),
@@ -283,6 +299,14 @@ impl<'a> Checker<'a> {
         }
         match kind {
             Macro::Map => Ok(Type::list(self.check(body)?)),
+            Macro::OptMap => Ok(Type::optional(self.check(body)?)),
+            Macro::OptFlatMap => match self.check(body)? {
+                optional @ (Type::Optional(_) | Type::Dyn) => Ok(optional),
+                other => Err(Error::type_error(
+                    at,
+                    format!("optFlatMap() needs an optional expression, not {other}"),
+                )),
+            },
             Macro::Filter => {
                 predicate(self, body)?;
                 Ok(Type::list(element))
@@ -303,6 +327,14 @@ impl<'a> Checker<'a> {
     ) -> Result<Type, Error> {
         if matches!(target, Some(Expr::Ident(namespace, _)) if namespace == "md") {
             return self.md_call(name, args, at);
+        }
+        if Expr::is_optional_call(target) && self.lookup(OPTIONAL).is_none() {
+            let arg_types = args
+                .iter()
+                .map(|a| self.check(a))
+                .collect::<Result<Vec<_>, _>>()?;
+            return library::type_of::<OptionalFunction>(name, None, &arg_types)
+                .map_err(|message| Error::type_error(at, message));
         }
         let receiver = target.map(|t| self.check(t)).transpose()?;
         let arg_types = args
@@ -327,6 +359,38 @@ impl<'a> Checker<'a> {
         self.functions
             .result_type(name, &arg_types)
             .map_err(|message| Error::type_error(at, message))
+    }
+}
+
+/// `ty`'s value's type when it is an optional, and whether it was one: a select or an index on an optional reads its
+/// value, and stays optional.
+fn unwrapped(ty: Type) -> (Type, bool) {
+    match ty {
+        Type::Optional(value) => ((*value).clone(), true),
+        other => (other, false),
+    }
+}
+
+/// The type of `expr`, a select or an index whose operand has type `operand` and gives `found`: optional when it is
+/// `.?` or `[?…]`, or reads an optional (`on_optional`). `.?` and `[?…]` read a field a record of known fields lacks
+/// as `dyn`, which is none when evaluated rather than an error.
+fn read(
+    expr: &Expr,
+    found: Result<Type, Error>,
+    operand: &Type,
+    on_optional: bool,
+) -> Result<Type, Error> {
+    if !matches!(expr, Expr::OptSelect(..) | Expr::OptIndex(..)) {
+        let found = found?;
+        return Ok(if on_optional {
+            Type::optional(found)
+        } else {
+            found
+        });
+    }
+    match (found, operand) {
+        (Err(_), Type::Record(_)) => Ok(Type::optional(Type::Dyn)),
+        (found, _) => found.map(Type::optional),
     }
 }
 

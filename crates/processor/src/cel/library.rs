@@ -26,6 +26,10 @@ pub(crate) enum Param {
     Map,
     /// A string, a list or a map: what has a size.
     Sized,
+    /// An optional of any type.
+    Optional,
+    /// Any value.
+    Any,
 }
 
 impl Param {
@@ -33,6 +37,8 @@ impl Param {
     pub(crate) fn takes_type(self, ty: &Type) -> bool {
         match (self, ty.cel()) {
             (_, Type::Dyn)
+            | (Self::Any, _)
+            | (Self::Optional, Type::Optional(_))
             | (Self::Int, Type::Int)
             | (Self::Uint, Type::Uint)
             | (Self::Double, Type::Double)
@@ -54,7 +60,9 @@ impl Param {
     pub(crate) fn takes_value(self, value: &Value) -> bool {
         matches!(
             (self, value),
-            (Self::Int, Value::Int(_))
+            (Self::Any, _)
+                | (Self::Optional, Value::Optional(_))
+                | (Self::Int, Value::Int(_))
                 | (Self::Uint, Value::Uint(_))
                 | (Self::Double, Value::Double(_))
                 | (
@@ -94,6 +102,12 @@ pub(crate) enum Returns {
     Values(usize),
     /// A map from any key to the type of the argument at this index, such as groups of a list.
     Groups(usize),
+    /// The value's type of the optional at this index: an optional's `value()`.
+    Unwrapped(usize),
+    /// The value's type of the optional at this index joined with the type of the argument after it: `orValue(v)`.
+    UnwrappedOr(usize),
+    /// An optional of the type of the argument at this index: `optional.of(v)`; `optional(dyn)` without one.
+    Optional(usize),
 }
 
 impl Returns {
@@ -115,7 +129,18 @@ impl Returns {
                 _ => Type::Dyn,
             },
             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
+            Self::Unwrapped(i) => unwrapped(arg(i)),
+            Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
+            Self::Optional(i) => Type::optional(arg(i)),
         }
+    }
+}
+
+/// The value's type of an optional of type `ty`: `dyn` for any other type, whose value is checked when evaluated.
+fn unwrapped(ty: Type) -> Type {
+    match ty {
+        Type::Optional(value) => (*value).clone(),
+        _ => Type::Dyn,
     }
 }
 
@@ -204,6 +229,8 @@ impl Param {
             Self::Strings => "list(string)",
             Self::Map => "map",
             Self::Sized => "string | list | map",
+            Self::Optional => "optional",
+            Self::Any => "dyn",
         }
     }
 }
@@ -226,8 +253,9 @@ impl<Call> Overload<Call> {
             Returns::Duration => "duration",
             Returns::Strings => "list(string)",
             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
-            Returns::Values(_) => "dyn",
+            Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
             Returns::Groups(_) => "map",
+            Returns::Optional(_) => "optional",
         }
     }
 }
@@ -474,5 +502,27 @@ mod tests {
             Type::map(Type::Dyn, Type::Int)
         );
         assert_eq!(Returns::Same(3).type_for(&[]), Type::Dyn);
+        let optional = Type::optional(Type::Int);
+        assert_eq!(
+            Returns::Unwrapped(0).type_for(std::slice::from_ref(&optional)),
+            Type::Int
+        );
+        assert_eq!(Returns::Unwrapped(0).type_for(&[Type::Dyn]), Type::Dyn);
+        assert_eq!(
+            Returns::UnwrappedOr(0).type_for(&[optional.clone(), Type::Int]),
+            Type::Int
+        );
+        assert_eq!(
+            Returns::UnwrappedOr(0).type_for(&[optional, Type::String]),
+            Type::Dyn
+        );
+        assert_eq!(
+            Returns::Optional(0).type_for(&[Type::String]),
+            Type::optional(Type::String)
+        );
+        assert_eq!(
+            Returns::Optional(0).type_for(&[]),
+            Type::optional(Type::Dyn)
+        );
     }
 }

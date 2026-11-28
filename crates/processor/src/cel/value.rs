@@ -32,6 +32,8 @@ pub enum Value {
     List(Rc<Vec<Value>>),
     /// A map, in the order its keys were given.
     Map(Rc<IndexMap<Key, Value>>),
+    /// An optional value (CEL's optional types): `optional.of(v)`, or `optional.none()`.
+    Optional(Option<Rc<Value>>),
 }
 
 /// A map key: an `int`, `uint`, `bool` or `string`, as in CEL. Number keys are equal by value, so `1` and `1u`
@@ -155,6 +157,12 @@ impl Value {
         Self::List(Rc::new(items))
     }
 
+    /// An optional value: `optional.of(value)`, or `optional.none()` without one.
+    #[must_use]
+    pub fn optional(value: Option<Self>) -> Self {
+        Self::Optional(value.map(Rc::new))
+    }
+
     /// A `date` (spec §8.2), as a frontmatter's or data's date is: the string of an ISO 8601 calendar date. `None`
     /// when `text` isn't one.
     ///
@@ -264,6 +272,9 @@ impl Value {
                     .map(|(k, v)| (k.to_json_key(), v.json_with(double)))
                     .collect(),
             ),
+            Self::Optional(value) => value
+                .as_ref()
+                .map_or(Json::Null, |value| value.json_with(double)),
         }
     }
 
@@ -281,6 +292,7 @@ impl Value {
             Self::Duration(_) => "duration",
             Self::List(_) => "list",
             Self::Map(_) => "map",
+            Self::Optional(_) => "optional",
         }
     }
 
@@ -307,7 +319,8 @@ impl Value {
                     && a.iter()
                         .all(|(k, v)| b.get(k).is_some_and(|w| v.equals_visiting(w, visited)))
             }
-            (Self::Null, Self::Null) => true,
+            (Self::Null, Self::Null) | (Self::Optional(None), Self::Optional(None)) => true,
+            (Self::Optional(Some(a)), Self::Optional(Some(b))) => a.equals_visiting(b, visited),
             _ => self.order(other) == Ok(Some(Ordering::Equal)),
         }
     }
@@ -340,14 +353,15 @@ impl Value {
     }
 
     /// The value as text, as interpolation writes it (spec §8.1): `None` for `null`, which writes nothing, and a
-    /// map by its string `name`.
+    /// map by its string `name`; an optional as its value, and nothing without one.
     ///
     /// # Errors
     ///
     /// A list, or a map without a string `name`, which aren't written.
     pub fn written(&self) -> Result<Option<String>, &'static str> {
         Ok(Some(match self {
-            Self::Null => return Ok(None),
+            Self::Null | Self::Optional(None) => return Ok(None),
+            Self::Optional(Some(value)) => return value.written(),
             Self::String(s) => s.to_string(),
             Self::Double(d) => double_text(*d),
             Self::Map(entries) => match entries.get(&Key::String(Rc::from("name"))) {
@@ -370,6 +384,8 @@ impl Value {
             Self::Timestamp(t) => time::format_timestamp(*t),
             Self::Duration(d) => time::format_duration(*d),
             Self::Null | Self::List(_) | Self::Map(_) => self.to_json().to_string(),
+            Self::Optional(None) => "optional.none()".to_string(),
+            Self::Optional(Some(value)) => format!("optional.of({})", value.text()),
         }
     }
 }
@@ -580,6 +596,23 @@ mod tests {
         assert!(Value::from_json(&json!({ "name": 1 })).written().is_err());
         assert_eq!(Value::list(vec![Value::Int(1)]).text(), "[1]");
         assert_eq!(Value::Uint(4).text(), "4");
+    }
+
+    #[test]
+    fn an_optional_is_its_value_or_none() {
+        let some = Value::optional(Some(Value::string("a")));
+        let none = Value::optional(None);
+        assert_eq!(some.written(), Ok(Some("a".into())));
+        assert_eq!(none.written(), Ok(None), "as null, nothing");
+        assert_eq!((some.to_json(), none.to_json()), (json!("a"), Json::Null));
+        assert_eq!(
+            (some.text(), none.text()),
+            ("optional.of(a)".into(), "optional.none()".into())
+        );
+        assert_eq!(some.kind(), "optional");
+        assert!(some.equals(&Value::optional(Some(Value::string("a")))));
+        assert!(none.equals(&Value::optional(None)));
+        assert!(!some.equals(&none) && !some.equals(&Value::string("a")));
     }
 
     #[test]

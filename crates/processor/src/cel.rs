@@ -13,6 +13,7 @@ mod getters;
 mod lexer;
 pub(crate) mod library;
 mod ops;
+pub(crate) mod optionals;
 mod parser;
 mod selections;
 mod strings;
