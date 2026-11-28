@@ -66,15 +66,25 @@ function recording(hits: Hits, respond: (path: string, answer: (status: number, 
   });
 }
 
+/** `path` with its escapes decoded; `undefined` when one is broken. */
+function decodedPath(path: string): string | undefined {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * A `registry/` proxy's answer to `path` on `host`, which has `@kit/drawn` at 1.0.0: `good/`'s passes its metadata on
  * with its tarball's URL its own and the tarball through; `unrewritten/`'s leaves the registry's URL. `undefined` for
- * any other host or path.
+ * any other host or path, and for a path that isn't escaped as a URL's is.
  */
 function proxyAnswer(host: string, path: string): { body: string; type: string } | undefined {
   if (host !== "good" && host !== "unrewritten") return undefined;
   if (path === "registry/-/tarball/@kit/drawn/1.0.0") return { body: "a tarball", type: "application/octet-stream" };
-  if (path !== "registry/@kit%2fdrawn") return undefined;
+  // Decoded, as a proxy reads it: a browser may send the name's `/` as `%2f`, `%2F` or itself.
+  if (decodedPath(path) !== "registry/@kit/drawn") return undefined;
   const tarball = host === "good" ? `/${host}/registry/-/tarball/@kit/drawn/1.0.0` : "https://registry.compmd-check.invalid/@kit/drawn/-/drawn-1.0.0.tgz";
   return { body: JSON.stringify({ name: "@kit/drawn", versions: { "1.0.0": { version: "1.0.0", dist: { tarball } } } }), type: "application/vnd.npm.install-v1+json" };
 }

@@ -21019,14 +21019,14 @@
       "description": "`grid-template-areas` never reaches the CSS: `safe()` in `npm-packages/render/src/styles.ts` refuses every value with a quote (CMD-291, in 0.11.0), and an areas value is quoted rows (`'map' 'plots' 'notes'`). The blocks keep their `grid-area`, which then names no area, so the browser puts them all in one cell, on top of each other. [The Author's Guide's placing chapter](guides/authors/11-placing-blocks.md) shows it in the playground.\n\n## Change\n- `grid-template-areas` is read as its rows, each a name or `.` per cell, and written again with double quotes of the renderer's own; anything else is dropped, as now. Only that rebuilt value bypasses the quote check.\n\n## Tests\n- `styles.test.ts`: the value written, at a breakpoint too; a hostile value dropped.\n- A browser test: a grid with named areas puts each block in its own cell.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/styles.ts",
         "npm-packages/render/src/styles.test.ts"
       ],
       "created_at": "2026-11-28T17:50:42Z",
-      "updated_at": "2026-11-28T17:50:47Z",
+      "updated_at": "2026-11-28T18:12:27Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -21038,7 +21038,44 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 472,
       "started_at": "2026-11-28T17:50:47Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "36b1c7b224d9cb34c7e7524ac3a6861095532d19",
+      "code_reviews": [
+        {
+          "id": "01a2234f-056f-73df-bdb6-f849dc96bdd6",
+          "ref": "CR-209"
+        }
+      ],
+      "review_requested_at": "2026-11-28T17:58:31Z",
+      "notes": [
+        {
+          "at": "2026-11-28T17:58:31Z",
+          "kind": "review",
+          "text": "CR-209: Render: a grid’s named areas reach the page",
+          "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-28T18:12:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-209 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-28T18:12:27Z",
+          "kind": "outcome",
+          "text": "A grid’s areas are rebuilt from their names with the renderer’s own quotes, so they reach the page (CR-209).",
+          "by": "claude:89a77ee9"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-28T17:58:31Z",
+          "to": "2026-11-28T18:12:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-28T18:12:27Z",
+      "completed_by": "claude:89a77ee9"
     }
   ]
 }
