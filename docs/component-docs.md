@@ -64,6 +64,27 @@ examples:
 
 Hovering `card` in an editor then shows its `doc`, its slots with theirs, and the example; completing `:: #` in a card lists `image` and `footer` with their docs.
 
+## Examples rendered (CMD-482)
+
+**Status: proposed** (2026-11-29), for 0.14. A signature's examples are processed with their document, for their diagnostics, but a definition isn't in the expanded tree (§12.3), so nothing shows what an example draws. Two uses, both settled with the maintainer (2026-11-29):
+
+- **A pack's author**, editing `card`'s document with the preview open, sees each example under the definition, its source then what it draws, as they type it.
+- **A writer**, whose post imports `card`, sees `card`'s examples drawn in the Developer Tools' components view, which lists the components the post uses.
+
+### Decisions
+
+1. **Only where a tool asks** (settled with the maintainer): an expansion option, `definitionExamples` (`expand::Options::definition_examples` in Rust), off by default. The preview and the Developer Tools turn it on; a host, a blog or the website renders a document as before, so a published page doesn't change.
+2. **The document's own examples, in place.** With the option, each example of a definition or signature fence of the processed document is an example node where the fence is written: the node §12.3 gives a ` ```compmd ` example, `lang: "compmd"`, `render: "both"`, its `value` the example's source and `document` its expanded root. Every renderer draws it already: the source, then the example in its box.
+3. **An imported component's examples, listed.** With the option, the processor also processes the examples of each component the document uses that another document defines (an import, a pack), with that document as §7.3 says (its components named as there), and the expanded root lists them in `componentExamples`, by the name the document uses: `{"card": [{"source": "::: card…", "document": {…}}]}`. Their diagnostics are that document's, reported where it is processed itself, so none is reported here. The Developer Tools' components view shows them under the component, source then rendering, through the renderer's example drawing.
+4. **The spec**: §12.3 says what the option adds (decisions 2 and 3); the schema has `componentExamples`; a conformance case with the option on, which `context.json` gives (`definitionExamples: true`).
+
+### Changes
+
+- **The processor**: the option; decision 2 in the expansion, from the roots the signature examples already have; decision 3, an imported document's examples processed beside it (a pack's at a place in its pack), their roots on the root.
+- **`@compmd/processor`** (the WebAssembly package): `definitionExamples` in a request and in `OpenDocument`'s.
+- **The preview** (`compmd-lsp`'s page) and **the Developer Tools** turn it on; the Developer Tools' components view draws each component's `componentExamples`.
+- **Tests**: the conformance case; the processor's; the preview's and the Developer Tools' views.
+
 ## What changes where
 
 - **The processor**: reads and checks the keys, keeps them on the signature (`doc`, a param's and a slot's `doc`, `examples`), processes each example as §7.8 does, W127.
