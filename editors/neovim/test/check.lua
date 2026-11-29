@@ -4,7 +4,8 @@
 --
 --   nvim --headless -l editors/neovim/test/check.lua <nvim-treesitter> <compmd-grammars> <install folder> <compmd-lsp>
 --
--- It exits 0 when everything holds, else 1, saying what didn't.
+-- With `''` for <compmd-grammars>, the grammars come from comp-markdown/compmd-grammars, as a writer's do: the
+-- published plugin's CI runs it so. It exits 0 when everything holds, else 1, saying what didn't.
 
 local treesitter, grammars, site, server = arg[1], arg[2], arg[3], arg[4]
 local here = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))

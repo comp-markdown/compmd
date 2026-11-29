@@ -19291,7 +19291,7 @@
       "description": "T8 of [a document drawn in the editor](docs/editor-rendering.md): overlays and text properties for the six primitives (decision 2's Emacs column), revealing by `cursor-sensor-functions`, a face per style (headings larger in the GUI), and a minor mode for markdown-mode and markdown-ts-mode buffers. Its check in `--batch` and `emacs -nw`. The README's Markdown section (decision 13).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826ac0eefec8",
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
@@ -19301,7 +19301,7 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-11-29T00:57:31Z",
+      "updated_at": "2026-11-29T01:08:38Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -19313,7 +19313,24 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 445,
       "started_at": "2026-11-29T00:57:31Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "85966d8c66ef541bb252a90a60079b055291b8d7",
+      "code_reviews": [
+        {
+          "id": "01a224d8-ced5-77eb-8c64-b974a83cf215",
+          "ref": "CR-213"
+        }
+      ],
+      "review_requested_at": "2026-11-29T01:08:38Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-29T01:08:38Z",
+          "kind": "review",
+          "text": "CR-213: compmd-ts-mode: the renderer",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a21a7e-adcc-7418-a299-8271c8ad3dfd",
@@ -19568,7 +19585,7 @@
       "description": "The publishing part of CMD-431 (asked by the user, 2026-11-27): `editors/neovim/` pushed to [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim), created and empty, after the release, whose `compmd-lsp` its README installs.\n\n- The folder's history split out (`git subtree split --prefix=editors/neovim`) and pushed as the repository's `main`.\n- The plugin's CI there: `test/check.lua` against the plugin as installed, with nvim-treesitter's `main` and `compmd-lsp` from the release.\n- `editors/neovim/README.md` here says where the plugin is published and how a change here reaches it.\n\nEach push with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a216fa-ddc3-72da-9a02-e6cb78f699bf"
@@ -19577,9 +19594,9 @@
         "editors/neovim/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-27T01:20:38Z",
+      "updated_at": "2026-11-29T01:08:42Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
@@ -19587,7 +19604,9 @@
         }
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
-      "number": 450
+      "number": 450,
+      "started_at": "2026-11-29T01:08:42Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabe646aa4bb",

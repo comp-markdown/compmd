@@ -1,0 +1,47 @@
+# CI: compmd.nvim in Neovim 0.12.0, the oldest it supports, and the latest release: test/check.lua with the plugin as a
+# writer installs it, nvim-treesitter's main branch building the grammars from comp-markdown/compmd-grammars, and the
+# language server from its npm package.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the latest commit's answer matters: a newer push to the same branch or pull request cancels the run going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: ['v0.12.0', 'stable']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Neovim, from its release
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/nvim.tar.gz" "https://github.com/neovim/neovim/releases/download/${{ matrix.neovim }}/nvim-linux-x86_64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # nvim-treesitter builds the grammars with the tree-sitter CLI and the runner's C compiler, as the README says.
+      - name: The tree-sitter CLI
+        run: npm install --global tree-sitter-cli@0.27.2
+      - name: nvim-treesitter's main branch
+        run: git clone --depth 1 --branch main https://github.com/nvim-treesitter/nvim-treesitter "$RUNNER_TEMP/nvim-treesitter"
+      - name: The language server
+        run: npm install --global @compmd/lsp
+      # `''`: the grammars from comp-markdown/compmd-grammars, as the plugin names them.
+      - name: The plugin, the grammars and the server
+        run: nvim --headless -l test/check.lua "$RUNNER_TEMP/nvim-treesitter" '' "$RUNNER_TEMP/site" "$(command -v compmd-lsp)"

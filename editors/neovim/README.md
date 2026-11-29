@@ -6,7 +6,21 @@ browser. Both `.comp.md` and `.md` files are drawn in place: headings, code bloc
 containers with a gutter, the raw text back on the cursor's line ([Markdown files](#markdown-files)). It works with
 any plugin manager, or none, and with or without a distribution such as LazyVim. Published as
 [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim) until its entries are upstream
-([editor support](../../docs/editor-support.md), decision 6).
+([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md), decision 6).
+
+It is developed in [`comp-markdown/compmd`](https://github.com/comp-markdown/compmd), in its `editors/neovim/` folder,
+where changes are made; `comp-markdown/compmd.nvim` is that folder published as a repository of its own, which plugin
+managers install. A change there reaches it by the folder's history split out and pushed as its `main`, with the
+maintainer's go:
+
+```sh
+git subtree split --prefix=editors/neovim --branch compmd-nvim
+git push git@github.com:comp-markdown/compmd.nvim.git compmd-nvim:main
+```
+
+Its CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs [`test/check.lua`](test/check.lua) in Neovim
+0.12.0 and the latest release, with nvim-treesitter's `main`, the grammars from `comp-markdown/compmd-grammars` and the
+released `compmd-lsp`.
 
 ## What it needs
 
@@ -131,7 +145,7 @@ component and its params) go to nvim-treesitter-textobjects the same way.
 
 ## Check
 
-`cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
+In `comp-markdown/compmd`, `cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
 [`test/check.lua`](test/check.lua) in a headless Neovim with the plugin on its runtime path and the grammars from this
 checkout. It checks:
 
@@ -154,7 +168,11 @@ It needs `nvim` 0.12, `git` and the tree-sitter CLI. It isn't part of `cargo mak
 
 ## Try it
 
-`cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
+In `comp-markdown/compmd`, `cargo make nvim-interactive [file]` builds the same and opens Neovim with the plugin in place of your own config
 ([`test/interactive.lua`](test/interactive.lua)), on the file, or without one on a copy of the Author's Guide's
 containers example in a temporary folder. Then `:Inspect` shows a span's captures, `zc` folds a container, `K` hovers,
 `gra` lists the code actions and `:LspCompmdPreview` opens the preview.
+
+## License
+
+[MIT](LICENSE).
