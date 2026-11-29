@@ -158,8 +158,8 @@ describe("chapter 18, other hosts", () => {
   });
 });
 
-describe("chapter 21, the configuration's reference", () => {
-  const text = chapter("22-the-configurations-reference.md");
+describe("chapter 25, the configuration's reference", () => {
+  const text = chapter("25-the-configurations-reference.md");
   const schema = JSON.parse(readFileSync(join(GUIDES, "node_modules/@compmd/vite/compmd.config.schema.json"), "utf8")) as {
     properties: Record<string, unknown>;
     $defs: { pack: { properties: Record<string, unknown> } };
@@ -275,8 +275,8 @@ const TRIGGERS: Record<string, Trigger> = {
   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
 };
 
-describe("chapter 22, the diagnostics", () => {
-  const text = chapter("23-the-diagnostics.md");
+describe("chapter 26, the diagnostics", () => {
+  const text = chapter("26-the-diagnostics.md");
   /** Each code in the appendix's tables, with the severity and the stage it is listed with. */
   const listed: { code: string; severity: string; stage: string | undefined }[] = [];
   let stage: string | undefined;

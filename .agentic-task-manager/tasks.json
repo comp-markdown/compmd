@@ -21650,7 +21650,7 @@
         "editors/emacs/test/check.el"
       ],
       "created_at": "2026-11-29T05:15:43Z",
-      "updated_at": "2026-11-29T05:15:46Z",
+      "updated_at": "2026-11-29T06:16:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21662,7 +21662,8 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 480,
       "started_at": "2026-11-29T05:15:46Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "0d54f6717719b187aae1841016122787e7e5b639"
     }
   ]
 }

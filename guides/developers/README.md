@@ -49,13 +49,16 @@ If you write documents rather than code, [the Author's Guide](../authors/README.
 
 **Part VI. Editors**
 
-21. [Editors and the language server](21-editors-and-the-language-server.md)
+21. [Neovim](21-neovim.md)
+22. [Emacs](22-emacs.md)
+23. [Helix](23-helix.md)
+24. [The language server and its protocol](24-the-language-server.md)
 
 **Appendices**
 
-22. [The configuration's reference](22-the-configurations-reference.md)
-23. [The diagnostics](23-the-diagnostics.md)
-24. [A glossary](24-a-glossary.md)
+25. [The configuration's reference](25-the-configurations-reference.md)
+26. [The diagnostics](26-the-diagnostics.md)
+27. [A glossary](27-a-glossary.md)
 
 ## The examples
 

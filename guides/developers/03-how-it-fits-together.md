@@ -51,7 +51,7 @@ Every stage reports what it finds wrong with the document as diagnostics, and no
 | `stage` | the stage that found it: `parse`, `resolve`, `validate`, `load` or `evaluate` |
 | `fix` | when there is one, the edit that fixes it, for a quick fix |
 
-The processor gives them in stage order, with its result. Two come later, from the sandbox, since only running a component's code finds them: `W118` for a component that threw or failed, and `W121` for code that can't load (the processor reports `W121` itself only for a pack whose `peerDependencies` your frames can't meet). They arrive through the view's `error` event, `view.on("error", ({ component, code, message }) => …)`. The [diagnostics appendix](23-the-diagnostics.md) lists every code.
+The processor gives them in stage order, with its result. Two come later, from the sandbox, since only running a component's code finds them: `W118` for a component that threw or failed, and `W121` for code that can't load (the processor reports `W121` itself only for a pack whose `peerDependencies` your frames can't meet). They arrive through the view's `error` event, `view.on("error", ({ component, code, message }) => …)`. The [diagnostics appendix](26-the-diagnostics.md) lists every code.
 
 ## The expanded tree, and the components
 

@@ -118,7 +118,7 @@ assert_eq!(policy.trust("@acme/charts"), Trust::Strict);
 - `message`, for people;
 - `file`, the document it is in when it isn't the processed one; `range`, its `start` and maybe `end` (`Location { line, column }`, from 1, columns in code points); `related` places; `stage`, a `Stage`; and `fix`, an edit, when the message suggests one.
 
-A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](23-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
+A `Diagnostic` serializes to the spec's [machine form](https://compmd.dev/spec/#105-machine-format), the JSON `@compmd/processor` gives. Every code is in [the diagnostics' appendix](26-the-diagnostics.md). One thing differs from WebAssembly: the crate takes host metadata (`ParseOptions::metadata`), so it reports W115. W104 comes with a component reader, in both: `Processor::analysing(reader)` before resolving, with `compmd_components::ComponentReader` or a host's own `compmd::analysis::ComponentProps`.
 
 ## Checking documents in CI
 
@@ -175,7 +175,7 @@ What it leaves to you:
 - **Remote and `host:` data.** None is given, so a remote import loads its `fallback` or is F026, and a URL's origin is F028 unless you list it in `validate`. A check that should reach the network fetches what `sources` lists first.
 - **Warnings** are printed and pass. Fail on them too, if your documents should have none.
 
-The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 22](22-the-configurations-reference.md#what-the-plugin-checks)).
+The same check runs in Node with `@compmd/processor`'s `process` and `mode: "strict"`, which gives the same diagnostics and `failed`; the Vite plugin checks a listed pack's documents that way when an app builds ([chapter 25](25-the-configurations-reference.md#what-the-plugin-checks)).
 
 ## Expressions outside a document
 
@@ -239,4 +239,4 @@ let resolved = Processor::new("a.comp.md", "# A\n")
 
 The Rust crate [`compmd-pack`](https://crates.io/crates/compmd-pack) has the names packs and their files are known by (spec §6.4), each checked when it is made, so `compmd` and `compmd-host` mean one thing by each: `PackName` (`@scope/name`, as npm names scoped packages), `ReleaseId` (a pack at one version), `FilePath` (a file's path in a pack, which can't leave it), `Place` (a release and a file's path in it, `@kit/mermaid@1.2.0/dist/mermaid.js`) and `Integrity`. The processor re-exports it as `compmd::pack`, so a host rarely adds it itself. In JSON each is what the spec writes: a name, a path and an integrity are strings, and a place is `{"pack", "version", "path"}`. It isn't `compmd-pack`, the command of [`@compmd/pack`](17-testing-and-publishing.md) that builds and tests a pack, which only shares its name.
 
-Next: [editors and the language server](21-editors-and-the-language-server.md), CompMD in a writer's editor.
+Next: [Neovim](21-neovim.md), the first of four chapters on CompMD in a writer's editor: Neovim, Emacs, Helix, and the language server they share.

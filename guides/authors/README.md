@@ -51,12 +51,14 @@ Components written in code, in React, Svelte or JavaScript, are [the Developer's
 
 **Part VII. Your editor**
 
-20. [Writing in an editor](20-writing-in-an-editor.md)
+20. [Writing in Neovim](20-writing-in-neovim.md)
+21. [Writing in Emacs](21-writing-in-emacs.md)
+22. [Writing in Helix](22-writing-in-helix.md)
 
 **Appendices**
 
-21. [The syntax at a glance](21-the-syntax-at-a-glance.md)
-22. [The diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md)
+23. [The syntax at a glance](23-the-syntax-at-a-glance.md)
+24. [The diagnostics and their fixes](24-the-diagnostics-and-their-fixes.md)
 
 ## The examples
 

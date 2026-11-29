@@ -166,4 +166,4 @@ The blog comes with a plain, readable look, light or dark as the reader's device
 
 The comments load only when a reader scrolls down to them.
 
-Next: [writing in an editor](20-writing-in-an-editor.md), CompMD in Neovim, Emacs and Helix, drawn as you type.
+Next: [writing in Neovim](20-writing-in-neovim.md), the first of three chapters on writing CompMD in your editor, drawn as you type: Neovim, Emacs and Helix.
