@@ -58,6 +58,8 @@ examples:
 ```
 ````
 
+`doc: |` and `- |` are YAML's own block scalars (YAML 1.2, which a signature is written in, §7.3): `|` starts a multi-line string kept line for line, and `- |` is a list item that is one. Nothing here is new syntax; a one-line `doc` needs no `|` (`doc: A line under the text.`).
+
 Hovering `card` in an editor then shows its `doc`, its slots with theirs, and the example; completing `:: #` in a card lists `image` and `footer` with their docs.
 
 ## What changes where
