@@ -22,11 +22,19 @@ The title is the text in `[…]`, the use's fallback, and the link's text: a scr
 Its box is a `card`'s: a subtle border, rounded corners and some padding. A use changes it as any box's, `{width=20rem}`; cards in a `grid` make a row of them that wraps.
 
 ```compmd component=link-card {stretch-link}
+doc: |
+  A card that is a link: a title, a line about where it goes, and a click anywhere on it follows the link. For a
+  post's "read next" or a newsletter's stories. The title is the text in `[…]`, and the link's text.
 params:
-  href: string
+  href:
+    type: string
+    doc: Where it leads, a path from the document that uses the card, or a URL.
   description:
     type: string?
-    doc: The line under the title
+    doc: The line under the title.
+examples:
+  - |
+    :: link-card[The harbour at dusk] {href="https://example.com/walks/harbour" description="A walk along the old quay, an hour before the boats come in."}
 ---
 ::: card {fill}
 # [{{md.fallback}}]({{href}})

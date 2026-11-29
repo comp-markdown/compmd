@@ -1,6 +1,6 @@
 # Component documentation in the signature
 
-**Status: proposed** (CMD-479, 2026-11-29), for the maintainer's go before the spec changes.
+**Status: accepted** (CMD-479, CR-219, 2026-11-29); built in CMD-479.
 
 A component's documentation, written once in its signature, shown wherever the component is used: an editor's hover, completion and signature help, and the Developer Tools. Today a signature says what a component takes (its params' types, its slots) and, in the long form only, a param's `doc`; a pack explains its component in its document's prose, which no tool can show at a use.
 
@@ -11,7 +11,7 @@ A component's documentation, written once in its signature, shown wherever the c
    - **`doc`** on a param: already in the long form (§7.3's table, "a description for editors and tools"); it becomes Markdown too. The short form has no room for it, as for a long default: a param with a `doc` is written in the long form.
    - **`doc`** on a slot: `slots` as a mapping (which template slots use already) takes `doc` among a slot's options: `slots: {default: {doc: …}, footer: {doc: …}}`. The list form (`slots: [default, footer]`) stays, for slots with no docs.
 2. **The text is Markdown, shown as written.** CommonMark and GFM, not CompMD: the processor doesn't process it, an editor shows it as its hovers show Markdown, and nothing in it renders a component. So a `doc` is the same text in every tool, and costs a render nothing.
-3. **Examples are CompMD, rendered and tested** (settled with the maintainer). `examples` on the signature is a list of CompMD sources, each processed as an example (§7.8: a document of its own, its own frontmatter, its diagnostics at their place in the signature), in which the component's name resolves to the component being documented, as if the example had imported it. So:
+3. **Examples are CompMD, rendered and tested** (settled with the maintainer). `examples` on the signature is a list of CompMD sources, each processed as an example (§7.8: a document of its own, its own frontmatter, its diagnostics at their place in the signature), in which the components of the document that holds the signature, those it defines and those it imports, are named as they are there, as if the example had imported them all, so an example of a `timeline` uses its `event` too (*settled with the maintainer, 2026-11-29: the pack build found that an example of one component of a family needs the others*). So:
    - **tested**: an example's diagnostics are the document's, so a pack's build (`compmd-pack build`, from `@compmd/pack`, which checks the pack as a host would) fails on an example that doesn't work, an app's build (`@compmd/vite`, which checks each pack its configuration lists) reports it, and so does CompMD's test of its own packs;
    - **rendered**: a tool that renders (the preview, the Developer Tools, a pack's page) shows each example's source and what it renders; an editor's hover shows the source only, and the rendering is left to the preview (*settled with the maintainer in CR-219*).
 4. **A wrong type is a warning, never an error.** A `doc` that isn't a string, an `examples` that isn't a list of strings, or a slot's `doc` that isn't a string is W127 (new), at the key; the key is ignored, and the component works as without it. Documentation never breaks a document.
@@ -21,7 +21,9 @@ A component's documentation, written once in its signature, shown wherever the c
 
 In §7.3, after the long form's table, a row for each new key, and:
 
-> - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the component's name resolves to this component; its diagnostics are the document's, at their place in the signature. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, and the key is ignored.
+> - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the document's components are named as they are there; its diagnostics are the document's, at their place in the signature. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, and the key is ignored.
+>
+> (As written in the spec, with what building it settled: the examples are processed with the document that holds the signature, not where it is imported; an example written as a literal block scalar has its diagnostics at their line and column, one written otherwise at the start of its value.)
 
 W127 joins §10.2's table; conformance cases for a documented signature (its `doc`s and examples on the expanded tree's signature) and for each W127.
 

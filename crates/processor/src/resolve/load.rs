@@ -186,13 +186,13 @@ impl<'h, 'p> Loader<'h, 'p> {
         for import in self.document(id).settings.imports.clone() {
             self.import(id, &import, &mut names, &mut fonts);
         }
+        self.implicit(id, &mut names);
+        self.define(id, &mut names);
         if self.document(id).origin == self.main
             && let Some(documented) = self.documented.take()
         {
             self.bind_documented(documented, &mut names);
         }
-        self.implicit(id, &mut names);
-        self.define(id, &mut names);
         self.declare_fonts(id, &mut fonts);
         self.check_frontmatter_types(id);
         let names = names.build();
@@ -463,23 +463,28 @@ impl<'h, 'p> Loader<'h, 'p> {
         }
     }
 
-    /// The component an example of a signature documents, bound to its name, as a listed import binds one: loaded from
-    /// its document as it is now, whatever that document exports (spec §7.3). Its name stands for nothing when the
-    /// document has no component of it.
+    /// For an example of a signature, the components of the document that holds it, those it defines and those it
+    /// imports, each bound to the name it has there, as a listed import binds one, whatever the document exports
+    /// (spec §7.3): loaded as it is now. The example's own definitions and imports come first; `@compmd/core` and the
+    /// ambient packs it has already.
     fn bind_documented(&mut self, documented: Documented, names: &mut Builder) {
-        let Documented {
-            path,
-            text,
-            parsed,
-            name,
-        } = documented;
+        let Documented { path, text, parsed } = documented;
         let origin = Origin::main(&path);
         let id = match self.loaded.get(&origin) {
             Some(id) => *id,
             None => self.load(origin, text, parsed, false),
         };
-        if let Some(Binding::Component(component, _)) = self.document(id).names.get(&name) {
-            names.declare(&name, Binding::Component(*component, Level::Listed));
+        let theirs: Vec<(String, ComponentId)> = self
+            .document(id)
+            .names
+            .leveled()
+            .filter(|(_, _, level)| matches!(level, Level::Local | Level::Listed | Level::Wildcard))
+            .map(|(name, component, _)| (name.to_string(), component))
+            .collect();
+        for (name, component) in theirs {
+            if !names.is_declared(&name) {
+                names.declare(&name, Binding::Component(component, Level::Listed));
+            }
         }
     }
 

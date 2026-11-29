@@ -6,6 +6,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { DEFAULT_MAX_PACK_SIZE } from "@compmd/registry";
 import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vite/pack-folder";
+import { documentFindings } from "./document-check.ts";
 import { languageProblems, renderedLanguages } from "./languages.ts";
 import type { Pack } from "./pack.ts";
 
@@ -42,15 +43,16 @@ function exportedVersion(text: string): unknown {
 const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
 
 /**
- * What the author should check before publishing `pack`, which no host would refuse: each font file with no licence
- * beside it, in its folder, since a font's licence must let a pack ship it (docs/type-params.md, G2).
+ * What the author should check before publishing `pack`, which no host would refuse: the warnings its document and
+ * its definitions' examples give (spec §7.3), and each font file with no licence beside it, in its folder, since a
+ * font's licence must let a pack ship it (docs/type-params.md, G2).
  *
  * @example
  * await packWarnings(pack); // ["fonts/harbour.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/"]
  */
 export async function packWarnings(pack: Pack): Promise<string[]> {
   if (pack.kind !== "components") return [];
-  const warnings: string[] = [];
+  const warnings: string[] = (await documentFindings(pack)).warnings;
   for (const path of (await reachFrom(pack.dir, pack.document)).fonts) {
     const folder = posix.dirname(path);
     const at = join(pack.dir, ...folder.split("/"));
@@ -109,5 +111,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
   }
   const size = await publishedSize(pack);
   if (size > DEFAULT_MAX_PACK_SIZE) problems.push(`the pack is about ${(size / 1_000_000).toFixed(1)} MB unpacked, more than the ${String(DEFAULT_MAX_PACK_SIZE / 1_000_000)} MB a host takes by default`);
+  // Then what the document and its definitions' examples report, processed as a host processes it (spec §7.3): a
+  // pack with the problems above can't be processed so.
+  if (problems.length === 0) problems.push(...(await documentFindings(pack)).errors);
   return problems;
 }

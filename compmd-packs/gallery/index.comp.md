@@ -41,30 +41,39 @@ Each item has a `title`, an `image` with its `alt` text, and a `description`, wh
 In a plain Markdown reader, a gallery is its sentence, `Three walks around the harbour`.
 
 ```compmd component=gallery
+doc: |
+  A grid of cards, one for each item of a list: a post's photos, a trip's stops, a shop's products. Each card has
+  the item's image on top, its title and its description. In a plain Markdown reader, a gallery is the text in
+  `[…]`.
 params:
-  items: array
+  items:
+    type: array
+    doc: The items, each with a `title`, an `image` with its `alt` text, and a `description`, which an item may leave out.
   min:
     type: length
     default: 14rem
-    doc: The narrowest a card gets; as many side by side as the column holds
+    doc: The narrowest a card gets; as many side by side as the column holds.
   columns:
     type: number?
-    doc: Exactly this many cards side by side, in place of min
+    doc: Exactly this many cards side by side, in place of `min`.
   gap:
     type: space
     default: m
-    doc: The space between the cards
+    doc: The space between the cards.
   ratio:
     type: string?
-    doc: The shape every image is cropped to, a width over a height such as 4/3; without it, each image keeps its own
+    doc: The shape every image is cropped to, a width over a height such as `4/3`; without it, each image keeps its own.
   image-fit:
     type: contain | cover | fill
     default: cover
-    doc: How an image fills its shape, as object-fit does
+    doc: How an image fills its shape, as `object-fit` does.
   image-position:
     type: string
     default: center
-    doc: Where an image sits in its shape, as object-position does, such as "start center" for its top
+    doc: Where an image sits in its shape, as `object-position` does, such as `"start center"` for its top.
+examples:
+  - |
+    :: gallery[Two walks around the harbour] {items=([{"title": "The harbour at dusk", "description": "A walk along the old quay.", "image": "images/harbour.svg", "alt": "Boats at the quay"}, {"title": "The lighthouse", "image": "images/lighthouse.svg", "alt": "The lighthouse at noon"}]) ratio=4/3}
 ---
 ::: grid {min=(columns == null ? min : null) grid-template-columns=(columns == null ? null : "repeat(" + string(int(columns)) + ", minmax(0, 1fr))") grid-auto-rows=1fr gap=(gap)}
 ::: each {in=(items) as=item}

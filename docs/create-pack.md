@@ -46,13 +46,21 @@ md:
 ---
 
 ```compmd component=mermaid signature
+doc: |
+  Draws every ` ```mermaid ` block of the document; a reader without it sees the code. An editor shows this
+  beside each block.
 renders: mermaid
+examples:
+  - |
+    ```mermaid {alt="What the drawing shows, for a screen reader"}
+    The source it draws.
+    ```
 ```
 ````
 
-The component draws in the page's colour scheme, `context.scheme` (spec §7.4), rather than taking a theme param.
+The component draws in the page's colour scheme, `context.scheme` (spec §7.4), rather than taking a theme param. The signature starts with a `doc` and an example to write over ([writing a pack](writing-a-pack.md), decision 9): an editor shows them where the component is used, and the build runs the example.
 
-Without `--renders`, the signature has `params: { value: string }` and the demo a leaf, `:: mermaid[A fallback] {value="Hello"}`.
+Without `--renders`, the signature has `params: { value: string }`, in the long form with its `doc`, its example is a leaf, `:: mermaid[What a reader without it sees] {value="Hello"}`, and so is the demo's.
 
 For `npm create @compmd/pack three -- --name @kit/three --library three`:
 

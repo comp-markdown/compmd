@@ -22,7 +22,9 @@ describe("createPack", () => {
     expect(written).toEqual([".gitignore", "README.md", "demo.comp.md", "index.comp.md", "package.json", "src/badge.test.ts", "src/badge.ts", "tsconfig.json"]);
     const document = await readFile(join(folder, "index.comp.md"), "utf8");
     expect(document).toContain('    - from: ./dist/badge.js\n      names: [badge]\n  export:\n    pack: "@kit/badge"');
-    expect(document).toContain("```compmd component=badge signature {width=12rem max-width=100%}\nparams:\n  value: string\n```");
+    // Documented, with an example to write over (docs/writing-a-pack.md, decision 9).
+    expect(document).toContain("```compmd component=badge signature {width=12rem max-width=100%}\ndoc: |\n  What `badge` shows");
+    expect(document).toContain("params:\n  value:\n    type: string\n    doc: What it shows.\nexamples:\n  - |\n    :: badge[What a reader without it sees] {value=\"Hello\"}\n```");
     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('- from: "@kit/badge@0"');
     expect(await readFile(join(folder, "tsconfig.json"), "utf8")).toContain('"extends": "@compmd/pack/tsconfig.json"');
     const all = await Promise.all(written.map((path) => readFile(join(folder, path), "utf8")));
@@ -45,7 +47,9 @@ describe("createPack", () => {
   it("writes a code renderer's pack with --renders", async () => {
     const folder = join(dir, "diagram");
     await createPack({ folder, name: "@kit/diagram", component: "diagram", renders: "dot" });
-    expect(await readFile(join(folder, "index.comp.md"), "utf8")).toContain("```compmd component=diagram signature\nrenders: dot\n");
+    const document = await readFile(join(folder, "index.comp.md"), "utf8");
+    expect(document).toContain("```compmd component=diagram signature\ndoc: |\n  Draws every ` ```dot ` block");
+    expect(document).toContain("renders: dot\nexamples:\n  - |\n    ```dot {alt=");
     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('```dot {alt="Two lines of dot"}');
     expect(await readFile(join(folder, "src/diagram.ts"), "utf8")).toContain("code: string;");
   });

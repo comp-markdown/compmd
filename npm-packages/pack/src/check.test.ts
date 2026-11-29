@@ -101,11 +101,39 @@ describe("a pack's fonts", () => {
   it("warns of a font file with no licence beside it, once for its folder's files", async () => {
     await write(dir, { "index.comp.md": withFont(), "fonts/serif.woff2": "wOF2", "fonts/serif-bold.woff2": "wOF2", "package.json": { ...PACK["package.json"], files: [...PACK["package.json"].files, "fonts"] } });
     expect(await problems()).toEqual([]);
+    // The component has no signature fence: the document's own warning comes first.
+    const unchecked = "index.comp.md:5:14: W105 `line` has no signature fence, so its params go through unchecked";
     expect(await packWarnings(await readPack(dir))).toEqual([
+      unchecked,
       "fonts/serif.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
       "fonts/serif-bold.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
     ]);
     await write(dir, { "fonts/OFL.txt": "SIL Open Font License" });
-    expect(await packWarnings(await readPack(dir))).toEqual([]);
+    expect(await packWarnings(await readPack(dir))).toEqual([unchecked]);
+  });
+});
+
+describe("a pack's examples", () => {
+  /** The pack's document with a `note` whose signature has `examples`. */
+  const withExamples = (examples: string) => `${documentOf(["dist/line.js"])}\n\`\`\`compmd component=note\nexamples:\n${examples}---\nN.\n\`\`\`\n`;
+
+  it("runs each example, an error in one failing the check at its place", async () => {
+    await write(dir, { "index.comp.md": withExamples("  - |\n    :: note[A note]\n") });
+    expect(await problems()).toEqual([]);
+    await write(dir, { "index.comp.md": withExamples("  - |\n    :: note[A note] {size=2}\n") });
+    expect(await problems()).toEqual(["index.comp.md:15:22: F008 `note` has no param `size`, so it is ignored"]);
+  });
+
+  it("gives an example's warnings as the pack's", async () => {
+    await write(dir, { "index.comp.md": withExamples("  - |\n    :: note\n") });
+    const warnings = await packWarnings(await readPack(dir));
+    expect(warnings.some((warning) => /^index\.comp\.md:\d+:5: W101 /.test(warning)), warnings.join("\n")).toBe(true);
+  });
+
+  it("finds a pack the host can't load as one problem", async () => {
+    await write(dir, { "index.comp.md": documentOf(["dist/line.js"]).replace("@kit/charts", "@kit/other") });
+    const found = await problems();
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("F022");
   });
 });

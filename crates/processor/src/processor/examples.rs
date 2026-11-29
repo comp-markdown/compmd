@@ -249,13 +249,12 @@ fn renders(code: &tree::Code) -> bool {
         && code.info.as_ref().is_some_and(|info| info.render.draws())
 }
 
-/// The examples of the signatures in `nodes`, at any depth of the body, in written order, each with the name of the
-/// component it documents (spec §7.3).
-fn signature_examples<'t>(nodes: &'t [Node], found: &mut Vec<(&'t str, &'t SignatureExample)>) {
+/// The examples of the signatures in `nodes`, at any depth of the body, in written order (spec §7.3).
+fn signature_examples<'t>(nodes: &'t [Node], found: &mut Vec<&'t SignatureExample>) {
     for node in nodes {
-        let (name, signature) = match node {
-            Node::ComponentDefinition(definition) => (&definition.name, &definition.signature),
-            Node::ComponentSignature(fence) => (&fence.name, &fence.signature),
+        let signature = match node {
+            Node::ComponentDefinition(definition) => &definition.signature,
+            Node::ComponentSignature(fence) => &fence.signature,
             Node::ComponentContainer(container) => {
                 signature_examples(&container.children, found);
                 for slot in &container.slots {
@@ -268,9 +267,7 @@ fn signature_examples<'t>(nodes: &'t [Node], found: &mut Vec<(&'t str, &'t Signa
                 continue;
             }
         };
-        for example in signature.iter().flat_map(tree::Signature::examples) {
-            found.push((name, example));
-        }
+        found.extend(signature.iter().flat_map(tree::Signature::examples));
     }
 }
 
@@ -321,7 +318,7 @@ impl Examples {
         if matches!(Origin::main(&context.path), Origin::File(_)) {
             signature_examples(&document.root.children, &mut documented);
         }
-        let signatures = documented.into_iter().filter_map(|(name, example)| {
+        let signatures = documented.into_iter().filter_map(|example| {
             let lines = example.source.split('\n').count();
             let place = Place::signature(example, lines, &document.line_starts)?;
             let written = Written::Signature {
@@ -332,7 +329,6 @@ impl Examples {
                 path: context.path.clone(),
                 text: document.text.clone(),
                 parsed: context.parsed.for_resolving(),
-                name: name.to_string(),
             };
             Some((written, place, &example.source, Some(documented)))
         });

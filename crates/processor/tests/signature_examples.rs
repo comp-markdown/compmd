@@ -48,6 +48,22 @@ fn an_examples_diagnostics_are_the_documents() {
 }
 
 #[test]
+fn an_example_names_the_documents_components_its_own_first() {
+    let family = "```compmd component=timeline\nslots: [default]\nexamples:\n  - |\n    ::: timeline\n    :: event[1897]\n    ::: /timeline\n---\n{{md.slot}}\n```\n\n```compmd component=event\n---\n{{md.fallback}}\n```\n";
+    assert_eq!(
+        found(&process("post.comp.md", family)),
+        [],
+        "`event` is the document's"
+    );
+    let own = "```compmd component=note\nexamples:\n  - |\n    ```compmd component=note\n    params:\n      size: number\n    ---\n    N.\n    ```\n\n    :: note[A note] {size=2}\n---\nN.\n```\n";
+    assert_eq!(
+        found(&process("post.comp.md", own)),
+        [],
+        "the example's own `note`, which takes `size`"
+    );
+}
+
+#[test]
 fn a_document_with_no_place_in_its_root_processes_no_signatures_example() {
     assert_eq!(found(&process("./post.comp.md", NOTE)), []);
 }

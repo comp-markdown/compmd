@@ -600,20 +600,17 @@ pub(crate) fn resolve(
     )
 }
 
-/// The component a signature's example documents (spec §7.3), which its name stands for in the example, as if the
-/// example had imported it, whatever its document exports: the document that holds the signature, as it is now,
-/// and the component's name there.
+/// The document that holds the signature a signature's example is in (spec §7.3), as it is now: its components are
+/// named in the example as they are there, as if the example had imported them all, whatever it exports.
 #[derive(Clone, Debug)]
 pub(crate) struct Documented {
     /// Where the document is under its root folder.
     pub(crate) path: String,
     pub(crate) text: String,
     pub(crate) parsed: Parsed,
-    /// The component's name in the document.
-    pub(crate) name: String,
 }
 
-/// [`resolve`], for an example of a signature: the documented component's name stands for it in the example.
+/// [`resolve`], for an example of a signature: the components of `documented` are named in it as they are there.
 pub(crate) fn resolve_documenting(
     path: &str,
     (text, parsed): (String, Parsed),

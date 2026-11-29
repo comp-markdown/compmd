@@ -16,5 +16,18 @@ md:
 A source the language can't read shows its code, and the host reports its first mistake, with its line and column in the block.
 
 ```compmd component=wireframe signature
+doc: |
+  Draws every ` ```wireframe ` block of the document: a screen written as an indented outline, one part per
+  line, drawn as HTML and CSS in the page's colour scheme. A reader without it sees the code; `alt` says what the
+  screen shows.
 renders: wireframe
+examples:
+  - |
+    ```wireframe {alt="The sign-in screen: email, password, and a Sign in button"}
+    window "Sign in":
+      panel:
+        input placeholder="Email"
+        input placeholder="Password" type=password
+        button "Sign in" primary
+    ```
 ```
