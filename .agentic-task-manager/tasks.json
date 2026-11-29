@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 480,
+    "next_number": 481,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -19588,13 +19588,14 @@
       "status": "in_review",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
-        "01a216fa-ddc3-72da-9a02-e6cb78f699bf"
+        "01a216fa-ddc3-72da-9a02-e6cb78f699bf",
+        "01a225bb-048b-7760-a8c4-0bfb95569463"
       ],
       "files": [
         "editors/neovim/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T01:11:47Z",
+      "updated_at": "2026-11-29T05:15:46Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -19615,15 +19616,22 @@
         }
       ],
       "review_requested_at": "2026-11-29T01:11:47Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-11-29T01:11:47Z",
           "kind": "review",
           "text": "CR-214: Publish compmd.nvim: its CI and README",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T05:12:02Z",
+          "kind": "note",
+          "text": "Approved: in CR-214 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-11-29T05:12:02Z"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabe646aa4bb",
@@ -21504,7 +21512,7 @@
       "description": "Asked by the user (2026-11-29): nothing of `comp-markdown/compmd-grammars` is published yet, though [editor support](docs/editor-support.md), decision 10, says the tree-sitter grammar is published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate` writes) and the Lezer grammar as `@compmd/lezer` on npm. The repository has no tags and no release workflow; no task had it. Helix's upstream entry (CMD-433) waits for a released grammar, and `@compmd/lezer` can't be used outside the repository until it is on npm.\n\n## Change, in `grammars/compmd-grammars/`\n- **A release workflow**, as this repository's `release.yml` is: on a tag, its CI's checks, then the packages packed by a job with no write permission and staged on npm with trusted publishing for the maintainer to approve (`npm stage`), and the crate published on crates.io from an environment the maintainer approves. A dry run by hand on a branch.\n- **The placeholders** (`0.0.0`, with their trusted publishers) for each new npm package and crate, created by the maintainer before the first release, as `cargo make release-placeholders` does here.\n- **Versions**: the grammars' own, in their `package.json` and `Cargo.toml`; the release's tag and how a version moves written in the grammars' README (a release per grammar, or one for all: settled with the user).\n- **`tree-sitter-cel`**: whether it is published too, as the CEL grammar CompMD's injections name, or stays in the repository: a question for the user.\n- This repository's [releases](docs/releases.md) and [editor support](docs/editor-support.md) say where the grammars are released.\n\nEvery push, tag and publish with the maintainer's go. The TextMate grammar (`@compmd/textmate`) is CMD-21's, released the same way once it exists.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a224fa-4085-7208-917a-ecf773780ec5"
       ],
@@ -21514,7 +21522,7 @@
         "docs/editor-support.md"
       ],
       "created_at": "2026-11-29T01:56:50Z",
-      "updated_at": "2026-11-29T04:54:07Z",
+      "updated_at": "2026-11-29T04:56:12Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21561,11 +21569,25 @@
           "kind": "answer",
           "text": "Node prebuilds for tree-sitter-compmd: npm 11 no longer runs install scripts unless the user approves them, so without prebuilt binaries a plain npm install of tree-sitter-compmd fails on import (checked: install scripts skipped, node-gyp-build finds no build). Add prebuilds (macOS, Linux, Windows, x64 and arm64, by prebuildify in the release workflow) and the three .wasm files to the package (recommended), or release without them? → Yes: prebuilds (macOS, Linux, Windows; x64 and arm64) and the three .wasm files go in tree-sitter-compmd.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T04:56:12Z",
+          "kind": "review",
+          "text": "CR-217: Release the grammars: one tag, prebuilds and wasm, placeholders",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "66184ece2bf5fbd048530b836e59a818f5aa4b60",
+      "commit": "879bf70416b6356d5f48ef3c39c50948cf46e379",
       "started_at": "2026-11-29T04:54:07Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a225a9-2833-74e4-9d5c-5efaa3cc40f7",
+          "ref": "CR-217"
+        }
+      ],
+      "review_requested_at": "2026-11-29T04:56:12Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a22583-3637-7272-b54f-09aa84e98c24",
@@ -21603,6 +21625,44 @@
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 479
+    },
+    {
+      "id": "01a225bb-048b-7760-a8c4-0bfb95569463",
+      "name": "Release compmd 0.13",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "Asked by the user (2026-11-29): the release that brings the drawing as render-markdown draws (CMD-476: tables padded, `concealsMarkdown`, container lines left to wrap) to the released `compmd-lsp`, which the editor plugins install. `v0.12.0` was tagged before it. As [releases](docs/releases.md) says (*A release, step by step*) and RELEASING.md lists:\n\n- The spec is clean (`cargo make spec-check`): no revision to cut.\n- `0.13.0` in every package's `package.json` and every crate's `Cargo.toml` (with their dependencies on each other), the READMEs that name the version, and `compmd-ts-lsp-version` in `editors/emacs/compmd-ts-mode.el` with its check; `cargo make ci` green, `cargo make linux` too.\n- `main` pushed (its unreviewed commits, CMD-445's and CMD-475's, with the maintainer's go), then the tag `v0.13.0`; the release workflow stages the npm packages, publishes the crates once the maintainer approves `crates-io`, and puts the six binaries on the GitHub release.\n- The maintainer approves the staged versions (`cargo make approve-release`).\n- After it: CMD-450's push of compmd.nvim with CMD-476's commit, whose CI tests against the released server.\n\nEach push and tag with the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a224fa-4085-7208-917a-ecf773780ec5"
+      ],
+      "files": [
+        "Cargo.toml",
+        "crates/",
+        "npm-packages/",
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/test/check.el"
+      ],
+      "created_at": "2026-11-29T05:15:43Z",
+      "updated_at": "2026-11-29T05:15:46Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T05:15:43Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 480,
+      "started_at": "2026-11-29T05:15:46Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

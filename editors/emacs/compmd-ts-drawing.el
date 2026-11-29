@@ -14,8 +14,10 @@
 ;; The drawing (https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md, decisions 2 to 6): the
 ;; language server's plan for the lines a window shows (`compmd/drawing'), drawn by overlays.  A `hide' is invisible,
 ;; a `replace' a `display' string, an `insert' a `before-string', a `line' a string ending or starting in a newline, a
-;; `prefix' a `line-prefix' and `wrap-prefix', so a wrapped line keeps its gutter, and a `style' a face.  It draws no
-;; `block': long lines wrap as Emacs wraps them.  A mark gives way while the cursor is on one of its `reveal' lines,
+;; `prefix' a `line-prefix' and `wrap-prefix', so a wrapped line keeps its gutter, a `style' a face, and a `block' a
+;; `display' string of its rows over its lines: a table wider than a window that wraps, laid out by the server for the
+;; window's width, which each request sends.  Any other long line wraps as Emacs wraps it.  A mark gives way while the
+;; cursor is on one of its `reveal' lines,
 ;; found by `cursor-sensor-functions'.  Each style is a face, `compmd-ts-heading-1' and the others, inheriting
 ;; Emacs's own, so a theme or the writer restyles it; a heading is larger in a graphical frame.
 ;;
@@ -43,8 +45,8 @@
   "Seconds without a change before the drawing is asked for again."
   :type 'number)
 
-(defconst compmd-ts-drawing-primitives ["hide" "replace" "insert" "line" "prefix" "style"]
-  "The primitives this renderer draws: all but `block'.")
+(defconst compmd-ts-drawing-primitives ["hide" "replace" "insert" "line" "prefix" "style" "block"]
+  "The primitives this renderer draws: all seven.")
 
 (defconst compmd-ts-drawing--margin 100
   "How many lines around a window's are asked for.
@@ -173,7 +175,8 @@ for an older version than the buffer's is dropped."
       (jsonrpc-async-request
        server :compmd/drawing
        `(:textDocument ,(eglot--VersionedTextDocumentIdentifier)
-         :range (:start (:line ,(car lines) :character 0) :end (:line ,(cdr lines) :character 0)))
+         :range (:start (:line ,(car lines) :character 0) :end (:line ,(cdr lines) :character 0))
+         :window ,(compmd-ts-drawing--window))
        :deferred 'compmd/drawing
        :success-fn (lambda (plan)
                      (when (and plan (buffer-live-p buffer))
@@ -238,6 +241,17 @@ It draws again when the cursor enters the span or leaves it."
   "The width of the window's text, in columns: 80 without a window."
   (let ((window (get-buffer-window nil t)))
     (if window (window-max-chars-per-line window) 80)))
+
+(defun compmd-ts-drawing--wraps-p ()
+  "Whether the buffer's window wraps long lines: it does without a window."
+  (let ((window (get-buffer-window nil t)))
+    (not (or truncate-lines
+             (and window (truncated-partial-width-window-p window))))))
+
+(defun compmd-ts-drawing--window ()
+  "The window the server lays the drawing out for.
+Its text's width, and whether it wraps."
+  (list :width (compmd-ts-drawing--width) :wrap (if (compmd-ts-drawing--wraps-p) t :json-false)))
 
 (defun compmd-ts-drawing--text (text style)
   "TEXT in the face of STYLE."
@@ -329,6 +343,18 @@ position it hides."
            (compmd-ts-drawing--overlay start start 'before-string (concat text "\n")))
           (t
            (compmd-ts-drawing--overlay end end 'after-string (concat "\n" text))))))
+      ("block"
+       (let* ((lines (plist-get mark :lines))
+              (start (compmd-ts-drawing--line-start (plist-get lines :first)))
+              (end (compmd-ts-drawing--line-start (1+ (plist-get lines :last))))
+              (rows (mapconcat (lambda (row)
+                                 (mapconcat (lambda (segment)
+                                              (compmd-ts-drawing--text (plist-get segment :text) (plist-get segment :style)))
+                                            row ""))
+                               (plist-get mark :rows) "\n")))
+         ;; The rows in place of the lines, the last line's newline kept when it has one.
+         (compmd-ts-drawing--overlay start end
+                                     'display (if (eq (char-before end) ?\n) (concat rows "\n") rows))))
       ("style"
        (let* ((range (plist-get mark :range))
               (region (eglot-range-region range))
@@ -375,10 +401,22 @@ A mark whose reveal lines hold the cursor's is left out."
           (compmd-ts-drawing--draw-prefixes shown))))))
 
 (defun compmd-ts-drawing--resized (window)
-  "Draw again when WINDOW, which shows the buffer, changed its size.
-A line of the drawing fills the window's width."
+  "Ask for the plan again when WINDOW, which shows the buffer, changed its size.
+The server lays a wide table out for the window's width, and a line of
+the drawing fills it."
   (with-current-buffer (window-buffer window)
-    (compmd-ts-drawing-draw)))
+    (compmd-ts-drawing-request)))
+
+(defun compmd-ts-drawing--wrapping-changed (_symbol _value _operation where)
+  "Ask for the plan again when the buffer WHERE starts or stops wrapping lines.
+A watcher of `truncate-lines', called before it changes, so the plan is
+asked for once the buffer has been still for a moment."
+  (when (and (bufferp where) (buffer-live-p where))
+    (with-current-buffer where
+      (when compmd-ts-drawing-mode
+        (compmd-ts-drawing--after-change)))))
+
+(add-variable-watcher 'truncate-lines #'compmd-ts-drawing--wrapping-changed)
 
 ;;; The mode
 

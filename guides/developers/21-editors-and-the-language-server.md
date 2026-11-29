@@ -72,7 +72,7 @@ The server plans what an editor draws in place of, or beside, the text; the edit
 4. **Reveals**: each mark carries `reveal`, the lines it gives way on; while the cursor is on one of them, the renderer leaves the mark out, so the writer edits the text as written.
 5. **Asks again** when the server sends `compmd/drawing/refresh`: a change of the settings, or an edit that moved marks beyond the lines it changed (a closer typed, a table's column widened).
 
-Neovim's renderer draws every primitive but `prefix` (`lua/compmd/drawing.lua`), Emacs's all but `block` (`compmd-ts-drawing.el`); each is a few hundred lines, and a good start for another editor's. The server's README has the request's and each mark's JSON, the table of what is drawn for each element with and without each primitive, and the styles.
+Neovim's renderer draws every primitive but `prefix` (`lua/compmd/drawing.lua`), Emacs's all seven (`compmd-ts-drawing.el`); each is a few hundred lines, and a good start for another editor's. The server's README has the request's and each mark's JSON, the table of what is drawn for each element with and without each primitive, and the styles.
 
 ## The rest of CompMD's own
 

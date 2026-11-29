@@ -54,7 +54,7 @@ too, which no tool today draws the same in two editors.
    | `line {line, above, segments, fill}` | a line of its own, above or below, optionally filled to the window's width with a character | `virt_lines` (`virt_lines_above`) | `before-string` / `after-string` ending in a newline | none in the stable API: falls back (decision 3) |
    | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for the window wraps as Neovim wraps it (decision 15; *settled with the user in CMD-462, 2026-11-27*, its layout dropped 2026-11-29) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
    | `style {range, style, whole_line}` | the range in a style; to the window's edge when `whole_line` | `hl_group` (`hl_eol`, `line_hl_group`) | face (`:extend`) | decoration type (`isWholeLine`) |
-   | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | not yet: falls back | none: falls back |
+   | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | a `display` string of the rows over the lines; each request sends the window's width and whether it wraps (added 2026-11-29: a wide table wrapped row by row in a window that wraps, as Doom's are) | none: falls back |
 
    A mark's text is plain characters; the server picks them from a glyph set (decision 6). A width the server can't
    know (the window's) is a `fill`, which the renderer draws to the edge.
@@ -161,7 +161,7 @@ too, which no tool today draws the same in two editors.
     | Editor | Draws | Level |
     |---|---|---|
     | Neovim 0.12, terminal or GUI (Neovide) | every primitive but `prefix`, by extmarks (decision 15) | full |
-    | Emacs 30 and 31, terminal | all but `block`, by overlays and text properties | full |
+    | Emacs 30 and 31, terminal | every primitive, by overlays and text properties | full |
     | Emacs GUI | the same, and its faces may be larger (a heading's `:height`), as markdown-mode's header scaling | full, richer |
     | VS Code | `insert`, `prefix`, `style`; `hide` and `replace` by decision 8; no `line` | most |
     | Zed | nothing: its extensions have no API to draw in a buffer, and it ignores a server's own notifications | plain LSP |

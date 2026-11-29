@@ -101,8 +101,8 @@
   (let ((managed (compmd-check--wait #'eglot-current-server)))
     (compmd-check managed "compmd-lsp starts through Eglot"))
   (compmd-check (equal (plist-get (plist-get (plist-get (eglot-client-capabilities (eglot-current-server)) :experimental) :compmd) :drawing)
-                       '(:primitives ["hide" "replace" "insert" "line" "prefix" "style"] :refreshSupport t))
-                "the client says it draws every primitive but block, and takes refreshes")
+                       '(:primitives ["hide" "replace" "insert" "line" "prefix" "style" "block"] :refreshSupport t))
+                "the client says it draws all seven primitives, and takes refreshes")
 
   ;; The drawing: the server's plan, drawn by overlays, giving way on the cursor's line.
   (compmd-check (compmd-check--wait (lambda () compmd-ts-drawing-mode)) "the buffer is drawn: compmd-ts-drawing-mode is on")
@@ -146,7 +146,11 @@
                     "compmd.preview serves the page"))
     ;; A Markdown file, which the same server serves and draws as plain Markdown: its ::: is text, not a container.
     (let ((markdown (expand-file-name "notes.md" folder)))
-      (with-temp-file markdown (insert "# Notes\n\n::: box\nText.\n::: /box\n\n| Tide | Time |\n| --- | ---: |\n| Low | 12:30 |\n"))
+      (with-temp-file markdown
+        (insert "# Notes\n\n::: box\nText.\n::: /box\n\n| Tide | Time |\n| --- | ---: |\n| Low | 12:30 |\n\n"
+                ;; Wider than the 80 columns of a buffer with no window, which wraps.
+                "| Harbour | What to bring |\n| --- | --- |\n"
+                "| North pier | A long rope, two fenders, a tide table for the week and something warm to drink on the way back |\n"))
       (find-file markdown)
       (markdown-mode)
       (compmd-check (eq (eglot-current-server) server) "a markdown-mode buffer has the same server")
@@ -155,7 +159,18 @@
       (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter")
       (compmd-check (and (compmd-check--drawn-p 6 'before-string " ") (compmd-check--drawn-p 8 'before-string " ")
                          (compmd-check--drawn-p 7 'display "├──────┼───────┤"))
-                    "an unaligned table's cells are padded, and its delimiter row drawn at the columns' widths"))
+                    "an unaligned table's cells are padded, and its delimiter row drawn at the columns' widths")
+      (let* ((block (seq-find (lambda (overlay) (overlay-get overlay 'display)) (compmd-check--drawn 10)))
+             (rows (and block (split-string (substring-no-properties (overlay-get block 'display)) "\n" t))))
+        (compmd-check (and block (= (overlay-start block) (save-excursion (goto-char (point-min)) (forward-line 10) (point)))
+                           (= (overlay-end block) (point-max)))
+                      "a table wider than the window is drawn as a block over its lines")
+        (compmd-check (and (> (length rows) 3) (seq-every-p (lambda (row) (<= (string-width row) 80)) rows)
+                           (string-search "fenders" (string-join rows "\n")))
+                      (format "laid out to fit the window's 80 columns, its long cell wrapped: %S" rows))
+        (compmd-check--at-line 11)
+        (compmd-check (not (seq-some (lambda (overlay) (overlay-get overlay 'display)) (compmd-check--drawn 10)))
+                      "and shown as written while the cursor is in it")))
     (eglot-shutdown server))
 
   (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.12.0-aarch64-apple-darwin\n"
