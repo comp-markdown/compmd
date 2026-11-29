@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 485,
+    "next_number": 486,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21549,11 +21549,12 @@
       "description": "Asked by the user (2026-11-29): the release that brings component docs in the signature (CMD-479: `doc`, slots' docs and `examples`, W127, the hovers, completion and signature help that show them, and `compmd-pack build` running the examples) to the released `compmd-lsp` and packages, at once. As [releases](docs/releases.md) says (*A release, step by step*) and RELEASING.md lists:\n\n- The spec is clean (`cargo make spec-check`): `1.0-draft.23` is cut and pushed.\n- `0.14.0` in every package's `package.json` and every crate's `Cargo.toml` (with their dependencies on each other), the READMEs that name the version, and `compmd-ts-lsp-version` in `editors/emacs/compmd-ts-mode.el` with its check; `cargo make ci` green, `cargo make linux` too.\n- CompMD's own packs: each documented in CMD-479, so each gets a new version in `compmd-packs/versions.json` and its files (the version settled with the maintainer), released by `cargo make release-packs` after the implementation.\n- `main` pushed with the maintainer's go, then the tag `v0.14.0`; the release workflow stages the npm packages, publishes the crates once the maintainer approves `crates-io`, and puts the six binaries on the GitHub release.\n- The maintainer approves the staged versions (`cargo make approve-release`).\n- After it: compmd.nvim and compmd-ts-mode, whose `compmd-ts-lsp-version` names 0.14.0, pushed again (compmd-ts-mode re-split), their CI against the released server.\n\nEach push, tag and publish with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a22583-3637-7272-b54f-09aa84e98c24",
         "01a2286c-e0fd-7266-b541-f39d9499361a",
-        "01a2286c-e0fd-7266-b541-f39ee0a91d01"
+        "01a2286c-e0fd-7266-b541-f39ee0a91d01",
+        "01a22922-d025-7027-9fbf-293e788a82f4"
       ],
       "files": [
         "Cargo.toml",
@@ -21564,7 +21565,7 @@
         "compmd-packs/"
       ],
       "created_at": "2026-11-29T19:00:53Z",
-      "updated_at": "2026-11-29T20:54:06Z",
+      "updated_at": "2026-11-29T21:08:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21586,6 +21587,11 @@
           "from": "2026-11-29T19:57:08Z",
           "to": "2026-11-29T19:57:49Z",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T20:46:42Z",
+          "to": "2026-11-29T21:08:04Z",
+          "by": "claude:b9a31f8c"
         }
       ],
       "notes": [
@@ -21606,9 +21612,50 @@
           "kind": "note",
           "text": "Pack versions (user, 2026-11-29): a minor bump each, 0.1.x → 0.2.0 and 0.2.0 → 0.3.0.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T21:08:04Z",
+          "kind": "handoff",
+          "text": "Release commit 74a37f6 made (versions, READMEs, packs, SPEC_VERSION 1.0-draft.24, spec cut locally); ci green. Waits for CMD-485 (user, 2026-11-29: IN-7 into 0.14 first); then the READMEs gain its entry, ci, linux, linux site, tauri-check, and the pushes with the user’s go.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-11-29T20:46:42Z",
+      "commit": "74a37f6e5db8d33821bbfec77f48836f9b1c95ae"
+    },
+    {
+      "id": "01a22922-d025-7027-9fbf-293e788a82f4",
+      "name": "An expression's read paths, through comprehension variables",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "From the inbox (IN-7), for 0.14 (user, 2026-11-29: before the release).\n\nA host can't learn which paths an expression reads through a comprehension's variable. `compmd::cel::Program::selections(path)` and `indexings(path)` cover dots and string indexes under a fixed path such as `md.doc`; in `md.doc.tasks.map(t, t.hours)` they don't say that `t.hours` reads `hours` of the elements of `md.doc.tasks`, and a nested or shadowing comprehension makes guessing unsafe.\n\nA host whose records hold records wants to rename the fields an expression reads wherever they are read, read only the paths it reads, as deep as written (`md.doc.book.author.name`, `md.doc.tasks[*].hours`), and type nested records only along them.\n\n## Work\n\n- A design first (`docs/`), its decisions settled with the user: the API's shape (a new `Program::paths(root)` or `selections` extended), the segments (a field by dot or string index, an element by index, an iteration), what a path is (as deep as written; a comprehension's range when its variable is read), what passes a path through (`filter`, nested and shadowing comprehensions), and whether `check` takes record types lazily.\n- The API, its tests (nested, shadowed, filtered, optional, indexed), its docs, and the WebAssembly package's if it gives the API there.\n- The 0.14 READMEs' entries say so.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/cel.rs",
+        "crates/processor/src/cel/selections.rs",
+        "docs/"
+      ],
+      "created_at": "2026-11-29T21:07:57Z",
+      "updated_at": "2026-11-29T21:08:05Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T21:07:57Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 485,
+      "from": [
+        "IN-7"
+      ],
+      "started_at": "2026-11-29T21:08:05Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

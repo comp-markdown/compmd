@@ -93,11 +93,16 @@
     {
       "id": "IN-7",
       "text": "A host can't learn the read paths of an expression that goes through comprehension variables.\n\nUp to and including 0.13.0, `compmd::cel::Program` gives `selections(path)` and `indexings(path)`. They cover dots and string indexes under a fixed path such as `md.doc`. In `md.doc.tasks.map(t, t.hours)`, though, a host can't tell that `t.hours` reads the field `hours` of the elements of `md.doc.tasks`. `selections(\"t\")` gives `hours`, but it doesn't say what `t` ranges over or which scope it belongs to, and a nested or shadowing comprehension makes guessing unsafe. `check` returns only the whole expression's type, so per-node types can't answer it either.\n\nWhy a host needs it: a host whose records contain records (rows related to rows) wants to:\n- rename the fields an expression reads wherever they are read, as `selections` allows under one path today;\n- know the full paths it reads, as deep as written, so it reads only those, for example `md.doc.book.author.name` and `md.doc.tasks[*].hours`;\n- type nested records only along those paths, since `Type` has no recursive or named records, and a schema with cycles (a task's parent task) can't be typed whole.\n\nWhat would cover it: an API that lists every access path an expression reads from a root, through:\n- dots;\n- string-literal indexes;\n- list elements, by index and through the comprehension macros (`map`, `filter`, `exists`, `all`, `exists_one`).\n\nEach entry would give its segments (a field name, or \"an element of the list\") and the code-point range of each field name, so a host can both rename and follow them. Either of two shapes would do:\n- `Program::paths(root)`, returning each path as a list of segments with ranges;\n- `selections` reporting a comprehension variable's selections as under its range's path, with an element segment.\n\n`Program::check` could also take a way to type a record's fields lazily, by path, instead of a fully built `Type`. That would remove the need to build nested types up front.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-11-29T19:19:25Z",
       "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-29T19:19:25Z",
-      "from_project": "FIG"
+      "updated_at": "2026-11-29T21:08:04Z",
+      "from_project": "FIG",
+      "tasks": [
+        "CMD-485"
+      ],
+      "decided_at": "2026-11-29T21:08:04Z",
+      "decided_by": "claude:b9a31f8c"
     }
   ]
 }
