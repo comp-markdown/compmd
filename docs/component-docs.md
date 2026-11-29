@@ -13,7 +13,7 @@ A component's documentation, written once in its signature, shown wherever the c
 2. **The text is Markdown, shown as written.** CommonMark and GFM, not CompMD: the processor doesn't process it, an editor shows it as its hovers show Markdown, and nothing in it renders a component. So a `doc` is the same text in every tool, and costs a render nothing.
 3. **Examples are CompMD, rendered and tested** (settled with the maintainer). `examples` on the signature is a list of CompMD sources, each processed as an example (§7.8: a document of its own, its own frontmatter, its diagnostics at their place in the signature), in which the component's name resolves to the component being documented, as if the example had imported it. So:
    - **tested**: an example's diagnostics are the document's, so a pack's build (`compmd-pack build`, from `@compmd/pack`, which checks the pack as a host would) fails on an example that doesn't work, an app's build (`@compmd/vite`, which checks each pack its configuration lists) reports it, and so does CompMD's test of its own packs;
-   - **rendered**: a tool that renders (the Developer Tools, the preview, a pack's page) shows each example's source and what it renders; an editor's hover shows the source, and the server can render it for a richer client (below).
+   - **rendered**: a tool that renders (the preview, the Developer Tools, a pack's page) shows each example's source and what it renders; an editor's hover shows the source only, and the rendering is left to the preview (*settled with the maintainer in CR-219*).
 4. **A wrong type is a warning, never an error.** A `doc` that isn't a string, an `examples` that isn't a list of strings, or a slot's `doc` that isn't a string is W127 (new), at the key; the key is ignored, and the component works as without it. Documentation never breaks a document.
 5. **Scope: CompMD's own packs and the template** (settled with the maintainer). Every pack in `compmd-packs/` documents its components, params and slots, with at least one example each; `create-pack` writes a component with a `doc` and an example. The built-in components (`box`, `grid`, `if`, …) are documented by the processor itself, as its expression functions are (`functions::all()`), in a follow-up.
 
@@ -70,7 +70,3 @@ Hovering `card` in an editor then shows its `doc`, its slots with theirs, and th
 - **The Developer Tools**: the hint line (`hint.ts`), which reads the same processor hint as the server, shows a component's `doc`, its first sentence, as it shows an expression function's first example.
 - **The packs** and **the template**, as decision 5 says; `docs/writing-a-pack.md` and `docs/create-pack.md` say how to write them. The packs' prose around their definitions stays: it is their page.
 - **The tests**: conformance cases; the server's hover, completion and signature help with docs; every pack's examples processed without diagnostics.
-
-## Open question
-
-- **An example rendered in an editor.** A terminal editor's hover is Markdown text, so it shows an example's source; what the example renders could be added below it as the processor's plain-text form (the degraded output, §14), or left to the preview. Proposed: the source only in hovers for now, the rendering in the Developer Tools and the preview.
