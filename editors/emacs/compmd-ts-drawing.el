@@ -153,7 +153,7 @@ of its own is `default'."
   "The timer that asks for the plan after a change.")
 
 (defun compmd-ts-drawing--line-start (line)
-  "The position where LINE, counted from 0, starts."
+  "The position at the beginning of LINE, counted from 0."
   (save-excursion
     (goto-char (point-min))
     (forward-line line)
@@ -216,7 +216,7 @@ newer one asks again."
                                      (compmd-ts-drawing-request))))))))
 
 (defun compmd-ts-drawing--after-scroll (window _start)
-  "Ask for the plan again when WINDOW shows a line the drawn one doesn't cover."
+  "Ask for the plan again when a line in WINDOW is out of the drawn plan's."
   (with-current-buffer (window-buffer window)
     (unless (compmd-ts-drawing--covered-p)
       (compmd-ts-drawing-request))))
@@ -295,19 +295,19 @@ Its range is from a line's start to a later line's start."
          (zerop (plist-get end :character))
          (> (plist-get end :line) (plist-get start :line)))))
 
-(defun compmd-ts-drawing--stood-in-for (marks)
-  "The lines MARKS hide whole that a `line' above them stands in for.
-Each is drawn over rather than hidden: Emacs shows no string at a
+(defun compmd-ts-drawing--stood-in-for (plan)
+  "The lines the marks of PLAN hide whole that a `line' above stands in for.
+Each is drawn over rather than hidden: Emacs displays no string at a
 position it hides."
   (let ((hidden (mapcar (lambda (mark) (plist-get (plist-get (plist-get mark :range) :start) :line))
-                        (seq-filter #'compmd-ts-drawing--hides-lines-p marks))))
+                        (seq-filter #'compmd-ts-drawing--hides-lines-p plan))))
     (seq-uniq
      (mapcar (lambda (mark) (plist-get mark :line))
              (seq-filter (lambda (mark)
                            (and (equal (plist-get mark :kind) "line")
                                 (eq (plist-get mark :above) t)
                                 (memq (plist-get mark :line) hidden)))
-                         marks)))))
+                         plan)))))
 
 (defun compmd-ts-drawing--overlay (start end &rest properties)
   "An overlay of the drawing from START to END, with PROPERTIES."
@@ -379,11 +379,11 @@ position it hides."
                                      'face (if whole (list '(:extend t) face) face)
                                      'priority 10))))))
 
-(defun compmd-ts-drawing--draw-prefixes (marks)
-  "Draw the `prefix' MARKS.
+(defun compmd-ts-drawing--draw-prefixes (plan)
+  "Draw the `prefix' marks of PLAN.
 Each line has the texts of every mark on it, outermost first."
   (let ((prefixes (make-hash-table)))
-    (dolist (mark marks)
+    (dolist (mark plan)
       (when (equal (plist-get mark :kind) "prefix")
         (let ((lines (plist-get mark :lines))
               (text (compmd-ts-drawing--text (plist-get mark :text) (plist-get mark :style))))
@@ -412,14 +412,14 @@ A mark whose reveal lines hold the cursor's is left out."
           (compmd-ts-drawing--draw-prefixes shown))))))
 
 (defun compmd-ts-drawing--resized (window)
-  "Ask for the plan again when WINDOW, which shows the buffer, changed its size.
+  "Ask for the plan again when WINDOW, displaying the buffer, changed its size.
 The server lays a wide table out for the window's width, and a line of
 the drawing fills it."
   (with-current-buffer (window-buffer window)
     (compmd-ts-drawing-request)))
 
 (defun compmd-ts-drawing--wrapping-changed (_symbol _value _operation where)
-  "Ask for the plan again when the buffer WHERE starts or stops wrapping lines.
+  "Ask for the plan again when lines in the buffer WHERE start or stop wrapping.
 A watcher of `truncate-lines', called before it changes, so the plan is
 asked for once the buffer has been still for a moment."
   (when (and (bufferp where) (buffer-live-p where))

@@ -68,6 +68,8 @@
   (unless (fboundp 'markdown-mode)
     (define-derived-mode markdown-mode text-mode "Markdown"))
   (setq treesit-extra-load-path (list grammars))
+  ;; Emacs 31 runs Flymake's backends only on trusted content: the check's own documents are.
+  (setq trusted-content (list (file-name-as-directory folder)))
   ;; A CompMD project, which the mode tells project.el to find by its configuration.
   (with-temp-file (expand-file-name "compmd.config.json" folder) (insert "{}\n"))
   ;; A component its project doesn't have (F002), an interpolation, an expression and a definition.
@@ -78,7 +80,9 @@
   (find-file document)
   (compmd-check (eq major-mode 'compmd-ts-mode) "a .comp.md file is in compmd-ts-mode")
   (compmd-check (treesit-parser-list) "the compmd parser is made")
-  (compmd-check (equal (project-root (project-current)) (file-name-as-directory folder)) "the project is the configuration's folder")
+  ;; As full paths: project.el abbreviates a root under the home folder (`~/…'), as a CI runner's temporary folder is.
+  (compmd-check (equal (expand-file-name (project-root (project-current))) (file-name-as-directory folder))
+                "the project is the configuration's folder")
   (font-lock-ensure)
   (cl-flet ((face-at (text offset face what)
               (goto-char (point-min))
