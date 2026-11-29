@@ -356,7 +356,7 @@ dependencies = [
 
 [[package]]
 name = "compmd"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "compmd-macros",
  "compmd-markdown",
@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-host"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.22.1",
  "compmd",
@@ -398,7 +398,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-macros"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -414,7 +414,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-pack"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "semver",
  "serde",
@@ -554,7 +554,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3726,7 +3726,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-compmd"
-version = "0.12.0"
+version = "0.13.0"
 dependencies = [
  "compmd-host",
  "serde_json",

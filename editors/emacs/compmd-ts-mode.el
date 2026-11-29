@@ -45,7 +45,7 @@
   :group 'languages
   :prefix "compmd-ts-")
 
-(defcustom compmd-ts-lsp-version "0.12.0"
+(defcustom compmd-ts-lsp-version "0.13.0"
   "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
   :type 'string)
 

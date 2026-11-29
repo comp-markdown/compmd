@@ -188,7 +188,7 @@
                                                 "compmd-lsp-0.12.0-aarch64-apple-darwin")
                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
                 "a release binary's sum is read from SHA256SUMS")
-  (compmd-check (string-match-p "\\`compmd-lsp-0\\.12\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
+  (compmd-check (string-match-p "\\`compmd-lsp-0\\.13\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
                 "the release binary for this platform is named as the release names it")
 
   (if (> compmd-check--failures 0)

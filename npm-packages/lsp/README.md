@@ -14,6 +14,7 @@ npm installs the binary for your platform beside it, from one of its optional de
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.13.0:** `compmd-lsp` 0.13.0: the drawing as render-markdown.nvim draws, a table's cells padded to their columns' widths whether its text is aligned or not, and `concealsMarkdown` for a client that hides Markdown's inline markup ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.12.0:** the first version.
 
 ## License
