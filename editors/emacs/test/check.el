@@ -33,12 +33,40 @@
   (let ((face (get-text-property position 'face)))
     (if (listp face) face (list face))))
 
+(defun compmd-check--drawn (line)
+  "The drawing's overlays on LINE, counted from 0, in the current buffer."
+  (save-excursion
+    (goto-char (point-min))
+    (forward-line line)
+    (seq-filter (lambda (overlay) (overlay-get overlay 'compmd-ts-drawing))
+                (overlays-in (line-beginning-position) (line-end-position)))))
+
+(defun compmd-check--drawn-p (line property value)
+  "Whether an overlay of the drawing on LINE has PROPERTY, a string equal to VALUE."
+  (seq-some (lambda (overlay) (equal (substring-no-properties (or (overlay-get overlay property) "")) value))
+            (compmd-check--drawn line)))
+
+(defun compmd-check--face-of (line property)
+  "The face of the string of PROPERTY on LINE's overlays, if one has it."
+  (seq-some (lambda (overlay) (let ((text (overlay-get overlay property))) (and text (get-text-property 0 'face text))))
+            (compmd-check--drawn line)))
+
+(defun compmd-check--at-line (line)
+  "Put the cursor on LINE, counted from 0, and draw again, as a moving cursor does."
+  (goto-char (point-min))
+  (forward-line line)
+  (compmd-ts-drawing-draw))
+
 (let* ((here (file-name-directory (directory-file-name (file-name-directory load-file-name))))
        (grammars (expand-file-name (pop command-line-args-left)))
        (server (expand-file-name (pop command-line-args-left)))
        (folder (make-temp-file "compmd-emacs-" t))
        (document (expand-file-name "notes.comp.md" folder)))
+  (add-to-list 'load-path here)
   (load (expand-file-name "compmd-ts-mode.el" here) nil t)
+  ;; A Markdown mode, when none is installed: the drawing's Markdown buffers are markdown-mode's or markdown-ts-mode's.
+  (unless (fboundp 'markdown-mode)
+    (define-derived-mode markdown-mode text-mode "Markdown"))
   (setq treesit-extra-load-path (list grammars))
   ;; A CompMD project, which the mode tells project.el to find by its configuration.
   (with-temp-file (expand-file-name "compmd.config.json" folder) (insert "{}\n"))
@@ -68,10 +96,35 @@
     (compmd-check (assoc "Heading" index) "Imenu lists the headings"))
 
   (setq-default eglot-workspace-configuration '(:compmd (:preview (:browser "true"))))
-  (setq eglot-server-programs `((compmd-ts-mode ,server "--stdio")))
-  (eglot 'compmd-ts-mode (project-current) 'eglot-lsp-server (list server "--stdio") "compmd")
+  (setq eglot-server-programs `((,compmd-ts-lsp-modes compmd-ts-server ,server "--stdio")))
+  (eglot compmd-ts-lsp-modes (project-current) 'compmd-ts-server (list server "--stdio") '("compmd" "markdown" "markdown"))
   (let ((managed (compmd-check--wait #'eglot-current-server)))
     (compmd-check managed "compmd-lsp starts through Eglot"))
+  (compmd-check (equal (plist-get (plist-get (plist-get (eglot-client-capabilities (eglot-current-server)) :experimental) :compmd) :drawing)
+                       '(:primitives ["hide" "replace" "insert" "line" "prefix" "style"] :refreshSupport t))
+                "the client says it draws every primitive but block, and takes refreshes")
+
+  ;; The drawing: the server's plan, drawn by overlays, giving way on the cursor's line.
+  (compmd-check (compmd-check--wait (lambda () compmd-ts-drawing-mode)) "the buffer is drawn: compmd-ts-drawing-mode is on")
+  (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 7) (compmd-check--drawn-p 4 'display "H1")))
+                "a heading's # is shown as its level, H1")
+  (compmd-check (eq (compmd-check--face-of 4 'display) 'compmd-ts-heading-marker) "set back, in compmd-ts-heading-marker")
+  (compmd-check (and (compmd-check--drawn-p 7 'line-prefix "│ ") (compmd-check--drawn-p 7 'wrap-prefix "│ ")
+                     (not (compmd-check--drawn-p 6 'line-prefix "│ ")))
+                "a container's lines have its gutter, wrapped rows too, its opener none")
+  (compmd-check (and (seq-some (lambda (overlay) (eq (overlay-get overlay 'face) 'compmd-ts-component)) (compmd-check--drawn 6))
+                     (not (seq-some (lambda (overlay) (or (overlay-get overlay 'display) (overlay-get overlay 'invisible)))
+                                    (compmd-check--drawn 6))))
+                "its opener is as written, its name in compmd-ts-component")
+  (compmd-check (seq-every-p #'facep '(compmd-ts-heading-1 compmd-ts-heading-6 compmd-ts-container-border compmd-ts-param))
+                "each style has its face")
+  (compmd-check (seq-some (lambda (overlay) (overlay-get overlay 'cursor-sensor-functions))
+                          (save-excursion (goto-char (point-min)) (forward-line 4) (overlays-at (point))))
+                "the heading's line has a sensor, which draws again as the cursor comes and goes")
+  (compmd-check--at-line 4)
+  (compmd-check (not (compmd-check--drawn-p 4 'display "H1")) "the heading gives way while the cursor is on its line")
+  (compmd-check--at-line 7)
+  (compmd-check (compmd-check--drawn-p 4 'display "H1") "and is drawn again when the cursor leaves")
   (compmd-check (compmd-check--wait
                  (lambda ()
                    (seq-some (lambda (diagnostic) (string-search "unknown component `nowhere`" (flymake-diagnostic-text diagnostic)))
@@ -91,13 +144,22 @@
                       (url-retrieve-synchronously url t t 20))))
       (compmd-check (and page (with-current-buffer page (goto-char (point-min)) (looking-at "HTTP/1\\.[01] 200")))
                     "compmd.preview serves the page"))
+    ;; A Markdown file, which the same server serves and draws as plain Markdown: its ::: is text, not a container.
+    (let ((markdown (expand-file-name "notes.md" folder)))
+      (with-temp-file markdown (insert "# Notes\n\n::: box\nText.\n::: /box\n"))
+      (find-file markdown)
+      (markdown-mode)
+      (compmd-check (eq (eglot-current-server) server) "a markdown-mode buffer has the same server")
+      (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 3) (compmd-check--drawn-p 0 'display "H1")))
+                    "a Markdown buffer is drawn too")
+      (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter"))
     (eglot-shutdown server))
 
-  (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.11.0-aarch64-apple-darwin\n"
-                                                "compmd-lsp-0.11.0-aarch64-apple-darwin")
+  (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.12.0-aarch64-apple-darwin\n"
+                                                "compmd-lsp-0.12.0-aarch64-apple-darwin")
                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
                 "a release binary's sum is read from SHA256SUMS")
-  (compmd-check (string-match-p "\\`compmd-lsp-0\\.11\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
+  (compmd-check (string-match-p "\\`compmd-lsp-0\\.12\\.0-\\(aarch64\\|x86_64\\)-" (compmd-ts--lsp-binary-name))
                 "the release binary for this platform is named as the release names it")
 
   (if (> compmd-check--failures 0)

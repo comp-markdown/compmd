@@ -19291,7 +19291,7 @@
       "description": "T8 of [a document drawn in the editor](docs/editor-rendering.md): overlays and text properties for the six primitives (decision 2's Emacs column), revealing by `cursor-sensor-functions`, a face per style (headings larger in the GUI), and a minor mode for markdown-mode and markdown-ts-mode buffers. Its check in `--batch` and `emacs -nw`. The README's Markdown section (decision 13).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826ac0eefec8",
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
@@ -19301,9 +19301,9 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-11-27T07:49:17Z",
+      "updated_at": "2026-11-29T00:57:31Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
@@ -19311,7 +19311,9 @@
         }
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
-      "number": 445
+      "number": 445,
+      "started_at": "2026-11-29T00:57:31Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a7e-adcc-7418-a299-8271c8ad3dfd",
@@ -19459,7 +19461,7 @@
       "description": "Asked by the user (2026-11-27): the release the editor packages are published after, as [releases](docs/releases.md) says (*A release, step by step*).\n\n- The spec's revision cut (`cargo make spec-revision`) and pushed with its tag.\n- `v0.12.0`: every package's version, `cargo make ci` green, the tag pushed; the release workflow stages the npm packages and the crates and builds `compmd-lsp`'s binaries ([editor support](docs/editor-support.md), decision 9).\n- The maintainer approves the staged versions and the `crates-io` environment.\n\nEach push and tag with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a21e48-5596-707e-9f29-52ad22db62d1",
         "01a21e58-005e-7636-8bd4-09b2693ffa31",
@@ -19468,9 +19470,9 @@
       ],
       "files": [],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-28T23:28:25Z",
+      "updated_at": "2026-11-29T00:57:07Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
@@ -19515,9 +19517,45 @@
           "at": "2026-11-28T23:28:25Z",
           "kind": "failure",
           "text": "lease expired (claude:89a77ee9)"
+        },
+        {
+          "at": "2026-11-29T00:55:41Z",
+          "kind": "review",
+          "text": "CR-212: Release compmd 0.12",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T00:56:58Z",
+          "kind": "note",
+          "text": "Approved: in CR-212 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T00:57:07Z",
+          "kind": "outcome",
+          "text": "compmd 0.12.0 released: npm, crates.io and the GitHub release with the six language server binaries, each with its preview; CR-212 approved",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "e67593641b3f4244ab30cb6b42909cc956b890e2"
+      "commit": "e67593641b3f4244ab30cb6b42909cc956b890e2",
+      "started_at": "2026-11-29T00:55:29Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a224cc-f61a-708c-812b-98ea5bdabdbf",
+          "ref": "CR-212"
+        }
+      ],
+      "review_requested_at": "2026-11-29T00:55:41Z",
+      "reviews": [
+        {
+          "from": "2026-11-29T00:55:41Z",
+          "to": "2026-11-29T00:56:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T00:57:07Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabd653a3e87",
@@ -21160,7 +21198,7 @@
       "description": "The 0.12.0 release's crates dry run refused `compmd-lsp`: its `include` has `/preview/**`, the built preview that `build.rs` embeds, which git ignores, so cargo counts its 125 files as uncommitted. And the `lsp` jobs build the binaries on a fresh checkout without the preview (`build.rs` warns: this server has none), as the `crates` job would publish the crate, against [editor support](docs/editor-support.md), decision 8: the preview is compiled into the server.\n\n## Change\n- `release.yml`: a `preview` job builds it once (`pnpm --filter @compmd/lsp-preview... build`) and uploads `crates/lsp/preview` as the artifact `lsp-preview`; the `lsp` matrix needs it and downloads it before `cargo build`; the `crates` job downloads it before publishing.\n- `.github/scripts/publish-crates.sh`: `compmd-lsp` with `--allow-dirty`, in the dry run and the publish, as `tauri-plugin-compmd` once was.\n- `docs/releases.md`, decision 9: the preview built once, in the binaries and the crate.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         ".github/workflows/release.yml",
@@ -21168,7 +21206,7 @@
         "docs/releases.md"
       ],
       "created_at": "2026-11-29T00:07:26Z",
-      "updated_at": "2026-11-29T00:07:30Z",
+      "updated_at": "2026-11-29T00:10:21Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -21180,7 +21218,44 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 474,
       "started_at": "2026-11-29T00:07:30Z",
-      "started_by": "claude:89a77ee9"
+      "started_by": "claude:89a77ee9",
+      "commit": "1c687b3b76677cac630bacd16612450fcaa24881",
+      "code_reviews": [
+        {
+          "id": "01a224a1-e690-70b1-8247-8d451bf3a9a4",
+          "ref": "CR-211"
+        }
+      ],
+      "review_requested_at": "2026-11-29T00:08:39Z",
+      "notes": [
+        {
+          "at": "2026-11-29T00:08:39Z",
+          "kind": "review",
+          "text": "CR-211: Release: the preview in the binaries and the crate",
+          "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-29T00:10:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-211 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T00:10:21Z",
+          "kind": "outcome",
+          "text": "The preview built once and embedded in the binaries and the crate; CR-211 approved",
+          "by": "claude:89a77ee9"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T00:08:39Z",
+          "to": "2026-11-29T00:10:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T00:10:21Z",
+      "completed_by": "claude:89a77ee9"
     }
   ]
 }

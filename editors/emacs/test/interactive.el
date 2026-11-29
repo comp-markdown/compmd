@@ -7,7 +7,7 @@
 ;;   emacs -nw -Q -l editors/emacs/test/interactive.el [file]
 ;;
 ;; Without a file, it opens a copy of the Author's Guide's containers example, in a folder of its own, to edit freely.
-;; Eglot starts with each CompMD buffer.
+;; Eglot starts with each CompMD buffer, which is drawn by the server's plan.
 
 ;;; Code:
 
@@ -15,10 +15,11 @@
 
 (let* ((emacs (file-name-directory (directory-file-name (file-name-directory load-file-name))))
        (repository (file-name-directory (directory-file-name (file-name-directory (directory-file-name emacs))))))
+  (add-to-list 'load-path emacs)
   (load (expand-file-name "compmd-ts-mode.el" emacs) nil t)
   (setq treesit-extra-load-path (list (expand-file-name "target/emacs" repository)))
   (setq eglot-server-programs
-        `((compmd-ts-mode ,(expand-file-name "target/debug/compmd-lsp" repository) "--stdio")))
+        `((,compmd-ts-lsp-modes compmd-ts-server ,(expand-file-name "target/debug/compmd-lsp" repository) "--stdio")))
   (add-hook 'compmd-ts-mode-hook #'eglot-ensure)
   (unless command-line-args-left
     (let ((copy (expand-file-name "garden.comp.md" (make-temp-file "compmd-emacs-" t))))

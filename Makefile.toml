@@ -168,6 +168,13 @@ dependencies = ["emacs-build"]
 command = "emacs"
 args = ["--batch", "-l", "editors/emacs/test/check.el", "target/emacs", "target/debug/compmd-lsp"]
 
+[tasks.emacs-terminal-check]
+description = "compmd-ts-mode's drawing (editors/emacs/) in a terminal Emacs, in a tmux session of its own, against local builds: the check reads the screen. Needs emacs (30 or later), tmux and the tree-sitter CLI; not part of ci"
+clear = true
+dependencies = ["emacs-build"]
+command = "node"
+args = ["editors/emacs/test/terminal.ts"]
+
 [tasks.emacs-interactive]
 description = "An Emacs in the terminal with compmd-ts-mode (editors/emacs/) against local builds, in place of your own config: `cargo make emacs-interactive [file]`, a copy of the Author's Guide's containers example without one. Needs emacs (30 or later) and the tree-sitter CLI"
 clear = true

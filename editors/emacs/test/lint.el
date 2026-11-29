@@ -1,4 +1,4 @@
-;;; lint.el --- compmd-ts-mode.el checked as MELPA checks it -*- lexical-binding: t; -*-
+;;; lint.el --- compmd-ts-mode's files checked as MELPA checks them -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -38,12 +38,16 @@
 `eglot-server-programs' and its configuration to project.el's root
 markers when those load, without loading them itself.")
 
-(defun compmd-lint--package-lint (file)
-  "Run package-lint on FILE, counting what it finds but an accepted warning."
+(defvar package-lint-main-file)
+
+(defun compmd-lint--package-lint (file main)
+  "Run package-lint on FILE, of the package whose main file is MAIN.
+Count what it finds but an accepted warning."
   (with-temp-buffer
     (insert-file-contents file t)
     (emacs-lisp-mode)
-    (dolist (problem (package-lint-buffer))
+    (dolist (problem (let ((package-lint-main-file (unless (equal file main) main)))
+                       (package-lint-buffer)))
       (pcase-let ((`(,line ,column ,type ,message) problem))
         (let ((report (format "package-lint: %s:%d:%d: %s: %s"
                               (file-name-nondirectory file) line column type message)))
@@ -70,11 +74,15 @@ markers when those load, without loading them itself.")
       (compmd-lint--found "byte-compile: a warning or an error, above"))
     (delete-directory folder t)))
 
-(let ((file (expand-file-name "../compmd-ts-mode.el" (file-name-directory load-file-name))))
+(let* ((folder (expand-file-name ".." (file-name-directory load-file-name)))
+       (main (expand-file-name "compmd-ts-mode.el" folder)))
   (compmd-lint--install-package-lint (pop command-line-args-left))
-  (compmd-lint--package-lint file)
-  (compmd-lint--checkdoc file)
-  (compmd-lint--byte-compile file)
+  ;; The package's files load each other, as an installed package's do.
+  (add-to-list 'load-path folder)
+  (dolist (file (list main (expand-file-name "compmd-ts-drawing.el" folder)))
+    (compmd-lint--package-lint file main)
+    (compmd-lint--checkdoc file)
+    (compmd-lint--byte-compile file))
   (if (> compmd-lint--problems 0)
       (progn (princ (format "%d found\n" compmd-lint--problems)) (kill-emacs 1))
     (princ "package-lint, checkdoc and byte-compile find nothing\n")

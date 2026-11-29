@@ -111,7 +111,7 @@ too, which no tool today draws the same in two editors.
      `render.glyph`, any glyph by its name (`heading.2`, `bullet.1`, `checkbox.checked`, `callout.warning`) as the
      writer's own text. Each style (Terms) is the package's highlight group, face or theme colour, linked to the
      editor's Markdown ones by default, so a colour scheme or the writer restyles it: `CompmdHeading2` in Neovim, the
-     face `compmd-heading-2` in Emacs, the colour `compmd.heading2` in VS Code.
+     face `compmd-ts-heading-2` in Emacs (the package's prefix, as MELPA asks), the colour `compmd.heading2` in VS Code.
    - **When it gives way:** `render.reveal`: `line` (default), `element` (the whole element, a table, while the cursor
      is in it) or `off`; the renderer's own, read from the same namespace: `render.modes` (Neovim's modes that draw;
      default normal, insert, command, terminal).

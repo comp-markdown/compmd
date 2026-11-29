@@ -20,7 +20,11 @@
 ;; - highlighting, of Markdown and CompMD's components, params, interpolations and expressions (CEL);
 ;; - Imenu and outlines of the headings and the containers;
 ;; - the server's diagnostics, completion, hover and code actions with `M-x eglot';
+;; - the document drawn in place by the server's plan (`compmd-ts-drawing-mode', in compmd-ts-drawing.el): headings,
+;;   code blocks, lists, quotes, tables and containers, the raw text back on the cursor's line;
 ;; - `compmd-ts-preview' (C-c C-p), the document's preview in the browser, as the server serves it.
+;;
+;; Eglot starts the same server for `markdown-mode' and `markdown-ts-mode' buffers, which it draws too.
 ;;
 ;; `M-x treesit-install-language-grammar' installs the three grammars.  When `compmd-lsp' isn't found, Eglot asks
 ;; whether to download it: the release's binary for this platform, its SHA-256 sum checked.
@@ -40,7 +44,7 @@
   :group 'languages
   :prefix "compmd-ts-")
 
-(defcustom compmd-ts-lsp-version "0.11.0"
+(defcustom compmd-ts-lsp-version "0.12.0"
   "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
   :type 'string)
 
@@ -277,19 +281,27 @@ an error when the sum doesn't match, keeping nothing."
           target)
       (delete-file download))))
 
-(defun compmd-ts--lsp-program (&optional interactive)
+(defun compmd-ts--lsp-program (&optional interactive _project)
   "How Eglot starts the language server: `compmd-lsp' on the path or installed.
-When there is none and INTERACTIVE, ask whether to download it."
+When there is none and INTERACTIVE, ask whether to download it.  The
+server is a `compmd-ts-server', which plans the drawing."
   (let ((found (or (executable-find "compmd-lsp") (compmd-ts--lsp-installed))))
     (when (and (not found) interactive
                (yes-or-no-p (format "The language server compmd-lsp isn't installed: download its release %s? "
                                     compmd-ts-lsp-version)))
       (setq found (compmd-ts-lsp-install)))
-    (list (or found "compmd-lsp") "--stdio")))
+    (list 'compmd-ts-server (or found "compmd-lsp") "--stdio")))
 
-;; Eglot and project.el learn of CompMD when they load, without the mode loading them.
+(defconst compmd-ts-lsp-modes '(compmd-ts-mode markdown-mode markdown-ts-mode)
+  "The major modes Eglot starts `compmd-lsp' for: CompMD's, and Markdown's.
+A Markdown file is CompMD when its frontmatter has an `md' key, and
+plain Markdown otherwise, as the spec says.")
+
+;; Eglot and project.el learn of CompMD when they load, without the mode loading them; the drawing comes with Eglot,
+;; after the server's entry, so a writer's own entry added once it loads comes first.
 (with-eval-after-load 'eglot
-  (add-to-list 'eglot-server-programs '(compmd-ts-mode . compmd-ts--lsp-program)))
+  (add-to-list 'eglot-server-programs `(,compmd-ts-lsp-modes . compmd-ts--lsp-program))
+  (require 'compmd-ts-drawing))
 
 ;; A CompMD project is the folder of its configuration, which the server reads, for Eglot as for `project-find-file'.
 (defvar project-vc-extra-root-markers)
