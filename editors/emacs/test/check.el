@@ -69,7 +69,7 @@
     (define-derived-mode markdown-mode text-mode "Markdown"))
   (setq treesit-extra-load-path (list grammars))
   ;; Emacs 31 runs Flymake's backends only on trusted content: the check's own documents are.
-  (setq trusted-content (list (file-name-as-directory folder)))
+  (setq trusted-content :all)
   ;; A CompMD project, which the mode tells project.el to find by its configuration.
   (with-temp-file (expand-file-name "compmd.config.json" folder) (insert "{}\n"))
   ;; A component its project doesn't have (F002), an interpolation, an expression and a definition.

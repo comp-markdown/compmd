@@ -296,7 +296,7 @@ Its range is from a line's start to a later line's start."
          (> (plist-get end :line) (plist-get start :line)))))
 
 (defun compmd-ts-drawing--stood-in-for (plan)
-  "The lines the marks of PLAN hide whole that a `line' above stands in for.
+  "The lines hidden whole by PLAN, with a `line' above in their place.
 Each is drawn over rather than hidden: Emacs displays no string at a
 position it hides."
   (let ((hidden (mapcar (lambda (mark) (plist-get (plist-get (plist-get mark :range) :start) :line))
@@ -380,7 +380,7 @@ position it hides."
                                      'priority 10))))))
 
 (defun compmd-ts-drawing--draw-prefixes (plan)
-  "Draw the `prefix' marks of PLAN.
+  "Draw the prefixes of PLAN.
 Each line has the texts of every mark on it, outermost first."
   (let ((prefixes (make-hash-table)))
     (dolist (mark plan)

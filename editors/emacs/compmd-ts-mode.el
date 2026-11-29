@@ -283,7 +283,7 @@ an error when the sum doesn't match, keeping nothing."
       (delete-file download))))
 
 (defun compmd-ts--lsp-program (&optional interactive _project)
-  "The command Eglot runs the language server with.
+  "The command for Eglot to start the language server with.
 `compmd-lsp' on the path, or the one `compmd-ts-lsp-install' put in place.
 When there is none and INTERACTIVE, ask whether to download it.  The
 server is a `compmd-ts-server', which plans the drawing."

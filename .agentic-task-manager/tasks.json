@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 481,
+    "next_number": 482,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -19659,16 +19659,16 @@
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabe646aa4bb",
-      "name": "Publish compmd-ts-mode, and list it on MELPA",
+      "name": "Publish compmd-ts-mode",
       "type": "infra",
       "priority": "P2",
       "labels": [
         "editors"
       ],
-      "description": "The publishing part of CMD-434 (asked by the user, 2026-11-27): `editors/emacs/` pushed to [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode), created and empty, after the release, then submitted to MELPA.\n\n- The folder's history split out (`git subtree split --prefix=editors/emacs`) and pushed as the repository's `main`, with the CI workflow CMD-434 prepares.\n- MELPA's recipe submitted as a pull request to `melpa/melpa`, following MELPA's contributing guide.\n\nEach push and the MELPA submission with the maintainer's go.",
+      "description": "The publishing part of CMD-434 (asked by the user, 2026-11-27): `editors/emacs/` pushed to [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode), created and empty, after the release.\n\n- The folder's history split out (`git subtree split --prefix=editors/emacs`) and pushed as the repository's `main`, with the CI workflow CMD-434 prepares, green there.\n- The MELPA submission is CMD-481 (split out, 2026-11-29): MELPA takes no pull request an agent opens.\n\nEach push with the maintainer's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a2191d-6d4c-72b9-b9d9-b7683718cc5a",
@@ -19679,7 +19679,7 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T16:23:28Z",
+      "updated_at": "2026-11-29T16:38:00Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -19714,12 +19714,29 @@
           "kind": "note",
           "text": "Pushed editors/emacs to comp-markdown/compmd-ts-mode main (31accfa, 2026-11-29). MELPA: its AGENTS.md says it accepts no LLM-generated contributions and asks agents not to open PRs on the user’s behalf, so the recipe PR is the maintainer’s own; the local build packaged it (the badge failed only for a missing font).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:36:51Z",
+          "kind": "note",
+          "text": "The MELPA submission is split out as its own task (asked by the user, 2026-11-29); this task is the publishing to comp-markdown/compmd-ts-mode and its CI.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:38:00Z",
+          "kind": "answer",
+          "text": "Waiting for CR-213: once it is approved, the folder is split and pushed, then the MELPA recipe is built and submitted. → Unblocked: CR-213 approved, 0.13.0 released, the package pushed to comp-markdown/compmd-ts-mode; the MELPA part is CMD-481.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "blocks": [
         {
           "from": "2026-11-29T01:12:28Z",
           "to": "2026-11-29T01:15:34Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-29T01:16:08Z",
+          "to": "2026-11-29T16:38:00Z",
           "on": "user"
         }
       ],
@@ -19728,16 +19745,16 @@
           "from": "2026-11-29T01:11:53Z",
           "to": "2026-11-29T01:12:28Z",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T01:15:55Z",
+          "to": "2026-11-29T01:16:08Z",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-11-29T01:15:55Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "dd022e4ae4c6ce08c15f2e283f7167a10272a6c1",
-      "waiting_on": "user",
-      "questions": [
-        "Waiting for CR-213: once it is approved, the folder is split and pushed, then the MELPA recipe is built and submitted."
-      ],
-      "blocked_at": "2026-11-29T01:16:08Z"
+      "commit": "fd6444b11b00e9c71e6938d7ce38152ea00164e2",
+      "started_at": "2026-11-29T16:38:00Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21bfa-bed9-7530-954b-1e8145b435de",
@@ -21569,7 +21586,7 @@
       "description": "Asked by the user (2026-11-29): nothing of `comp-markdown/compmd-grammars` is published yet, though [editor support](docs/editor-support.md), decision 10, says the tree-sitter grammar is published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate` writes) and the Lezer grammar as `@compmd/lezer` on npm. The repository has no tags and no release workflow; no task had it. Helix's upstream entry (CMD-433) waits for a released grammar, and `@compmd/lezer` can't be used outside the repository until it is on npm.\n\n## Change, in `grammars/compmd-grammars/`\n- **A release workflow**, as this repository's `release.yml` is: on a tag, its CI's checks, then the packages packed by a job with no write permission and staged on npm with trusted publishing for the maintainer to approve (`npm stage`), and the crate published on crates.io from an environment the maintainer approves. A dry run by hand on a branch.\n- **The placeholders** (`0.0.0`, with their trusted publishers) for each new npm package and crate, created by the maintainer before the first release, as `cargo make release-placeholders` does here.\n- **Versions**: the grammars' own, in their `package.json` and `Cargo.toml`; the release's tag and how a version moves written in the grammars' README (a release per grammar, or one for all: settled with the user).\n- **`tree-sitter-cel`**: whether it is published too, as the CEL grammar CompMD's injections name, or stays in the repository: a question for the user.\n- This repository's [releases](docs/releases.md) and [editor support](docs/editor-support.md) say where the grammars are released.\n\nEvery push, tag and publish with the maintainer's go. The TextMate grammar (`@compmd/textmate`) is CMD-21's, released the same way once it exists.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a224fa-4085-7208-917a-ecf773780ec5"
       ],
@@ -21579,7 +21596,7 @@
         "docs/editor-support.md"
       ],
       "created_at": "2026-11-29T01:56:50Z",
-      "updated_at": "2026-11-29T15:16:40Z",
+      "updated_at": "2026-11-29T16:37:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21600,6 +21617,11 @@
           "from": "2026-11-29T04:21:37Z",
           "to": "2026-11-29T04:53:56Z",
           "on": "user"
+        },
+        {
+          "from": "2026-11-29T15:16:40Z",
+          "to": "2026-11-29T16:37:46Z",
+          "on": "user"
         }
       ],
       "attempts": [
@@ -21611,6 +21633,11 @@
         {
           "from": "2026-11-29T04:16:08Z",
           "to": "2026-11-29T04:21:37Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T15:16:36Z",
+          "to": "2026-11-29T15:16:40Z",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -21638,11 +21665,15 @@
           "kind": "note",
           "text": "Approved: in CR-217 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T16:37:46Z",
+          "kind": "answer",
+          "text": "The release itself, each step yours or with your go: (1) push compmd-grammars (3af94ee, 4ef2cc4) and run the dry run, gh workflow run release.yml in that repository; (2) you run cargo make release-placeholders tree-sitter-compmd @compmd/lezer and set the crate’s trusted publisher on crates.io; (3) you create the environment crates-io in compmd-grammars, with you as its reviewer; (4) tag v0.1.0 there within 2 days, then approve the staged packages and the crate. → Done by the maintainer and with their go: compmd-grammars pushed, the dry run green, the placeholders (tree-sitter-compmd npm and crate, @compmd/lezer) and the crates-io environment made, v0.1.0 tagged; tree-sitter-compmd 0.1.0 approved; the staging job re-run for @compmd/lezer.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "879bf70416b6356d5f48ef3c39c50948cf46e379",
-      "started_at": "2026-11-29T15:16:36Z",
-      "started_by": "claude:b9a31f8c",
       "code_reviews": [
         {
           "id": "01a225a9-2833-74e4-9d5c-5efaa3cc40f7",
@@ -21656,11 +21687,8 @@
           "outcome": "approved"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "The release itself, each step yours or with your go: (1) push compmd-grammars (3af94ee, 4ef2cc4) and run the dry run, gh workflow run release.yml in that repository; (2) you run cargo make release-placeholders tree-sitter-compmd @compmd/lezer and set the crate’s trusted publisher on crates.io; (3) you create the environment crates-io in compmd-grammars, with you as its reviewer; (4) tag v0.1.0 there within 2 days, then approve the staged packages and the crate."
-      ],
-      "blocked_at": "2026-11-29T15:16:40Z"
+      "started_at": "2026-11-29T16:37:46Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22583-3637-7272-b54f-09aa84e98c24",
@@ -21823,6 +21851,36 @@
       ],
       "completed_at": "2026-11-29T16:20:10Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2282a-9ce2-74d0-943f-e5490a4dcbb7",
+      "name": "List compmd-ts-mode on MELPA",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Split from CMD-451 (asked by the user, 2026-11-29): the MELPA submission of `compmd-ts-mode`, which `comp-markdown/compmd-ts-mode` now publishes.\n\nMELPA's repository asks AI agents not to open pull requests, fill out checklists or submit comments on the user's behalf, and says it accepts no LLM-generated contributions (its `AGENTS.md`, read 2026-11-29); its contributing guide asks a package written with AI help for an Assisted-by line in each file, which `compmd-ts-mode`'s files have, and says that stance is under review. So the submission is the maintainer's own:\n\n- the recipe, one file in `recipes/` of a fork of `melpa/melpa` (the fork `hakanserce/melpa` exists), built with `make recipes/compmd-ts-mode` per MELPA's contributing guide;\n- the pull request, with MELPA's checklist, written by the maintainer.\n\nAn agent may answer questions about MELPA's guide and the package's checks (package-lint, checkdoc, byte-compile run in the package's own CI), but writes none of the submission.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a21a97-12bc-7798-a919-fabe646aa4bb"
+      ],
+      "files": [],
+      "created_at": "2026-11-29T16:36:51Z",
+      "updated_at": "2026-11-29T16:36:51Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T16:36:51Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "with": "user",
+      "number": 481
     }
   ]
 }
