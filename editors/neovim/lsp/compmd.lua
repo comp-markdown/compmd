@@ -22,7 +22,11 @@ return {
   -- draws in), `markdown`, `tables`.
   settings = { compmd = {} },
   capabilities = {
-    experimental = { compmd = { drawing = { primitives = drawing.primitives, refreshSupport = true } } },
+    -- `concealsMarkdown`: in a `markdown` buffer, Neovim's Markdown parser hides inline markup (`**`, a code span's
+    -- backticks, a link's address) at the drawing's `conceallevel`, so a table's cells are padded as they are shown.
+    experimental = {
+      compmd = { drawing = { primitives = drawing.primitives, refreshSupport = true, concealsMarkdown = true } },
+    },
   },
   handlers = {
     ['compmd/drawing/refresh'] = function(_, _, context)

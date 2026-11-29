@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 476,
+    "next_number": 479,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21340,7 +21340,7 @@
       "description": "Asked by the user (2026-11-29): a new chapter in both guides on how to configure and use an editor for CompMD.\n\n## The Author's Guide (`guides/authors/`)\nFor a writer: which editors CompMD works in and how far ([editor support](docs/editor-support.md), [a document drawn in the editor](docs/editor-rendering.md), decision 10), installing each (Neovim's `compmd.nvim`, Emacs's `compmd-ts-mode`, Helix's entries) with the language server, and what writing looks like there: highlighting, diagnostics and their fixes, completion, hover, the drawing and the raw text on the cursor's line, tables aligned as typed, links and headings, the preview (*Open preview*), and Markdown files (decision 13). Short, with the commands a writer types.\n\n## The Developer's Guide (`guides/developers/`)\nFor a developer: the language server (`compmd-lsp`, its install routes), its settings in each editor (`compmd` namespace: `packs`, `preview`, `render`, `markdown`, `tables`, `links`), the project root (`compmd.config.json`), the drawing protocol (`compmd/drawing` and its primitives) for an editor that wants to draw, and how the packages are checked.\n\n## Placement\nEach chapter where it reads best in its guide's order, the guides' READMEs and the website's navigation updated, links between chapters renumbered if a number moves. The guides' examples are tested: any example in these chapters goes through the guides' test.\n\n`cargo make site` after the change.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "guides/authors/",
@@ -21349,7 +21349,7 @@
         "guides/developers/README.md"
       ],
       "created_at": "2026-11-29T01:15:44Z",
-      "updated_at": "2026-11-29T01:16:08Z",
+      "updated_at": "2026-11-29T01:24:27Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21361,7 +21361,132 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 475,
       "started_at": "2026-11-29T01:16:08Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "568616eb987c609a75e77f8919c2e2b2d1ddb5a5",
+      "code_reviews": [
+        {
+          "id": "01a224e7-4ad0-73ed-860a-b014394ca8f3",
+          "ref": "CR-215"
+        }
+      ],
+      "review_requested_at": "2026-11-29T01:24:27Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-29T01:24:27Z",
+          "kind": "review",
+          "text": "CR-215: Guides: a chapter on editors in each",
+          "by": "claude:b9a31f8c"
+        }
+      ]
+    },
+    {
+      "id": "01a224fa-4085-7208-917a-ecf773780ec5",
+      "name": "Drawing: as render-markdown draws, every element",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-29): the drawing does what render-markdown.nvim does, for every element, not only tables; no design task first. The design document ([a document drawn in the editor](docs/editor-rendering.md): decisions 2, 7, 11 and 15) and the server's README are updated with the code. Seen broken: an unaligned table in a window that doesn't wrap (LazyVim's default), each row at its own width and its borders from different rows.\n\n## What render-markdown does (its `render/markdown/*.lua`, in LazyVim's install), and so ours\nIt draws over the text that is there, rarely hiding a line or adding one:\n- **a table**: each `|` drawn over with `│`, each cell padded with inline spaces to its column's widest cell as shown; the delimiter row drawn over at the column widths; the top and bottom borders only where they match the row they sit on; in a window that wraps, a row wider than it has its cells word-wrapped in their columns; in one that doesn't, the rows run on and scroll. Whether its text is aligned or not.\n- **a rule**: the `---` line drawn over to the window's edge (`overlay`), no line hidden. The frontmatter's fences drawn the same way.\n- **a quote and an alert**: `>` drawn over with its bar, repeated on every wrapped row (`virt_text_repeat_linebreak`).\n- **a heading** and **a code block**: their marks concealed or drawn over in place, no line hidden.\n- **a container's gutter** (CompMD's own; render-markdown's quote bar the model): `│ ` before each line inside, wrapped rows indented by its width (`breakindent`, `breakindentopt=shift:`) with the bar drawn on each (`virt_text_repeat_linebreak`), so a long line wraps as written, editable and highlighted; the `block` layout of a container's line goes.\n- What becomes unneeded goes: the `line` drawn over a hidden line, the layout of a container's lines.\n\n## Markdown files\nIn Neovim, Markdown's own parser conceals inline markup in `.md` buffers (`**`, a code span's backticks, a link's address) at the plugin's `conceallevel` 2, so the widths would count characters not shown: the client declares it in its drawing capability, and the server leaves that markup out of the widths for `.md` files. CompMD's grammars conceal nothing.\n\n## Emacs\nIts gutter is `line-prefix` and `wrap-prefix` already; the padding comes as `insert`s it draws as `before-string`s; a rule as a `display` over its line.\n\n## Tests\nThe plan's tests: an unaligned table padded with its borders at the column widths; an aligned one unchanged; a rule and a fence drawn over their lines; a `.md` table with bold and code cells measured as shown. `editors/neovim/test/check.lua`: an unaligned table as a box in a window that wraps and one that doesn't; a long line in a container wrapped with the bar on each row. `editors/emacs/test/check.el` and `test/terminal.ts`: the table's box in Emacs.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/editor-rendering.md",
+        "crates/lsp/src/features/drawing/",
+        "crates/lsp/README.md",
+        "editors/neovim/",
+        "editors/emacs/"
+      ],
+      "created_at": "2026-11-29T01:45:10Z",
+      "updated_at": "2026-11-29T01:50:50Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T01:45:10Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 476,
+      "started_at": "2026-11-29T01:50:50Z",
       "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a224fc-30a3-7159-ac7d-a00ab2929552",
+      "name": "Drawing: render-markdown's way, element by element (design)",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-29): the drawing does what render-markdown.nvim does, for every element it has, not only tables (CMD-476). A design change to [a document drawn in the editor](docs/editor-rendering.md), reviewed with the user before code.\n\n## What render-markdown does (its `render/markdown/*.lua`, read in LazyVim's install)\nIt draws over the text that is there, rarely hiding a line or adding one:\n- **a rule**: the `---` line drawn over to the window's edge (`virt_text_pos = 'overlay'`), no line hidden;\n- **a quote**: `>` drawn over with its bar, repeated on wrapped rows by Neovim (`virt_text_repeat_linebreak`);\n- **a heading**: the `#`s concealed and its icon inserted, its background to the edge, borders as virtual lines when asked;\n- **a code block**: its fences concealed or drawn over, the language over the opening fence, its background padded to a width;\n- **a table**: each cell padded inline to its column's width, the delimiter row drawn over, borders only where they match; wrapped cells when a row is wider than a window that wraps (CMD-476);\n- the frontmatter isn't drawn.\n\nOurs hides whole lines and adds virtual lines in their place (a rule, the frontmatter's fences, the `line` drawn over as a workaround), and lays out a container's line wider than the window as a `block` of virtual lines, which loses tree-sitter's colours and can't be edited.\n\n## The design\nFor each element (headings, code blocks, rules, the frontmatter, bullets, checkboxes, quotes and alerts, tables, inline code, a container's gutter, a leaf): render-markdown's technique where it has the element, and the plan's marks and primitives for it; what changes in decisions 2, 7, 11 and 15; what each renderer (Neovim, Emacs, VS Code) draws. **A container's gutter**, which render-markdown has no model for: tried in Neovim first, an `insert` of `│ ` on each line with the window's `breakindent` (`breakindentopt=shift:` the gutter's width) and the bar drawn over the indent of each wrapped row (`virt_text_repeat_linebreak`), so a long line wraps as written, editable and highlighted, and the `block` layout of a container's lines goes. What goes from the server and the renderers once it is in (the `line` drawn over a hidden line, the layout of a container's lines).\n\nThe design reviewed with the user; then the implementation tasks, CMD-476 among them.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "skipped",
+      "dependencies": [],
+      "files": [
+        "docs/editor-rendering.md"
+      ],
+      "created_at": "2026-11-29T01:47:17Z",
+      "updated_at": "2026-11-29T01:49:14Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T01:47:17Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "with": "user",
+      "number": 477,
+      "skipped_at": "2026-11-29T01:49:14Z",
+      "notes": [
+        {
+          "at": "2026-11-29T01:49:14Z",
+          "kind": "note",
+          "text": "Skipped: The user wants no design task: render-markdown’s techniques go straight into CMD-476, the design document updated with the code.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
+    },
+    {
+      "id": "01a22504-efc7-756f-89d9-faa36308196d",
+      "name": "Release the grammars: tree-sitter-compmd and @compmd/lezer",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "Asked by the user (2026-11-29): nothing of `comp-markdown/compmd-grammars` is published yet, though [editor support](docs/editor-support.md), decision 10, says the tree-sitter grammar is published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate` writes) and the Lezer grammar as `@compmd/lezer` on npm. The repository has no tags and no release workflow; no task had it. Helix's upstream entry (CMD-433) waits for a released grammar, and `@compmd/lezer` can't be used outside the repository until it is on npm.\n\n## Change, in `grammars/compmd-grammars/`\n- **A release workflow**, as this repository's `release.yml` is: on a tag, its CI's checks, then the packages packed by a job with no write permission and staged on npm with trusted publishing for the maintainer to approve (`npm stage`), and the crate published on crates.io from an environment the maintainer approves. A dry run by hand on a branch.\n- **The placeholders** (`0.0.0`, with their trusted publishers) for each new npm package and crate, created by the maintainer before the first release, as `cargo make release-placeholders` does here.\n- **Versions**: the grammars' own, in their `package.json` and `Cargo.toml`; the release's tag and how a version moves written in the grammars' README (a release per grammar, or one for all: settled with the user).\n- **`tree-sitter-cel`**: whether it is published too, as the CEL grammar CompMD's injections name, or stays in the repository: a question for the user.\n- This repository's [releases](docs/releases.md) and [editor support](docs/editor-support.md) say where the grammars are released.\n\nEvery push, tag and publish with the maintainer's go. The TextMate grammar (`@compmd/textmate`) is CMD-21's, released the same way once it exists.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a224fa-4085-7208-917a-ecf773780ec5"
+      ],
+      "files": [
+        "grammars/compmd-grammars/",
+        "docs/releases.md",
+        "docs/editor-support.md"
+      ],
+      "created_at": "2026-11-29T01:56:50Z",
+      "updated_at": "2026-11-29T01:56:50Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T01:56:50Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 478
     }
   ]
 }

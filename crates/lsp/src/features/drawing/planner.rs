@@ -1,7 +1,8 @@
 //! What an element's drawing writes its marks into: the document's lines, the primitives and settings the plan
-//! follows, the processor's tokens, and the marks so far. It gives each mark its `reveal` lines by `render.reveal`
-//! (decision 5), and makes the plan: only the primitives the client declared (decision 3), what is wider than the
-//! window laid out (decision 15), the marks on the lines asked for, sorted by where they start (decision 4).
+//! follows, the processor's tokens, whether the client conceals Markdown's markup, and the marks so far. It gives each
+//! mark its `reveal` lines by `render.reveal` (decision 5), and makes the plan: only the primitives the client declared
+//! (decision 3), a table wider than the window laid out (decision 15), the marks on the lines asked for, sorted by
+//! where they start (decision 4).
 
 use compmd::tokens::SyntaxToken;
 use lsp_types::{Position, Range};
@@ -36,6 +37,8 @@ pub(crate) struct Planner<'a> {
     /// The width what is wider is laid out to: `None` unless the client draws `block` in a window that wraps.
     layout_width: Option<usize>,
     wide: Wide,
+    /// Whether the client conceals Markdown's inline markup in this document (a `.md` file in Neovim).
+    conceals_markup: bool,
 }
 
 impl<'a> Planner<'a> {
@@ -57,21 +60,25 @@ impl<'a> Planner<'a> {
             marks: Vec::new(),
             layout_width,
             wide: Wide::default(),
+            conceals_markup: false,
         }
+    }
+
+    /// The planner, for a document whose Markdown markup the client conceals when `concealed`.
+    pub(crate) const fn concealing_markup(mut self, concealed: bool) -> Self {
+        self.conceals_markup = concealed;
+        self
+    }
+
+    /// Whether the client conceals Markdown's inline markup in the document, so widths are as it shows them.
+    pub(crate) const fn conceals_markup(&self) -> bool {
+        self.conceals_markup
     }
 
     /// `table` is laid out if it is wider than the window (decision 15).
     pub(crate) fn may_lay_out_table(&mut self, table: WideTable) {
         if self.layout_width.is_some() {
             self.wide.tables.push(table);
-        }
-    }
-
-    /// `line`, in a container at `column`, is laid out if it is wider than the window (decision 15).
-    pub(crate) fn may_lay_out_line(&mut self, line: usize, column: usize) {
-        if self.layout_width.is_some() {
-            let innermost = self.wide.lines.entry(line).or_default();
-            *innermost = (*innermost).max(column);
         }
     }
 

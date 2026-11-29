@@ -146,13 +146,16 @@
                     "compmd.preview serves the page"))
     ;; A Markdown file, which the same server serves and draws as plain Markdown: its ::: is text, not a container.
     (let ((markdown (expand-file-name "notes.md" folder)))
-      (with-temp-file markdown (insert "# Notes\n\n::: box\nText.\n::: /box\n"))
+      (with-temp-file markdown (insert "# Notes\n\n::: box\nText.\n::: /box\n\n| Tide | Time |\n| --- | ---: |\n| Low | 12:30 |\n"))
       (find-file markdown)
       (markdown-mode)
       (compmd-check (eq (eglot-current-server) server) "a markdown-mode buffer has the same server")
       (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 3) (compmd-check--drawn-p 0 'display "H1")))
                     "a Markdown buffer is drawn too")
-      (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter"))
+      (compmd-check (not (compmd-check--drawn-p 3 'line-prefix "│ ")) "and its ::: is text, with no gutter")
+      (compmd-check (and (compmd-check--drawn-p 6 'before-string " ") (compmd-check--drawn-p 8 'before-string " ")
+                         (compmd-check--drawn-p 7 'display "├──────┼───────┤"))
+                    "an unaligned table's cells are padded, and its delimiter row drawn at the columns' widths"))
     (eglot-shutdown server))
 
   (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.12.0-aarch64-apple-darwin\n"

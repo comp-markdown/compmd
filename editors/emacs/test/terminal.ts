@@ -23,7 +23,10 @@ function check(holds: boolean, what: string): void {
 // A CompMD project with a heading and a container.
 const folder = mkdtempSync(join(tmpdir(), "compmd-emacs-terminal-"));
 writeFileSync(join(folder, "compmd.config.json"), "{}\n");
-writeFileSync(join(folder, "tides.comp.md"), ["# Tides", "", "::: note", "The tide is in.", "::: /note", ""].join("\n"));
+writeFileSync(
+  join(folder, "tides.comp.md"),
+  ["# Tides", "", "::: note", "The tide is in.", "::: /note", "", "| Tide | Time |", "| --- | ---: |", "| Low | 12:30 |", ""].join("\n"),
+);
 
 const tmux = (...args: string[]): string =>
   execFileSync("tmux", ["-L", "compmd-emacs-check", "-f", "/dev/null", ...args], { encoding: "utf8", stdio: "pipe" });
@@ -48,6 +51,9 @@ try {
   const drawn = (rows: string[]) => /^.?H1 Tides/.test(heading(rows));
   check(await until((rows) => rows.some((row) => /^.?│ The tide is in\./.test(row))), "the container's line has its gutter before it");
   check(screen().some((row) => /^.?::: note$/.test(row.trimEnd())), "its opener is as written, with no gutter");
+  // An unaligned table, its cells padded in the drawing: each row's last pipe at the same column.
+  const table = screen().filter((row) => /[┌├└]|│ (Tide|Low)/.test(row)).map((row) => row.trimEnd().length);
+  check(table.length === 5 && table.every((width) => width === table[0]), `an unaligned table's box lines up: ${table.join(", ")}`);
   // The cursor starts on the heading's line, which shows as written until it leaves.
   check(/^.?# Tides/.test(heading(screen())), "the heading shows as written while the cursor is on its line");
   keys("C-n", "C-n", "C-n");

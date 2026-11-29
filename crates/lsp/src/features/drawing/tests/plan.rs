@@ -15,7 +15,7 @@ fn only_the_lines_asked_for_are_planned() {
     let lines = |first, last| Range::new(Position::new(first, 0), Position::new(last, 0));
     let planning = Planning {
         primitives: all(),
-        render: RenderSettings::default(),
+        ..Planning::default()
     };
     assert_eq!(
         described(&plan_of(NOTES, lines(4, 6), &planning)),
@@ -250,7 +250,7 @@ fn positions_are_in_the_encoding_agreed() {
     };
     let planning = Planning {
         primitives: all(),
-        render: RenderSettings::default(),
+        ..Planning::default()
     };
     let range = Range::new(Position::new(0, 0), Position::new(3, 0));
     let utf8 = described(&plan(Viewport::lines(range), &planning, &asked));
@@ -266,6 +266,7 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
         let planning = Planning {
             primitives: all(),
             render,
+            ..Planning::default()
         };
         crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
             described(&plan(Viewport::lines(range), &planning, asked))
@@ -287,4 +288,40 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
     };
     assert_eq!(drawn_in("notes.md", off.clone()), Vec::<String>::new());
     assert_eq!(drawn_in("notes.comp.md", off), compmd, "only `.md` files");
+}
+
+#[test]
+fn a_md_files_cells_are_padded_as_a_client_that_conceals_its_markup_shows_them() {
+    let text = "| A | B |\n| - | - |\n| **bold** | x |\n";
+    let range = Range::new(Position::new(0, 0), Position::new(3, 0));
+    let padding = |name: &str, conceals_markdown: bool| {
+        let processor = crate::features::testing::processed_file(name, text);
+        let planning = Planning {
+            primitives: all(),
+            conceals_markdown,
+            ..Planning::default()
+        };
+        crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
+            described(&plan(Viewport::lines(range), &planning, asked))
+                .into_iter()
+                .filter(|mark| mark.starts_with("insert"))
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(
+        padding("notes.md", true),
+        ["insert 0:3 \"   \" compmd.text reveal 0"],
+        "`**` isn't shown, so the cell is 6 wide"
+    );
+    let as_written = ["insert 0:3 \"       \" compmd.text reveal 0"];
+    assert_eq!(
+        padding("notes.md", false),
+        as_written,
+        "a client that shows it"
+    );
+    assert_eq!(
+        padding("notes.comp.md", true),
+        as_written,
+        "a CompMD file, which CompMD's grammars show as written"
+    );
 }

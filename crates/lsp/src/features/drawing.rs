@@ -33,12 +33,12 @@ mod primitive;
 mod quote;
 mod refresh;
 mod rule;
+mod shown_width;
 mod source;
 mod style;
 mod table;
 mod viewport;
 mod walk;
-mod wide_line;
 mod wide_table;
 mod window;
 mod word_wrap;
@@ -118,7 +118,8 @@ fn marks(
 ) -> Vec<Mark> {
     let tokens = processor.tokens();
     let source = Source::new(asked.text, asked.encoding);
-    let mut planner = Planner::new(source, (planning, viewport.window), &tokens);
+    let mut planner = Planner::new(source, (planning, viewport.window), &tokens)
+        .concealing_markup(planning.conceals_markdown && asked.plain_markdown_file);
     let lines = LineSpan::of_range(&viewport.range);
     for node in &processor.tree().children {
         if lines_of(node).is_none_or(|of| of.meets(lines)) {

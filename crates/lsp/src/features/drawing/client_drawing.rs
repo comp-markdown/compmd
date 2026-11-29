@@ -1,6 +1,7 @@
 //! What a client declares of the drawing in `initialize` ([a document drawn in the editor], decision 3), in its
-//! capabilities' `experimental`: `compmd.drawing: { primitives, refreshSupport }`. A client that declares nothing is
-//! never sent a drawing message.
+//! capabilities' `experimental`: `compmd.drawing: { primitives, refreshSupport, concealsMarkdown }`. A client that
+//! declares nothing is never sent a drawing message. `concealsMarkdown`: it hides Markdown's inline markup in a `.md`
+//! file (Neovim's Markdown parser at `conceallevel` 2), so a table's cells are padded to their widths as it shows them.
 //!
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -16,6 +17,8 @@ pub(crate) struct ClientDrawing {
     pub(crate) primitives: Primitives,
     /// Whether it takes `compmd/drawing/refresh`.
     pub(crate) refresh_support: bool,
+    /// Whether it conceals Markdown's inline markup in a `.md` file.
+    pub(crate) conceals_markdown: bool,
 }
 
 impl ClientDrawing {
@@ -34,10 +37,11 @@ impl ClientDrawing {
             .filter_map(Value::as_str)
             .filter_map(Primitive::named)
             .collect();
-        let refresh_support = declared.get("refreshSupport").and_then(Value::as_bool) == Some(true);
+        let flag = |name: &str| declared.get(name).and_then(Value::as_bool) == Some(true);
         Some(Self {
             primitives,
-            refresh_support,
+            refresh_support: flag("refreshSupport"),
+            conceals_markdown: flag("concealsMarkdown"),
         })
     }
 }
@@ -63,6 +67,13 @@ mod tests {
         assert!(drawing.primitives.contains(Primitive::Line));
         assert!(!drawing.primitives.contains(Primitive::Style));
         assert!(drawing.refresh_support);
+        assert!(!drawing.conceals_markdown);
+        let concealing = declared(json!({ "compmd": { "drawing": { "concealsMarkdown": true } } }))
+            .expect("declared");
+        assert!(
+            concealing.conceals_markdown,
+            "it conceals Markdown's markup"
+        );
         assert_eq!(
             declared(json!({ "compmd": { "drawing": {} } })),
             Some(ClientDrawing::default()),

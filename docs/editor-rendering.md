@@ -1,7 +1,8 @@
 # A document drawn in the editor
 
 - **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below). Decision 15, layouts
-  for what is wider than the window, added with CMD-462.
+  for what is wider than the window, added with CMD-462. Decision 7's padding and decision 15's container lines changed
+  with CMD-476, as render-markdown.nvim draws them.
 
 This document designs how CompMD's language server and editor packages draw a document in place, in Markdown and
 CompMD files alike, in every editor as far as the editor allows. Headings, code blocks, tables, lists, callouts, and
@@ -51,7 +52,7 @@ too, which no tool today draws the same in two editors.
    | `replace {range, text, style}` | the range shown as `text` | `conceal` + `virt_text_pos = "inline"`, or `overlay` when the widths match | `display` string | hidden range + `before` attachment |
    | `insert {position, text, style}` | `text` at a position, shifting what follows | `virt_text_pos = "inline"` | `before-string` / `after-string` | `before` / `after` attachment |
    | `line {line, above, segments, fill}` | a line of its own, above or below, optionally filled to the window's width with a character | `virt_lines` (`virt_lines_above`) | `before-string` / `after-string` ending in a newline | none in the stable API: falls back (decision 3) |
-   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for it is laid out (decision 15; *settled with the user in CMD-462, 2026-11-27*) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
+   | `prefix {lines, text, style}` | `text` at the start of each line, its wrapped rows and the lines of its own drawn on it too | not declared: its status column has one width for the whole window, so a gutter there moved every line of the document; a container's gutter is an `insert` instead, and a line too wide for the window wraps as Neovim wraps it (decision 15; *settled with the user in CMD-462, 2026-11-27*, its layout dropped 2026-11-29) | `line-prefix` / `wrap-prefix` | `before` attachment on each line |
    | `style {range, style, whole_line}` | the range in a style; to the window's edge when `whole_line` | `hl_group` (`hl_eol`, `line_hl_group`) | face (`:extend`) | decoration type (`isWholeLine`) |
    | `block {lines, rows}` | the whole lines not shown, and in their place `rows`, each a line of segments, none wider than the window (decision 15) | `conceal_lines` on the lines, the rows as `virt_lines` on the line after them (above it), or on the line before them at the document's end | not yet: falls back | none: falls back |
 
@@ -63,6 +64,7 @@ too, which no tool today draws the same in two editors.
    development"): the client its primitives and whether it takes refreshes
    (`capabilities.experimental.compmd.drawing: { primitives, refreshSupport }`), the server that it draws
    (`ServerCapabilities.experimental.compmd.drawing`). A client that declares nothing is never sent a drawing message.
+   The client also says whether it hides Markdown's inline markup in a `.md` file (`concealsMarkdown`, decision 7).
    Where a primitive is missing, the server draws the
    element another way or leaves that part out: without `line`, a code block's language goes on its opening fence as
    a `replace`, without `prefix` a container's gutter is an `insert` on each line, and without `block` nothing is laid
@@ -118,14 +120,20 @@ too, which no tool today draws the same in two editors.
    - **The rest:** `render.vscodeHiding` (decision 8), `render.values` (decision 9), `tables.alignOnType` and
      `tables.alignOnFormat` (decision 7, both default `true`), and the links' (decision 14).
 
-7. **Tables are aligned in the text, and drawn on top.** The formatter pads a table's cells to its columns' widths
-   (`textDocument/formatting`, the formatter's rule for tables in the language server's design), and on-type
-   formatting does it when a `|` or a newline is typed in a table, as markdown-mode, markdown-ts-mode and org-mode
-   align theirs by editing the text. Aligned text reads the same in every editor, on GitHub and in a diff, and Helix
-   and Zed, which can't draw, get it too. The drawing then only draws over it: the pipes as `│`, the delimiter row as
-   `├─┼─┤`, a border above and below. render-markdown pads visually instead, which needs hiding and inline text in every
-   cell; that is kept out. A table wider than the window is the one case the drawing pads and wraps itself: it is laid
-   out (decision 15), and the text stays aligned as written.
+7. **Tables are aligned in the text, and padded in the drawing, as render-markdown.nvim pads them** (*the drawing's
+   padding asked by the user, 2026-11-29: an unaligned table in a window that doesn't wrap was drawn row by row at
+   each row's width*). The formatter pads a table's cells to its columns' widths (`textDocument/formatting`, the
+   formatter's rule for tables in the language server's design), and on-type formatting does it when a `|` or a
+   newline is typed in a table, as markdown-mode, markdown-ts-mode and org-mode align theirs by editing the text.
+   Aligned text reads the same in every editor, on GitHub and in a diff, and Helix and Zed, which can't draw, get it
+   too. The drawing doesn't wait for it: as render-markdown draws a table (its `cell = 'padded'`), each pipe is drawn
+   as `│`, each cell padded with `insert`ed spaces to its column's widest cell as shown (before its text when its
+   column is aligned right, around it when centred), the delimiter row as `├─┼─┤` at the columns' widths, and a border
+   above and below where it is as wide as the row it is drawn on. An aligned table needs no padding. Each row gives way
+   on its own line, as render-markdown's anti-conceal does. A client that hides Markdown's inline markup in a `.md` file
+   (Neovim's Markdown parser: `**`, a code span's backticks, a link's address, at `conceallevel` 2) says so
+   (`concealsMarkdown`, decision 3), and the widths leave that markup out. A table wider than a window that wraps is
+   laid out (decision 15); in one that doesn't, its padded rows run on and scroll.
 
 8. **VS Code hides text by CSS in a decoration's `textDecoration`, the one way it can.** Its API has no way to hide or
    replace text; extensions that draw Markdown in place (Markless, Markdown Inline Editor) put `none; display: none`
@@ -172,8 +180,8 @@ too, which no tool today draws the same in two editors.
       depth); GitHub alerts (`[!NOTE]` replaced by its icon and title); tables (decision 7); the frontmatter, its fences
       as rules (each giving way on its own line) and its lines set back until the cursor is in it (*asked by the user in CR-186, 2026-11-27*).
     - **CompMD**: a container as a gutter: the lines inside it, its slots' lines too, `prefix`ed with `│` (in
-      Emacs's `line-prefix` and `wrap-prefix`, so a wrapped line keeps it; in Neovim an `insert`, and a line too wide
-      for the window laid out, decision 15); its
+      Emacs's `line-prefix` and `wrap-prefix`, so a wrapped line keeps it; in Neovim an `insert`, a line too wide for
+      the window wrapping as Neovim wraps it, decision 15); its
       opener, slots and closer left as written, their markers in the border's style, its name in the component style,
       its params set back, a slot's name in the slot style. No borders: a box's top, bottom and right side broke on a
       line longer than the window or wrapped (*settled with the user in CR-186, 2026-11-27*). A leaf component's line
@@ -260,16 +268,15 @@ too, which no tool today draws the same in two editors.
       all its lines: the top border, each row with its cells word-wrapped in their columns (as many rows as its
       tallest cell needs, each cell aligned as its column is), the delimiter row and the bottom border, all at the new
       widths. Only when the columns at one cell each don't fit is the table drawn as decision 7 says.
-    - **A line in a container**: a line wider than the window with its gutters (one `│ ` for each container it is in)
-      is laid out: word-wrapped to the window less the gutters, each row with the gutters before it, one `block` for
-      the line. A word wider than that is broken at the width. A line that fits has its gutters as `insert`s.
+    - **A line in a container** isn't laid out (*changed 2026-11-29, asked by the user: as render-markdown.nvim leaves
+      a quote's bar*): its gutters are `insert`s, and a line wider than the window wraps as the editor wraps it, its
+      wrapped rows without the gutter, editable and highlighted as written.
     - **The rows' styles** are the drawing's own: the element's marks (a border, a bullet, a checkbox, inline code, a
       component's name, params set back) are applied to its text before it is wrapped, as segments. The editor's own
       highlighting (tree-sitter's emphasis, a link) can't reach virtual text: those rows show it as text, and the
       cursor's line shows it again as it reveals the raw text.
-    - **Revealing**: a block gives way as its element's marks do (decision 5): a table's on all its lines, a line's on
-      its line. As a block hides its lines whole, it gives way on them with `render.reveal: off` too, so they can be
-      edited.
+    - **Revealing**: a table's block gives way on all its lines, as it hides them whole (decision 5), with
+      `render.reveal: off` too, so they can be edited.
     - **Widths** are display cells (Unicode's East Asian width), as Neovim counts them.
     - **A window that doesn't wrap** has nothing laid out: its long lines scroll, and the renderer scrolls the `line`
       marks with them (Neovim's `virt_lines_overflow = 'scroll'`), so a table's borders stay with its rows.

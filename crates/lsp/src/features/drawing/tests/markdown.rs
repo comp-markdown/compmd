@@ -133,23 +133,59 @@ fn a_quotes_bars_are_by_depth_and_an_alerts_title_is_its_icon_and_name() {
 }
 
 #[test]
-fn a_table_is_drawn_over_its_aligned_text() {
+fn an_aligned_table_is_drawn_over_its_text_each_row_giving_way_on_its_line() {
     assert_eq!(
         drawn(
             "| Boat | Crew |\n| ---- | ---: |\n| A\\|B |    3 |\n",
             all()
         ),
         [
-            "line above 0 [\"┌──────┬──────┐\" compmd.table.border] reveal 0-2",
-            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0-2",
-            "replace 0:7-0:8 \"│\" compmd.table.border reveal 0-2",
-            "replace 0:14-0:15 \"│\" compmd.table.border reveal 0-2",
-            "replace 1:0-1:15 \"├──────┼──────┤\" compmd.table.border reveal 0-2",
-            "line below 2 [\"└──────┴──────┘\" compmd.table.border] reveal 0-2",
-            "replace 2:0-2:1 \"│\" compmd.table.border reveal 0-2",
-            "replace 2:7-2:8 \"│\" compmd.table.border reveal 0-2",
-            "replace 2:14-2:15 \"│\" compmd.table.border reveal 0-2",
+            "line above 0 [\"┌──────┬──────┐\" compmd.table.border] reveal 0",
+            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0",
+            "replace 0:7-0:8 \"│\" compmd.table.border reveal 0",
+            "replace 0:14-0:15 \"│\" compmd.table.border reveal 0",
+            "replace 1:0-1:15 \"├──────┼──────┤\" compmd.table.border reveal 1",
+            "line below 2 [\"└──────┴──────┘\" compmd.table.border] reveal 2",
+            "replace 2:0-2:1 \"│\" compmd.table.border reveal 2",
+            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2",
+            "replace 2:14-2:15 \"│\" compmd.table.border reveal 2",
         ]
+    );
+}
+
+#[test]
+fn an_unaligned_tables_cells_are_padded_to_their_columns_as_each_column_is_aligned() {
+    let drawn_but_pipes: Vec<String> = drawn(
+        "| N | Where | Boat |\n|---:|:---:|---|\n| 12 | out past the bar | Ada |\n",
+        all(),
+    )
+    .into_iter()
+    .filter(|mark| !mark.contains("\"│\""))
+    .collect();
+    assert_eq!(
+        drawn_but_pipes,
+        [
+            "line above 0 [\"┌────┬──────────────────┬──────┐\" compmd.table.border] reveal 0",
+            "insert 0:2 \" \" compmd.text reveal 0",
+            "insert 0:6 \"     \" compmd.text reveal 0",
+            "insert 0:11 \"      \" compmd.text reveal 0",
+            "replace 1:0-1:16 \"├────┼──────────────────┼──────┤\" compmd.table.border reveal 1",
+            "line below 2 [\"└────┴──────────────────┴──────┘\" compmd.table.border] reveal 2",
+            "insert 2:29 \" \" compmd.text reveal 2",
+        ]
+    );
+}
+
+#[test]
+fn a_border_is_drawn_only_on_a_row_as_wide_as_the_header() {
+    let drawn = drawn("| A | B |\n| - | - |\n| short |\n", all());
+    assert!(
+        drawn.iter().any(|mark| mark.starts_with("line above 0")),
+        "{drawn:?}"
+    );
+    assert!(
+        !drawn.iter().any(|mark| mark.starts_with("line below")),
+        "a last row with a cell missing has no border below it: {drawn:?}"
     );
 }
 
@@ -162,11 +198,12 @@ fn a_table_without_outer_pipes_and_in_a_list_is_drawn_where_it_is() {
         ),
         [
             "replace 0:0-0:1 \"●\" compmd.bullet.1 reveal 0",
-            "line above 2 [\"  ─────┬─────\" compmd.table.border] reveal 2-4",
-            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2-4",
-            "replace 3:2-3:13 \"─────┼─────\" compmd.table.border reveal 2-4",
-            "line below 4 [\"  ─────┴──\" compmd.table.border] reveal 2-4",
-            "replace 4:7-4:8 \"│\" compmd.table.border reveal 2-4",
+            "line above 2 [\"  ─────┬─────\" compmd.table.border] reveal 2",
+            "replace 2:7-2:8 \"│\" compmd.table.border reveal 2",
+            "replace 3:2-3:13 \"─────┼─────\" compmd.table.border reveal 3",
+            "line below 4 [\"  ─────┴─────\" compmd.table.border] reveal 4",
+            "replace 4:7-4:8 \"│\" compmd.table.border reveal 4",
+            "insert 4:10 \"   \" compmd.text reveal 4",
         ]
     );
 }

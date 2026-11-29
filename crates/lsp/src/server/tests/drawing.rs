@@ -159,7 +159,7 @@ fn a_change_that_moves_marks_beyond_its_lines_asks_the_client_to_ask_again() {
 #[test]
 fn a_renderer_that_draws_block_sends_its_window_and_gets_what_is_wider_laid_out() {
     let capabilities = json!({ "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "style", "block"] } } } });
-    let text = "::: box\nThe harbour wakes before the boats go out\n::: /box\n";
+    let text = "| Port | Notes |\n| ---- | ----- |\n| Hull | The harbour wakes before the boats go out |\n";
     let (client, _, uri) = opened("window", &capabilities, text);
     let mut asking = asking_plan(&uri);
     asking["window"] = json!({ "width": 20, "wrap": true });

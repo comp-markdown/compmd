@@ -89,19 +89,25 @@ vim.lsp.config('compmd', { settings = { compmd = { render = { markdownFiles = fa
 
 ## The drawing
 
-The server plans what is drawn and the plugin draws it with extmarks: a heading's `#`s as its level (`H1`), a code
-block's fences set back and its language coloured, its code left to Neovim's own highlighting of the language, bullets and checkboxes as glyphs, quotes and alerts with their bars and icons,
-a table's borders, a container's lines with a gutter (`│`) before them, and its opener and closer as written, a leaf's params set back, the
-frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text while the cursor is on its
-line, or on its element (the frontmatter's grey while the cursor is anywhere in it); the drawing's colours are drawn
-over tree-sitter's and the server's semantic tokens; it is drawn in normal, insert, command and terminal mode, and the
-raw text shows in visual mode. A table, or a line in a container, wider than the window is laid out to fit it: the
-table's columns narrowed and its cells wrapped in them, the line wrapped with the gutter on each row. The laid-out
-rows are drawn as virtual lines in place of the text, so they show the drawing's colours but not tree-sitter's; the
-cursor's line shows as written. It is laid out again when the window is resized; in a window with `nowrap`, nothing is
-laid out and a table's borders scroll with its rows. A line that stands for one it hides (a rule, a frontmatter fence) is drawn over that line, as Neovim hides a hidden line's own virtual lines with it. A table is aligned as you type `|` (on-type formatting, which the plugin turns on), or
-by formatting (`vim.lsp.buf.format()`); one that isn't aligned yet is drawn over its text as it is. Everything is a
-server setting, under `render`:
+The server plans what is drawn and the plugin draws it with extmarks, as render-markdown.nvim draws, over the text that
+is there: a heading's `#`s as its level (`H1`), a code block's fences set back and its language coloured, its code
+left to Neovim's own highlighting of the language, bullets and checkboxes as glyphs, quotes and alerts with their bars
+and icons, a table as a box, a container's lines with a gutter (`│`) before them, and its opener and closer as written,
+a leaf's params set back, the frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text
+while the cursor is on its line, or on its element (the frontmatter's grey while the cursor is anywhere in it); the
+drawing's colours are drawn over tree-sitter's and the server's semantic tokens; it is drawn in normal, insert, command
+and terminal mode, and the raw text shows in visual mode.
+
+A table is drawn as render-markdown draws one, whether its text is aligned or not: its cells padded to their columns'
+widths as they are shown (in a `.md` buffer, without the `**`, backticks and link addresses Neovim's Markdown parser
+hides), its borders where they line up, each row as written while the cursor is on it. Wider than a window that wraps,
+it is laid out to fit it: its columns narrowed and its cells wrapped in them, drawn as virtual lines in place of the
+text, so they show the drawing's colours but not tree-sitter's, and the whole table shows as written while the cursor
+is in it. It is laid out again when the window is resized; in a window with `nowrap`, as LazyVim's are, its padded
+rows run on and scroll. A long line in a container wraps as Neovim wraps it. A line that stands for one it hides (a
+rule, a frontmatter fence) is drawn over that line. A table is aligned in the text as you type `|` (on-type formatting,
+which the plugin turns on), or by formatting (`vim.lsp.buf.format()`). Everything is a server setting, under
+`render`:
 
 ```lua
 vim.lsp.config('compmd', {
@@ -159,7 +165,9 @@ checkout. It checks:
   status column left as it is, the highlight groups, and a `.md` file drawn as Markdown, its `:::` left as text;
 - tables, each line rebuilt as drawn from the text and the extmarks (a headless Neovim has no screen): an aligned
   table's box lined up, and typing `|` aligning an unaligned one;
-- a table and a line in a box wider than the window laid out to fit it, and the cursor's line shown as written;
+- an unaligned table drawn as a box, its cells padded, in a window that wraps and one that doesn't;
+- a table wider than the window laid out to fit it and shown as written while the cursor is in it, and a long line in
+  a box left to wrap with its gutter;
 - the frontmatter's fences drawn as rules, one still drawn while the cursor is on the other, its lines set back over
   tree-sitter's colours and shown as written while the cursor is in it; the modes drawn in by default;
 - a container whose opener goes on over a `::: +` line: the gutter on the lines inside only, its lines as written.

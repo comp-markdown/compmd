@@ -2,8 +2,8 @@
 //! lines too; its opener, slots and closer left as written, their markers in the border's style, its name in the
 //! component style, its params set back, each slot's name in the slot style. The gutter is a `prefix` for a container
 //! at a line's start, an `insert` at its column for one further in (in a list, a quote) or for a client that draws no
-//! `prefix`; a line with an `insert`ed gutter wider than the window is laid out (decision 15). Nothing is hidden, so
-//! nothing gives way. A container recovery closed has its gutter to its last line.
+//! `prefix`; a line wider than the window wraps as the editor wraps it, as render-markdown.nvim's quote bar does.
+//! Nothing is hidden, so nothing gives way. A container recovery closed has its gutter to its last line.
 //!
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -138,6 +138,5 @@ fn draw_gutter(planner: &mut Planner, (first, last): (usize, usize), column: usi
             text: text.clone(),
             style: style::CONTAINER_BORDER.to_owned(),
         });
-        planner.may_lay_out_line(line, column);
     }
 }

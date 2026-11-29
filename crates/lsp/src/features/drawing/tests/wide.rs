@@ -1,5 +1,5 @@
-//! What is wider than the window, laid out to fit it (decision 15): a table's cells wrapped in narrowed columns, a
-//! line in a container wrapped with its gutter on each row.
+//! What is wider than the window, laid out to fit it (decision 15): a table's cells wrapped in narrowed columns, as
+//! render-markdown.nvim wraps them; a line in a container left to wrap as the editor wraps it.
 
 use super::*;
 
@@ -12,6 +12,7 @@ fn plan_for(text: &str, window: Window, primitives: Primitives, value: serde_jso
     let planning = Planning {
         primitives,
         render: render(value),
+        ..Planning::default()
     };
     plan_in(text, viewport, &planning)
 }
@@ -192,33 +193,18 @@ fn a_tables_block_gives_way_on_the_whole_table_whatever_render_reveal_says() {
 const HARBOUR: &str = "::: box\nThe harbour wakes before the boats go out\nShort.\n::: /box\n";
 
 #[test]
-fn a_line_in_a_container_wider_than_the_window_is_wrapped_with_its_gutter() {
+fn a_line_in_a_container_wider_than_the_window_keeps_its_gutter_and_wraps_as_the_editor_wraps_it() {
     let plan = neovim_plan(HARBOUR, 20);
-    assert_eq!(
-        rows(&plan),
-        [["│ The harbour wakes", "│ before the boats", "│ go out"]]
-    );
-    let drawn = described(&plan);
     assert!(
-        drawn.contains(&"block 1 3 rows reveal 1".to_owned()),
-        "{drawn:?}"
+        rows(&plan).is_empty(),
+        "nothing laid out: {:?}",
+        described(&plan)
     );
+    assert_eq!(described(&plan), drawn(HARBOUR, neovim()));
     assert!(
-        drawn.contains(&"insert 2:0 \"│ \" compmd.container.border".to_owned()),
-        "a line that fits keeps its gutter: {drawn:?}"
-    );
-    assert!(
-        !drawn.iter().any(|mark| mark.starts_with("insert 1:")),
-        "{drawn:?}"
-    );
-}
-
-#[test]
-fn a_nested_containers_line_has_every_gutter_on_each_row() {
-    let text = "::: box\n::: box\nThe harbour wakes early\n::: /box\n::: /box\n";
-    assert_eq!(
-        rows(&neovim_plan(text, 16)),
-        [["│ │ The harbour", "│ │ wakes early"]]
+        described(&plan).contains(&"insert 1:0 \"│ \" compmd.container.border".to_owned()),
+        "{:?}",
+        described(&plan)
     );
 }
 
@@ -242,27 +228,6 @@ fn a_table_in_a_container_has_the_gutter_before_each_row() {
 fn a_gutter_in_the_margin_is_never_laid_out() {
     let plan = plan_for(HARBOUR, wrapping(20), all(), json!({}));
     assert!(rows(&plan).is_empty(), "{:?}", described(&plan));
-}
-
-#[test]
-fn a_line_with_a_line_of_its_own_or_no_room_beside_its_gutter_is_left_as_it_is() {
-    let fence = "::: box\n```rust the harbour wakes before the boats\nlet tide = \"the harbour wakes before the boats\";\n```\n::: /box\n";
-    let above = plan_for(
-        fence,
-        wrapping(20),
-        neovim(),
-        json!({ "code": { "language": "above" } }),
-    );
-    assert_eq!(
-        rows(&above),
-        [[
-            "│ let tide = \"the",
-            "│ harbour wakes",
-            "│ before the boats\";"
-        ]],
-        "the fence, hidden with a line of its own above it, is left; the code is laid out"
-    );
-    assert!(rows(&neovim_plan(HARBOUR, 2)).is_empty(), "no room");
 }
 
 #[test]

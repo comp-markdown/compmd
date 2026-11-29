@@ -1,5 +1,5 @@
-//! What a plan is made with: the primitives the client draws and the drawing's settings, as they are when the client
-//! asks, so a change of either applies at the next request.
+//! What a plan is made with: the primitives the client draws, whether it conceals Markdown's markup, and the drawing's
+//! settings, as they are when the client asks, so a change of the settings applies at the next request.
 
 use super::primitive::Primitives;
 use crate::settings::RenderSettings;
@@ -11,4 +11,6 @@ pub(crate) struct Planning {
     pub(crate) primitives: Primitives,
     /// The `compmd.render` settings.
     pub(crate) render: RenderSettings,
+    /// Whether the client conceals Markdown's inline markup in a `.md` file, as Neovim's Markdown parser does.
+    pub(crate) conceals_markdown: bool,
 }

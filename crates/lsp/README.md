@@ -24,10 +24,10 @@ What an editor's renderer implements to draw a document in place ([a document dr
 
 ### Capabilities
 
-The client declares the drawing in `initialize`, in its capabilities' `experimental`: the primitives it draws, and whether it takes refreshes. A name that is no primitive is let go.
+The client declares the drawing in `initialize`, in its capabilities' `experimental`: the primitives it draws, whether it takes refreshes, and whether it hides Markdown's inline markup in a `.md` file (`concealsMarkdown`: `**`, a code span's backticks, a link's address, as Neovim's Markdown parser does at `conceallevel` 2), so a table's cells are padded to their widths as it shows them. A name that is no primitive is let go.
 
 ```json
-{ "capabilities": { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true } } } } }
+{ "capabilities": { "experimental": { "compmd": { "drawing": { "primitives": ["hide", "replace", "insert", "line", "prefix", "style"], "refreshSupport": true, "concealsMarkdown": false } } } } }
 ```
 
 The server then answers `"experimental": { "compmd": { "drawing": {} } }` in its capabilities. A client that declares nothing gets neither, is sent no drawing message, and a plan it asks for anyway has no marks.
@@ -78,12 +78,9 @@ Each mark's text is plain characters from the glyph set; a style is a name, neve
 
 ### What is wider than the window
 
-For a client that draws `block` in a window that wraps, what is wider than the window is laid out to fit it, as a `block` in place of the marks on its lines:
+For a client that draws `block` in a window that wraps, a table wider than the window is laid out to fit it, as render-markdown.nvim wraps one, as a `block` in place of the marks on its lines: each column narrowed, the widest first, down to its longest word, and on down to one cell when those don't fit, a word wider than its column broken at its edge; each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose columns at one cell each don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as *What is drawn* says.
 
-- **a table**: each column narrowed, the widest first, down to its longest word, and on down to one cell when those don't fit, a word wider than its column broken at its edge; each cell word-wrapped in its column, aligned as its column is; the borders, the rows and the delimiter row at the new widths. A table whose columns at one cell each don't fit, or whose rows aren't each a pipe, cells and a pipe, is drawn as written.
-- **a line in a container** whose gutter is `insert`ed: word-wrapped to the window less its gutters, with the gutters on each row.
-
-The rows show the drawing's own styles (borders, gutters, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines, a line's on its line. A window that doesn't wrap has nothing laid out.
+The rows show the drawing's own styles (borders, inline code, params); the editor's own highlighting doesn't reach them. A table's block gives way on all its lines. A window that doesn't wrap has nothing laid out: a table's padded rows run on and scroll. Any other line wider than the window, a line in a container among them, wraps as the editor wraps it.
 
 ### What is drawn
 
@@ -98,8 +95,8 @@ The rows show the drawing's own styles (borders, gutters, inline code, params); 
 | task item | `[ ]` and `[x]` `replace`d by `checkbox.unchecked` and `checkbox.checked` | no `replace`: styled |
 | block quote | each line's `>` `replace`d by `quote`, in `compmd.quote.N` by depth | no `replace`: styled |
 | GitHub alert | `[!NOTE]` `replace`d by its icon and title (`ℹ Note`); its `>`s in its callout style | no `replace`: styled |
-| table | each `\|` `replace`d by `│`, the delimiter row by `├─┼─┤`, a border `line` above and below (`table.borders`); every mark reveals the whole table; wider than the window, a `block` | no `line`: no borders; no `replace`: the pipes and the delimiter row styled |
-| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line, and a line wider than the window a `block` |
+| table | as render-markdown.nvim draws one, aligned or not: each `\|` `replace`d by `│`, each cell padded with `insert`ed spaces to its column's widest cell as shown (before its text in a column aligned right, around it centred), the delimiter row `replace`d by `├─┼─┤` at the columns' widths, a border `line` above and below (`table.borders`) where it is as wide as its row; each row's marks give way on its line; wider than a window that wraps, a `block` | no `line`: no borders; no `insert`: no padding; no `replace`: the pipes and the delimiter row styled |
+| container | a gutter, `│ `, before the lines inside it, its slots' lines too (`prefix` at a line's start, `insert` at its column further in); its opener (with its `::: +` lines), slots and closer as written, their markers in `compmd.container.border`, its name in `compmd.component`, its params set back, a slot's name in `compmd.slot`; no borders | no `prefix`: the gutter `insert`ed on each line, a line wider than the window wrapping as the editor wraps it |
 | leaf | its name in `compmd.component`, its params (with their continuation lines) set back | |
 | frontmatter | its fences hidden whole, a `line` filled with `rule` in each one's place (`frontmatter`); its lines between them `style`d in `compmd.frontmatter`, set back; its `md` key set back (`param`); a fence gives way while the cursor is on it, the lines' style while the cursor is anywhere in the frontmatter | no `line`: the fences' text `replace`d by `rule` glyphs |
 

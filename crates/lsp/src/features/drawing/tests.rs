@@ -39,7 +39,12 @@ fn render(value: serde_json::Value) -> RenderSettings {
 /// The whole of `text`'s plan with `primitives` and `render`.
 fn plan_with(text: &str, primitives: Primitives, render: RenderSettings) -> Plan {
     let everything = Range::new(Position::new(0, 0), Position::new(u32::MAX, 0));
-    plan_of(text, everything, &Planning { primitives, render })
+    let planning = Planning {
+        primitives,
+        render,
+        ..Planning::default()
+    };
+    plan_of(text, everything, &planning)
 }
 
 /// The plan of `range` of `text`, made with `planning`.

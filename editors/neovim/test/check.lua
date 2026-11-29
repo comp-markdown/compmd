@@ -250,6 +250,14 @@ end
 check(vim.wait(20000, function()
   return box(3, 7)
 end, 50), "an aligned table's box lines up: " .. table.concat(drawn_lines(table_buffer), ' / '))
+-- An unaligned one is padded in the drawing, as render-markdown.nvim pads it, in a window that wraps or not.
+check(box(9, 13), "an unaligned table's box lines up, its cells padded: " .. table.concat(drawn_lines(table_buffer), ' / '))
+vim.wo.wrap = false
+drawing.request(table_buffer)
+check(vim.wait(20000, function()
+  return box(9, 13)
+end, 50), 'and in a window that doesn\'t wrap: ' .. table.concat(drawn_lines(table_buffer), ' / '))
+vim.wo.wrap = true
 -- The last row's closing `|` deleted and typed again.
 vim.api.nvim_win_set_cursor(0, { 9, 0 })
 vim.api.nvim_feedkeys(vim.keycode('$xa|<Esc>'), 'xt', false)
@@ -308,8 +316,9 @@ check(
   'its lines as written, with no borders: ' .. boxed_lines()
 )
 
--- What is wider than the window, laid out to fit it: a table's cells wrapped in narrowed columns, a line in a box
--- wrapped with the gutter on each row; the cursor's line shows as written.
+-- What is wider than the window: a table laid out to fit it, its cells wrapped in narrowed columns; a line in a box
+-- left to wrap as Neovim wraps it, its gutter before it, as render-markdown.nvim leaves a quote's; the cursor's line
+-- shows as written.
 local wide = folder .. '/wide.comp.md'
 local long = 'The harbour wakes before the boats go out, and the gulls follow the first of them past the bar.'
 vim.fn.writefile({ 'Wide.', '', '| Port | Notes |', '| ---- | ----- |', '| Hull | ' .. long .. ' |', '', '::: box', long, '::: /box' }, wide)
@@ -322,18 +331,21 @@ local function wide_lines()
 end
 local function laid_out()
   local lines = drawn_lines(wide_buffer)
-  local narrow = vim.iter(lines):all(function(line)
+  local bottom = vim.iter(ipairs(lines)):find(function(_, line)
+    return line:find('└', 1, true) == 1
+  end)
+  local narrow = bottom ~= nil and vim.iter({ unpack(lines, 3, bottom) }):all(function(line)
     return vim.fn.strdisplaywidth(line) <= window_width
   end)
-  local boxed_rows = vim.iter(lines):filter(function(line)
-    return line:find('│ ', 1, true) == 1
-  end):totable()
-  return narrow and lines[3] ~= nil and lines[3]:find('┌', 1, true) == 1 and #boxed_rows >= 2
+  return narrow and lines[3]:find('┌', 1, true) == 1 and vim.list_contains(lines, '│ ' .. long)
 end
 check(vim.wait(20000, laid_out, 50), 'what is wider than the window is laid out to fit it: ' .. wide_lines())
-vim.api.nvim_win_set_cursor(0, { 8, 0 })
+vim.api.nvim_win_set_cursor(0, { 5, 0 })
 drawing.redraw(wide_buffer)
-check(vim.list_contains(drawn_lines(wide_buffer), long), "the cursor's line shows as written: " .. wide_lines())
+check(
+  vim.list_contains(drawn_lines(wide_buffer), '| Hull | ' .. long .. ' |'),
+  "the laid-out table shows as written while the cursor is in it: " .. wide_lines()
+)
 
 -- A code block where it is written: its fence marks set back, its language coloured, its code left to Neovim.
 local fenced = folder .. '/fenced.md'

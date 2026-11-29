@@ -90,8 +90,9 @@ with `markdown-hide-markup`; with both on, turn one off):
 
 The server plans what is drawn and `compmd-ts-drawing-mode` draws it with overlays, in every buffer Eglot manages with
 `compmd-lsp`: a heading's `#`s as its level (`H1`), a code block's fences set back and its language coloured, bullets
-and checkboxes as glyphs, quotes and alerts with their bars and icons, a table's borders, a container's lines with a
-gutter (`│`) before them, wrapped rows too, its opener and closer as written, a leaf's params set back, the
+and checkboxes as glyphs, quotes and alerts with their bars and icons, a table as a box, its cells padded to their
+columns' widths whether its text is aligned or not (as render-markdown.nvim draws one in Neovim), a container's lines
+with a gutter (`│`) before them, wrapped rows too, its opener and closer as written, a leaf's params set back, the
 frontmatter's fences as rules and its lines greyed out. A mark gives way to the raw text while the cursor is on its
 line, or on its element. Lines wider than the window wrap as Emacs wraps them. Everything is a server setting, under
 `render`:

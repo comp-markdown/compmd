@@ -1,7 +1,8 @@
 -- The drawing ([a document drawn in the editor], decisions 2 to 6 and 15): the server's plan for the lines a window
--- shows and the window's width (`compmd/drawing`), drawn by extmarks. It draws no `prefix`: the status column has one
--- width for the whole window, so a container's gutter is an inline insert, and what is wider than the window comes
--- laid out as a `block`, its lines hidden and its rows drawn in their place. A mark gives way while the cursor is on
+-- shows and the window's width (`compmd/drawing`), drawn by extmarks, as render-markdown.nvim draws: over the text that
+-- is there. It draws no `prefix`: the status column has one width for the whole window, so a container's gutter is an
+-- inline insert, and a long line in a container wraps as Neovim wraps it. A table's cells are padded inline; one wider
+-- than a window that wraps comes laid out as a `block`, its lines hidden and its rows drawn in their place. A mark gives way while the cursor is on
 -- one of its `reveal` lines, in insert mode too, and the buffer is drawn only in the modes `compmd.render.modes` names
 -- (normal, insert, command and terminal by default; visual shows the raw text). Each style is a highlight group linked
 -- to the Markdown one, so a colour scheme or the writer restyles it.

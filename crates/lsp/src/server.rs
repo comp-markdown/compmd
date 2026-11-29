@@ -347,8 +347,8 @@ impl Server {
         }
         if settings.render != self.planning.render {
             self.planning = Arc::new(Planning {
-                primitives: self.planning.primitives,
                 render: settings.render.clone(),
+                ..Planning::clone(&self.planning)
             });
             if !self.documents.is_empty() {
                 self.refresh_drawing();
@@ -825,6 +825,7 @@ fn serve_with(
                 .map(|drawing| drawing.primitives)
                 .unwrap_or_default(),
             render: settings.render.clone(),
+            conceals_markdown: drawing.is_some_and(|drawing| drawing.conceals_markdown),
         }),
         refreshes_inlay_hints: inlay_hints::takes_refreshes(&initialize.capabilities),
         indexes: HashMap::new(),

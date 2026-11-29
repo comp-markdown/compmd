@@ -65,10 +65,10 @@ fn without_line_a_table_has_no_borders_and_without_replace_its_pipes_are_styled(
     assert_eq!(
         drawn(text, without_lines()),
         [
-            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0-1",
-            "replace 0:4-0:5 \"│\" compmd.table.border reveal 0-1",
-            "replace 0:8-0:9 \"│\" compmd.table.border reveal 0-1",
-            "replace 1:0-1:9 \"├───┼───┤\" compmd.table.border reveal 0-1",
+            "replace 0:0-0:1 \"│\" compmd.table.border reveal 0",
+            "replace 0:4-0:5 \"│\" compmd.table.border reveal 0",
+            "replace 0:8-0:9 \"│\" compmd.table.border reveal 0",
+            "replace 1:0-1:9 \"├───┼───┤\" compmd.table.border reveal 1",
         ]
     );
     let styling = [Primitive::Style].into_iter().collect();
