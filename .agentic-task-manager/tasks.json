@@ -21633,7 +21633,7 @@
       "description": "From the inbox (IN-7), for 0.14 (user, 2026-11-29: before the release).\n\nA host can't learn which paths an expression reads through a comprehension's variable. `compmd::cel::Program::selections(path)` and `indexings(path)` cover dots and string indexes under a fixed path such as `md.doc`; in `md.doc.tasks.map(t, t.hours)` they don't say that `t.hours` reads `hours` of the elements of `md.doc.tasks`, and a nested or shadowing comprehension makes guessing unsafe.\n\nA host whose records hold records wants to rename the fields an expression reads wherever they are read, read only the paths it reads, as deep as written (`md.doc.book.author.name`, `md.doc.tasks[*].hours`), and type nested records only along them.\n\n## Work\n\n- A design first (`docs/`), its decisions settled with the user: the API's shape (a new `Program::paths(root)` or `selections` extended), the segments (a field by dot or string index, an element by index, an iteration), what a path is (as deep as written; a comprehension's range when its variable is read), what passes a path through (`filter`, nested and shadowing comprehensions), and whether `check` takes record types lazily.\n- The API, its tests (nested, shadowed, filtered, optional, indexed), its docs, and the WebAssembly package's if it gives the API there.\n- The 0.14 READMEs' entries say so.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/processor/src/cel.rs",
@@ -21641,7 +21641,7 @@
         "docs/"
       ],
       "created_at": "2026-11-29T21:07:57Z",
-      "updated_at": "2026-11-29T21:09:10Z",
+      "updated_at": "2026-11-29T21:15:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21655,23 +21655,34 @@
       "from": [
         "IN-7"
       ],
-      "started_at": "2026-11-29T21:08:05Z",
+      "started_at": "2026-11-29T21:15:32Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "92328db0940d5bb64fe888d4f4ea2dd16b0c9bf5",
+      "commit": "6b58817c685ebc12475cb41c4cd59835538d8caa",
       "code_reviews": [
         {
           "id": "01a22923-eccb-736d-bd03-795e62e0f4c5",
           "ref": "CR-227"
         }
       ],
-      "review_requested_at": "2026-11-29T21:09:10Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-29T21:09:10Z",
           "kind": "review",
           "text": "CR-227: Design: an expression’s read paths",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T21:15:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-227 (round 2)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T21:09:10Z",
+          "to": "2026-11-29T21:15:17Z",
+          "outcome": "approved"
         }
       ]
     }

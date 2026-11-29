@@ -183,6 +183,17 @@ fn number(chars: &[char], start: usize) -> Result<(Token, usize), Error> {
     }
 }
 
+/// Where the string literal that starts at `start` (its `r` prefix, or its first quote) ends: the code point after its
+/// last quote; `None` when no string literal starts there.
+pub(crate) fn string_end(chars: &[char], start: usize) -> Option<usize> {
+    let raw = matches!(chars.get(start), Some('r' | 'R'));
+    let quote = start + usize::from(raw);
+    if !matches!(chars.get(quote), Some('"' | '\'')) {
+        return None;
+    }
+    string(chars, quote, raw).ok().map(|(_, end)| end)
+}
+
 /// The string literal whose first quote is at `start`: single or triple quoted, raw when `raw`.
 fn string(chars: &[char], start: usize, raw: bool) -> Result<(String, usize), Error> {
     let quote = chars[start];
@@ -279,6 +290,16 @@ mod tests {
         assert_eq!(kinds("0xu").map_err(|e| e.0), Err(0));
         assert_eq!(kinds("99999999999999999999u").map_err(|e| e.0), Err(0));
         assert_eq!(kinds("1.").map(|t| t.len()), Ok(3));
+    }
+
+    #[test]
+    fn a_string_literal_ends_after_its_last_quote() {
+        let chars: Vec<char> = r#"x['a\'b'] + r"c" + '''d''' + 'e"#.chars().collect();
+        assert_eq!(string_end(&chars, 2), Some(8), "past an escaped quote");
+        assert_eq!(string_end(&chars, 12), Some(16), "its `r` prefix with it");
+        assert_eq!(string_end(&chars, 19), Some(26), "triple quoted");
+        assert_eq!(string_end(&chars, 29), None, "unterminated");
+        assert_eq!(string_end(&chars, 0), None, "no literal starts there");
     }
 
     #[test]

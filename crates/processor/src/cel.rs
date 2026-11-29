@@ -16,6 +16,7 @@ pub(crate) mod library;
 mod ops;
 pub(crate) mod optionals;
 mod parser;
+mod paths;
 mod patterns;
 mod pure;
 mod selections;
@@ -29,6 +30,7 @@ mod variables;
 
 pub use eval::BUDGET;
 pub use parser::MAX_DEPTH;
+pub use paths::{FieldBy, ReadPath, Segment};
 pub use pure::Pure;
 pub use selections::{Indexing, Selection};
 pub use types::Type;
@@ -258,9 +260,19 @@ impl Values {
 
 /// A parsed expression: checked against the types of its variables, then evaluated with their values. Parse it
 /// once, and check and evaluate it as often as needed.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Program {
     expr: ast::Expr,
+    /// The source it was parsed from, for where its string literals end ([`Program::paths`]).
+    source: String,
+}
+
+/// Two programs are equal when their expressions are, where each part is written included; the source kept beside
+/// it, a comment say, isn't part of it.
+impl PartialEq for Program {
+    fn eq(&self, other: &Self) -> bool {
+        self.expr == other.expr
+    }
 }
 
 impl Program {
@@ -272,6 +284,7 @@ impl Program {
     pub fn parse(source: &str) -> Result<Self, Error> {
         Ok(Self {
             expr: parser::parse(source)?,
+            source: source.to_string(),
         })
     }
 
@@ -329,6 +342,29 @@ impl Program {
     pub fn indexings(&self, path: &str) -> Vec<Indexing> {
         let path: Vec<&str> = path.split('.').collect();
         selections::reads(&self.expr, &path).indexings
+    }
+
+    /// Each path the program reads under `root`, `md.doc` say, as deep as it is written, in the order the paths end:
+    /// through dots, string literal indexes and other indexes, and through a comprehension's variable, which stands
+    /// for each element of its range (`Each`), and a `filter`'s result, whose elements are its range's. A path ends
+    /// where its chain of fields and indexes does: at an operator, a call, or the expression's end. A comprehension's
+    /// range is a path of its own only when its variable isn't read. What is read of a value with no path under
+    /// `root` (a `map`'s result, a list built by `+`) isn't given.
+    ///
+    /// ```
+    /// use compmd::cel::{FieldBy, Program, Segment};
+    ///
+    /// let program = Program::parse("md.doc.tasks.map(t, t.hours)").expect("an expression");
+    /// let paths = program.paths("md.doc");
+    /// assert_eq!(paths.len(), 1);
+    /// let [tasks, Segment::Each { .. }, hours] = paths[0].segments.as_slice() else { panic!("three steps") };
+    /// assert_eq!(*tasks, Segment::Field { name: "tasks".into(), range: 7..12, by: FieldBy::Dot });
+    /// assert_eq!(*hours, Segment::Field { name: "hours".into(), range: 22..27, by: FieldBy::Dot });
+    /// ```
+    #[must_use]
+    pub fn paths(&self, root: &str) -> Vec<ReadPath> {
+        let root: Vec<&str> = root.split('.').collect();
+        paths::paths(&self.expr, &root, &self.source)
     }
 
     /// The variables the program reads, each once, in the order it reads them; a comprehension's own variable is

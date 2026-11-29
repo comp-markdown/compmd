@@ -26,7 +26,7 @@ The designs behind the spec and its implementation. Each starts with its status 
 - [Printing a document](printing.md): proposed, what a document looks like on paper: its components, its colours, its page breaks, and what a processor without a browser prints.
 - [What a component may assume about its box](component-environment.md): approved, the host contract promising that inline styles apply in a box's document, kept by the frames' policy or the host's page, so a library that styles and measures as it draws works without workarounds; with what was tried and rejected.
 - [Reading and showing typed values in CEL](typed-values-in-cel.md): approved, what CompMD's CEL profile adds so a host describes a value type with a few expressions (read, show, check): optional values, RE2 patterns with their groups, locale-free parsing and formatting, a bounded evaluation and pure expressions.
-  - [An expression's read paths](read-paths.md): proposed, `Program::paths(root)`, each path an expression reads under a root as deep as written, through comprehension variables and `filter`, for a host that renames, reads and types only what an expression reads.
+  - [An expression's read paths](read-paths.md): accepted, `Program::paths(root)`, each path an expression reads under a root as deep as written, through comprehension variables and `filter`, for a host that renames, reads and types only what an expression reads.
 - [Hosting CompMD](hosting.md): what every host does (the configuration, the bundle, the pack store, serving, the page's configuration, the check), which of it is shared code, and the adapter a platform writes.
 
 ## How the packages build them
