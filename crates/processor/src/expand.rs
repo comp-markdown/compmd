@@ -62,6 +62,10 @@ pub struct Options {
     /// Whether the examples of the processed document's definitions are in the expanded tree, each where its
     /// definition is written, as a tool shows them (spec §7.3, §12.3): a preview, the Developer Tools.
     pub definition_examples: bool,
+    /// Whether the expanded root lists the examples of the components the processed document uses that other
+    /// documents define, by the name it gives each (`componentExamples`, spec §12.3), as a tool's list of components
+    /// shows them.
+    pub component_examples: bool,
 }
 
 impl Default for Options {
@@ -72,6 +76,7 @@ impl Default for Options {
             work: WORK,
             mode: Mode::default(),
             definition_examples: false,
+            component_examples: false,
         }
     }
 }

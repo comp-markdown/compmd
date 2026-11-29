@@ -409,7 +409,7 @@ examples:
 
 Each example is processed as an example ([the Author's Guide, chapter 17](../authors/17-code-blocks-a-pack-draws.md#compmd-beside-what-it-makes)) with the document that holds the signature, in which that document's components are named as they are there: so an example of a `timeline` can use its `event`. Its mistakes are the document's diagnostics, at their place in the signature when it is written as a literal block (`- |`), and a pack's build fails on one that doesn't work. A `doc` that isn't text, or `examples` that isn't a list of texts, is W127, and is left out.
 
-The editor's preview draws each example under its definition, its source then what it draws, as you write it; the Developer Tools do too, and their **Components** tab draws the examples of each component the document imports under it. A page a host renders shows none of them: the processor puts them in the tree only when a tool asks (`definitionExamples: true`, spec §12.3).
+The editor's preview draws each example under its definition, its source then what it draws, as you write it; the Developer Tools do too, and their **Components** tab draws the examples of each component the document uses under it, the built-ins' among them. A page a host renders shows none of them: the processor puts them in the tree only when a tool asks, `definitionExamples: true` for the document's own and `componentExamples: true` for those of the components it uses (spec §12.3).
 
 ## How a use is checked
 

@@ -580,7 +580,7 @@ impl Processor<Loaded> {
                 );
                 diagnostics.extend_from_slice(&result.diagnostics);
                 let mut result = result;
-                if options.definition_examples {
+                if options.component_examples {
                     result.root.component_examples =
                         component_examples::of(&validated, &render, options);
                 }

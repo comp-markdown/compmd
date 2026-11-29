@@ -78,9 +78,14 @@ struct ToolTree {
     /// Whether expanded nodes carry their origins (spec §12.3).
     #[serde(default)]
     origins: bool,
-    /// Whether the tree has the definitions' examples, as a tool shows them (spec §7.3, §12.3).
+    /// Whether the tree has the examples of the document's definitions, each where its definition is written, as a
+    /// tool shows them (spec §7.3, §12.3).
     #[serde(default)]
     definition_examples: bool,
+    /// Whether the root lists the examples of the components the document uses that other documents define, as a
+    /// tool's list of components shows them (`componentExamples`, spec §12.3).
+    #[serde(default)]
+    component_examples: bool,
 }
 
 /// The packs, remote URLs and `host:` sources the host is still getting: their uses render their fallbacks marked
@@ -250,6 +255,7 @@ impl Request {
                 origins: self.tool.origins,
                 mode: self.mode,
                 definition_examples: self.tool.definition_examples,
+                component_examples: self.tool.component_examples,
                 ..Options::default()
             },
             example_inputs: self.example_inputs,
@@ -402,6 +408,33 @@ mod tests {
     }
 
     #[test]
+    fn a_tool_asks_for_the_imported_components_examples() {
+        let kit = "---\nmd:\n  export:\n    names: [note]\n---\n\n```compmd component=note\nexamples:\n  - \":: note[N]\"\n---\nA note.\n```\n";
+        let processed: Json = serde_json::from_str(
+            &process(
+                &json!({
+                    "path": "a.comp.md",
+                    "files": {
+                        "a.comp.md": "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [note]\n---\n\n:: note[Hi]\n",
+                        "kit.comp.md": kit
+                    },
+                    "now": "2026-10-22T09:00:00Z",
+                    "componentExamples": true
+                })
+                .to_string(),
+                Rc::new(()),
+                Rc::new(()),
+            )
+            .expect("processed"),
+        )
+        .expect("JSON");
+        assert_eq!(
+            processed["expanded"]["componentExamples"]["note"][0]["source"],
+            ":: note[N]"
+        );
+    }
+
+    #[test]
     fn requests_map_to_the_processors_parts() {
         let request = request(&json!({
             "path": "a.comp.md",
@@ -438,7 +471,11 @@ mod tests {
         assert_eq!(context.inputs["region"], "us");
         let defaults = self::request(&json!({ "path": "a", "now": "2026-10-22T09:00:00Z" }));
         assert_eq!(defaults.tz, "UTC");
-        assert!(!defaults.tool.origins && !defaults.tool.definition_examples);
+        assert!(
+            !defaults.tool.origins
+                && !defaults.tool.definition_examples
+                && !defaults.tool.component_examples
+        );
     }
 
     #[test]

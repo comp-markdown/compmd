@@ -41,7 +41,7 @@ fn a_tool_gets_the_examples_of_the_components_a_document_imports() {
     let files: HashMap<String, String> =
         HashMap::from([("kit.comp.md".to_string(), kit.to_string())]);
     let options = Options {
-        definition_examples: true,
+        component_examples: true,
         ..Options::default()
     };
     let processed = Processor::new("post.comp.md", post)
@@ -72,16 +72,93 @@ fn a_tool_gets_the_examples_of_the_components_a_document_imports() {
         json["componentExamples"]["hint"][0]["source"], ":: tip[Bring a coat]\n",
         "kept through an edit"
     );
-    let plain = Processor::new("post.comp.md", post)
-        .parse(&ParseOptions::default())
-        .resolve(files, (), &Ambient::default())
-        .validate(&[])
-        .load(context(), (), ())
-        .expand(&Options::default());
-    let json = serde_json::to_value(plain.expanded()).expect("a tree");
-    assert!(
-        json.get("componentExamples").is_none(),
-        "only where a tool asks"
+    for (asked, options) in [
+        ("nothing", Options::default()),
+        (
+            "a definition's examples",
+            Options {
+                definition_examples: true,
+                ..Options::default()
+            },
+        ),
+    ] {
+        let plain = Processor::new("post.comp.md", post)
+            .parse(&ParseOptions::default())
+            .resolve(files.clone(), (), &Ambient::default())
+            .validate(&[])
+            .load(context(), (), ())
+            .expand(&options);
+        let json = serde_json::to_value(plain.expanded()).expect("a tree");
+        assert!(
+            json.get("componentExamples").is_none(),
+            "only where a tool asks for them, not when it asks for {asked}"
+        );
+    }
+}
+
+#[test]
+fn a_tool_gets_the_built_ins_examples_too() {
+    let processed = process_with(
+        "post.comp.md",
+        "::: box {padding=m}\nA walk along the quay.\n::: /box\n",
+        &Options {
+            component_examples: true,
+            ..Options::default()
+        },
+    );
+    assert_eq!(found(&processed), []);
+    let json = serde_json::to_value(processed.expanded()).expect("a tree");
+    let listed = json["componentExamples"]
+        .as_object()
+        .expect("listed")
+        .keys()
+        .collect::<Vec<_>>();
+    assert_eq!(
+        listed,
+        ["box"],
+        "the built-in the post uses, documented by @compmd/core"
+    );
+    let drawn = json["componentExamples"]["box"][0]["document"].to_string();
+    assert!(drawn.contains("Opening hours"), "{drawn}");
+}
+
+#[test]
+fn only_a_tool_that_lists_the_imported_components_examples_expands_the_whole_document_on_an_edit() {
+    let kit = "---\nmd:\n  export:\n    names: [tip]\n---\n\n```compmd component=tip\nexamples:\n  - \":: tip[Bring a coat]\"\n---\n**Tip:** {{md.fallback}}\n```\n";
+    let post = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [tip]\n---\n\n:: tip[Go early]\n\nThe last line.\n";
+    let files: HashMap<String, String> =
+        HashMap::from([("kit.comp.md".to_string(), kit.to_string())]);
+    let last = post.find("last").expect("a word");
+    let replaced_from = |options: Options| {
+        Processor::new("post.comp.md", post)
+            .parse(&ParseOptions::default())
+            .resolve(files.clone(), (), &Ambient::default())
+            .validate(&[])
+            .load(context(), (), ())
+            .expand(&options)
+            .edit(&TextEdit {
+                start: last,
+                end: last + 4,
+                text: "final".into(),
+            })
+            .splice()
+            .from
+    };
+    assert_eq!(
+        replaced_from(Options {
+            definition_examples: true,
+            ..Options::default()
+        }),
+        1,
+        "an editor's preview: only the edited paragraph"
+    );
+    assert_eq!(
+        replaced_from(Options {
+            component_examples: true,
+            ..Options::default()
+        }),
+        0,
+        "a list of the components: the whole document, whose components an edit may change"
     );
 }
 

@@ -78,7 +78,10 @@ fn a_param_list_with_every_param_and_the_one_the_caret_is_on() {
         panic!("a param list");
     };
     assert_eq!(component, "box");
-    assert_eq!(doc, None, "the built-ins aren't documented yet");
+    assert!(
+        doc.is_some_and(|doc| doc.starts_with("A box around blocks")),
+        "`@compmd/core` documents the built-ins"
+    );
     assert_eq!(
         active.map(|active| params[active].name.as_str()),
         Some("border")

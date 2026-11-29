@@ -56,7 +56,7 @@ function documentView(request: Request, view: ViewKind): View {
     if (view === "data") return { view, frontmatter: frontmatterOf(request) };
     if (view === "components") {
       // The examples of the components it uses that other documents define, processed with them (spec §7.3, §12.3).
-      const { expanded } = process({ ...request, definitionExamples: true });
+      const { expanded } = process({ ...request, componentExamples: true });
       return { view, components: componentsOf(request), examples: expanded.componentExamples ?? {} };
     }
     const { parse, expanded, diagnostics } = process(request);

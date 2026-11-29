@@ -249,6 +249,7 @@ impl Setup {
                 limit: limit(&context, "nodes", Options::default().limit),
                 work: limit(&context, "work", Options::default().work),
                 definition_examples: context["definitionExamples"] == json!(true),
+                component_examples: context["componentExamples"] == json!(true),
                 ..Options::default()
             },
         }

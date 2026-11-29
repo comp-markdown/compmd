@@ -2,6 +2,8 @@
 //! checks itself against, the spec's tables and its copy of `box`'s signature, and `llms.txt`. Each fails, naming
 //! what is missing, until a param or token added to the processor is added there too.
 
+use compmd::ParseOptions;
+use compmd::tree::Node;
 use compmd::values::{Known, vocabulary};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -110,18 +112,39 @@ fn the_specs_type_grammar_has_every_type_name() {
 
 #[test]
 fn the_specs_copy_of_box_is_core_s() {
-    let core = read("crates/processor/src/core.comp.md");
-    let fence = |text: &str| -> String {
+    // Box's signature in `text`, without its documentation: each param's name, type, `?` and default value (written
+    // in the short form or the long one), and the slots.
+    let declared = |text: &str| -> serde_json::Value {
         let start = text
             .find("```compmd component=box signature")
             .expect("box's signature fence");
         let end = text[start..].find("\n```\n").expect("its end");
-        text[start..start + end].to_string()
+        let fence = format!("{}\n```\n", &text[start..start + end]);
+        let parsed = compmd::Processor::new("box.comp.md", fence).parse(&ParseOptions::default());
+        let Some(Node::ComponentSignature(signature)) = parsed.tree().children.first() else {
+            panic!("a signature fence");
+        };
+        let signature = signature.signature.as_ref().expect("a signature");
+        let params: Vec<serde_json::Value> = signature
+            .params
+            .iter()
+            .map(|param| {
+                let default = serde_json::json!(param.default)["value"].clone();
+                serde_json::json!([param.name, param.declared, param.optional, default])
+            })
+            .collect();
+        let slots: Vec<&str> = signature
+            .slots
+            .iter()
+            .flatten()
+            .map(|slot| slot.name.as_str())
+            .collect();
+        serde_json::json!({ "params": params, "slots": slots })
     };
     assert_eq!(
-        fence(&read("spec/compmd-spec-v1.md")),
-        fence(&core),
-        "spec §9 quotes box's signature as `core.comp.md` has it"
+        declared(&read("spec/compmd-spec-v1.md")),
+        declared(&read("crates/processor/src/core.comp.md")),
+        "spec §9 quotes box's signature as `core.comp.md` declares it, its documentation left out"
     );
 }
 

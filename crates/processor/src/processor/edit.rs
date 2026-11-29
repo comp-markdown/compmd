@@ -107,7 +107,7 @@ impl Processor<Expanded> {
         // examples is loaded and expanded whole, as after a reload; so is one whose expansion lists the examples of
         // the components it uses, which an edit anywhere may change.
         let lists_examples =
-            options.definition_examples && super::component_examples::any(&validated);
+            options.component_examples && super::component_examples::any(&validated);
         if reload || !validated.examples.is_empty() || lists_examples {
             let mut processor = Processor {
                 diagnostics,

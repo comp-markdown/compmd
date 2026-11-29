@@ -1,5 +1,5 @@
 //! The examples of the components a document uses that other documents define (spec §7.3), for a tool that shows
-//! them (`definition_examples`, spec §12.3): each processed with the document that defines it, as that document's own
+//! them (`component_examples`, spec §12.3): each processed with the document that defines it, as that document's own
 //! examples are, and listed on the expanded root by the name the processed document gives the component. Their
 //! diagnostics are that document's, reported where it is processed itself, so none is reported here.
 
@@ -65,6 +65,7 @@ pub(super) fn of(
     let store = &validated.store;
     let options = expand::Options {
         definition_examples: false,
+        component_examples: false,
         ..options.clone()
     };
     wanted(&validated.resolved)

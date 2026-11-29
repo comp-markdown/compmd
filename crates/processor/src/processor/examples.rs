@@ -446,6 +446,7 @@ impl Examples {
                 // An example is a document of its own, which no tool asks to show the examples of.
                 let expanded = processor.expand(&expand::Options {
                     definition_examples: false,
+                    component_examples: false,
                     ..options.after(used)
                 });
                 example.stage = Some(Stage::Expanded(Box::new(expanded)));

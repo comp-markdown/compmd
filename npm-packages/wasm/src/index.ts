@@ -70,11 +70,16 @@ export interface Request {
   /** Whether expanded nodes carry their origins (spec §12.3), as a live preview needs. */
   origins?: boolean;
   /**
-   * Whether the expanded tree has the definitions' examples, as a preview or the Developer Tools show them (spec
-   * §7.3, §12.3): each of the document's own where its definition is, and those of the components it imports in the
-   * root's `componentExamples`.
+   * Whether the expanded tree has the examples of the document's own definitions, each where its definition is, as a
+   * preview shows them (spec §7.3, §12.3).
    */
   definitionExamples?: boolean;
+  /**
+   * Whether the expanded root lists, in `componentExamples`, the examples of the components the document uses that
+   * other documents define, as a list of the components shows them (spec §12.3). An edit of a document that lists them
+   * expands it whole, so a tool asks only while it shows them.
+   */
+  componentExamples?: boolean;
   /**
    * `lenient` (the default), for previews and editors, or `strict`, for CI and publishing, in which any `F` diagnostic
    * fails processing (spec §10.1): {@link Processed.failed}. Both report the same diagnostics and make the same trees.

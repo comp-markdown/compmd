@@ -60,7 +60,15 @@ fn a_documented_component_and_its_slots_have_their_docs() {
         documentation(&item(&format!("{card}::: ca|\n"), "card")),
         "A box for one thing."
     );
-    assert_eq!(documentation(&item("::: bo|\n", "box")), "");
+    assert!(
+        documentation(&item("::: bo|\n", "box")).starts_with("A box around blocks"),
+        "a built-in, documented by `@compmd/core`"
+    );
+    let plain = "```compmd component=plain\n---\nP.\n```\n\n";
+    assert_eq!(
+        documentation(&item(&format!("{plain}::: pla|\n"), "plain")),
+        ""
+    );
     let slot = item(
         &format!("{card}::: card\nA.\n\n:: #fo|\n::: /card\n"),
         "footer",

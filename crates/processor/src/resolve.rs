@@ -657,4 +657,6 @@ pub(crate) struct Host<'a> {
 }
 
 #[cfg(test)]
+mod core_documented;
+#[cfg(test)]
 mod tests;

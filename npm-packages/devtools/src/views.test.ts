@@ -29,8 +29,9 @@ describe("viewOf", () => {
     if (view.view !== "components" || !("components" in view)) throw new Error(JSON.stringify(view));
     const box = view.components.groups.flatMap((group) => group.components).find((component) => component.name === "box");
     expect(box?.uses).toEqual([{ start: { line: 1, column: 4 }, end: { line: 1, column: 7 } }]);
-    // No imported component documents one.
-    expect(view.examples).toEqual({});
+    // `@compmd/core` documents `box`, with an example.
+    expect(Object.keys(view.examples)).toEqual(["box"]);
+    expect(view.examples.box?.[0]?.source).toContain("::: box");
   });
 
   it("gives the examples of the components the document imports, by the name it uses", () => {

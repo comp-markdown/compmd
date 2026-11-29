@@ -59,6 +59,7 @@ fn a_documented_component_gives_its_doc() {
         panic!("its doc");
     };
     assert_eq!(doc.value, "A note beside the text.");
-    let undocumented = helped("::: box {bor|der=subtle}\n::: /box\n");
+    let plain = "```compmd component=plain\n---\nP.\n```\n\n";
+    let undocumented = helped(&format!("{plain}:: plain[P] {{pad|ding=s}}\n"));
     assert_eq!(undocumented.signatures[0].documentation, None);
 }
