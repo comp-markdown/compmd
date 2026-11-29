@@ -18964,7 +18964,7 @@
       "description": "The publishing part of CMD-431 (asked by the user, 2026-11-27): `editors/neovim/` pushed to [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim), created and empty, after the release, whose `compmd-lsp` its README installs.\n\n- The folder's history split out (`git subtree split --prefix=editors/neovim`) and pushed as the repository's `main`.\n- The plugin's CI there: `test/check.lua` against the plugin as installed, with nvim-treesitter's `main` and `compmd-lsp` from the release.\n- `editors/neovim/README.md` here says where the plugin is published and how a change here reaches it.\n\nEach push with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a216fa-ddc3-72da-9a02-e6cb78f699bf",
@@ -18974,7 +18974,7 @@
         "editors/neovim/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T16:20:26Z",
+      "updated_at": "2026-11-29T19:00:33Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -18992,6 +18992,10 @@
         {
           "id": "01a224db-b205-7118-a14c-23ad7d242ea3",
           "ref": "CR-214"
+        },
+        {
+          "id": "01a228ae-2911-7592-8755-fa60423052f7",
+          "ref": "CR-223"
         }
       ],
       "notes": [
@@ -19006,6 +19010,24 @@
           "kind": "note",
           "text": "Approved: in CR-214 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T19:00:32Z",
+          "kind": "review",
+          "text": "CR-223: compmd.nvim published",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:00:32Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:00:33Z",
+          "kind": "outcome",
+          "text": "compmd.nvim published to comp-markdown/compmd.nvim, CI green against compmd-lsp 0.13.0; reviewed in CR-214 and CR-223",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -19013,8 +19035,16 @@
           "from": "2026-11-29T01:11:47Z",
           "to": "2026-11-29T05:12:02Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T19:00:32Z",
+          "to": "2026-11-29T19:00:32Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-11-29T19:00:32Z",
+      "completed_at": "2026-11-29T19:00:33Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabe646aa4bb",
@@ -20979,7 +21009,7 @@
       "description": "Asked by the user (2026-11-29): nothing of `comp-markdown/compmd-grammars` is published yet, though [editor support](docs/editor-support.md), decision 10, says the tree-sitter grammar is published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate` writes) and the Lezer grammar as `@compmd/lezer` on npm. The repository has no tags and no release workflow; no task had it. Helix's upstream entry (CMD-433) waits for a released grammar, and `@compmd/lezer` can't be used outside the repository until it is on npm.\n\n## Change, in `grammars/compmd-grammars/`\n- **A release workflow**, as this repository's `release.yml` is: on a tag, its CI's checks, then the packages packed by a job with no write permission and staged on npm with trusted publishing for the maintainer to approve (`npm stage`), and the crate published on crates.io from an environment the maintainer approves. A dry run by hand on a branch.\n- **The placeholders** (`0.0.0`, with their trusted publishers) for each new npm package and crate, created by the maintainer before the first release, as `cargo make release-placeholders` does here.\n- **Versions**: the grammars' own, in their `package.json` and `Cargo.toml`; the release's tag and how a version moves written in the grammars' README (a release per grammar, or one for all: settled with the user).\n- **`tree-sitter-cel`**: whether it is published too, as the CEL grammar CompMD's injections name, or stays in the repository: a question for the user.\n- This repository's [releases](docs/releases.md) and [editor support](docs/editor-support.md) say where the grammars are released.\n\nEvery push, tag and publish with the maintainer's go. The TextMate grammar (`@compmd/textmate`) is CMD-21's, released the same way once it exists.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a224fa-4085-7208-917a-ecf773780ec5"
       ],
@@ -20989,7 +21019,7 @@
         "docs/editor-support.md"
       ],
       "created_at": "2026-11-29T01:56:50Z",
-      "updated_at": "2026-11-29T16:37:46Z",
+      "updated_at": "2026-11-29T18:59:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21064,6 +21094,24 @@
           "kind": "answer",
           "text": "The release itself, each step yours or with your go: (1) push compmd-grammars (3af94ee, 4ef2cc4) and run the dry run, gh workflow run release.yml in that repository; (2) you run cargo make release-placeholders tree-sitter-compmd @compmd/lezer and set the crate’s trusted publisher on crates.io; (3) you create the environment crates-io in compmd-grammars, with you as its reviewer; (4) tag v0.1.0 there within 2 days, then approve the staged packages and the crate. → Done by the maintainer and with their go: compmd-grammars pushed, the dry run green, the placeholders (tree-sitter-compmd npm and crate, @compmd/lezer) and the crates-io environment made, v0.1.0 tagged; tree-sitter-compmd 0.1.0 approved; the staging job re-run for @compmd/lezer.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:59:45Z",
+          "kind": "review",
+          "text": "CR-222: The grammars released at v0.1.0",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:59:46Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:59:46Z",
+          "kind": "outcome",
+          "text": "Grammars released at v0.1.0: tree-sitter-compmd 0.1.0 on npm (prebuilds, .wasm) and crates.io, @compmd/lezer 0.1.0 on npm; reviewed in CR-217 and CR-222; the 0.0.0 placeholders stay",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "879bf70416b6356d5f48ef3c39c50948cf46e379",
@@ -21071,6 +21119,10 @@
         {
           "id": "01a225a9-2833-74e4-9d5c-5efaa3cc40f7",
           "ref": "CR-217"
+        },
+        {
+          "id": "01a228ad-72f0-7251-8be3-53b2f01493f5",
+          "ref": "CR-222"
         }
       ],
       "reviews": [
@@ -21078,10 +21130,18 @@
           "from": "2026-11-29T04:56:12Z",
           "to": "2026-11-29T15:16:29Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T18:59:45Z",
+          "to": "2026-11-29T18:59:46Z",
+          "outcome": "approved"
         }
       ],
       "started_at": "2026-11-29T16:37:46Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-11-29T18:59:45Z",
+      "completed_at": "2026-11-29T18:59:46Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22583-3637-7272-b54f-09aa84e98c24",
