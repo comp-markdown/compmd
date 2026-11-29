@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 479,
+    "next_number": 480,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -19639,13 +19639,14 @@
       "status": "blocked",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
-        "01a2191d-6d4c-72b9-b9d9-b7683718cc5a"
+        "01a2191d-6d4c-72b9-b9d9-b7683718cc5a",
+        "01a21a7e-adcc-7418-a299-82702ad5985d"
       ],
       "files": [
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T01:16:08Z",
+      "updated_at": "2026-11-29T04:17:02Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21391,7 +21392,7 @@
       "description": "Asked by the user (2026-11-29): the drawing does what render-markdown.nvim does, for every element, not only tables; no design task first. The design document ([a document drawn in the editor](docs/editor-rendering.md): decisions 2, 7, 11 and 15) and the server's README are updated with the code. Seen broken: an unaligned table in a window that doesn't wrap (LazyVim's default), each row at its own width and its borders from different rows.\n\n## What render-markdown does (its `render/markdown/*.lua`, in LazyVim's install), and so ours\nIt draws over the text that is there, rarely hiding a line or adding one:\n- **a table**: each `|` drawn over with `│`, each cell padded with inline spaces to its column's widest cell as shown; the delimiter row drawn over at the column widths; the top and bottom borders only where they match the row they sit on; in a window that wraps, a row wider than it has its cells word-wrapped in their columns; in one that doesn't, the rows run on and scroll. Whether its text is aligned or not.\n- **a rule**: the `---` line drawn over to the window's edge (`overlay`), no line hidden. The frontmatter's fences drawn the same way.\n- **a quote and an alert**: `>` drawn over with its bar, repeated on every wrapped row (`virt_text_repeat_linebreak`).\n- **a heading** and **a code block**: their marks concealed or drawn over in place, no line hidden.\n- **a container's gutter** (CompMD's own; render-markdown's quote bar the model): `│ ` before each line inside, wrapped rows indented by its width (`breakindent`, `breakindentopt=shift:`) with the bar drawn on each (`virt_text_repeat_linebreak`), so a long line wraps as written, editable and highlighted; the `block` layout of a container's line goes.\n- What becomes unneeded goes: the `line` drawn over a hidden line, the layout of a container's lines.\n\n## Markdown files\nIn Neovim, Markdown's own parser conceals inline markup in `.md` buffers (`**`, a code span's backticks, a link's address) at the plugin's `conceallevel` 2, so the widths would count characters not shown: the client declares it in its drawing capability, and the server leaves that markup out of the widths for `.md` files. CompMD's grammars conceal nothing.\n\n## Emacs\nIts gutter is `line-prefix` and `wrap-prefix` already; the padding comes as `insert`s it draws as `before-string`s; a rule as a `display` over its line.\n\n## Tests\nThe plan's tests: an unaligned table padded with its borders at the column widths; an aligned one unchanged; a rule and a fence drawn over their lines; a `.md` table with bold and code cells measured as shown. `editors/neovim/test/check.lua`: an unaligned table as a box in a window that wraps and one that doesn't; a long line in a container wrapped with the bar on each row. `editors/emacs/test/check.el` and `test/terminal.ts`: the table's box in Emacs.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/editor-rendering.md",
@@ -21401,7 +21402,7 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-29T01:45:10Z",
-      "updated_at": "2026-11-29T01:50:50Z",
+      "updated_at": "2026-11-29T04:09:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21413,7 +21414,44 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 476,
       "started_at": "2026-11-29T01:50:50Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5651901ec4ee045a6f60e3640f704b890c653c09",
+      "code_reviews": [
+        {
+          "id": "01a22511-19e2-7344-bc34-02e6fe95cd07",
+          "ref": "CR-216"
+        }
+      ],
+      "review_requested_at": "2026-11-29T02:10:07Z",
+      "notes": [
+        {
+          "at": "2026-11-29T02:10:07Z",
+          "kind": "review",
+          "text": "CR-216: Drawing: as render-markdown draws",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T04:09:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-216 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T04:09:54Z",
+          "kind": "outcome",
+          "text": "Tables padded as render-markdown pads them, .md widths without concealed markup, container lines left to wrap; CR-216 approved",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T02:10:07Z",
+          "to": "2026-11-29T04:09:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T04:09:54Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a224fc-30a3-7159-ac7d-a00ab2929552",
@@ -21466,7 +21504,7 @@
       "description": "Asked by the user (2026-11-29): nothing of `comp-markdown/compmd-grammars` is published yet, though [editor support](docs/editor-support.md), decision 10, says the tree-sitter grammar is published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate` writes) and the Lezer grammar as `@compmd/lezer` on npm. The repository has no tags and no release workflow; no task had it. Helix's upstream entry (CMD-433) waits for a released grammar, and `@compmd/lezer` can't be used outside the repository until it is on npm.\n\n## Change, in `grammars/compmd-grammars/`\n- **A release workflow**, as this repository's `release.yml` is: on a tag, its CI's checks, then the packages packed by a job with no write permission and staged on npm with trusted publishing for the maintainer to approve (`npm stage`), and the crate published on crates.io from an environment the maintainer approves. A dry run by hand on a branch.\n- **The placeholders** (`0.0.0`, with their trusted publishers) for each new npm package and crate, created by the maintainer before the first release, as `cargo make release-placeholders` does here.\n- **Versions**: the grammars' own, in their `package.json` and `Cargo.toml`; the release's tag and how a version moves written in the grammars' README (a release per grammar, or one for all: settled with the user).\n- **`tree-sitter-cel`**: whether it is published too, as the CEL grammar CompMD's injections name, or stays in the repository: a question for the user.\n- This repository's [releases](docs/releases.md) and [editor support](docs/editor-support.md) say where the grammars are released.\n\nEvery push, tag and publish with the maintainer's go. The TextMate grammar (`@compmd/textmate`) is CMD-21's, released the same way once it exists.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a224fa-4085-7208-917a-ecf773780ec5"
       ],
@@ -21476,7 +21514,7 @@
         "docs/editor-support.md"
       ],
       "created_at": "2026-11-29T01:56:50Z",
-      "updated_at": "2026-11-29T01:56:50Z",
+      "updated_at": "2026-11-29T04:16:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21486,7 +21524,68 @@
         }
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
-      "number": 478
+      "number": 478,
+      "blocks": [
+        {
+          "from": "2026-11-29T04:14:50Z",
+          "to": "2026-11-29T04:16:06Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-29T04:10:01Z",
+          "to": "2026-11-29T04:14:50Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T04:16:06Z",
+          "kind": "answer",
+          "text": "Versions: one tag (v0.1.0) releasing tree-sitter-compmd and @compmd/lezer together (recommended), or a tag per grammar (tree-sitter-v…, lezer-v…)? → One tag, v<version>, releases both packages at one version.; Node: ship prebuilt binaries (macOS, Linux, Windows) and the .wasm files with tree-sitter-compmd (recommended), or compile on install only? → Not answered yet: asked again; the workflow is written so prebuilds can be added.; Placeholders: let release-placeholders take a repository and workflow per package, so it makes all three (npm tree-sitter-compmd, @compmd/lezer, the tree-sitter-compmd crate) with the grammars repository as trusted publisher (recommended), or create them by hand? → Yes: release-placeholders takes a repository and workflow per package and makes all three.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-11-29T04:16:08Z",
+      "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22583-3637-7272-b54f-09aa84e98c24",
+      "name": "Component docs in the editor: text in the signature, examples rendered and tested",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "lsp",
+        "packs"
+      ],
+      "description": "A component's documentation shows in the editor (hover, completion, signature help) with full text and examples, written once in the component's signature. Today a pack's hover shows little more than the signature's types.\n\n## Settled with the maintainer (2026-11-28)\n\n- **The text lives in the signature**: a `doc` on the component's signature, and a `doc` on each param and slot, Markdown.\n- **Examples are rendered and tested**: each example is CompMD source in the signature; the editor shows it, its rendering is checked, and a test runs every example of every pack.\n- **Scope**: CompMD's own packs (`compmd-packs/`) and the pack template (`create-pack`), so a new pack starts with its docs and an example.\n\n## Steps\n\n1. **The spec** (`spec/compmd-spec-v1.md`, the signature's section): `doc` on a signature, a param and a slot, and the examples' form; changelog entry under `### Unreleased` and conformance cases. Proposed to the maintainer first: no code before their go.\n2. **The processor**: reads and checks the new keys, exposes them on the signature.\n3. **The language server** (`crates/lsp/src/features/hover.rs`, `completion.rs`, `signature_help.rs`): hover on a component shows its `doc` and examples; completion items and signature help show the component's, param's and slot's `doc`.\n4. **The packs**: every pack in `compmd-packs/` documents its components, params and slots, with at least one example each, in prose people write.\n5. **The pack template** (`npm-packages/create-pack`): the generated component has a `doc` and an example; `docs/create-pack.md` and `docs/writing-a-pack.md` say how to write them.\n6. **The tests**: a test runs each pack's examples through the processor and checks they render without diagnostics; the server's tests cover hover, completion and signature help with docs.\n\n## Done when\n\nHovering `card` in Neovim or Emacs shows its description, its params and slots with their docs, and a rendered example; `cargo make ci` is green.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/lsp/src/features/hover.rs",
+        "crates/lsp/src/features/completion.rs",
+        "crates/lsp/src/features/signature_help.rs",
+        "npm-packages/create-pack/src/create.ts",
+        "docs/create-pack.md",
+        "docs/writing-a-pack.md"
+      ],
+      "created_at": "2026-11-29T04:14:45Z",
+      "updated_at": "2026-11-29T04:14:45Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T04:14:45Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 479
     }
   ]
 }

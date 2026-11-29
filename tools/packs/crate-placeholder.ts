@@ -3,7 +3,13 @@
 // version. crates.io is asked through its sparse index, which needs no account and no user agent.
 
 import type { Fetch } from "./registry.ts";
-import { REPOSITORY } from "./placeholder.ts";
+
+/** What a crate's placeholder is of: its name, the repository it is released from, and its folder there. */
+export interface CrateOf {
+  name: string;
+  repository: string;
+  directory: string;
+}
 
 /** Where the sparse index keeps the crates' records. */
 export const CRATES_INDEX = "https://index.crates.io";
@@ -37,23 +43,24 @@ export const crateDirectory = (name: string): string => `crates/${name === "comp
  * to the real versions, and `license`, the MIT licence the crate's code is under.
  *
  * @example
- * crateFiles("compmd-lsp", mit)["Cargo.toml"]; // [package] name = "compmd-lsp", version = "0.0.0", …
+ * crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, mit)["Cargo.toml"];
+ * // [package] name = "compmd-lsp", version = "0.0.0", …
  */
-export function crateFiles(name: string, license: string): Record<string, string> {
-  const folder = `https://github.com/${REPOSITORY}/tree/main/${crateDirectory(name)}`;
+export function crateFiles({ name, repository, directory }: CrateOf, license: string): Record<string, string> {
+  const folder = `https://github.com/${repository}/tree/main/${directory}`;
   const manifest = `[package]
 name = "${name}"
 version = "0.0.0"
 edition = "2024"
 description = "A placeholder with no code, which created ${name} on crates.io: use a later version."
 license = "MIT"
-repository = "https://github.com/${REPOSITORY}"
+repository = "https://github.com/${repository}"
 homepage = "https://compmd.dev/"
 readme = "README.md"
 `;
   const readme = `# ${name}
 
-A placeholder with no code. It created the crate on crates.io, so that its versions can be published from [its folder in the CompMD repository](${folder}), by trusted publishing.
+A placeholder with no code. It created the crate on crates.io, so that its versions can be published from [its folder in ${repository}](${folder}), by trusted publishing.
 
 Use a later version: \`cargo add ${name}\`.
 `;

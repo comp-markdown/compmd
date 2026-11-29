@@ -227,6 +227,12 @@ Trusted publishing works only for a package that already exists on npm, so a new
 cargo make release-placeholders @compmd/lsp @compmd/lsp-darwin-arm64 @compmd/lsp-darwin-x64 @compmd/lsp-linux-arm64 @compmd/lsp-linux-x64 @compmd/lsp-win32-arm64 @compmd/lsp-win32-x64 compmd-project compmd-components compmd-lsp
 ```
 
+**The grammars' packages** are created the same way, by the same command, before the grammars' first release: `tree-sitter-compmd` on npm and on crates.io, and `@compmd/lezer` on npm. Their trusted publishers name the grammars' repository, `comp-markdown/compmd-grammars`, and its `release.yml` (on crates.io with its environment `crates-io`), and their placeholders its folders and its `LICENSE`; the grammars' README says how they are released.
+
+```sh
+cargo make release-placeholders tree-sitter-compmd @compmd/lezer
+```
+
 ## What publishing 0.1.0 taught
 
 - **npm needs two-factor authentication to publish.** Without it, `npm publish` fails with `403 … Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages`, and nothing is uploaded. Turn on 2FA for authorization and writes (a security key, a passkey or an authenticator app), rather than a token that bypasses it.

@@ -242,7 +242,7 @@ command = "node"
 args = ["tools/packs/pack-placeholders.ts", "${@}"]
 
 [tasks.release-placeholders]
-description = "Create the implementation's new packages before the first release that publishes them (RELEASING.md, *A placeholder first*): for each named `@compmd/` package npm doesn't have, publish a 0.0.0 placeholder and set its trusted publisher to release.yml, staging only; for each named crate crates.io doesn't have, publish a 0.0.0 placeholder crate with `cargo publish` and say how to set its trusted publisher on crates.io. `cargo make release-placeholders @compmd/lsp compmd-lsp`; with `--dry-run`, say what it would do and do nothing"
+description = "Create the implementation's and the grammars' new packages before the first release that publishes them (RELEASING.md, *A placeholder first*): for each named `@compmd/` package or grammar's package (`tree-sitter-compmd`, `@compmd/lezer`) npm doesn't have, publish a 0.0.0 placeholder and set its trusted publisher to its repository's release.yml, staging only; for each named crate crates.io doesn't have (`tree-sitter-compmd`'s too), publish a 0.0.0 placeholder crate with `cargo publish` and say how to set its trusted publisher on crates.io. `cargo make release-placeholders @compmd/lsp compmd-lsp`; with `--dry-run`, say what it would do and do nothing"
 clear = true
 command = "node"
 args = ["tools/packs/release-placeholders.ts", "${@}"]

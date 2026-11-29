@@ -28,11 +28,11 @@ describe("a pack's placeholder", () => {
   });
 
   it("is any package's, in its folder, with its keywords", () => {
-    const lsp = placeholderFiles({ name: "@compmd/lsp", directory: "npm-packages/lsp", keywords: ["compmd"] }, "MIT");
-    const written = JSON.parse(lsp["package.json"] ?? "") as Record<string, unknown>;
-    assert.equal(written.name, "@compmd/lsp");
-    assert.deepEqual(written.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd.git", directory: "npm-packages/lsp" });
-    assert.match(lsp["README.md"] ?? "", /tree\/main\/npm-packages\/lsp\)/);
+    const lezer = placeholderFiles({ name: "@compmd/lezer", repository: "comp-markdown/compmd-grammars", directory: "lezer", keywords: ["compmd"] }, "MIT");
+    const written = JSON.parse(lezer["package.json"] ?? "") as Record<string, unknown>;
+    assert.equal(written.name, "@compmd/lezer");
+    assert.deepEqual(written.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd-grammars.git", directory: "lezer" });
+    assert.match(lezer["README.md"] ?? "", /\[its folder in comp-markdown\/compmd-grammars\]\(https:\/\/github.com\/comp-markdown\/compmd-grammars\/tree\/main\/lezer\)/);
   });
 });
 

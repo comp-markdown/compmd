@@ -29,8 +29,18 @@ export interface Steps {
 /** npm's arguments that publish a placeholder written to `folder`. */
 export const publishArgs = (folder: string): string[] => ["publish", folder, "--access", "public"];
 
-/** npm's arguments that set `name`'s trusted publisher: this repository's `workflow` (`release-packs.yml`), staging only. */
-export const trustArgs = (name: string, workflow = WORKFLOW): string[] => ["trust", "github", name, "--file", workflow, "--repository", REPOSITORY, "--allow-stage-publish", "--yes"];
+/** npm's arguments that set `name`'s trusted publisher: `repository`'s `workflow` (this one's `release-packs.yml`), staging only. */
+export const trustArgs = (name: string, workflow = WORKFLOW, repository = REPOSITORY): string[] => [
+  "trust",
+  "github",
+  name,
+  "--file",
+  workflow,
+  "--repository",
+  repository,
+  "--allow-stage-publish",
+  "--yes",
+];
 
 /**
  * Publishes a placeholder for each of `packs` npm doesn't have, and sets its trusted publisher.

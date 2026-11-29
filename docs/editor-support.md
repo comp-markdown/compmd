@@ -178,7 +178,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      repository. Published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate`
      writes), and the TextMate grammar as `@compmd/textmate` on npm, for Shiki and the VS Code extension. The Lezer
      grammar, `@compmd/lezer` for CodeMirror, is there too, in `lezer/` (moved from `comp-markdown/lezer-compmd`,
-     CMD-437): it reads `syntax/` and `tokens.json`, and the shared tests run on it. Its tests
+     CMD-437): it reads `syntax/` and `tokens.json`, and the shared tests run on it. Both are released together by a
+     tag `v<version>` there, at one version of their own, CEL's grammar inside `tree-sitter-compmd` (added 2026-11-28,
+     CMD-478; [releases](releases.md), decision 10). Its tests
      take the spec's examples and the conformance set from this repository at a release's tag, and the language
      server's semantic tokens from its release.
    - `comp-markdown/compmd`, this repository: the language server, `compmd-lsp`, released as decision 9 says.

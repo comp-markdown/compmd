@@ -15,9 +15,10 @@ export const isPackName = (pack: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$
 /** The npm package of `pack`: `@comp-markdown/card`. */
 export const packageOf = (pack: string): string => `${SCOPE}/${pack}`;
 
-/** What a placeholder is of: the package's name, its folder in the repository, and its keywords. */
+/** What a placeholder is of: the package's name, the repository it is released from, its folder there, and its keywords. */
 export interface PlaceholderOf {
   name: string;
+  repository: string;
   directory: string;
   keywords: readonly string[];
 }
@@ -25,6 +26,7 @@ export interface PlaceholderOf {
 /** What a pack's placeholder is of: its package, in `compmd-packs/<pack>`. */
 export const packPlaceholder = (pack: string): PlaceholderOf => ({
   name: packageOf(pack),
+  repository: REPOSITORY,
   directory: `compmd-packs/${pack}`,
   keywords: ["compmd", "compmd-pack"],
 });
@@ -36,8 +38,8 @@ export const packPlaceholder = (pack: string): PlaceholderOf => ({
  * @example
  * placeholderFiles(packPlaceholder("card"), mit)["package.json"]; // {"name": "@comp-markdown/card", "version": "0.0.0", …}
  */
-export function placeholderFiles({ name, directory, keywords }: PlaceholderOf, license: string): Record<string, string> {
-  const folder = `https://github.com/${REPOSITORY}/tree/main/${directory}`;
+export function placeholderFiles({ name, repository, directory, keywords }: PlaceholderOf, license: string): Record<string, string> {
+  const folder = `https://github.com/${repository}/tree/main/${directory}`;
   // The repository is the one the trusted publisher names: npm's provenance checks the two match.
   const manifest = {
     name,
@@ -45,13 +47,13 @@ export function placeholderFiles({ name, directory, keywords }: PlaceholderOf, l
     description: `A placeholder with no code, which created ${name} on npm: install a later version.`,
     keywords,
     homepage: "https://compmd.dev/",
-    repository: { type: "git", url: `git+https://github.com/${REPOSITORY}.git`, directory },
+    repository: { type: "git", url: `git+https://github.com/${repository}.git`, directory },
     license: "MIT",
     files: ["README.md", "LICENSE"],
   };
   const readme = `# ${name}
 
-A placeholder with no code. It created the package on npm, so that its versions can be published from [its folder in the CompMD repository](${folder}), by trusted publishing, with their provenance.
+A placeholder with no code. It created the package on npm, so that its versions can be published from [its folder in ${repository}](${folder}), by trusted publishing, with their provenance.
 
 Install a later version: \`npm install ${name}@latest\`.
 `;
