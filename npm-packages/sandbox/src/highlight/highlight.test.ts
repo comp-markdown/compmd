@@ -82,6 +82,23 @@ describe("the engine", () => {
 });
 
 describe("highlightWith", () => {
+  it("tokenizes each line whole, with no time limit, so the tokens don't depend on how fast the machine is", TEST, async () => {
+    const asked: unknown[] = [];
+    const shiki = {
+      loadLanguage: () => Promise.resolve(),
+      codeToTokensWithThemes: (_code: string, options: unknown) => {
+        asked.push(options);
+        return [];
+      },
+    };
+    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
+    await Promise.all([highlight("const a = 1;", "js"), highlight("Some text.", "md")]);
+    expect(asked).toEqual(
+      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "markdown", tokenizeTimeLimit: 0 })]),
+    );
+    expect(asked).toHaveLength(2);
+  });
+
   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
     const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");

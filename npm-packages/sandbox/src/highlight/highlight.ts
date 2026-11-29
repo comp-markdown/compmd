@@ -18,6 +18,13 @@ export interface Shikis {
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
 
+/**
+ * How a block is tokenized: in both themes, each line whole. Shiki stops a line past a time limit (half a second by
+ * default) and gives the rest of it the last token's scope, in each theme on its own, so on a slow or busy machine a
+ * line would come out half highlighted, its themes' colours disagreeing; with none, the tokens are the same everywhere.
+ */
+const TOKENIZE = { themes: THEMES, tokenizeTimeLimit: 0 } as const;
+
 /** The regex engine Shiki runs grammars with. */
 export type Engine = "oniguruma" | "javascript";
 
@@ -120,14 +127,14 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
       loaded.set(name, grammar);
     }
     await grammar;
-    return others.codeToTokensWithThemes(code, { lang: name, themes: THEMES });
+    return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
   };
   /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
   const markdown = async (code: string, frontmatter: boolean): Promise<Lines> => {
     const [yaml, rest] = splitYaml(code, frontmatter);
     const { markdown: md } = await (shikis ??= load());
     const head = yaml === "" ? [] : await tokens(yaml, "yaml");
-    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", themes: THEMES });
+    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
     return [...head, ...body];
   };
   const linesOf = (code: string, language: string): Promise<Lines> | undefined => {
