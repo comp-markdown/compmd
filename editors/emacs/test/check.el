@@ -98,6 +98,13 @@
   (let ((index (imenu--make-index-alist t)))
     (compmd-check (assoc "Container" index) "Imenu lists the containers")
     (compmd-check (assoc "Heading" index) "Imenu lists the headings"))
+  (outline-minor-mode)
+  (goto-char (point-min))
+  (outline-next-heading)
+  (compmd-check (looking-at-p "# ") "the outline goes to the heading")
+  (outline-next-heading)
+  (compmd-check (looking-at-p "::: nowhere") "and on to the container")
+  (outline-minor-mode -1)
 
   (setq-default eglot-workspace-configuration '(:compmd (:preview (:browser "true"))))
   (setq eglot-server-programs `((,compmd-ts-lsp-modes compmd-ts-server ,server "--stdio")))

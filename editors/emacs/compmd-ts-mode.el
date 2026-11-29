@@ -213,6 +213,37 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
   "The text of the heading NODE, for Imenu and outlines."
   (string-trim (replace-regexp-in-string "\\`#+\\|\n.*" "" (treesit-node-text node t))))
 
+(defconst compmd-ts--imenu-settings
+  `(("Heading" ,(regexp-opt '("atx_heading" "setext_heading")) compmd-ts--heading-name)
+    ("Container" "\\`component_container\\'" compmd-ts--container-name))
+  "Imenu's categories: a name, the node types it lists, and what names an entry.")
+
+(defun compmd-ts--imenu-entries (tree name-fn)
+  "The Imenu entries of TREE, a sparse tree, each named by NAME-FN.
+A node with nodes under it is a submenu, its own place first."
+  (let ((node (car tree))
+        (under (mapcan (lambda (child) (compmd-ts--imenu-entries child name-fn)) (cdr tree))))
+    (cond ((null node) under)
+          (under (list (cons (funcall name-fn node) (cons (cons " " (treesit-node-start node)) under))))
+          (t (list (cons (funcall name-fn node) (treesit-node-start node)))))))
+
+(defun compmd-ts--imenu-index ()
+  "The Imenu index of the buffer, from its CompMD tree.
+Not `treesit-simple-imenu': in Emacs 30 that reads the first of the
+buffer's parsers, which an embedded language's can be."
+  (let ((root (treesit-buffer-root-node 'compmd)))
+    (mapcan (pcase-lambda (`(,category ,types ,name-fn))
+              (when-let* ((entries (compmd-ts--imenu-entries (treesit-induce-sparse-tree root types) name-fn)))
+                (list (cons category entries))))
+            compmd-ts--imenu-settings)))
+
+(defun compmd-ts--language-at (_pos)
+  "The language tree-sitter's commands read anywhere: CompMD's.
+Its tree holds the document's headings and containers, as Emacs 31
+reads it by default; Emacs 30 would read the first of the buffer's
+parsers, which an embedded language's can be."
+  'compmd)
+
 (defun compmd-ts--outline-predicate (node)
   "Whether NODE is the first line of an outline entry: a heading or a container."
   (member (treesit-node-type node) '("atx_heading" "setext_heading" "component_container")))
@@ -342,11 +373,10 @@ The language server serves the preview and opens the browser at it."
                 '((heading component definition)
                   (frontmatter param code)
                   (markdown expression)))
-    (setq-local treesit-simple-imenu-settings
-                `(("Heading" ,(regexp-opt '("atx_heading" "setext_heading")) nil compmd-ts--heading-name)
-                  ("Container" "\\`component_container\\'" nil compmd-ts--container-name)))
     (setq-local treesit-outline-predicate #'compmd-ts--outline-predicate)
-    (treesit-major-mode-setup)))
+    (setq-local treesit-language-at-point-function #'compmd-ts--language-at)
+    (treesit-major-mode-setup)
+    (setq-local imenu-create-index-function #'compmd-ts--imenu-index)))
 
 ;;;###autoload
 (add-to-list 'auto-mode-alist '("\\.comp\\.md\\'" . compmd-ts-mode))

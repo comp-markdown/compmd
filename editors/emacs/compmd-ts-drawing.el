@@ -33,7 +33,6 @@
 (require 'outline)
 
 (declare-function eglot--VersionedTextDocumentIdentifier "eglot")
-(defvar eglot--docver)
 (defvar compmd-ts-drawing-mode)
 
 (defgroup compmd-ts-drawing nil
@@ -175,6 +174,10 @@ while a scroll's hooks run, its last known end is the one before."
         (covered compmd-ts-drawing--covered))
     (and covered (<= (car covered) (car shown)) (<= (cdr shown) (cdr covered)))))
 
+(defun compmd-ts-drawing--version ()
+  "The buffer's version, as Eglot last sent it to the server."
+  (plist-get (eglot--VersionedTextDocumentIdentifier) :version))
+
 (defun compmd-ts-drawing-request ()
   "Ask for the plan of the lines the windows show, with a margin; draw it.
 The request waits for Eglot to send the buffer's changes.  A plan for an
@@ -195,7 +198,8 @@ newer one asks again."
        :success-fn (lambda (plan)
                      (when (and plan (buffer-live-p buffer))
                        (with-current-buffer buffer
-                         (when (and compmd-ts-drawing-mode (>= (plist-get plan :version) eglot--docver))
+                         (when (and compmd-ts-drawing-mode
+                                    (>= (plist-get plan :version) (compmd-ts-drawing--version)))
                            (setq compmd-ts-drawing--plan (plist-get plan :marks)
                                  compmd-ts-drawing--covered lines)
                            (compmd-ts-drawing--sense)
