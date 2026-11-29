@@ -69,7 +69,12 @@ export function paramText({ name, type, optional }: Declaration): string {
 export function slotsText({ signature }: ListedComponent): string | undefined {
   const slots = signature?.slots;
   if (!slots) return undefined;
-  return slots.map((slot) => (typeof slot === "string" ? slot : `${slot.name} (each ${slot.each})`)).join(", ");
+  return slots
+    .map((slot) => {
+      if (typeof slot === "string") return slot;
+      return slot.each === undefined ? slot.name : `${slot.name} (each ${slot.each})`;
+    })
+    .join(", ");
 }
 
 /** How often the document uses a component. */

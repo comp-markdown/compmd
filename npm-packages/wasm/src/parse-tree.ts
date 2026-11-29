@@ -73,11 +73,15 @@ export type DeclaredType = string | { enum: string[] } | { input: DeclaredType }
 
 export interface Signature {
   params: Declaration[];
-  /** `null` when the component takes no slots; a template slot is `{name, each, as}`. */
-  slots: (string | { name: string; each: string; as: string })[] | null;
+  /** `null` when the component takes no slots; a template slot or a documented one is `{name, each, as, doc}`, with the keys it has. */
+  slots: (string | { name: string; each?: string; as?: string; doc?: string })[] | null;
   headings: "relative" | "absolute";
   /** A code renderer's languages, names of one (spec §7.7); its `params` then include `code`, the block's text. */
   renders?: string[];
+  /** What the component is and when to use it, Markdown (spec §7.3). */
+  doc?: string;
+  /** The component's examples, CompMD sources (spec §7.3). */
+  examples?: string[];
 }
 
 /** A definition fence: `children` for `compmd`, `source` and `runtime` for host languages. */

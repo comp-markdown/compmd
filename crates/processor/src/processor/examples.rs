@@ -11,8 +11,8 @@ use crate::expanded::{self, Root};
 use crate::host::{Needed, Pending};
 use crate::line_index::LineIndex;
 use crate::load;
-use crate::resolve::{HostComponent, Resolved};
-use crate::tree::{self, Node, Point};
+use crate::resolve::{Documented, HostComponent, Origin, Resolved};
+use crate::tree::{self, Node, Point, SignatureExample};
 use crate::{context::RenderContext, expand};
 use indexmap::IndexSet;
 use std::collections::HashMap;
@@ -28,10 +28,10 @@ pub(super) struct Examples(Vec<Example>);
 
 /// One example.
 struct Example {
-    /// Its place among the examples, from 1.
+    /// Its place among the examples, from 1: the blocks' first, then the signatures'.
     number: usize,
-    /// Where its block's fence starts in the processed document, which the expanded tree finds it by.
-    fence: Point,
+    /// What it is written as: a block, or a signature's example.
+    written: Written,
     /// Where its text is in the processed document.
     place: Place,
     /// Its text, by which an edit elsewhere keeps it (audit B5).
@@ -40,6 +40,18 @@ struct Example {
     stage: Option<Stage>,
     /// How many of its diagnostics the processed document has taken so far.
     reported: usize,
+}
+
+/// What an example is written as.
+#[derive(Clone, PartialEq)]
+enum Written {
+    /// A ` ```compmd ` block, by where its fence starts in the processed document, which the expanded tree finds it
+    /// by.
+    Block(Point),
+    /// An example in a signature (spec §7.3), which isn't in the expanded tree, by where it is written: an edit that
+    /// moves it processes it again, since the component it documents moved with it. `path` is the processed
+    /// document's, which is another document to the example.
+    Signature { at: Location, path: String },
 }
 
 /// An example's processing, at a stage; boxed, as a processor is large.
@@ -68,41 +80,79 @@ impl Stage {
     }
 }
 
-/// Where an example's text is in the processed document: its lines are the lines after the fence's, each indented as
-/// the fence is, which the block's text leaves out.
-struct Place {
-    /// The fence's line.
-    fence_line: usize,
-    /// The fence's indentation, in code points.
-    indent: usize,
-    /// Where each of the example's lines starts in the processed document, in code points.
-    starts: Vec<usize>,
+/// Where an example's text is in the processed document: its lines are lines of the document, each indented alike,
+/// which the example's text leaves out; or, for a signature's example written other than as a literal block scalar,
+/// one place, where its value starts.
+enum Place {
+    Lines {
+        /// The document's line before the example's first.
+        before: usize,
+        /// The indentation of each of its lines, in code points.
+        indent: usize,
+        /// Where each of the example's lines starts in the processed document, in code points.
+        starts: Vec<usize>,
+    },
+    Value(Point),
 }
 
 impl Place {
-    fn new(fence: Point, lines: usize, starts: &LineIndex) -> Self {
-        Self {
-            fence_line: fence.line,
-            indent: fence.column - 1,
+    /// The place of a block's text, the lines after its `fence`'s, indented as the fence is.
+    fn block(fence: Point, lines: usize, starts: &LineIndex) -> Self {
+        Self::lines(fence.line, fence.column - 1, lines, starts)
+    }
+
+    /// The place of a signature's `example`, with `lines` lines.
+    fn signature(example: &SignatureExample, lines: usize, starts: &LineIndex) -> Option<Self> {
+        match (example.lines, example.at) {
+            (Some(written), _) => Some(Self::lines(
+                written.first - 1,
+                written.column - 1,
+                lines,
+                starts,
+            )),
+            (None, Some(at)) => Some(Self::Value(Point {
+                line: at.line,
+                column: at.column,
+                offset: starts.start(at.line).unwrap_or_default() + at.column - 1,
+            })),
+            (None, None) => None,
+        }
+    }
+
+    fn lines(before: usize, indent: usize, lines: usize, starts: &LineIndex) -> Self {
+        Self::Lines {
+            before,
+            indent,
             starts: (1..=lines)
-                .map(|line| starts.start(fence.line + line).unwrap_or_default())
+                .map(|line| starts.start(before + line).unwrap_or_default())
                 .collect(),
         }
     }
 
     fn location(&self, location: Location) -> Location {
-        Location::new(
-            self.fence_line + location.line,
-            location.column + self.indent,
-        )
+        match self {
+            Self::Lines { before, indent, .. } => {
+                Location::new(before + location.line, location.column + indent)
+            }
+            Self::Value(at) => Location::new(at.line, at.column),
+        }
     }
 
     fn point(&self, point: Point) -> Point {
-        let start = self.starts.get(point.line - 1).copied().unwrap_or_default();
-        Point {
-            line: self.fence_line + point.line,
-            column: point.column + self.indent,
-            offset: start + self.indent + point.column - 1,
+        match self {
+            Self::Lines {
+                before,
+                indent,
+                starts,
+            } => {
+                let start = starts.get(point.line - 1).copied().unwrap_or_default();
+                Point {
+                    line: before + point.line,
+                    column: point.column + indent,
+                    offset: start + indent + point.column - 1,
+                }
+            }
+            Self::Value(at) => *at,
         }
     }
 
@@ -128,6 +178,29 @@ impl Place {
             self.range(&mut related.range);
         }
         moved
+    }
+
+    /// `diagnostic` of a signature's example, whose processed document, at `path`, is another document to it: its
+    /// own at its place, and one in the processed document only when evaluating found it, an invocation in the
+    /// example failing in the component's body, since the processed document reports the rest itself.
+    fn documenting(&self, diagnostic: &Diagnostic, path: &str) -> Option<Diagnostic> {
+        let processed = |file: &Option<String>| file.as_deref() == Some(path);
+        if !processed(&diagnostic.file) {
+            return Some(self.diagnostic(diagnostic));
+        }
+        if diagnostic.stage != crate::diagnostic::Stage::Evaluate {
+            return None;
+        }
+        let mut moved = diagnostic.clone();
+        moved.file = None;
+        for related in &mut moved.related {
+            if related.file.is_none() {
+                self.range(&mut related.range);
+            } else if processed(&related.file) {
+                related.file = None;
+            }
+        }
+        Some(moved)
     }
 
     /// The origins of `nodes` and what they hold, at their places in the processed document.
@@ -176,6 +249,31 @@ fn renders(code: &tree::Code) -> bool {
         && code.info.as_ref().is_some_and(|info| info.render.draws())
 }
 
+/// The examples of the signatures in `nodes`, at any depth of the body, in written order, each with the name of the
+/// component it documents (spec §7.3).
+fn signature_examples<'t>(nodes: &'t [Node], found: &mut Vec<(&'t str, &'t SignatureExample)>) {
+    for node in nodes {
+        let (name, signature) = match node {
+            Node::ComponentDefinition(definition) => (&definition.name, &definition.signature),
+            Node::ComponentSignature(fence) => (&fence.name, &fence.signature),
+            Node::ComponentContainer(container) => {
+                signature_examples(&container.children, found);
+                for slot in &container.slots {
+                    signature_examples(&slot.children, found);
+                }
+                continue;
+            }
+            _ => {
+                signature_examples(node.children(), found);
+                continue;
+            }
+        };
+        for example in signature.iter().flat_map(tree::Signature::examples) {
+            found.push((name, example));
+        }
+    }
+}
+
 impl Examples {
     /// The examples of `resolved`'s processed document, each processed through stage 3 with the processed document's
     /// `store`, `context` and `allowed_origins`, their diagnostics added to `diagnostics`. An example makes none: its
@@ -208,15 +306,48 @@ impl Examples {
             }
             return Self::default();
         }
-        let examples = found
-            .into_iter()
+        let blocks = found.into_iter().filter_map(|code| {
+            let fence = code.position?.start;
+            let lines = code.value.split('\n').count();
+            Some((
+                Written::Block(fence),
+                Place::block(fence, lines, &document.line_starts),
+                &code.value,
+                None,
+            ))
+        });
+        let mut documented = Vec::new();
+        // A document with no place in its root has no path an example could resolve it from.
+        if matches!(Origin::main(&context.path), Origin::File(_)) {
+            signature_examples(&document.root.children, &mut documented);
+        }
+        let signatures = documented.into_iter().filter_map(|(name, example)| {
+            let lines = example.source.split('\n').count();
+            let place = Place::signature(example, lines, &document.line_starts)?;
+            let written = Written::Signature {
+                at: example.at?,
+                path: context.path.clone(),
+            };
+            let documented = Documented {
+                path: context.path.clone(),
+                text: document.text.clone(),
+                parsed: context.parsed.for_resolving(),
+                name: name.to_string(),
+            };
+            Some((written, place, &example.source, Some(documented)))
+        });
+        let examples = blocks
+            .chain(signatures)
             .enumerate()
-            .filter_map(|(index, code)| {
-                let fence = code.position?.start;
-                let lines = code.value.split('\n').count();
+            .map(|(index, (written, place, text, documented))| {
                 let number = index + 1;
-                let processor = kept.take(number, &code.value).unwrap_or_else(|| {
-                    Processor::new(context.path.clone(), code.value.clone())
+                let path = match &written {
+                    Written::Block(_) => context.path.clone(),
+                    // Beside the processed document, so that its relative paths lead where the document's do.
+                    Written::Signature { .. } => format!("{}#example-{number}", context.path),
+                };
+                let processor = kept.take(number, text, &written).unwrap_or_else(|| {
+                    Processor::new(path, text.clone())
                         .parse_example(&context.options)
                         .resolve_in(
                             HostFiles {
@@ -227,19 +358,20 @@ impl Examples {
                             context.ambient.clone(),
                             context.policy.clone(),
                             context.parses.clone(),
+                            documented,
                         )
                         .validate(allowed_origins)
                 });
                 let mut example = Example {
                     number,
-                    fence,
-                    place: Place::new(fence, lines, &document.line_starts),
-                    text: code.value.clone(),
+                    written,
+                    place,
+                    text: text.clone(),
                     stage: Some(Stage::Validated(Box::new(processor))),
                     reported: 0,
                 };
                 example.report(diagnostics);
-                Some(example)
+                example
             })
             .collect();
         Self(examples)
@@ -251,12 +383,18 @@ impl Examples {
     }
 
     /// The example numbered `number` whose text is `text`, taken out and back to stage 3 with all its diagnostics, as
-    /// a new one's would be; `None` when there is none.
-    fn take(&mut self, number: usize, text: &str) -> Option<Processor<Validated>> {
-        let example = self
-            .0
-            .iter_mut()
-            .find(|example| example.number == number && example.text == text)?;
+    /// a new one's would be; `None` when there is none. A signature's is taken only where it was `written`.
+    fn take(
+        &mut self,
+        number: usize,
+        text: &str,
+        written: &Written,
+    ) -> Option<Processor<Validated>> {
+        let example = self.0.iter_mut().find(|example| {
+            example.number == number
+                && example.text == text
+                && (matches!(written, Written::Block(_)) || example.written == *written)
+        })?;
         match example.stage.take()? {
             Stage::Loaded(processor) => {
                 Some(processor.then(|loaded, found| back(loaded.validated, found)))
@@ -310,10 +448,12 @@ impl Examples {
             example.report(diagnostics);
             if let Some(Stage::Expanded(processor)) = &example.stage {
                 used = used + processor.state.result.used;
-                let mut root = processor.expanded().clone();
-                root.example = Some(example.number);
-                example.place.origins(&mut root.children);
-                roots.insert(example.fence.offset, root);
+                if let Written::Block(fence) = example.written {
+                    let mut root = processor.expanded().clone();
+                    root.example = Some(example.number);
+                    example.place.origins(&mut root.children);
+                    roots.insert(fence.offset, root);
+                }
             }
         }
         (roots, used)
@@ -337,9 +477,17 @@ impl Examples {
         }
     }
 
-    /// The examples' host-language components, each with its example's number.
+    /// The host-language components of the examples the expanded tree has, each with its example's number: not the
+    /// signatures', which it doesn't show.
     pub(super) fn host_components(&self) -> Vec<HostComponent> {
+        let shown: Vec<usize> = self
+            .0
+            .iter()
+            .filter(|example| matches!(example.written, Written::Block(_)))
+            .map(|example| example.number)
+            .collect();
         self.each()
+            .filter(|(number, _)| shown.contains(number))
             .flat_map(|(number, validated)| {
                 let mut components = validated.resolved.host_components(validated.store.store());
                 for component in &mut components {
@@ -396,11 +544,12 @@ impl Example {
     fn report(&mut self, diagnostics: &mut Vec<Diagnostic>) {
         let Some(stage) = &self.stage else { return };
         let found = stage.diagnostics();
-        diagnostics.extend(
-            found[self.reported.min(found.len())..]
-                .iter()
-                .map(|diagnostic| self.place.diagnostic(diagnostic)),
-        );
+        diagnostics.extend(found[self.reported.min(found.len())..].iter().filter_map(
+            |diagnostic| match &self.written {
+                Written::Block(_) => Some(self.place.diagnostic(diagnostic)),
+                Written::Signature { path, .. } => self.place.documenting(diagnostic, path),
+            },
+        ));
         self.reported = found.len();
     }
 }

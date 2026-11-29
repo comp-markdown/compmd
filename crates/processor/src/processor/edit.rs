@@ -78,7 +78,7 @@ impl Processor<Expanded> {
                 diagnostics,
                 state: parsed,
             }
-            .resolve_in(store, context.ambient, context.policy, context.parses);
+            .resolve_in(store, context.ambient, context.policy, context.parses, None);
             return replacing_all(resolved, &allowed_origins, render, &options, before);
         };
         let report = context.ambient.report;

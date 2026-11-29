@@ -600,6 +600,33 @@ pub(crate) fn resolve(
     )
 }
 
+/// The component a signature's example documents (spec §7.3), which its name stands for in the example, as if the
+/// example had imported it, whatever its document exports: the document that holds the signature, as it is now,
+/// and the component's name there.
+#[derive(Clone, Debug)]
+pub(crate) struct Documented {
+    /// Where the document is under its root folder.
+    pub(crate) path: String,
+    pub(crate) text: String,
+    pub(crate) parsed: Parsed,
+    /// The component's name in the document.
+    pub(crate) name: String,
+}
+
+/// [`resolve`], for an example of a signature: the documented component's name stands for it in the example.
+pub(crate) fn resolve_documenting(
+    path: &str,
+    (text, parsed): (String, Parsed),
+    store: Store,
+    host: Host<'_>,
+    known: &mut Parses,
+    documented: Documented,
+) -> Resolved {
+    load::Loader::new(store, Origin::main(path), known, host.policy)
+        .documenting(documented)
+        .resolve(text, parsed, host.ambient)
+}
+
 /// What the host configures about packs: the ambient ones, and its policy.
 #[derive(Clone, Copy)]
 pub(crate) struct Host<'a> {

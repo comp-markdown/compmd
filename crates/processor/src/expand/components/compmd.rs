@@ -10,7 +10,7 @@ use crate::expand::params::{boxed, key_of};
 use crate::expand::{Expander, origins};
 use crate::expanded::{self, Container, Content, Leaf};
 use crate::resolve::Component;
-use crate::tree::{DeclaredType, Headings, Node, Param, ParamValue, Signature, SlotDeclaration};
+use crate::tree::{DeclaredType, Headings, Node, Param, ParamValue, Signature};
 use crate::validate::scope::Scope;
 use crate::validate::universal::Universal;
 use std::collections::HashMap;
@@ -233,8 +233,8 @@ impl<'r> Expander<'r> {
         }
         if let Some(signature) = signature {
             for slot in signature.slots.iter().flatten() {
-                if let SlotDeclaration::Template { name, .. } = slot
-                    && let Some(template) = self.template(signature, name, given, env)
+                if slot.template.is_some()
+                    && let Some(template) = self.template(signature, &slot.name, given, env)
                 {
                     templates.push(template);
                 }
@@ -277,9 +277,9 @@ fn given_slots(invocation: &Invocation<'_>, signature: Option<&Signature>) -> Va
         .and_then(|signature| signature.slots.as_ref())
         .into_iter()
         .flatten()
-        .filter(|slot| slot.name() != "default")
+        .filter(|slot| slot.name != "default")
         .map(|slot| {
-            let name = slot.name();
+            let name = slot.name.as_str();
             (
                 key(&name.replace('-', "_")),
                 Value::Bool(!invocation.slot(name).is_empty()),

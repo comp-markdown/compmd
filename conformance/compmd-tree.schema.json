@@ -193,15 +193,33 @@
                 "oneOf": [
                   { "type": "string" },
                   {
+                    "description": "A template slot or a slot with a `doc` (§7.3, §7.5), with the keys it has.",
                     "type": "object",
-                    "required": ["name", "each", "as"],
-                    "properties": { "name": { "type": "string" }, "each": { "type": "string" }, "as": { "type": "string" } },
+                    "required": ["name"],
+                    "anyOf": [{ "required": ["each", "as"] }, { "required": ["doc"] }],
+                    "dependentRequired": { "each": ["as"], "as": ["each"] },
+                    "properties": {
+                      "name": { "type": "string" },
+                      "each": { "type": "string" },
+                      "as": { "type": "string" },
+                      "doc": { "type": "string" }
+                    },
                     "additionalProperties": false
                   }
                 ]
               }
             }
           ]
+        },
+        "doc": {
+          "description": "What the component is and when to use it, Markdown (§7.3); absent when the signature has none.",
+          "type": "string"
+        },
+        "examples": {
+          "description": "The component's examples, CompMD sources (§7.3); absent when the signature has none.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
         },
         "headings": { "enum": ["relative", "absolute"] },
         "renders": {

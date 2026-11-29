@@ -18,7 +18,7 @@ use crate::reserved::{self, Keyword};
 use crate::resolve::{Binding, Component};
 use crate::tree::{
     Container, Declaration, DeclaredType, Node, Param, ParamValue, Point, Position, Signature,
-    SlotDeclaration, StringPart, TypeName, start_of,
+    SlotTemplate, StringPart, TypeName, start_of,
 };
 use crate::values::Kind;
 use std::collections::{HashMap, HashSet};
@@ -628,14 +628,8 @@ fn templates(
     slots
         .iter()
         .filter_map(|slot| {
-            let SlotDeclaration::Template {
-                name,
-                each,
-                binding,
-            } = slot
-            else {
-                return None;
-            };
+            let name = &slot.name;
+            let SlotTemplate { each, binding } = slot.template.as_ref()?;
             let bound = params.iter().find_map(|param| match &param.value {
                 ParamValue::Bare(bound) if param.key.as_deref() == Some(binding.as_str()) => {
                     Some(bound.clone())

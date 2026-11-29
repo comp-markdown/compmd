@@ -81,40 +81,135 @@ pub struct Signature {
     /// `drawn` nor `fallback`, or when the signature is a `compmd` definition's.
     #[serde(skip)]
     pub(crate) print_written: Option<(Location, String)>,
+    /// Its `doc` and `examples`, when it has either (spec §7.3); boxed, since most signatures have none and every
+    /// node of a tree is as large as a definition.
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub documentation: Option<Box<Documentation>>,
 }
 
-/// A slot of a signature.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(untagged)]
-pub enum SlotDeclaration {
-    /// A slot by its name; `default` is the default slot.
-    Name(String),
-    /// A template slot, rendered once per element of the array param `each`, bound to the name param `as`
-    /// (spec §7.5).
-    Template {
-        /// The slot's name.
-        name: String,
-        /// The array param it iterates.
-        each: String,
-        /// The `name` param that names the element.
-        #[serde(rename = "as")]
-        binding: String,
-    },
+/// What a signature says of its component for people (spec §7.3).
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Documentation {
+    /// What the component is and when to use it, Markdown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub doc: Option<String>,
+    /// Its examples, in written order.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub examples: Vec<SignatureExample>,
+    /// Where each documentation key whose value has the wrong type is written, with what W127 says of it: the key
+    /// is ignored.
+    #[serde(skip)]
+    pub(crate) misdocumented: Vec<(Location, String)>,
+}
+
+impl Signature {
+    /// What the component is and when to use it, Markdown (spec §7.3).
+    #[must_use]
+    pub fn doc(&self) -> Option<&str> {
+        self.documentation.as_ref()?.doc.as_deref()
+    }
+
+    /// Its examples, in written order (spec §7.3).
+    #[must_use]
+    pub fn examples(&self) -> &[SignatureExample] {
+        self.documentation
+            .as_ref()
+            .map_or(&[], |documentation| &documentation.examples)
+    }
+
+    /// Where each documentation key whose value has the wrong type is written, with what W127 says of it.
+    pub(crate) fn misdocumented(&self) -> &[(Location, String)] {
+        self.documentation
+            .as_ref()
+            .map_or(&[], |documentation| &documentation.misdocumented)
+    }
+}
+
+/// A slot of a signature. In JSON, its name alone when it is neither a template slot nor documented; otherwise
+/// `{name, each, as, doc}` with the keys it has (spec §12.1).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlotDeclaration {
+    /// The slot's name; `default` is the default slot.
+    pub name: String,
+    /// For a template slot, what it iterates (spec §7.5).
+    pub template: Option<SlotTemplate>,
+    /// Its `doc`, Markdown (spec §7.3).
+    pub doc: Option<String>,
+}
+
+/// What a template slot iterates: it is rendered once per element of the array param `each`, bound to the name
+/// param `as` (spec §7.5).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SlotTemplate {
+    /// The array param it iterates.
+    pub each: String,
+    /// The `name` param that names the element.
+    pub binding: String,
 }
 
 impl Signature {
     /// Whether it declares the slot `name`, as a slot line writes it.
     pub(crate) fn declares_slot(&self, name: &str) -> bool {
-        self.slots.iter().flatten().any(|slot| slot.name() == name)
+        self.slots.iter().flatten().any(|slot| slot.name == name)
     }
 }
 
 impl SlotDeclaration {
-    /// The slot's name.
-    pub(crate) fn name(&self) -> &str {
-        match self {
-            Self::Name(name) | Self::Template { name, .. } => name,
+    /// A slot with no template and no `doc`.
+    #[must_use]
+    pub fn named(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            template: None,
+            doc: None,
         }
+    }
+}
+
+impl Serialize for SlotDeclaration {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if self.template.is_none() && self.doc.is_none() {
+            return serializer.serialize_str(&self.name);
+        }
+        let mut map = serializer.serialize_map(None)?;
+        map.serialize_entry("name", &self.name)?;
+        if let Some(template) = &self.template {
+            map.serialize_entry("each", &template.each)?;
+            map.serialize_entry("as", &template.binding)?;
+        }
+        if let Some(doc) = &self.doc {
+            map.serialize_entry("doc", doc)?;
+        }
+        map.end()
+    }
+}
+
+/// An example of a signature (spec §7.3): CompMD source, processed as an example (spec §7.8) with the document that
+/// holds the signature. In JSON, its source.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SignatureExample {
+    /// The source.
+    pub source: String,
+    /// Where its first line starts in the document, and the indentation its other lines have there, for a literal
+    /// block scalar (`|`), whose lines are the document's; `None` for one written otherwise, whose diagnostics are at
+    /// the start of its value, `at`.
+    pub(crate) lines: Option<ExampleLines>,
+    /// Where its value starts in the document, when known.
+    pub(crate) at: Option<Location>,
+}
+
+/// Where a literal block scalar's lines are in the document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ExampleLines {
+    /// The document's line its first line is on.
+    pub(crate) first: usize,
+    /// The column, from 1, each of its lines starts at.
+    pub(crate) column: usize,
+}
+
+impl Serialize for SignatureExample {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.source)
     }
 }
 

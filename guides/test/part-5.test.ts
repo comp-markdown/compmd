@@ -273,6 +273,7 @@ const TRIGGERS: Record<string, Trigger> = {
   },
   W122: { text: "```compmd component=note\nprint: sideways\n---\nN.\n```\n" },
   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
+  W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
 };
 
 describe("chapter 26, the diagnostics", () => {

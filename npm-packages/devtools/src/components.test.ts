@@ -72,6 +72,7 @@ describe("the Components tab's words", () => {
       signature: { params: [], slots, headings: "relative" as const },
     });
     expect(slotsText(listed(["default", { name: "row", each: "rows", as: "r" }]))).toBe("default, row (each rows)");
+    expect(slotsText(listed([{ name: "footer", doc: "A line under the text." }])), "a documented slot").toBe("footer");
     expect(slotsText(listed(null))).toBeUndefined();
     expect(slotsText({ name: "c", kind: "jsx", uses: [] })).toBeUndefined();
   });

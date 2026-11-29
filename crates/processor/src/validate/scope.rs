@@ -167,11 +167,7 @@ impl<'r> Scope<'r> {
     fn has_slot(&self, name: &str) -> bool {
         self.definition
             .and_then(|signature| signature.slots.as_ref())
-            .is_some_and(|slots| {
-                slots
-                    .iter()
-                    .any(|slot| slot.name().replace('-', "_") == name)
-            })
+            .is_some_and(|slots| slots.iter().any(|slot| slot.name.replace('-', "_") == name))
     }
 
     /// Whether a body here has its invocation's fallback, `md.fallback` (spec §7.2): a definition's that declares no
@@ -188,7 +184,7 @@ impl<'r> Scope<'r> {
             .and_then(|signature| signature.slots.as_ref())
             .into_iter()
             .flatten()
-            .map(|slot| slot.name().replace('-', "_"));
+            .map(|slot| slot.name.replace('-', "_"));
         let mut names: Vec<String> = std::iter::once("default".to_string())
             .chain(declared)
             .collect();

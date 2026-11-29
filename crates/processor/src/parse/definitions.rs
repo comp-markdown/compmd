@@ -1,13 +1,15 @@
 //! Fenced code with `component=` in its info string: component definitions and signature fences (spec §7, §7.3).
 
+use super::documentation::{DocumentationKeys, Places};
 use super::params::{self, is_name};
 use super::source::right;
 use super::yaml;
 use super::{Converter, Labels};
 use crate::diagnostic::Location;
 use crate::tree::{
-    Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, Headings, Node, Param,
-    Point, Position, Print, Signature, SignatureFence, SlotDeclaration, TypeName, Unquoted,
+    Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, ExampleLines, Headings,
+    Node, Param, Point, Position, Print, Signature, SignatureFence, SlotDeclaration, SlotTemplate,
+    TypeName, Unquoted,
 };
 use markdown::mdast;
 use serde_json::Value;
@@ -114,23 +116,47 @@ impl Converter<'_, '_> {
     fn signature(&self, yaml_text: &str, first: usize) -> Option<Signature> {
         let document = yaml::parse(yaml_text).ok()?;
         let yaml_lines: Vec<&str> = yaml_text.split('\n').collect();
-        // Where the text of the value at a pointer starts in the document: past its quote, and past what the fence's
-        // container (a list item, a quote) puts before each of its lines.
+        // Where column `column` of the YAML's line `yaml_line` is in the document: past what the fence's container (a
+        // list item, a quote) puts before each of its lines.
+        let place = |yaml_line: usize, column: usize| -> Option<Location> {
+            let written = yaml_lines.get(yaml_line.checked_sub(1)?)?;
+            let (line, start) = self.source.line(first + yaml_line - 1)?;
+            let before = line.chars().count().saturating_sub(written.chars().count());
+            Some(right(start, before + column).into())
+        };
+        // Where the text of the value at a pointer starts in the document: past its quote.
         let text_at = |pointer: &str| -> Option<Location> {
             let mark = document.values.get(pointer)?;
-            let yaml_line = yaml_lines.get(mark.line.checked_sub(1)?)?;
-            let (line, start) = self.source.line(first + mark.line - 1)?;
-            let before = line
-                .chars()
-                .count()
-                .saturating_sub(yaml_line.chars().count());
-            let quoted = yaml_line
+            let quoted = yaml_lines
+                .get(mark.line.checked_sub(1)?)?
                 .chars()
                 .nth(mark.column)
                 .is_some_and(|c| c == '"' || c == '\'');
-            Some(right(start, before + mark.column + usize::from(quoted)).into())
+            place(mark.line, mark.column + usize::from(quoted))
         };
-        Some(signature(&document.value, &text_at))
+        // Where the lines of the literal block scalar at a pointer are in the document: the YAML marks it where its
+        // text starts, on the line after the one its `|` ends.
+        let literal_at = |pointer: &str| -> Option<ExampleLines> {
+            let mark = document.values.get(pointer)?;
+            let header = yaml_lines.get(mark.line.checked_sub(2)?)?.trim_end();
+            let indicators = header
+                .trim_end_matches(['-', '+', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+            if !indicators.ends_with('|') {
+                return None;
+            }
+            let start = place(mark.line, mark.column)?;
+            Some(ExampleLines {
+                first: start.line,
+                column: start.column,
+            })
+        };
+        Some(signature(
+            &document.value,
+            &Places {
+                text_at: &text_at,
+                literal_at: &literal_at,
+            },
+        ))
     }
 }
 
@@ -144,8 +170,10 @@ pub(crate) fn type_pointer(pointer: &str, written: &Value) -> String {
     }
 }
 
-/// A signature read from its YAML `value`; `text_at` gives where the text of the value at a JSON pointer starts.
-fn signature(value: &Value, text_at: &dyn Fn(&str) -> Option<Location>) -> Signature {
+/// A signature read from its YAML `value`; `places` gives where its values are.
+fn signature(value: &Value, places: &Places) -> Signature {
+    let text_at = places.text_at;
+    let mut documentation = DocumentationKeys::new(places);
     let mut params: Vec<Declaration> = value
         .get("params")
         .and_then(Value::as_object)
@@ -154,11 +182,21 @@ fn signature(value: &Value, text_at: &dyn Fn(&str) -> Option<Location>) -> Signa
                 .iter()
                 .map(|(name, declared)| {
                     let at = text_at(&type_pointer(&format!("/params/{name}"), declared));
+                    if declared.is_object() {
+                        documentation.text(
+                            declared.get("doc"),
+                            &format!("/params/{name}/doc"),
+                            &format!("the param `{name}`'s `doc`"),
+                        );
+                    }
                     declaration(name, declared, at)
                 })
                 .collect()
         })
         .unwrap_or_default();
+    let doc = documentation.text(value.get("doc"), "/doc", "the signature's `doc`");
+    let examples = documentation.examples(value.get("examples"));
+    let slots = slots(value.get("slots"), &mut documentation);
     let headings = if value.get("headings").and_then(Value::as_str) == Some("absolute") {
         Headings::Absolute
     } else {
@@ -171,11 +209,12 @@ fn signature(value: &Value, text_at: &dyn Fn(&str) -> Option<Location>) -> Signa
     let (print, print_written) = print(value.get("print"), || text_at("/print"));
     Signature {
         params,
-        slots: slots(value.get("slots")),
+        slots,
         headings,
         renders,
         print,
         print_written,
+        documentation: documentation.finish(doc, examples),
     }
 }
 
@@ -226,8 +265,12 @@ fn renders(value: Option<&Value>) -> Option<Vec<String>> {
     (!languages.is_empty()).then_some(languages)
 }
 
-/// `slots`: a list of names, or a mapping from names to options, where `{each, as}` makes a template slot.
-fn slots(value: Option<&Value>) -> Option<Vec<SlotDeclaration>> {
+/// `slots`: a list of names, or a mapping from names to options, where `{each, as}` makes a template slot and `doc`
+/// documents the slot; a `doc` that isn't a string is found by `misdocumented`.
+fn slots(
+    value: Option<&Value>,
+    misdocumented: &mut DocumentationKeys,
+) -> Option<Vec<SlotDeclaration>> {
     let name = |value: &Value| {
         value
             .as_str()
@@ -237,23 +280,31 @@ fn slots(value: Option<&Value>) -> Option<Vec<SlotDeclaration>> {
         Value::Array(names) => Some(
             names
                 .iter()
-                .map(|n| SlotDeclaration::Name(name(n)))
+                .map(|n| SlotDeclaration::named(name(n)))
                 .collect(),
         ),
         Value::Object(entries) => Some(
             entries
                 .iter()
                 .map(|(slot, options)| {
-                    match (
+                    let template = match (
                         options.get("each").and_then(Value::as_str),
                         options.get("as").and_then(Value::as_str),
                     ) {
-                        (Some(each), Some(binding)) => SlotDeclaration::Template {
-                            name: slot.clone(),
+                        (Some(each), Some(binding)) => Some(SlotTemplate {
                             each: each.to_string(),
                             binding: binding.to_string(),
-                        },
-                        _ => SlotDeclaration::Name(slot.clone()),
+                        }),
+                        _ => None,
+                    };
+                    SlotDeclaration {
+                        name: slot.clone(),
+                        template,
+                        doc: misdocumented.text(
+                            options.get("doc"),
+                            &format!("/slots/{slot}/doc"),
+                            &format!("the slot `{slot}`'s `doc`"),
+                        ),
                     }
                 })
                 .collect(),

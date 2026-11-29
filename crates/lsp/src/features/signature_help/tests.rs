@@ -50,3 +50,15 @@ fn a_param_list_gives_the_components_params_with_the_one_written() {
         None
     );
 }
+
+#[test]
+fn a_documented_component_gives_its_doc() {
+    let note = "```compmd component=note\ndoc: A note beside the text.\n---\nN.\n```\n\n";
+    let help = helped(&format!("{note}:: note[N] {{pad|ding=s}}\n"));
+    let Some(Documentation::MarkupContent(doc)) = &help.signatures[0].documentation else {
+        panic!("its doc");
+    };
+    assert_eq!(doc.value, "A note beside the text.");
+    let undocumented = helped("::: box {bor|der=subtle}\n::: /box\n");
+    assert_eq!(undocumented.signatures[0].documentation, None);
+}

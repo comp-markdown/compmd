@@ -3,7 +3,7 @@
 
 use crate::diagnostic::{Code, Fix, Location};
 use crate::nearest::nearest;
-use crate::tree::{Container, Point, Signature, SlotDeclaration};
+use crate::tree::{Container, Point, Signature};
 use crate::validate::Checker;
 
 impl Checker<'_, '_> {
@@ -29,7 +29,7 @@ impl Checker<'_, '_> {
         if !signature.declares_slot("default") {
             self.no_default_slot(name, container, start);
         }
-        let declared: Vec<&str> = slots.iter().map(SlotDeclaration::name).collect();
+        let declared: Vec<&str> = slots.iter().map(|slot| slot.name.as_str()).collect();
         for slot in container
             .slots
             .iter()

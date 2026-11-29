@@ -70,14 +70,23 @@ fn about(subject: &Subject) -> String {
         } => {
             let names: Vec<String> = slots
                 .iter()
-                .map(|slot| format!("`{}`", markdown::slot_name(slot)))
+                .map(|slot| format!("`{}`", slot.name))
                 .collect();
             let declared = if names.is_empty() {
                 "none".to_owned()
             } else {
                 names.join(", ")
             };
-            format!("**`{slot}`**, a slot of `{component}`, which declares {declared}")
+            let mut text =
+                format!("**`{slot}`**, a slot of `{component}`, which declares {declared}");
+            if let Some(doc) = slots
+                .iter()
+                .find(|declared| declared.name == *slot)
+                .and_then(|declared| declared.doc.as_ref())
+            {
+                let _ = write!(text, "\n\n{}", doc.trim_end());
+            }
+            text
         }
         Subject::Path { path, name } => {
             let mut text = format!("`{path}`");

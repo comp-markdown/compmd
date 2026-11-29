@@ -14,9 +14,7 @@ use crate::expanded::{self, Container, Content, Instance, Leaf};
 use crate::nesting::NESTING;
 use crate::reserved::Keyword;
 use crate::resolve::{Binding, Body, Component};
-use crate::tree::{
-    self, DeclaredType, DefaultValue, Node, Param, ParamValue, Signature, SlotDeclaration,
-};
+use crate::tree::{self, DeclaredType, DefaultValue, Node, Param, ParamValue, Signature};
 use std::mem;
 use std::rc::Rc;
 
@@ -442,13 +440,10 @@ impl<'r> Expander<'r> {
             .slots
             .iter()
             .flatten()
-            .find_map(|slot| match slot {
-                SlotDeclaration::Template {
-                    name: slot,
-                    each,
-                    binding,
-                } if slot == name => Some((each, binding)),
-                _ => None,
+            .filter(|slot| slot.name == name)
+            .find_map(|slot| {
+                let template = slot.template.as_ref()?;
+                Some((&template.each, &template.binding))
             })?;
         let param = |key: &str| given.iter().find(|param| key_of(param) == key).copied();
         let items = match param(each).and_then(|param| self.param_value(param, None, env)) {

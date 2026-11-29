@@ -139,6 +139,9 @@ named! {
         W125 = "W125",
         /// A box's `color` and `background`, both colors the processor can tell, contrast below 4.5:1.
         W126 = "W126",
+        /// A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of
+        /// strings; the key is ignored.
+        W127 = "W127",
     }
 }
 

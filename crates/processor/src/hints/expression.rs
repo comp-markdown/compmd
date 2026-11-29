@@ -5,9 +5,7 @@
 use super::{Completion, Found, Place, Subject};
 use crate::cel::{self, Program, Type};
 use crate::md::{self, Signatures};
-use crate::tree::{
-    Container, Definition, DefinitionBody, Node, ParamValue, Signature, SlotDeclaration,
-};
+use crate::tree::{Container, Definition, DefinitionBody, Node, ParamValue, Signature};
 use crate::validate::scope::Scope;
 use serde::Serialize;
 
@@ -107,13 +105,10 @@ fn bind(place: &Place, container: &Container, slot: &str, sees: &mut Sees) {
     let template = slots
         .into_iter()
         .flatten()
-        .find_map(|declared| match declared {
-            SlotDeclaration::Template {
-                name,
-                each,
-                binding,
-            } if name == slot => Some((each, binding)),
-            _ => None,
+        .filter(|declared| declared.name == slot)
+        .find_map(|declared| {
+            let template = declared.template.as_ref()?;
+            Some((&template.each, &template.binding))
         });
     let Some((each, binding)) = template else {
         return;

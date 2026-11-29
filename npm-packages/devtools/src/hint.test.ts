@@ -1,6 +1,6 @@
 import type { ExpressionFunction, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
 import { describe, expect, it } from "vitest";
-import { lineOf, runs, type HintLine } from "./hint.ts";
+import { firstSentence, lineOf, runs, type HintLine } from "./hint.ts";
 
 const range = { start: { line: 1, column: 1 }, end: { line: 1, column: 2 } };
 const hintOf = (subject: HintSubject, completions: PositionalHint["completions"] = []): PositionalHint => ({ range, subject, completions, diagnostics: [] });
@@ -71,6 +71,15 @@ describe("lineOf", () => {
     expect(written(lineOf(hintOf({ kind: "component", name: "nope" })))).toEqual(["**nope** stands for no component here"]);
   });
 
+  it("says a documented component's first sentence", () => {
+    const signature = { params: [], slots: null, headings: "relative" as const, doc: "A box for one thing: a recipe, a `place`.\nCards in a grid make a row.\n\nMore." };
+    expect(written(lineOf(hintOf({ kind: "component", name: "card", component: { kind: "compmd", provided: false, signature } })))).toEqual([
+      "**card**, a CompMD component defined in this document",
+      "A box for one thing: a recipe, a `place`.",
+      "no slots",
+    ]);
+  });
+
   it("names a fence's language by its renderer, or says it shows as code", () => {
     const shout = { kind: "compmd", provided: false };
     expect(written(lineOf(hintOf({ kind: "language", language: "yell", renderer: "shout", component: shout })))[0]).toBe("**shout**, a CompMD component defined in this document");
@@ -135,5 +144,15 @@ describe("runs", () => {
   it("makes backtick spans code", () => {
     expect(runs("takes `none` or a length")).toEqual([{ text: "takes " }, { text: "none", code: true }, { text: " or a length" }]);
     expect(runs("`a`")).toEqual([{ text: "a", code: true }]);
+  });
+});
+
+describe("firstSentence", () => {
+  it("is the first paragraph on one line, up to its first full stop", () => {
+    expect(firstSentence("A card.\nWith more.")).toBe("A card.");
+    expect(firstSentence("  Is it? Yes.")).toBe("Is it?");
+    expect(firstSentence("Version 1.2 of the card")).toBe("Version 1.2 of the card");
+    expect(firstSentence("A card\nwith no stop\n\nAnother paragraph.")).toBe("A card with no stop");
+    expect(firstSentence("")).toBe("");
   });
 });

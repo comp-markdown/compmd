@@ -535,7 +535,7 @@ slots: [default, footer]
 
 ### 7.3 Signatures and type declarations
 
-A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, and `slots` lists slot names. The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
+A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, `slots` lists slot names, and `doc` and `examples` document the component (*Documentation*, below). The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
 
 A declaration has a short form, a YAML string in this grammar:
 
@@ -566,7 +566,7 @@ params:
 | --------- | ----------------------------------------------------------------------------------------- |
 | `type`    | required; a `type` from the grammar above, with an optional `?`                           |
 | `default` | optional; any YAML value of that type                                                     |
-| `doc`     | optional; a description for editors and tools                                             |
+| `doc`     | optional; a description for editors and tools, in Markdown (*Documentation*, below)       |
 | `from`    | data `schema` only; the key in the data, when it differs from the declared name           |
 
 - A param without a default is required, unless its type ends in `?` (optional, no value).
@@ -576,12 +576,32 @@ params:
 - Enum members are names, written without quotes, so every short form is a valid YAML string. A member with spaces needs the whole declaration quoted (`status: '"to do" | done = done'`).
 - A short form whose default contains `: ` (a JSON object, some strings) isn't valid YAML; use the long form.
 - A short form's default is one param value (section 3.1), so an unquoted one ends at its first white space. Text after it is F011, reported where that text starts, with a fix that quotes the whole default (`book: string = "Klara and the Sun"`); the default is what comes before the white space.
-- `slots` lists slot names; `default` names the default slot. A component with no `slots` key takes no body: using it as a container is F018. `slots` may instead be a mapping from slot name to options, for template slots (section 7.5): `slots: {default: {each: rows, as: as}, footer: {}}`.
+- `slots` lists slot names; `default` names the default slot. A component with no `slots` key takes no body: using it as a container is F018. `slots` may instead be a mapping from slot name to options, for template slots (section 7.5) and slots' docs: `slots: {default: {each: rows, as: as}, footer: {doc: A line under the text.}}`.
 - `headings` is `relative` (the default) or `absolute`: whether headings in a `compmd` definition's body are shifted to fit where it is used (section 7.2).
 - `print` is `drawn` (the default) or `fallback`, for a host-language component: what a use of it shows on paper (section 14). `fallback` is for a component that means nothing there, an interactive map or a video: each use prints its fallback (section 4.5) instead of the component. Any other value, or `print` in a `compmd` definition, whose Markdown prints as it renders, is W122, and the component prints as drawn.
 - `renders` is a language, or a list of languages that are names of one (`[mermaid, mmd]`): the component is also a code renderer for them (section 7.7). It has a required `string` param `code`, which holds the block's text, without declaring it. A signature MAY declare `code` to document it, but only as a required `string` with no default (F009 otherwise). A code renderer has no `slots`.
 - A `name` param is a bare value that must be a CEL identifier and is never evaluated: the name a template slot binds. A `name` param given an expression or anything but an identifier is F009. There is no `expression` type: any param accepts `(…)`, and its type says what the value is, not how it's written.
 - A `compmd` definition's body MAY invoke other components, including built-ins. Direct or indirect recursion is F019. A code block a code renderer renders invokes it (section 7.7), so a body that leads back to its component through such a block recurses too.
+- **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the component's name resolves to this component, as if the example had imported it. A processor processes them with the document that holds the signature, not where the component is imported or used. Their diagnostics are that document's: for an example written as a literal block scalar (`|`), at their line and column in the signature; for one written otherwise, at the start of its value. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, at the value, and the key is ignored: documentation never changes what a component does.
+
+```yaml
+doc: A box with an image on top, then what you write in it, then a footer.
+slots:
+  default:
+    doc: The card's text, its title a heading at the level your document needs.
+  footer:
+    doc: A line under the text, such as a link to read on.
+examples:
+  - |
+    ::: card
+    ### The harbour at dusk
+
+    A walk along the old quay, an hour before the boats come in.
+
+    :: #footer
+    [Read the walk](harbour.comp.md)
+    ::: /card
+```
 
 ### 7.4 The host contract
 
@@ -1512,6 +1532,7 @@ Every diagnostic MUST name its code, the line and column where it was detected, 
 | W124 | `stretch-link` on a box that holds no link (section 9.2): nothing to cover the box with | the block                                                            |
 | W125 | `object-fit` or `object-position` on a box that is neither a host-language component's nor an image box (section 9.2): nothing it fits | the block                                                            |
 | W126 | A box's `color` and `background`, both written as opaque CSS colors in hex, `rgb()` or `hsl()`, contrast below 4.5:1 (section 9.2) | the block                                                            |
+| W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
 
 ### 10.3 Recovery rules (lenient mode)
 
@@ -1627,7 +1648,7 @@ A param is `{key, breakpoint, kind, value, position}`:
 - Params from continuation lines join their opener's or leaf's `params`; their positions keep the line they came from.
 - A repeated param (F017) keeps only its first occurrence.
 
-A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), and `print: "fallback"` for a component that prints its fallback (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot, `{name, each, as}`; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
+A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc` and `examples` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
 
 - `type` is a type name (`"string"`, `"length"`, …), `{"enum": [members]}`, or `{"input": type}` for `input<type>`.
 - `default` is null, or a param value from the short form (`{"kind": "bare", "value": "tip"}`), or `{"kind": "yaml", "value": …}` from the long form.

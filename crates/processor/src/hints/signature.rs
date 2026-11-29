@@ -28,6 +28,9 @@ pub enum SignatureHelp {
         /// The one the place is on, by its index in `params`.
         #[serde(skip_serializing_if = "Option::is_none")]
         active: Option<usize>,
+        /// The component's `doc`, Markdown (spec §7.3).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        doc: Option<String>,
     },
 }
 
@@ -50,10 +53,15 @@ pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<SignatureHelp> {
     };
     let params = place.params(&component);
     let active = written.and_then(|name| params.iter().position(|param| param.name == name));
+    let doc = place
+        .component(&component)
+        .and_then(|component| component.signature.as_ref()?.doc())
+        .map(str::to_string);
     Some(SignatureHelp::Params {
         component,
         params,
         active,
+        doc,
     })
 }
 

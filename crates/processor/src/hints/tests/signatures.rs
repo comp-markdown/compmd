@@ -72,11 +72,13 @@ fn a_param_list_with_every_param_and_the_one_the_caret_is_on() {
         component,
         params,
         active,
+        doc,
     }) = help("::: box {border=subtle bor‸der=x}\n::: /box\n")
     else {
         panic!("a param list");
     };
     assert_eq!(component, "box");
+    assert_eq!(doc, None, "the built-ins aren't documented yet");
     assert_eq!(
         active.map(|active| params[active].name.as_str()),
         Some("border")

@@ -9,7 +9,7 @@ mod declarations;
 mod fence_body;
 
 use compmd::analysis::ComponentProps;
-use compmd::tree::{Node, SignatureFence, SlotDeclaration};
+use compmd::tree::{Node, SignatureFence};
 use compmd_components::ComponentReader;
 use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
 
@@ -87,9 +87,7 @@ fn updated(
         .and_then(|signature| signature.slots.as_ref())
         .into_iter()
         .flatten()
-        .map(|slot| match slot {
-            SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. } => name.clone(),
-        })
+        .map(|slot| slot.name.clone())
         .collect();
     let new = fence_body::updated(&body, declared, rest, &slots);
     if new == body {

@@ -15,8 +15,8 @@ use super::names::{Binding, Builder, Level, Names, Renderer};
 use super::origin::CORE;
 use super::source::Source;
 use super::{
-    Ambient, Body, Component, ComponentId, Document, DocumentId, Font, FontNames, Found, Language,
-    Origin, Parses, Resolved, Store, uses,
+    Ambient, Body, Component, ComponentId, Document, DocumentId, Documented, Font, FontNames,
+    Found, Language, Origin, Parses, Resolved, Store, uses,
 };
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
 use crate::host::NeededPack;
@@ -75,6 +75,8 @@ pub(super) struct Loader<'h, 'p> {
     asks: Vec<Ask>,
     /// Where each component file import is written, its `names` entry: it has no definition fence to report at.
     file_imports: HashMap<ComponentId, Location>,
+    /// For an example of a signature, the component it documents, until the example binds its name.
+    documented: Option<Documented>,
 }
 
 impl<'h, 'p> Loader<'h, 'p> {
@@ -102,6 +104,15 @@ impl<'h, 'p> Loader<'h, 'p> {
             pending: IndexSet::new(),
             asks: Vec::new(),
             file_imports: HashMap::new(),
+            documented: None,
+        }
+    }
+
+    /// The loader of an example of a signature, which `documented`'s name stands for in it.
+    pub(super) fn documenting(self, documented: Documented) -> Self {
+        Self {
+            documented: Some(documented),
+            ..self
         }
     }
 
@@ -174,6 +185,11 @@ impl<'h, 'p> Loader<'h, 'p> {
         let mut fonts = FontNamesBuilder::default();
         for import in self.document(id).settings.imports.clone() {
             self.import(id, &import, &mut names, &mut fonts);
+        }
+        if self.document(id).origin == self.main
+            && let Some(documented) = self.documented.take()
+        {
+            self.bind_documented(documented, &mut names);
         }
         self.implicit(id, &mut names);
         self.define(id, &mut names);
@@ -444,6 +460,26 @@ impl<'h, 'p> Loader<'h, 'p> {
                     }
                 }
             }
+        }
+    }
+
+    /// The component an example of a signature documents, bound to its name, as a listed import binds one: loaded from
+    /// its document as it is now, whatever that document exports (spec §7.3). Its name stands for nothing when the
+    /// document has no component of it.
+    fn bind_documented(&mut self, documented: Documented, names: &mut Builder) {
+        let Documented {
+            path,
+            text,
+            parsed,
+            name,
+        } = documented;
+        let origin = Origin::main(&path);
+        let id = match self.loaded.get(&origin) {
+            Some(id) => *id,
+            None => self.load(origin, text, parsed, false),
+        };
+        if let Some(Binding::Component(component, _)) = self.document(id).names.get(&name) {
+            names.declare(&name, Binding::Component(*component, Level::Listed));
         }
     }
 

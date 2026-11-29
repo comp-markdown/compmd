@@ -376,15 +376,19 @@ impl Processor<Parsed> {
             ambient.clone(),
             policy.clone(),
             resolve::Parses::default(),
+            None,
         )
     }
 
+    /// Stage 2 with what an earlier resolve kept, `parses`; for an example of a signature, `documented` is the
+    /// component it documents, which its name stands for in it (spec §7.3).
     fn resolve_in(
         self,
         store: HostFiles,
         ambient: Ambient,
         policy: Policy,
         mut parses: resolve::Parses,
+        documented: Option<resolve::Documented>,
     ) -> Processor<Resolved> {
         self.stage("resolve", |parsed, diagnostics| {
             let Parsed {
@@ -395,17 +399,28 @@ impl Processor<Parsed> {
                 example,
                 props: _,
             } = parsed;
-            let resolved = resolve::resolve(
-                &path,
-                text,
-                document.for_resolving(),
-                store.store(),
-                resolve::Host {
-                    ambient: &ambient,
-                    policy: &policy,
-                },
-                &mut parses,
-            );
+            let host = resolve::Host {
+                ambient: &ambient,
+                policy: &policy,
+            };
+            let resolved = match documented {
+                None => resolve::resolve(
+                    &path,
+                    text,
+                    document.for_resolving(),
+                    store.store(),
+                    host,
+                    &mut parses,
+                ),
+                Some(documented) => resolve::resolve_documenting(
+                    &path,
+                    (text, document.for_resolving()),
+                    store.store(),
+                    host,
+                    &mut parses,
+                    documented,
+                ),
+            };
             let edit_context = EditContext {
                 path,
                 options,

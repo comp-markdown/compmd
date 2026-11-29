@@ -54,6 +54,22 @@ fn a_component_name_replaces_what_is_written() {
 }
 
 #[test]
+fn a_documented_component_and_its_slots_have_their_docs() {
+    let card = "```compmd component=card\ndoc: A box for one thing.\nslots:\n  default: {}\n  footer:\n    doc: A line under the text.\n---\n{{md.slot}}\n```\n\n";
+    assert_eq!(
+        documentation(&item(&format!("{card}::: ca|\n"), "card")),
+        "A box for one thing."
+    );
+    assert_eq!(documentation(&item("::: bo|\n", "box")), "");
+    let slot = item(
+        &format!("{card}::: card\nA.\n\n:: #fo|\n::: /card\n"),
+        "footer",
+    );
+    assert_eq!(slot.kind, Some(CompletionItemKind::FIELD));
+    assert_eq!(documentation(&slot), "A line under the text.");
+}
+
+#[test]
 fn a_packs_component_is_offered_with_its_import_unless_the_document_names_it() {
     let notes = [
         PackComponent {

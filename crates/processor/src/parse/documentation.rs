@@ -1,0 +1,96 @@
+//! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots, and
+//! `examples`, each kept with where it is written; one whose value has the wrong type is W127, and ignored.
+
+use crate::diagnostic::Location;
+use crate::tree::{Documentation, ExampleLines, SignatureExample};
+use serde_json::Value;
+
+/// Where a signature's values are in the document, by JSON pointer.
+pub(super) struct Places<'p> {
+    /// Where the text of a value starts.
+    pub(super) text_at: &'p dyn Fn(&str) -> Option<Location>,
+    /// Where the lines of a literal block scalar are; `None` for a value written otherwise.
+    pub(super) literal_at: &'p dyn Fn(&str) -> Option<ExampleLines>,
+}
+
+/// A signature's documentation keys being read: each whose value has the wrong type is found, with where it is and
+/// what W127 says of it.
+pub(super) struct DocumentationKeys<'p> {
+    places: &'p Places<'p>,
+    found: Vec<(Location, String)>,
+}
+
+impl<'p> DocumentationKeys<'p> {
+    pub(super) fn new(places: &'p Places<'p>) -> Self {
+        Self {
+            places,
+            found: Vec::new(),
+        }
+    }
+
+    /// The text of a `doc`, `what`, whose value is `value`, at `pointer`; `None` when it has none, or one that isn't a
+    /// string.
+    pub(super) fn text(
+        &mut self,
+        value: Option<&Value>,
+        pointer: &str,
+        what: &str,
+    ) -> Option<String> {
+        if let Value::String(text) = value? {
+            return Some(text.clone());
+        }
+        self.found(pointer, format!("{what} isn't a string, so it is ignored"));
+        None
+    }
+
+    /// `examples`, `value`: none when it isn't a list of strings.
+    pub(super) fn examples(&mut self, value: Option<&Value>) -> Vec<SignatureExample> {
+        let Some(value) = value else {
+            return Vec::new();
+        };
+        let sources: Option<Vec<&str>> = value
+            .as_array()
+            .and_then(|items| items.iter().map(Value::as_str).collect());
+        let Some(sources) = sources else {
+            self.found(
+                "/examples",
+                "`examples` isn't a list of strings, so it is ignored".to_string(),
+            );
+            return Vec::new();
+        };
+        sources
+            .into_iter()
+            .enumerate()
+            .map(|(index, source)| {
+                let pointer = format!("/examples/{index}");
+                SignatureExample {
+                    source: source.to_string(),
+                    lines: (self.places.literal_at)(&pointer),
+                    at: (self.places.text_at)(&pointer),
+                }
+            })
+            .collect()
+    }
+
+    /// The signature's documentation: its `doc`, its `examples` and the keys found with the wrong type; `None` when
+    /// it has none of them.
+    pub(super) fn finish(
+        self,
+        doc: Option<String>,
+        examples: Vec<SignatureExample>,
+    ) -> Option<Box<Documentation>> {
+        (doc.is_some() || !examples.is_empty() || !self.found.is_empty()).then(|| {
+            Box::new(Documentation {
+                doc,
+                examples,
+                misdocumented: self.found,
+            })
+        })
+    }
+
+    fn found(&mut self, pointer: &str, message: String) {
+        if let Some(at) = (self.places.text_at)(pointer) {
+            self.found.push((at, message));
+        }
+    }
+}

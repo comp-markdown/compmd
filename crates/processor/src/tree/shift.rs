@@ -189,6 +189,17 @@ impl Shift for Signature {
         if let Some((at, _)) = &mut self.print_written {
             at.shift(by);
         }
+        if let Some(documentation) = &mut self.documentation {
+            for example in &mut documentation.examples {
+                example.at.shift(by);
+                if let Some(lines) = &mut example.lines {
+                    lines.first = lines.first.saturating_add_signed(by.lines);
+                }
+            }
+            for (at, _) in &mut documentation.misdocumented {
+                at.shift(by);
+            }
+        }
     }
 }
 

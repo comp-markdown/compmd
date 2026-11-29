@@ -225,7 +225,7 @@ pub(crate) fn mismatches(file: &str, signature: &Signature, props: &Props) -> Ve
         }
     }
     for slot in signature.slots.iter().flatten() {
-        let name = slot.name();
+        let name = slot.name.as_str();
         let slot_name = slot_prop(name);
         if prop(&slot_name).is_none() && !props.rest {
             found.push(Mismatch {

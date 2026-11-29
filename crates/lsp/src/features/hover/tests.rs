@@ -68,6 +68,42 @@ fn a_components_name_its_params_and_its_slots() {
     );
 }
 
+/// A card documented in its signature: its `doc`, a slot's, and two examples, one with backticks in it. (No `|` in
+/// it, which marks the caret.)
+const DOCUMENTED: &str = "```compmd component=card\ndoc: A box for one thing, such as a recipe.\nslots:\n  default:\n    doc: The card's text.\n  footer: {}\nexamples:\n  - \"::: card\\nThe harbour at dusk.\\n::: /card\\n\"\n  - \"::: card\\nA fence: ```\\n::: /card\"\n---\n{{md.slot}}\n```\n\n";
+
+#[test]
+fn a_documented_component_shows_its_doc_its_slots_docs_and_its_examples() {
+    let hovered = text_at(&format!("{DOCUMENTED}::: ca|rd\nText.\n::: /card\n"));
+    assert!(
+        hovered.contains("defined in this document\n\nA box for one thing, such as a recipe."),
+        "the doc, under the first line: {hovered}"
+    );
+    assert!(
+        hovered.contains("Slots:\n- `default`: The card's text.\n- `footer`"),
+        "each slot, with its doc: {hovered}"
+    );
+    assert!(
+        hovered.contains("Example 1:\n\n```compmd\n::: card\nThe harbour at dusk.\n::: /card\n```"),
+        "{hovered}"
+    );
+    assert!(
+        hovered.contains("Example 2:\n\n````compmd\n::: card\nA fence: ```\n::: /card\n````"),
+        "a fence longer than the backticks in the example: {hovered}"
+    );
+    let slot = text_at(&format!(
+        "{DOCUMENTED}::: card\nA.\n\n:: #defau|lt\nB.\n::: /card\n"
+    ));
+    assert!(slot.ends_with("\n\nThe card's text."), "{slot}");
+    let undocumented = text_at(&format!(
+        "{DOCUMENTED}::: card\nA.\n\n:: #foot|er\nB.\n::: /card\n"
+    ));
+    assert!(
+        undocumented.ends_with("declares `default`, `footer`"),
+        "{undocumented}"
+    );
+}
+
 #[test]
 fn a_name_that_stands_for_nothing_with_its_diagnostic() {
     let unknown = text_at(":: nop|e[A]\n");

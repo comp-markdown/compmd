@@ -434,6 +434,8 @@ export interface Completion {
   label: string;
   text: string;
   detail?: string;
+  /** What its signature says of it, Markdown: a component's `doc` (spec §7.3). */
+  doc?: string;
 }
 
 /** A function an expression can call (spec §8.2). */

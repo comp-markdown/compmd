@@ -7,6 +7,7 @@
 
 mod blocks;
 pub(crate) mod definitions;
+mod documentation;
 mod edit;
 pub(crate) mod frontmatter;
 mod inlines;

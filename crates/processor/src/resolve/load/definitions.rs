@@ -11,7 +11,7 @@ use crate::resolve::names::{Binding, Builder, Level};
 use crate::resolve::{Body, Component, ComponentId, DocumentId};
 use crate::tree::{
     Declaration, DeclaredType, Definition, DefinitionBody, Node, Param, Print, Signature,
-    SignatureFence, SlotDeclaration, TypeName,
+    SignatureFence, TypeName,
 };
 use crate::validate::universal::Universal;
 use std::collections::{HashMap, HashSet};
@@ -149,7 +149,7 @@ impl Loader<'_, '_> {
     fn check_params(&mut self, id: DocumentId, signature: &Signature, at: Location, compmd: bool) {
         let mut slots: HashMap<String, &str> = HashMap::new();
         for slot in signature.slots.iter().flatten() {
-            let (SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. }) = slot;
+            let name = &slot.name;
             match slots.insert(name.replace('-', "_"), name) {
                 Some(other) if other != name => self.report(
                     id,
@@ -183,6 +183,9 @@ impl Loader<'_, '_> {
         }
         self.check_code(id, signature, at);
         self.check_print(id, signature, compmd);
+        for (at, why) in signature.misdocumented() {
+            self.report(id, Code::W127, *at, why.clone());
+        }
     }
 
     /// W122 for a `print` that is neither `drawn` nor `fallback`, or that a `compmd` definition writes (spec §7.3):

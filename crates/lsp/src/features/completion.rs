@@ -100,6 +100,7 @@ fn hinted(hint: &PositionalHint, range: Range) -> Vec<CompletionItem> {
         .iter()
         .map(|completion| {
             let (kind, documentation) = described(hint.subject.as_ref(), completion);
+            let documentation = documentation.or_else(|| completion.doc.clone());
             CompletionItem {
                 label: completion.label.clone(),
                 kind: Some(kind),
@@ -137,7 +138,13 @@ fn described(
         Some(Subject::Param { .. } | Subject::Frontmatter { .. }) => {
             (CompletionItemKind::PROPERTY, None)
         }
-        Some(Subject::Slot { .. }) => (CompletionItemKind::FIELD, None),
+        Some(Subject::Slot { slots, .. }) => {
+            let slot = slots.iter().find(|slot| slot.name == completion.label);
+            (
+                CompletionItemKind::FIELD,
+                slot.and_then(|slot| slot.doc.clone()),
+            )
+        }
         Some(Subject::Type { .. }) => (CompletionItemKind::TYPE_PARAMETER, None),
         Some(Subject::Function { name, .. }) => {
             let prefix = if name.starts_with("md.") { "md." } else { "" };

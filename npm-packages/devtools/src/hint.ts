@@ -58,11 +58,19 @@ function functionParts(name: string, function_: ExpressionFunction): Run[][] {
   return parts;
 }
 
+/** A doc's first sentence, which the line has room for: its first paragraph on one line, up to its first full stop. */
+export function firstSentence(doc: string): string {
+  const paragraph = (doc.trim().split(/\n\s*\n/)[0] ?? "").replace(/\s+/g, " ");
+  const stop = /[.!?](\s|$)/.exec(paragraph);
+  return stop ? paragraph.slice(0, stop.index + 1) : paragraph;
+}
+
 function componentParts(name: string, component: ComponentHint | undefined): Run[][] {
   if (!component) return [[named(name), { text: " stands for no component here" }]];
   const parts: Run[][] = [[named(name), { text: ", " }, ...runs(origin(component))]];
   const signature = component.signature;
   if (!signature) return [...parts, [{ text: "no signature: its params go unchecked" }]];
+  if (signature.doc) parts.push(runs(firstSentence(signature.doc)));
   if (signature.params.length > 0) parts.push([{ text: "params " }, ...listed(signature.params.map(declarationText))]);
   parts.push(signature.slots ? [{ text: "slots " }, ...listed(signature.slots.map((slot) => (typeof slot === "string" ? slot : slot.name)))] : [{ text: "no slots" }]);
   return parts;

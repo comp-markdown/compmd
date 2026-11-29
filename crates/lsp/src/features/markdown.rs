@@ -103,9 +103,12 @@ pub(crate) fn pack_component(component: &PackComponent) -> String {
     text
 }
 
-/// A signature's params and slots.
+/// A signature's doc, params, slots and examples.
 fn signature_text(signature: &Signature) -> String {
     let mut text = String::new();
+    if let Some(doc) = signature.doc() {
+        let _ = write!(text, "\n\n{}", doc.trim_end());
+    }
     if !signature.params.is_empty() {
         text.push_str("\n\nParams:");
         for declared in &signature.params {
@@ -126,18 +129,42 @@ fn signature_text(signature: &Signature) -> String {
         }
     }
     if let Some(slots) = &signature.slots {
-        let names: Vec<String> = slots
-            .iter()
-            .map(|slot| format!("`{}`", slot_name(slot)))
-            .collect();
-        let _ = write!(text, "\n\nSlots: {}", names.join(", "));
+        if slots.iter().any(|slot| slot.doc.is_some()) {
+            text.push_str("\n\nSlots:");
+            for slot in slots {
+                let _ = write!(text, "\n- {}", slot_text(slot));
+            }
+        } else {
+            let names: Vec<String> = slots
+                .iter()
+                .map(|slot| format!("`{}`", slot.name))
+                .collect();
+            let _ = write!(text, "\n\nSlots: {}", names.join(", "));
+        }
+    }
+    let examples = signature.examples();
+    for (index, example) in examples.iter().enumerate() {
+        let heading = if examples.len() == 1 {
+            "Example".to_owned()
+        } else {
+            format!("Example {}", index + 1)
+        };
+        let _ = write!(text, "\n\n{heading}:\n\n{}", compmd_block(&example.source));
     }
     text
 }
 
-/// A slot's name.
-pub(crate) fn slot_name(slot: &SlotDeclaration) -> &str {
-    match slot {
-        SlotDeclaration::Name(name) | SlotDeclaration::Template { name, .. } => name,
+/// A slot: its name, and its doc when it has one.
+pub(crate) fn slot_text(slot: &SlotDeclaration) -> String {
+    match &slot.doc {
+        Some(doc) => format!("`{}`: {}", slot.name, doc.trim_end()),
+        None => format!("`{}`", slot.name),
     }
+}
+
+/// `source` as a ` ```compmd ` block, its fence longer than any run of backticks in it.
+fn compmd_block(source: &str) -> String {
+    let longest = source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+    let fence = "`".repeat(longest.max(2) + 1);
+    format!("{fence}compmd\n{}\n{fence}", source.trim_end_matches('\n'))
 }

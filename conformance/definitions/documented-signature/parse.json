@@ -1,0 +1,50 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentSignature",
+      "params": [],
+      "name": "card",
+      "signature": {
+        "params": [
+          {
+            "name": "tone",
+            "type": {
+              "enum": ["quiet", "loud"]
+            },
+            "optional": false,
+            "default": {
+              "kind": "yaml",
+              "value": "quiet"
+            },
+            "doc": "How much the card stands out from the page."
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "optional": true,
+            "default": null,
+            "doc": null
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "doc": "The card's text."
+          },
+          {
+            "name": "footer",
+            "doc": "A line under the text, such as a link to read on."
+          },
+          "aside"
+        ],
+        "headings": "relative",
+        "doc": "A box for one thing: a post's teaser, a recipe, a place to visit.\nCards in a `grid` make a row of them that wraps.\n",
+        "examples": [
+          "::: card\nThe harbour at dusk.\n::: /card\n",
+          "::: card {tone=loud}\nThe market opens at six.\n::: /card"
+        ]
+      }
+    }
+  ]
+}

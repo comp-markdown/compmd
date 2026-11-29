@@ -64,6 +64,7 @@ pub(crate) fn signature_help(help: &Help) -> SignatureHelp {
             component,
             params,
             active,
+            doc,
         } => {
             let mut label = format!("{component} {{");
             let mut parameters = Vec::new();
@@ -85,7 +86,7 @@ pub(crate) fn signature_help(help: &Help) -> SignatureHelp {
             SignatureHelp {
                 signatures: vec![SignatureInformation {
                     label,
-                    documentation: None,
+                    documentation: doc.clone().map(markdown_of),
                     parameters: Some(parameters),
                     active_parameter: None,
                 }],

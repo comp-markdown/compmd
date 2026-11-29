@@ -397,9 +397,7 @@ fn slot(place: &Place, at: usize, name: &str, start: usize) -> Option<Found> {
         .unwrap_or_default();
     let completions = slots
         .iter()
-        .map(|slot| match slot {
-            SlotDeclaration::Name(slot) | SlotDeclaration::Template { name: slot, .. } => slot,
-        })
+        .map(|slot| &slot.name)
         .filter(|slot| *slot != "default")
         .map(|slot| Completion::new(slot, None))
         .collect();

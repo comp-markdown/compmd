@@ -251,6 +251,9 @@ pub struct Completion {
     /// What it is, in a few words.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    /// What its signature says of it, Markdown: a component's `doc` (spec §7.3).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub doc: Option<String>,
 }
 
 impl Completion {
@@ -259,6 +262,7 @@ impl Completion {
             label: text.to_string(),
             text: text.to_string(),
             detail,
+            doc: None,
         }
     }
 }
@@ -380,13 +384,21 @@ impl<'r> Place<'r> {
         })
     }
 
-    /// Every name the document can give a component, each with what implements it.
+    /// Every name the document can give a component, each with what implements it and its signature's `doc`.
     fn component_names(&self) -> Vec<Completion> {
         self.document
             .names
             .components()
             .map(|(name, id)| {
-                Completion::new(name, Some(components::kind(self.resolved.component(id))))
+                let component = self.resolved.component(id);
+                Completion {
+                    doc: component
+                        .signature
+                        .as_ref()
+                        .and_then(Signature::doc)
+                        .map(str::to_string),
+                    ..Completion::new(name, Some(components::kind(component)))
+                }
             })
             .collect()
     }

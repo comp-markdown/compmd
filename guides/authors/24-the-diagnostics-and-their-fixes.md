@@ -87,6 +87,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a 
 | `W102` | a component in code that this app can't run: a `runtime` it doesn't have, such as `react@18`, any `runtime` on a `js` or `ts` fence, or an app that makes no web page; it shows its fallback | use a runtime the app has, or leave `runtime` out |
 | `F029` | a component in code that the document exports, without a signature fence, which the documents that import it need, since they may be shown where its code can't run | add a signature fence |
 | `W117` | a component in code that the document exports, without `runtime=` | add `runtime=`: `react@19`, `preact@10` or `svelte@5` |
+| `W127` | a definition's `doc`, a param's or a slot's `doc` that isn't text, such as `doc: [a, b]`, or `examples` that isn't a list of texts; it is left out of what an editor shows | write it as text, `doc: \|` and the lines under it for several, and each example as text in the list |
 
 ## Packs and imports
 
