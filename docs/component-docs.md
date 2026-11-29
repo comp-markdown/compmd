@@ -83,6 +83,7 @@ Hovering `card` in an editor then shows its `doc`, its slots with theirs, and th
 - **The processor**: the option; decision 2 in the expansion, from the roots the signature examples already have; decision 3, an imported document's examples processed beside it (a pack's at a place in its pack), their roots on the root.
 - **`@compmd/processor`** (the WebAssembly package): `definitionExamples` in a request and in `OpenDocument`'s.
 - **The preview** (`compmd-lsp`'s page) and **the Developer Tools** turn it on; the Developer Tools' components view draws each component's `componentExamples`.
+- **The editor plugins and the grammars: nothing.** The preview is the server's page, which each plugin only opens (`:CompmdPreview`, `C-c C-p`, Helix's code action), so its examples come with the server.
 - **Tests**: the conformance case; the processor's; the preview's and the Developer Tools' views.
 
 ## What changes where
