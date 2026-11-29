@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 482,
+    "next_number": 484,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -19668,7 +19668,7 @@
       "description": "The publishing part of CMD-434 (asked by the user, 2026-11-27): `editors/emacs/` pushed to [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode), created and empty, after the release.\n\n- The folder's history split out (`git subtree split --prefix=editors/emacs`) and pushed as the repository's `main`, with the CI workflow CMD-434 prepares, green there.\n- The MELPA submission is CMD-481 (split out, 2026-11-29): MELPA takes no pull request an agent opens.\n\nEach push with the maintainer's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a2191d-6d4c-72b9-b9d9-b7683718cc5a",
@@ -19679,7 +19679,7 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T17:00:37Z",
+      "updated_at": "2026-11-29T17:47:52Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -19726,6 +19726,12 @@
           "kind": "answer",
           "text": "Waiting for CR-213: once it is approved, the folder is split and pushed, then the MELPA recipe is built and submitted. → Unblocked: CR-213 approved, 0.13.0 released, the package pushed to comp-markdown/compmd-ts-mode; the MELPA part is CMD-481.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T17:47:52Z",
+          "kind": "review",
+          "text": "CR-220: compmd-ts-mode published, and its CI on Emacs 30 and 31",
+          "by": "claude:b9a31f8c"
         }
       ],
       "blocks": [
@@ -19754,7 +19760,15 @@
       ],
       "commit": "7a6ae9d7158a9fe701c820f4fcc2e754a9539164",
       "started_at": "2026-11-29T16:38:00Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a2286b-a311-739a-b980-38f0f622ce0a",
+          "ref": "CR-220"
+        }
+      ],
+      "review_requested_at": "2026-11-29T17:47:52Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a21bfa-bed9-7530-954b-1e8145b435de",
@@ -21715,7 +21729,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-29T04:14:45Z",
-      "updated_at": "2026-11-29T17:26:49Z",
+      "updated_at": "2026-11-29T17:47:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21728,7 +21742,7 @@
       "number": 479,
       "started_at": "2026-11-29T16:31:12Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "f730e902f6d499a602ef9d47f9e2263069129fef",
+      "commit": "477b02ba8b347b3f7a063a6e4c52a245cdb95ede",
       "code_reviews": [
         {
           "id": "01a2281f-8f84-7748-8294-bb5b9b8d0ba9",
@@ -21881,6 +21895,58 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "with": "user",
       "number": 481
+    },
+    {
+      "id": "01a2286c-e0fd-7266-b541-f39d9499361a",
+      "name": "Show a signature's examples rendered in the preview and the Developer Tools",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "lsp",
+        "packs"
+      ],
+      "description": "Follow-up of CMD-479 ([component docs](docs/component-docs.md), decision 3: *rendered*, and CR-219: the rendering is left to the preview). A signature's examples are processed with their document (spec §7.3), so their diagnostics are reported, but the expanded tree has no place for them: a definition is left out of it (spec §12.3), and so are its examples' roots.\n\n## To settle with the maintainer first\n\n- Where a tool gets an example's rendering: the expanded tree (a list of the document's documented components, each with its examples' roots), or an API of the processor's (`examples_of(component)`), which the preview and the Developer Tools call.\n- What the preview shows: a pack's document with each definition's examples, source then rendering, as its page; and the Developer Tools' components view.\n\n## Then\n\nThe spec change if the tree changes (§12.3, the schema, conformance), the processor, the preview and the Developer Tools, with their tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a22583-3637-7272-b54f-09aa84e98c24"
+      ],
+      "files": [],
+      "created_at": "2026-11-29T17:49:13Z",
+      "updated_at": "2026-11-29T17:49:13Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T17:49:13Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 482
+    },
+    {
+      "id": "01a2286c-e0fd-7266-b541-f39ee0a91d01",
+      "name": "Document the built-in components in the processor",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "lsp"
+      ],
+      "description": "Follow-up of CMD-479 ([component docs](docs/component-docs.md), decision 5): the built-in components (`box`, `grid`, `row`, `if`, `each`, `value`, the input components, …) documented by the processor itself, as its expression functions are (`compmd::functions::all()`): a `doc` for each, its params' and slots' docs, and an example, so a hover on `box` shows them as it shows a pack's `card`. Their signatures are `@compmd/core`'s (`crates/processor/src/core.comp.md`), so the docs are written there, and a test checks every built-in has them.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a22583-3637-7272-b54f-09aa84e98c24"
+      ],
+      "files": [],
+      "created_at": "2026-11-29T17:49:13Z",
+      "updated_at": "2026-11-29T17:49:13Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 483
     }
   ]
 }

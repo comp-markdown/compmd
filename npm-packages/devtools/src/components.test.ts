@@ -1,4 +1,4 @@
-import type { Components } from "@compmd/processor";
+import type { Components, Signature } from "@compmd/processor";
 import { describe, expect, it } from "vitest";
 import { kindLabel, listsOf, paramText, slotsText, sourceText, typeText, usesText } from "./components.ts";
 
@@ -65,7 +65,7 @@ describe("the Components tab's words", () => {
   });
 
   it("lists slots, and none for a component without a body", () => {
-    const listed = (slots: (string | { name: string; each: string; as: string })[] | null) => ({
+    const listed = (slots: Signature["slots"]) => ({
       name: "c",
       kind: "compmd",
       uses: [],

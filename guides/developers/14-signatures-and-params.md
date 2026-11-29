@@ -378,6 +378,37 @@ print: fallback
 
 On screen it draws itself; printed, each use shows its fallback: a leaf's text, a container's slots as plain Markdown, so tabs print every tab. The renderer keeps that fallback beside the component's box and swaps them on paper; a container's slots are rendered a second time for it, so components inside them mount twice. `print: drawn`, the default, prints the component as it draws; any other value is W122, and so is `print` in a `compmd` definition, whose Markdown prints as it renders.
 
+## Documentation
+
+A signature documents its component for the people who use it (spec [§7.3](https://compmd.dev/spec/#73-signatures-and-type-declarations)): `doc`, what the component is and when to use it; a `doc` on each param written in the long form, and on each slot, with `slots` as a mapping; and `examples`, CompMD that uses it. An editor shows them where the component is used: a hover on its name shows its `doc`, its params and slots with theirs, and its examples, and completion and signature help show the `doc`s too ([chapter 24](24-the-language-server.md)). Each `doc` is Markdown, shown as written.
+
+````md
+```js component=meter
+export default function mount(target, context) {
+  const draw = (params) => {
+    target.textContent = `${String(params.value)} %`;
+  };
+  draw(context.params);
+  return { update: (params) => draw(params) };
+}
+```
+
+```compmd component=meter signature
+doc: How far along something is, as a percentage.
+params:
+  value:
+    type: number
+    doc: The percentage, from 0 to 100.
+examples:
+  - |
+    :: meter[Done: 40 %] {value=40}
+```
+
+:: meter[Done: 70 %] {value=70}
+````
+
+Each example is processed as an example ([the Author's Guide, chapter 17](../authors/17-code-blocks-a-pack-draws.md#compmd-beside-what-it-makes)) with the document that holds the signature, in which that document's components are named as they are there: so an example of a `timeline` can use its `event`. Its mistakes are the document's diagnostics, at their place in the signature when it is written as a literal block (`- |`), and a pack's build fails on one that doesn't work. A `doc` that isn't text, or `examples` that isn't a list of texts, is W127, and is left out.
+
 ## How a use is checked
 
 Hosts validate every use against its component's signature after resolving the document's imports and before loading data or running code (spec [§5.3](https://compmd.dev/spec/#53-validation)). Each diagnostic points at the param, not the whole line, and the document still renders:
