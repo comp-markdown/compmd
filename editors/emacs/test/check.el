@@ -106,6 +106,17 @@
 
   ;; The drawing: the server's plan, drawn by overlays, giving way on the cursor's line.
   (compmd-check (compmd-check--wait (lambda () compmd-ts-drawing-mode)) "the buffer is drawn: compmd-ts-drawing-mode is on")
+  (compmd-check (compmd-check--wait #'compmd-ts-drawing--covered-p)
+                "the drawn plan covers the lines shown: with no window, every line")
+  ;; A request that never answers: what the drawn plan covers stays as it was, so the next look asks again.
+  (let ((covered compmd-ts-drawing--covered))
+    (cl-letf (((symbol-function 'jsonrpc-async-request) #'ignore))
+      (setq compmd-ts-drawing--covered nil)
+      (compmd-ts-drawing-request))
+    (compmd-check (null compmd-ts-drawing--covered) "a request that doesn't answer covers nothing")
+    (compmd-ts-drawing-request)
+    (compmd-check (compmd-check--wait (lambda () (equal compmd-ts-drawing--covered covered)))
+                  "and the next one that answers covers the lines again"))
   (compmd-check (compmd-check--wait (lambda () (compmd-check--at-line 7) (compmd-check--drawn-p 4 'display "H1")))
                 "a heading's # is shown as its level, H1")
   (compmd-check (eq (compmd-check--face-of 4 'display) 'compmd-ts-heading-marker) "set back, in compmd-ts-heading-marker")

@@ -138,11 +138,16 @@ of its own is `default'."
 
 ;;; The plan
 
-(defvar-local compmd-ts-drawing--plan nil
-  "The last plan's marks, a vector of plists.")
+;; A plan covers the lines it was asked for: those the buffer's windows show, with a margin.  It is asked for again
+;; when the buffer changes, when a window is resized or starts or stops wrapping, and when a window shows a line the
+;; drawn plan doesn't cover.  What a plan covers is recorded with it, once it is drawn: a request that fails, times
+;; out or answers for an older version leaves the drawn plan and its lines as they were, so the next look asks again.
 
-(defvar-local compmd-ts-drawing--asked nil
-  "The lines the last plan was asked for, (FIRST . LAST).")
+(defvar-local compmd-ts-drawing--plan nil
+  "The drawn plan's marks, a vector of plists.")
+
+(defvar-local compmd-ts-drawing--covered nil
+  "The lines the drawn plan covers, (FIRST . LAST), counted from 0.")
 
 (defvar-local compmd-ts-drawing--timer nil
   "The timer that asks for the plan after a change.")
@@ -154,26 +159,33 @@ of its own is `default'."
     (forward-line line)
     (point)))
 
-(defun compmd-ts-drawing--wanted-lines ()
-  "The lines to ask for, (FIRST . LAST).
-The window's, with a margin; every line when there is no window.  Its
-end is worked out anew: while a scroll's hooks run, the window's last
-known end is still the one before the scroll."
-  (let ((window (get-buffer-window nil t)))
-    (if (not window)
+(defun compmd-ts-drawing--shown-lines ()
+  "The lines the buffer's windows show, (FIRST . LAST), counted from 0.
+Every line when no window shows it.  A window's end is worked out anew:
+while a scroll's hooks run, its last known end is the one before."
+  (let ((windows (get-buffer-window-list nil nil t)))
+    (if (null windows)
         (cons 0 (count-lines (point-min) (point-max)))
-      (cons (max 0 (- (1- (line-number-at-pos (window-start window) t)) compmd-ts-drawing--margin))
-            (+ (line-number-at-pos (window-end window t) t) compmd-ts-drawing--margin)))))
+      (cons (apply #'min (mapcar (lambda (window) (1- (line-number-at-pos (window-start window) t))) windows))
+            (apply #'max (mapcar (lambda (window) (1- (line-number-at-pos (window-end window t) t))) windows))))))
+
+(defun compmd-ts-drawing--covered-p ()
+  "Whether the drawn plan covers every line the buffer's windows show."
+  (let ((shown (compmd-ts-drawing--shown-lines))
+        (covered compmd-ts-drawing--covered))
+    (and covered (<= (car covered) (car shown)) (<= (cdr shown) (cdr covered)))))
 
 (defun compmd-ts-drawing-request ()
-  "Ask for the plan of the lines the window shows, and draw it.
-The request waits for Eglot to send the buffer's changes, and a plan
-for an older version than the buffer's is dropped."
-  (let ((server (eglot-current-server))
-        (buffer (current-buffer))
-        (lines (compmd-ts-drawing--wanted-lines)))
+  "Ask for the plan of the lines the windows show, with a margin; draw it.
+The request waits for Eglot to send the buffer's changes.  A plan for an
+older version than the buffer's is dropped: the change that made the
+newer one asks again."
+  (let* ((server (eglot-current-server))
+         (buffer (current-buffer))
+         (shown (compmd-ts-drawing--shown-lines))
+         (lines (cons (max 0 (- (car shown) compmd-ts-drawing--margin))
+                      (+ (cdr shown) compmd-ts-drawing--margin))))
     (when server
-      (setq compmd-ts-drawing--asked lines)
       (jsonrpc-async-request
        server :compmd/drawing
        `(:textDocument ,(eglot--VersionedTextDocumentIdentifier)
@@ -184,7 +196,8 @@ for an older version than the buffer's is dropped."
                      (when (and plan (buffer-live-p buffer))
                        (with-current-buffer buffer
                          (when (and compmd-ts-drawing-mode (>= (plist-get plan :version) eglot--docver))
-                           (setq compmd-ts-drawing--plan (plist-get plan :marks))
+                           (setq compmd-ts-drawing--plan (plist-get plan :marks)
+                                 compmd-ts-drawing--covered lines)
                            (compmd-ts-drawing--sense)
                            (compmd-ts-drawing-draw)))))
        :error-fn #'ignore
@@ -203,14 +216,10 @@ for an older version than the buffer's is dropped."
                                      (compmd-ts-drawing-request))))))))
 
 (defun compmd-ts-drawing--after-scroll (window _start)
-  "Ask for the plan again when WINDOW shows lines outside the last one's."
+  "Ask for the plan again when WINDOW shows a line the drawn one doesn't cover."
   (with-current-buffer (window-buffer window)
-    (let ((wanted (compmd-ts-drawing--wanted-lines))
-          (asked compmd-ts-drawing--asked))
-      (when (or (null asked)
-                (< (+ (car wanted) compmd-ts-drawing--margin) (car asked))
-                (> (- (cdr wanted) compmd-ts-drawing--margin) (cdr asked)))
-        (compmd-ts-drawing-request)))))
+    (unless (compmd-ts-drawing--covered-p)
+      (compmd-ts-drawing-request))))
 
 ;;; Revealing
 
@@ -445,7 +454,7 @@ written; the raw text comes back on the cursor's line."
       (cancel-timer compmd-ts-drawing--timer))
     (cursor-sensor-mode -1)
     (setq compmd-ts-drawing--plan nil
-          compmd-ts-drawing--asked nil)
+          compmd-ts-drawing--covered nil)
     (remove-overlays (point-min) (point-max) 'compmd-ts-sensor t)
     (remove-overlays (point-min) (point-max) 'compmd-ts-drawing t)))
 
