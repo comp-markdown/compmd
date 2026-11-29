@@ -21514,7 +21514,7 @@
         "docs/editor-support.md"
       ],
       "created_at": "2026-11-29T01:56:50Z",
-      "updated_at": "2026-11-29T04:16:08Z",
+      "updated_at": "2026-11-29T04:54:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21530,12 +21530,22 @@
           "from": "2026-11-29T04:14:50Z",
           "to": "2026-11-29T04:16:06Z",
           "on": "user"
+        },
+        {
+          "from": "2026-11-29T04:21:37Z",
+          "to": "2026-11-29T04:53:56Z",
+          "on": "user"
         }
       ],
       "attempts": [
         {
           "from": "2026-11-29T04:10:01Z",
           "to": "2026-11-29T04:14:50Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T04:16:08Z",
+          "to": "2026-11-29T04:21:37Z",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -21545,9 +21555,16 @@
           "kind": "answer",
           "text": "Versions: one tag (v0.1.0) releasing tree-sitter-compmd and @compmd/lezer together (recommended), or a tag per grammar (tree-sitter-v…, lezer-v…)? → One tag, v<version>, releases both packages at one version.; Node: ship prebuilt binaries (macOS, Linux, Windows) and the .wasm files with tree-sitter-compmd (recommended), or compile on install only? → Not answered yet: asked again; the workflow is written so prebuilds can be added.; Placeholders: let release-placeholders take a repository and workflow per package, so it makes all three (npm tree-sitter-compmd, @compmd/lezer, the tree-sitter-compmd crate) with the grammars repository as trusted publisher (recommended), or create them by hand? → Yes: release-placeholders takes a repository and workflow per package and makes all three.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T04:53:56Z",
+          "kind": "answer",
+          "text": "Node prebuilds for tree-sitter-compmd: npm 11 no longer runs install scripts unless the user approves them, so without prebuilt binaries a plain npm install of tree-sitter-compmd fails on import (checked: install scripts skipped, node-gyp-build finds no build). Add prebuilds (macOS, Linux, Windows, x64 and arm64, by prebuildify in the release workflow) and the three .wasm files to the package (recommended), or release without them? → Yes: prebuilds (macOS, Linux, Windows; x64 and arm64) and the three .wasm files go in tree-sitter-compmd.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-11-29T04:16:08Z",
+      "commit": "66184ece2bf5fbd048530b836e59a818f5aa4b60",
+      "started_at": "2026-11-29T04:54:07Z",
       "started_by": "claude:b9a31f8c"
     },
     {
