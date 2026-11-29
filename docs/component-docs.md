@@ -66,6 +66,8 @@ Hovering `card` in an editor then shows its `doc`, its slots with theirs, and th
 
 - **The processor**: reads and checks the keys, keeps them on the signature (`doc`, a param's and a slot's `doc`, `examples`), processes each example as §7.8 does, W127.
 - **The language server**: hover on a component (its `doc`, its params and slots with their docs, its examples as ` ```compmd ` blocks); completion items' documentation for components, params and slots; signature help's documentation.
+- **The editor plugins and the grammars: nothing.** Hover, completion and signature help are the protocol's own, and each editor shows their Markdown as it shows any server's: Neovim's floats, Eglot's ElDoc, Helix's popups, an example's ` ```compmd ` block highlighted where the editor highlights CompMD. The grammars already treat a signature as YAML, new keys and all.
+- **The Developer Tools**: the hint line (`hint.ts`), which reads the same processor hint as the server, shows a component's `doc`, its first sentence, as it shows an expression function's first example.
 - **The packs** and **the template**, as decision 5 says; `docs/writing-a-pack.md` and `docs/create-pack.md` say how to write them. The packs' prose around their definitions stays: it is their page.
 - **The tests**: conformance cases; the server's hover, completion and signature help with docs; every pack's examples processed without diagnostics.
 
