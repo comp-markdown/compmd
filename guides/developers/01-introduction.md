@@ -83,7 +83,7 @@ The processor does no I/O of its own: your application gives it the document, th
 | host | your application: what gives the processor its request and shows the page |
 | trust level | how far a pack's code is trusted: strict, permissive or trusted, set by your configuration ([chapter 3](03-how-it-fits-together.md)) |
 
-[The glossary](23-a-glossary.md) has the rest, linked to the spec.
+[The glossary](24-a-glossary.md) has the rest, linked to the spec.
 
 ## How to read this guide
 

@@ -166,4 +166,4 @@ The blog comes with a plain, readable look, light or dark as the reader's device
 
 The comments load only when a reader scrolls down to them.
 
-Next: the appendices, starting with [the syntax at a glance](20-the-syntax-at-a-glance.md), everything a writer types in one place.
+Next: [writing in an editor](20-writing-in-an-editor.md), CompMD in Neovim, Emacs and Helix, drawn as you type.

@@ -1,4 +1,4 @@
-# 21. The configuration's reference
+# 22. The configuration's reference
 
 Every key of `compmd.config.json` and every option of `@compmd/vite`'s plugin: its type, its default, an example, and what is checked. Then what the plugin checks when the app builds, and the errors it gives. [Chapter 9](09-packs-from-npm.md) teaches the configuration; this is the list to look things up in.
 
@@ -264,4 +264,4 @@ In a build, a problem stops it. On the dev server, a change that brings one is l
 
 The plugin finds installed packs among the app's `dependencies` and `devDependencies`: each scoped one whose `package.json` has a `compmd` field or whose folder has `index.comp.md`. Each one's integrity comes from the nearest lock file above the app, `pnpm-lock.yaml` or `package-lock.json`; without one, a document that pins a pack's integrity gets F035.
 
-Next: [the diagnostics](22-the-diagnostics.md).
+Next: [the diagnostics](23-the-diagnostics.md).

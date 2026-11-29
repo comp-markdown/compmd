@@ -6,7 +6,7 @@ The playground's _Learn CompMD_ tour is the five-minute introduction, hands on; 
 
 ## Who it is for
 
-People who write: notes, newsletters, reports, documentation, anything you would write in Markdown and want to do more with. You don't need to program. The book uses a few small formulas, to compute a total or choose a color, and explains each one where it first appears. It covers the syntax, data, inputs, layout, components written in CompMD itself, the packs a document uses, and publishing your documents as a blog.
+People who write: notes, newsletters, reports, documentation, anything you would write in Markdown and want to do more with. You don't need to program. The book uses a few small formulas, to compute a total or choose a color, and explains each one where it first appears. It covers the syntax, data, inputs, layout, components written in CompMD itself, the packs a document uses, publishing your documents as a blog, and writing them in an editor.
 
 Components written in code, in React, Svelte or JavaScript, are [the Developer's Guide](../developers/README.md)'s subject. So are applications that show CompMD documents. This book says only what such a component looks like to the document that uses it.
 
@@ -49,10 +49,14 @@ Components written in code, in React, Svelte or JavaScript, are [the Developer's
 
 19. [A blog](19-a-blog.md)
 
+**Part VII. Your editor**
+
+20. [Writing in an editor](20-writing-in-an-editor.md)
+
 **Appendices**
 
-20. [The syntax at a glance](20-the-syntax-at-a-glance.md)
-21. [The diagnostics and their fixes](21-the-diagnostics-and-their-fixes.md)
+21. [The syntax at a glance](21-the-syntax-at-a-glance.md)
+22. [The diagnostics and their fixes](22-the-diagnostics-and-their-fixes.md)
 
 ## The examples
 

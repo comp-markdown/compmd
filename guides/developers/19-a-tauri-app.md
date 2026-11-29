@@ -37,7 +37,7 @@ export default defineConfig({
 - **`out`** is where the bundle goes, in place of the web output, with its `manifest.json`. The dev server then serves no bundle, since the plugin does, and writes it when it starts. `src-tauri/compmd/` is build output: list it in `.gitignore`.
 - **`source`** is the scheme's form, `compmd://localhost/`. WebKit (macOS, Linux) reads `'self'` in a sandboxed frame as nothing on a scheme other than http and https, so the frames' policies name the scheme instead, and the manifest records it. The plugin serves the scheme the bundle was built for.
 
-Every installed pack is in the bundle, strict. A `compmd.config.json` beside `package.json` lists packs that get more, as a web app's does ([chapter 21](21-the-configurations-reference.md)).
+Every installed pack is in the bundle, strict. A `compmd.config.json` beside `package.json` lists packs that get more, as a web app's does ([chapter 22](22-the-configurations-reference.md)).
 
 ## The app's side
 

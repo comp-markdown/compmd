@@ -19636,7 +19636,7 @@
       "description": "The publishing part of CMD-434 (asked by the user, 2026-11-27): `editors/emacs/` pushed to [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode), created and empty, after the release, then submitted to MELPA.\n\n- The folder's history split out (`git subtree split --prefix=editors/emacs`) and pushed as the repository's `main`, with the CI workflow CMD-434 prepares.\n- MELPA's recipe submitted as a pull request to `melpa/melpa`, following MELPA's contributing guide.\n\nEach push and the MELPA submission with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a2191d-6d4c-72b9-b9d9-b7683718cc5a"
@@ -19645,7 +19645,7 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T01:15:55Z",
+      "updated_at": "2026-11-29T01:16:08Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -19685,7 +19685,13 @@
         }
       ],
       "started_at": "2026-11-29T01:15:55Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "dd022e4ae4c6ce08c15f2e283f7167a10272a6c1",
+      "waiting_on": "user",
+      "questions": [
+        "Waiting for CR-213: once it is approved, the folder is split and pushed, then the MELPA recipe is built and submitted."
+      ],
+      "blocked_at": "2026-11-29T01:16:08Z"
     },
     {
       "id": "01a21bfa-bed9-7530-954b-1e8145b435de",
@@ -21334,7 +21340,7 @@
       "description": "Asked by the user (2026-11-29): a new chapter in both guides on how to configure and use an editor for CompMD.\n\n## The Author's Guide (`guides/authors/`)\nFor a writer: which editors CompMD works in and how far ([editor support](docs/editor-support.md), [a document drawn in the editor](docs/editor-rendering.md), decision 10), installing each (Neovim's `compmd.nvim`, Emacs's `compmd-ts-mode`, Helix's entries) with the language server, and what writing looks like there: highlighting, diagnostics and their fixes, completion, hover, the drawing and the raw text on the cursor's line, tables aligned as typed, links and headings, the preview (*Open preview*), and Markdown files (decision 13). Short, with the commands a writer types.\n\n## The Developer's Guide (`guides/developers/`)\nFor a developer: the language server (`compmd-lsp`, its install routes), its settings in each editor (`compmd` namespace: `packs`, `preview`, `render`, `markdown`, `tables`, `links`), the project root (`compmd.config.json`), the drawing protocol (`compmd/drawing` and its primitives) for an editor that wants to draw, and how the packages are checked.\n\n## Placement\nEach chapter where it reads best in its guide's order, the guides' READMEs and the website's navigation updated, links between chapters renumbered if a number moves. The guides' examples are tested: any example in these chapters goes through the guides' test.\n\n`cargo make site` after the change.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "guides/authors/",
@@ -21343,7 +21349,7 @@
         "guides/developers/README.md"
       ],
       "created_at": "2026-11-29T01:15:44Z",
-      "updated_at": "2026-11-29T01:15:44Z",
+      "updated_at": "2026-11-29T01:16:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21353,7 +21359,9 @@
         }
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
-      "number": 475
+      "number": 475,
+      "started_at": "2026-11-29T01:16:08Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -47,11 +47,15 @@ If you write documents rather than code, [the Author's Guide](../authors/README.
 19. [A Tauri app](19-a-tauri-app.md)
 20. [The Rust crates](20-the-rust-crates.md)
 
+**Part VI. Editors**
+
+21. [Editors and the language server](21-editors-and-the-language-server.md)
+
 **Appendices**
 
-21. [The configuration's reference](21-the-configurations-reference.md)
-22. [The diagnostics](22-the-diagnostics.md)
-23. [A glossary](23-a-glossary.md)
+22. [The configuration's reference](22-the-configurations-reference.md)
+23. [The diagnostics](23-the-diagnostics.md)
+24. [A glossary](24-a-glossary.md)
 
 ## The examples
 
