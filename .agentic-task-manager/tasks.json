@@ -21467,13 +21467,13 @@
       "description": "Follow-up of CMD-479 ([component docs](docs/component-docs.md), decision 5): the built-in components (`box`, `grid`, `row`, `if`, `each`, `value`, the input components, …) documented by the processor itself, as its expression functions are (`compmd::functions::all()`): a `doc` for each, its params' and slots' docs, and an example, so a hover on `box` shows them as it shows a pack's `card`. Their signatures are `@compmd/core`'s (`crates/processor/src/core.comp.md`), so the docs are written there, and a test checks every built-in has them.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a22583-3637-7272-b54f-09aa84e98c24"
       ],
       "files": [],
       "created_at": "2026-11-29T17:49:13Z",
-      "updated_at": "2026-11-29T19:57:56Z",
+      "updated_at": "2026-11-29T20:46:33Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 483,
@@ -21497,10 +21497,45 @@
           "kind": "handoff",
           "text": "Paused for the 0.14 release (user, 2026-11-29). Nothing changed yet. Found: once core’s signatures have examples, `component_examples::any` is true for nearly every document, so with `definitionExamples` (the preview, the Developer Tools) each edit expands the whole document and processes the built-ins’ examples again (`processor/edit.rs`, `lists_examples`). Settle with the user whether core’s examples are listed in `componentExamples` before writing the docs.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T20:20:03Z",
+          "kind": "review",
+          "text": "CR-226: The built-ins documented; the examples option split in two",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T20:46:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-226 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T20:46:33Z",
+          "kind": "outcome",
+          "text": "Built-ins documented in core.comp.md; definitionExamples and componentExamples split (CR-226 approved)",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-11-29T19:57:56Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "fe0d19b81bbaa42d79a5b57b14983b9b60f461d5",
+      "code_reviews": [
+        {
+          "id": "01a228f6-f8bc-7157-8164-2c1edbbe59f5",
+          "ref": "CR-226"
+        }
+      ],
+      "review_requested_at": "2026-11-29T20:20:03Z",
+      "reviews": [
+        {
+          "from": "2026-11-29T20:20:03Z",
+          "to": "2026-11-29T20:46:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T20:46:33Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a228ae-7b82-7425-87e0-368e4b684e43",
@@ -21514,7 +21549,7 @@
       "description": "Asked by the user (2026-11-29): the release that brings component docs in the signature (CMD-479: `doc`, slots' docs and `examples`, W127, the hovers, completion and signature help that show them, and `compmd-pack build` running the examples) to the released `compmd-lsp` and packages, at once. As [releases](docs/releases.md) says (*A release, step by step*) and RELEASING.md lists:\n\n- The spec is clean (`cargo make spec-check`): `1.0-draft.23` is cut and pushed.\n- `0.14.0` in every package's `package.json` and every crate's `Cargo.toml` (with their dependencies on each other), the READMEs that name the version, and `compmd-ts-lsp-version` in `editors/emacs/compmd-ts-mode.el` with its check; `cargo make ci` green, `cargo make linux` too.\n- CompMD's own packs: each documented in CMD-479, so each gets a new version in `compmd-packs/versions.json` and its files (the version settled with the maintainer), released by `cargo make release-packs` after the implementation.\n- `main` pushed with the maintainer's go, then the tag `v0.14.0`; the release workflow stages the npm packages, publishes the crates once the maintainer approves `crates-io`, and puts the six binaries on the GitHub release.\n- The maintainer approves the staged versions (`cargo make approve-release`).\n- After it: compmd.nvim and compmd-ts-mode, whose `compmd-ts-lsp-version` names 0.14.0, pushed again (compmd-ts-mode re-split), their CI against the released server.\n\nEach push, tag and publish with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a22583-3637-7272-b54f-09aa84e98c24",
         "01a2286c-e0fd-7266-b541-f39d9499361a",
@@ -21529,7 +21564,7 @@
         "compmd-packs/"
       ],
       "created_at": "2026-11-29T19:00:53Z",
-      "updated_at": "2026-11-29T19:57:50Z",
+      "updated_at": "2026-11-29T20:54:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21565,8 +21600,16 @@
           "kind": "handoff",
           "text": "Waits for CMD-483 (user, 2026-11-29: 483, then the release, then MELPA). Nothing changed yet.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T20:54:06Z",
+          "kind": "note",
+          "text": "Pack versions (user, 2026-11-29): a minor bump each, 0.1.x → 0.2.0 and 0.2.0 → 0.3.0.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-11-29T20:46:42Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

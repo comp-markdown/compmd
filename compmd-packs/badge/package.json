@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/badge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: badge, a word or two in a sentence in a small tinted box, \"new\", \"beta\", a version. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "badge"],
   "homepage": "https://compmd.dev/",

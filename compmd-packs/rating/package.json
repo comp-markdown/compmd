@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/rating",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: rating, a value as stars, half stars included, read-only, drawn as SVG in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "rating", "stars"],
   "homepage": "https://compmd.dev/",

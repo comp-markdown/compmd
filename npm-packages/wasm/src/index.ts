@@ -25,7 +25,7 @@ export type { ComponentExample, ExpandedInput, ExpandedRoot, Splice, TextEdit } 
  * draft, `1.0-draft.N`, until the spec's version 1 is released. The spec is versioned on its own, apart from this
  * package.
  */
-export const SPEC_VERSION = "1.0-draft.22";
+export const SPEC_VERSION = "1.0-draft.24";
 
 /** A document to process, with everything it needs. Only `path` and `now` are required. */
 export interface Request {

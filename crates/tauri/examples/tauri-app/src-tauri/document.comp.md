@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0.1"
+    - from: "@comp-markdown/mermaid@0"
       names: [mermaid]
   inputs:
     origin: {type: string, default: ""}

@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/link-card",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: link-card, a card that is a link, its title, a line under it, and a click anywhere on it follows the link. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "card", "link"],
   "homepage": "https://compmd.dev/",

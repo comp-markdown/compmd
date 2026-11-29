@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/figure",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: figure, an image with its caption under it, the caption its text alternative too. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "figure", "caption"],
   "homepage": "https://compmd.dev/",

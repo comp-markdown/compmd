@@ -5,7 +5,7 @@ md:
       names: [card]
   export:
     pack: "@comp-markdown/link-card"
-    version: "0.1.0"
+    version: "0.2.0"
     names: [link-card]
 ---
 

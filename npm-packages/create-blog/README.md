@@ -17,6 +17,7 @@ Options, after `--`: `--title "My notes"` (the folder's name by default), `--aut
 this package's version, as the two are released together.
 
 **Versions:**
+- **0.14.0:** writing a blog on `@compmd/blog` 0.14.0; nothing else changed.
 - **0.13.0:** writing a blog on `@compmd/blog` 0.13.0; nothing else changed.
 - **0.12.0:** writing a blog on `@compmd/blog` 0.12.0; nothing else changed.
 - **0.11.0:** `npm create @compmd/blog .` names the blog after the folder it is in, not `.`; the first post is dated by the writer's calendar, not UTC's; writing a blog on `@compmd/blog` 0.11.0.

@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/card",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: card, a box with an image on top, then its text, then a footer. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "card"],
   "homepage": "https://compmd.dev/",
