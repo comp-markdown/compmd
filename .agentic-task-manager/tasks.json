@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 475,
+    "next_number": 476,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -19585,7 +19585,7 @@
       "description": "The publishing part of CMD-431 (asked by the user, 2026-11-27): `editors/neovim/` pushed to [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim), created and empty, after the release, whose `compmd-lsp` its README installs.\n\n- The folder's history split out (`git subtree split --prefix=editors/neovim`) and pushed as the repository's `main`.\n- The plugin's CI there: `test/check.lua` against the plugin as installed, with nvim-treesitter's `main` and `compmd-lsp` from the release.\n- `editors/neovim/README.md` here says where the plugin is published and how a change here reaches it.\n\nEach push with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a216fa-ddc3-72da-9a02-e6cb78f699bf"
@@ -19594,7 +19594,7 @@
         "editors/neovim/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-29T01:08:42Z",
+      "updated_at": "2026-11-29T01:11:47Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -19606,7 +19606,24 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 450,
       "started_at": "2026-11-29T01:08:42Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "f96065214bbe993294a1a339345b24123f3ef977",
+      "code_reviews": [
+        {
+          "id": "01a224db-b205-7118-a14c-23ad7d242ea3",
+          "ref": "CR-214"
+        }
+      ],
+      "review_requested_at": "2026-11-29T01:11:47Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-29T01:11:47Z",
+          "kind": "review",
+          "text": "CR-214: Publish compmd.nvim: its CI and README",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabe646aa4bb",
@@ -19619,7 +19636,7 @@
       "description": "The publishing part of CMD-434 (asked by the user, 2026-11-27): `editors/emacs/` pushed to [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode), created and empty, after the release, then submitted to MELPA.\n\n- The folder's history split out (`git subtree split --prefix=editors/emacs`) and pushed as the repository's `main`, with the CI workflow CMD-434 prepares.\n- MELPA's recipe submitted as a pull request to `melpa/melpa`, following MELPA's contributing guide.\n\nEach push and the MELPA submission with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21a97-12bc-7798-a919-fabc731db0e7",
         "01a2191d-6d4c-72b9-b9d9-b7683718cc5a"
@@ -19628,9 +19645,9 @@
         "editors/emacs/"
       ],
       "created_at": "2026-11-27T01:20:38Z",
-      "updated_at": "2026-11-27T01:20:38Z",
+      "updated_at": "2026-11-29T01:15:55Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
@@ -19638,7 +19655,37 @@
         }
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
-      "number": 451
+      "number": 451,
+      "notes": [
+        {
+          "at": "2026-11-29T01:12:27Z",
+          "kind": "note",
+          "text": "MELPA CONTRIBUTING.org (2026-11-29): a package written with AI help adds an Assisted-by line, AGENT:MODEL, under each file’s Author line; MELPA’s stance on AI-generated packages is under review. Also: one recipe per PR from a fork of melpa/melpa, tested with make recipes/compmd-ts-mode; faces should inherit rather than override (the headings set a larger :height in a graphical frame, decision 10).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T01:15:34Z",
+          "kind": "answer",
+          "text": "Push editors/emacs to comp-markdown/compmd-ts-mode once CR-213 is approved? → Yes: push it once CR-213 is approved.; MELPA asks for an Assisted-by line naming the AI in each file header. Add it and submit to MELPA, or hold the MELPA submission? → Add the Assisted-by line to each file header, and submit to MELPA.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-11-29T01:12:28Z",
+          "to": "2026-11-29T01:15:34Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-29T01:11:53Z",
+          "to": "2026-11-29T01:12:28Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-11-29T01:15:55Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21bfa-bed9-7530-954b-1e8145b435de",
@@ -21275,6 +21322,38 @@
       ],
       "completed_at": "2026-11-29T00:10:21Z",
       "completed_by": "claude:89a77ee9"
+    },
+    {
+      "id": "01a224df-5118-70c3-bfcf-2112de47f8bd",
+      "name": "Guides: a chapter on configuring and using editors for CompMD",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-29): a new chapter in both guides on how to configure and use an editor for CompMD.\n\n## The Author's Guide (`guides/authors/`)\nFor a writer: which editors CompMD works in and how far ([editor support](docs/editor-support.md), [a document drawn in the editor](docs/editor-rendering.md), decision 10), installing each (Neovim's `compmd.nvim`, Emacs's `compmd-ts-mode`, Helix's entries) with the language server, and what writing looks like there: highlighting, diagnostics and their fixes, completion, hover, the drawing and the raw text on the cursor's line, tables aligned as typed, links and headings, the preview (*Open preview*), and Markdown files (decision 13). Short, with the commands a writer types.\n\n## The Developer's Guide (`guides/developers/`)\nFor a developer: the language server (`compmd-lsp`, its install routes), its settings in each editor (`compmd` namespace: `packs`, `preview`, `render`, `markdown`, `tables`, `links`), the project root (`compmd.config.json`), the drawing protocol (`compmd/drawing` and its primitives) for an editor that wants to draw, and how the packages are checked.\n\n## Placement\nEach chapter where it reads best in its guide's order, the guides' READMEs and the website's navigation updated, links between chapters renumbered if a number moves. The guides' examples are tested: any example in these chapters goes through the guides' test.\n\n`cargo make site` after the change.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "guides/authors/",
+        "guides/developers/",
+        "guides/authors/README.md",
+        "guides/developers/README.md"
+      ],
+      "created_at": "2026-11-29T01:15:44Z",
+      "updated_at": "2026-11-29T01:15:44Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T01:15:44Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 475
     }
   ]
 }

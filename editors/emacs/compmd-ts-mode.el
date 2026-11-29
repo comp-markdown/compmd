@@ -3,6 +3,7 @@
 ;; Copyright (C) 2026 The CompMD authors
 
 ;; Author: The CompMD authors
+;; Assisted-by: Claude:claude-opus-5-5
 ;; URL: https://github.com/comp-markdown/compmd-ts-mode
 ;; Version: 0.11.0
 ;; Package-Requires: ((emacs "30.1"))
