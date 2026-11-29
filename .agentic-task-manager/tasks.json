@@ -21674,7 +21674,7 @@
       "description": "A component's documentation shows in the editor (hover, completion, signature help) with full text and examples, written once in the component's signature. Today a pack's hover shows little more than the signature's types.\n\n## Settled with the maintainer (2026-11-28)\n\n- **The text lives in the signature**: a `doc` on the component's signature, and a `doc` on each param and slot, Markdown.\n- **Examples are rendered and tested**: each example is CompMD source in the signature; the editor shows it, its rendering is checked, and a test runs every example of every pack.\n- **Scope**: CompMD's own packs (`compmd-packs/`) and the pack template (`create-pack`), so a new pack starts with its docs and an example.\n\n## Steps\n\n1. **The spec** (`spec/compmd-spec-v1.md`, the signature's section): `doc` on a signature, a param and a slot, and the examples' form; changelog entry under `### Unreleased` and conformance cases. Proposed to the maintainer first: no code before their go.\n2. **The processor**: reads and checks the new keys, exposes them on the signature.\n3. **The language server** (`crates/lsp/src/features/hover.rs`, `completion.rs`, `signature_help.rs`): hover on a component shows its `doc` and examples; completion items and signature help show the component's, param's and slot's `doc`.\n4. **The packs**: every pack in `compmd-packs/` documents its components, params and slots, with at least one example each, in prose people write.\n5. **The pack template** (`npm-packages/create-pack`): the generated component has a `doc` and an example; `docs/create-pack.md` and `docs/writing-a-pack.md` say how to write them.\n6. **The tests**: a test runs each pack's examples through the processor and checks they render without diagnostics; the server's tests cover hover, completion and signature help with docs.\n\n## Done when\n\nHovering `card` in Neovim or Emacs shows its description, its params and slots with their docs, and a rendered example; `cargo make ci` is green.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -21687,7 +21687,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-29T04:14:45Z",
-      "updated_at": "2026-11-29T16:23:44Z",
+      "updated_at": "2026-11-29T16:24:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21699,7 +21699,24 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 479,
       "started_at": "2026-11-29T16:23:44Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "e263126e4a40873b4f4f612b908a3ec4f50cb164",
+      "code_reviews": [
+        {
+          "id": "01a2281f-8f84-7748-8294-bb5b9b8d0ba9",
+          "ref": "CR-219"
+        }
+      ],
+      "review_requested_at": "2026-11-29T16:24:46Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-29T16:24:46Z",
+          "kind": "review",
+          "text": "CR-219: Component docs in the signature: the proposal",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a225bb-048b-7760-a8c4-0bfb95569463",
