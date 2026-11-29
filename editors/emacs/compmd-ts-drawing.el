@@ -156,12 +156,14 @@ of its own is `default'."
 
 (defun compmd-ts-drawing--wanted-lines ()
   "The lines to ask for, (FIRST . LAST).
-The window's, with a margin; every line when there is no window."
+The window's, with a margin; every line when there is no window.  Its
+end is worked out anew: while a scroll's hooks run, the window's last
+known end is still the one before the scroll."
   (let ((window (get-buffer-window nil t)))
     (if (not window)
         (cons 0 (count-lines (point-min) (point-max)))
       (cons (max 0 (- (1- (line-number-at-pos (window-start window) t)) compmd-ts-drawing--margin))
-            (+ (line-number-at-pos (window-end window) t) compmd-ts-drawing--margin)))))
+            (+ (line-number-at-pos (window-end window t) t) compmd-ts-drawing--margin)))))
 
 (defun compmd-ts-drawing-request ()
   "Ask for the plan of the lines the window shows, and draw it.

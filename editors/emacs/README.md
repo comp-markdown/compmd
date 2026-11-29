@@ -146,7 +146,8 @@ In `comp-markdown/compmd`, `cargo make emacs-check` builds `compmd-lsp` (its pre
 from the repository's own sources, and runs `test/check.el` against them. It needs `emacs` (30 or later) and the
 tree-sitter CLI. `cargo make emacs-terminal-check` builds the same and runs [`test/terminal.ts`](test/terminal.ts): a
 terminal Emacs (`emacs -nw`) in a tmux session of its own, whose screen it reads, a heading drawn as `H1` and giving way
-on the cursor's line, and a container's gutter. It needs tmux too. Neither is part of `cargo make ci`.
+on the cursor's line, a container's gutter, a table's box, and the lines a jump to the document's end, and back, shows
+drawn. It needs tmux too. Neither is part of `cargo make ci`.
 
 ## Try it
 

@@ -25,7 +25,12 @@ const folder = mkdtempSync(join(tmpdir(), "compmd-emacs-terminal-"));
 writeFileSync(join(folder, "compmd.config.json"), "{}\n");
 writeFileSync(
   join(folder, "tides.comp.md"),
-  ["# Tides", "", "::: note", "The tide is in.", "::: /note", "", "| Tide | Time |", "| --- | ---: |", "| Low | 12:30 |", ""].join("\n"),
+  [
+    "# Tides", "", "::: note", "The tide is in.", "::: /note", "", "| Tide | Time |", "| --- | ---: |", "| Low | 12:30 |", "",
+    // Far below the first screen and the lines planned around it, a heading a jump to the end shows.
+    ...Array.from({ length: 400 }, (_, index) => `Line ${index + 1} of the log.\n`),
+    "## Far out", "", "The end.", "",
+  ].join("\n"),
 );
 
 const tmux = (...args: string[]): string =>
@@ -60,6 +65,11 @@ try {
   check(await until(drawn), "and is drawn when the cursor leaves: its # as its level, H1");
   keys("M-<");
   check(await until((rows) => /^.?# Tides/.test(heading(rows))), "and gives way again when the cursor comes back");
+  // A jump to the end, 800 lines down: the lines shown there are planned and drawn.
+  keys("M->");
+  check(await until((rows) => rows.some((row) => /^.?H2 Far out/.test(row))), "a jump to the end draws what it shows: a heading as H2");
+  keys("M-<");
+  check(await until((rows) => rows.some((row) => /^.?┌──────┬/.test(row))), "and a jump back to the start draws what is there: the table's box");
 } finally {
   if (failures.length > 0) console.log(`the screen:\n${screen().join("\n")}`);
   try {
