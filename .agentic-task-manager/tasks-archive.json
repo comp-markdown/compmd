@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-11-25T18:07:54Z",
+    "archived_at": "2026-11-29T17:52:25Z",
     "format": 2
   },
   "tasks": [
@@ -9290,6 +9290,647 @@
         }
       ],
       "completed_at": "2026-11-09T10:55:27Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "4c6934c8-27b4-87fa-8aa9-79f561ffd142",
+      "number": 222,
+      "name": "Compmd-host, the shared Rust core of hosting",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [],
+      "description": "A new crate, `compmd-host`, as [hosting](docs/hosting.md) decisions 1, 3, 5 and 8 decide.\n\n## Change\n- **The manifest:** reads `manifest.json` (its `format`, the frames' `hash`, the scheme `source`, packs with versions, registry integrity and modules' `sha384`, libraries, `policy` and `ambient`); refuses a format it doesn't know.\n- **The bundle:** its files, embedded or from a folder, and `Bundle::from_files` for hosts' tests.\n- **The store's cache:** a folder of releases by integrity, with the place each belongs to (a trait, so a host gives the storage).\n- **`respond(request)`** over `http` types: the serving contract of decision 8 (only `GET`, `frames/<hash>/` and `packs/<name>@<version>/`, no `.`/`..`/empty parts, the headers, `Access-Control-Allow-Origin: *` on refusals), moved from `tauri/src/respond.rs` with its tests.\n- **`compmd::host::Packs`** over the bundle and the cache.\n\nOne concept per module. The registry rules (H1) are a later task.\n\n## Tests\nNext to the code, 99% coverage, in CompMD's workspace and CI.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "host/Cargo.toml",
+        "host/src/",
+        "Cargo.toml",
+        "pack-types/Cargo.toml",
+        "pack-types/src/",
+        "processor/src/host.rs",
+        "processor/src/policy.rs",
+        "processor/src/resolve/"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-12T08:32:15Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "started_at": "2026-11-12T03:45:29Z",
+      "started_by": "claude:e2fd71c2",
+      "notes": [
+        {
+          "at": "2026-11-11T14:06:05Z",
+          "kind": "review",
+          "text": "Check CompMD `aa419c4`: the crate `compmd-host` (`host/`) with `Bundle`/`Manifest` (format 1), `Store`/`FolderStore`/`NoStore`, `Place`, `respond` (the serving contract, moved from the plugin with its tests) and, behind the `processor` feature, `HostPacks`. The workspace’s clippy, tests, doctests and coverage now run `--all-features`. 28 tests, crate coverage 99.58% of lines, workspace 99.39%; fmt, clippy and cargo-deny clean. The plugin still has its own copy of `respond` until CMD-226.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T03:45:21Z",
+          "kind": "rejection",
+          "text": "In review: no plain strings for higher-level concepts. Fold into this task the agreed proposal: a crate `compmd-pack` (PackName, ReleaseId, FilePath, Place, Integrity) used by the processor and compmd-host, with the processor moved onto it; then a fresh review.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T04:15:08Z",
+          "kind": "review",
+          "text": "Check CompMD `aa419c4`…`bfcf759`: `compmd-host`, then the review’s request folded in: a crate `compmd-pack` (`PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`), the processor’s host API on it (as `compmd::pack`, JSON unchanged) and `compmd-host` typed throughout (`FramesHash`). Rust tests, doctests, clippy, fmt, deny pass; coverage 99.36%, compmd-pack 100%. wasm 34, registry 86, vite 49 tests pass; the build passes.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T08:32:15Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (CompMD `aa419c4`…`780898b`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T08:32:15Z",
+          "kind": "outcome",
+          "text": "`compmd-host` (bundle, manifest, store, `respond`, `HostPacks`) and `compmd-pack` (`PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`), with the processor and `compmd-host` typed on it; CompMD `aa419c4`, `bfcf759`, `780898b`.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-11T14:06:05Z",
+          "to": "2026-11-12T03:45:21Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-11-12T04:15:08Z",
+          "to": "2026-11-12T08:32:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-12T04:15:08Z",
+      "completed_at": "2026-11-12T08:32:15Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "372790cd-b524-8715-b42a-260ff896497f",
+      "number": 223,
+      "name": "@compmd/vite writes the bundle",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [],
+      "description": "`@compmd/vite` writes the bundle of [hosting](docs/hosting.md) decisions 2, 3 and 10.\n\n## Change\n- **The layout:** `frames/<hash>/` (the first 16 hex digits of a SHA-256 over each file's path and bytes), `packs/<name>@<version>/` for installed and folder packs, and `manifest.json`.\n- **Options:** `out` (a folder an adapter embeds, in place of the web output; the dev server then serves no bundle) and `source` (a custom scheme's form, for the frames' policies).\n- **Packs' source components compiled at build time** into built modules beside them; trusted folder packs stay with the app's bundler.\n- **`buildBundle({ config, out, source })`** for hosts without Vite; **`cspFor(origin)`**; a `_headers` file for static hosts.\n- `virtual:compmd`'s paths relative to the origin.\n- The vite design ([vite](docs/vite.md)) and README updated; the layout change in the release notes (H4).\n\n## Tests\nThe plugin's unit and build tests; the example built, with the layout, the manifest and the hashes checked.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "vite/src/",
+        "vite/README.md",
+        "docs/vite.md"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-12T13:28:50Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "notes": [
+        {
+          "at": "2026-11-12T13:07:54Z",
+          "kind": "failure",
+          "text": "lease expired (claude:e2fd71c2)"
+        },
+        {
+          "at": "2026-11-12T13:08:00Z",
+          "kind": "review",
+          "text": "CompMD `1554cd8`. Check: `frames/<hash>/`, `packs/<place>` with sources compiled to `<path>.js`/`.css`, `manifest.json` as `compmd-host` reads it; `out`, `source`, `buildBundle`, `cspFor`, `_headers`; origin-relative `virtual:compmd`. vite 63 tests (Chrome, WebKit), sandbox 362. Loading compiled modules: CMD-231.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T13:28:50Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (session 17d5f3ce5264), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T13:28:50Z",
+          "kind": "outcome",
+          "text": "The bundle: frames under their hash, packs by place with sources compiled, manifest.json; out, source, buildBundle, cspFor, _headers. Loading compiled modules is CMD-231.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-12T13:08:00Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-12T13:08:00Z",
+      "reviews": [
+        {
+          "from": "2026-11-12T13:08:00Z",
+          "to": "2026-11-12T13:28:50Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-12T13:28:50Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "96a51bc0-f1d2-861d-9b36-2c0be2f4c8a2",
+      "number": 224,
+      "name": "@compmd/sandbox on the bundle and the origin",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [],
+      "description": "`@compmd/sandbox` takes what a host gives it as [hosting](docs/hosting.md) decisions 5 and 9 decide.\n\n## Change\n- `createSandbox` reads the origin from `globalThis.__COMPMD__` (an adapter sets it) and the rest from the bundle (`virtual:compmd`'s `sandbox`), so the page passes nothing; a page without either reports the `error` it does today without a `base`.\n- A stored pack's built module loads by URL with its `sha384` from `packs/<place>`; a module that imports a library pack is still given as code (H5).\n- `buildFrames`' policies name the packs' source beside the frames'.\n- The sandbox README and [running components](docs/running-components-in-the-sandbox.md) updated where they describe `base`.\n\n## Tests\nUnit tests, and the browser tests in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "372790cd-b524-8715-b42a-260ff896497f",
+        "0209a480-8c9b-880d-a4f7-17b78bb6605d"
+      ],
+      "files": [
+        "sandbox/src/",
+        "sandbox/README.md"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-12T18:13:23Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "started_at": "2026-11-12T16:58:59Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-12T18:00:00Z",
+      "notes": [
+        {
+          "at": "2026-11-12T18:00:00Z",
+          "kind": "review",
+          "text": "CompMD `4f23a0d`. Check: `createSandbox` takes `frames` and `modules` under `origin` (options, else `__COMPMD__.origin`; `base` kept for hand-built frames); module paths under the origin; `buildFrames({ source, packs })`; `virtual:compmd` gives paths only. Breaking: `__COMPMD__.base` gone. All packages, guides and site check pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T18:13:22Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (session aad1cfde4100), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T18:13:23Z",
+          "kind": "outcome",
+          "text": "createSandbox on the bundle: frames and modules under the origin (options or __COMPMD__), module paths under it, buildFrames packs source; __COMPMD__.base gone.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-12T18:00:00Z",
+          "to": "2026-11-12T18:13:22Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-12T18:13:23Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "0f8aa69d-2638-8e9c-a947-a886ef93d5e3",
+      "number": 225,
+      "name": "The hosting check page",
+      "type": "test",
+      "priority": "P1",
+      "labels": [],
+      "description": "`@compmd/sandbox/check`, [hosting](docs/hosting.md) decision 11: a page and a document every host runs in its real browser or webview, generalized from the Tauri example's `--check`.\n\n## It checks\n- a strict frame loads from the origin; in it the origin is opaque, `fetch` is refused, and there is no host API: the adapter names what to look for (`__TAURI_INTERNALS__`, Electron's `ipcRenderer`), and the check always looks for WebKit's `window.webkit.messageHandlers.ipc` ([the Tauri plugin](docs/tauri-plugin.md), Risks, layer 3);\n- a code block is highlighted;\n- a bundled pack's module, and a stored one, load by URL and draw;\n- files arrive with exactly the contract's headers; a path outside it is `404`.\n\nIt reports passed or failed with what failed, for the adapter to turn into an exit code or a test.\n\n## Tests\nIts own browser tests (a passing host and one with each failure).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "96a51bc0-f1d2-861d-9b36-2c0be2f4c8a2"
+      ],
+      "files": [
+        "sandbox/src/check/",
+        "sandbox/README.md"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-12T18:30:45Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "started_at": "2026-11-12T18:13:36Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-12T18:26:35Z",
+      "notes": [
+        {
+          "at": "2026-11-12T18:26:35Z",
+          "kind": "review",
+          "text": "CompMD `4e656b8`. Check: `runCheck` (probe: opaque origin, fetch refused, host API names, WebKit `ipc`; highlighting; packs by URL; contract headers and 404s); `CONTRACT_HEADERS` moved to `@compmd/sandbox/check`. 16 browser tests (8 per browser); all packages pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T18:30:45Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (session 7a793df06e6a), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T18:30:45Z",
+          "kind": "outcome",
+          "text": "The hosting check, @compmd/sandbox/check runCheck, with CONTRACT_HEADERS; browser tests on a passing host and one per failure.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-12T18:26:35Z",
+          "to": "2026-11-12T18:30:45Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-12T18:30:45Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "78fa7e56-bba6-8d58-8c1a-f5bbe71a92c5",
+      "number": 226,
+      "name": "Tauri-plugin-compmd as the Tauri adapter",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [],
+      "description": "The plugin as [its design](docs/tauri-plugin.md) now decides (decisions 2 to 7 and 11).\n\n## Change\n- `build::bundle(folder)` (the `build` feature) and `include_bundle!`, and `init(bundle)` in place of `init()` and `Builder`; the scheme from the manifest.\n- The scheme served by `compmd-host`'s `respond`; the origin given by the initialization script, `__COMPMD__ = { origin }`.\n- The store in the app's data folder, served at `packs/<place>`.\n- **Gone:** the crate's own frames (`build.rs`'s embedding, `tauri/frames/`, `cargo make tauri-frames`, their packaging, and publishing with `--allow-dirty` in `.github/scripts/publish-crates.sh` and `RELEASING.md`), `frames_dir`, the `base` command and the permissions.\n- The plugin's README.\n\nThe `registry/` proxy for apps that process in the page waits for the registry rules in Rust (H1), a later task.\n\n## Tests\nThe crate's tests with `Bundle::from_files`; the invoke-key tests kept.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "4c6934c8-27b4-87fa-8aa9-79f561ffd142",
+        "372790cd-b524-8715-b42a-260ff896497f"
+      ],
+      "files": [
+        "tauri/src/",
+        "tauri/build.rs",
+        "tauri/Cargo.toml",
+        "tauri/README.md",
+        ".github/scripts/publish-crates.sh",
+        "RELEASING.md",
+        "Makefile.toml"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-12T13:49:21Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "started_at": "2026-11-12T13:28:57Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-12T13:45:48Z",
+      "notes": [
+        {
+          "at": "2026-11-12T13:45:48Z",
+          "kind": "review",
+          "text": "CompMD `5c5b6f5`. Check: `build::bundle`, `include_bundle!`, `init(bundle)`; scheme from manifest; `__COMPMD__` origin; store in data folder; `processor` feature for `packs()`. Also touched: release.yml (frames artifact removed), publish order adds compmd-pack, compmd-host. 22 tests, 99.42% lines. The example breaks until CMD-227.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T13:49:21Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (session cc8686da6e28), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T13:49:21Z",
+          "kind": "outcome",
+          "text": "The Tauri adapter: build::bundle, include_bundle!, init(bundle); compmd-host respond on the bundle scheme; __COMPMD__ origin; store in the data folder. The example moves in CMD-227.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-12T13:45:48Z",
+          "to": "2026-11-12T13:49:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-12T13:49:21Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "42351c5a-26f0-8cc3-b6e9-7230db13122a",
+      "number": 227,
+      "name": "The Tauri example app on the hosting pattern",
+      "type": "test",
+      "priority": "P1",
+      "labels": [],
+      "description": "The example app (`examples/tauri/`) uses CompMD exactly as [the plugin's *Use*](docs/tauri-plugin.md#use) shows, [its decision 9](docs/tauri-plugin.md).\n\n## Change\n- `@compmd/vite` with `out` and `source`, the Mermaid pack installed as a bundled pack (no `?raw` import, no `packs/mermaid/` read from disk); the plugin's two calls; `app.compmd().packs()` as the processor's `Packs`.\n- `--check` runs the hosting check page (its own task) with `__TAURI_INTERNALS__` as the host API, plus the WebKit message-handler probe; `--check-broken` as today.\n- **Settle the `tauri dev` build order** (the plugin's Risks): run the check under `tauri dev`; if the Rust can compile before the bundle exists, the README says what to run first.\n- The example's README, the guide for hosts.\n\n## Tests\n`cargo make tauri-check` locally (macOS) and in the Linux CI workflow, whose paths gain `vite/`, `registry/` and `host/`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "0f8aa69d-2638-8e9c-a947-a886ef93d5e3",
+        "78fa7e56-bba6-8d58-8c1a-f5bbe71a92c5"
+      ],
+      "files": [
+        "examples/tauri/",
+        ".github/workflows/tauri.yml"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-12T19:33:01Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "blocks": [
+        {
+          "from": "2026-11-12T18:48:28Z",
+          "to": "2026-11-12T19:30:12Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-12T19:30:12Z",
+          "kind": "answer",
+          "text": "On macOS a strict frame sees WebKit’s `window.webkit.messageHandlers.ipc` (the plugin’s Risks, layer 3), and wry passes iframe messages to the IPC handler; only Tauri’s invoke key refuses them. The design says the check fails the release until closed. Keep it failing and seek a fix upstream (wry/Tauri: main-frame-only IPC), or report it as a known risk and release with the key as the barrier? → Release with the key as the barrier (2026-11-12): the handler in frames is WebKit’s and Tauri’s design (GHSA-57fm-592m-34r7); the check tests the guard by posting a call without the key, which must run nothing. Recorded in CompMD’s plugin design, decision 8 and an appendix with the research; the application's design record links to it.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T19:30:26Z",
+          "kind": "review",
+          "text": "CompMD `dce315b`..`2c63f7a`. Check: example on the bundle and `packs()`; WebKit ipc decision (plugin design 8, Risks, research appendix; the application's design record); probe posts without key, Tauri refused; `tauri dev` order settled; HostPacks shares (Arc); vite keeps `out` from watch/scan. tauri-check (macOS) and full ci pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T19:33:01Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (session b2dbb4a1a0b5), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T19:33:01Z",
+          "kind": "outcome",
+          "text": "The Tauri example on the hosting pattern; WebKit ipc handler guarded by the invoke key (decided, researched, checked); tauri dev order settled; HostPacks shares its bundle and store.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-12T19:30:12Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-12T19:30:26Z",
+      "reviews": [
+        {
+          "from": "2026-11-12T19:30:26Z",
+          "to": "2026-11-12T19:33:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-12T19:33:01Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "91a6d3ed-9be9-8064-96fc-32b51d89d45e",
+      "number": 228,
+      "name": "Release 0.7.0",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [],
+      "description": "Release CompMD 0.7.0 as [releases](docs/releases.md) and `RELEASING.md` say: the packages and crates at one version, now with `compmd-host`, the changelog and release notes (the bundle's layout change, H4; the plugin's new API). The Tauri check passes on Linux CI and by hand on macOS first. Every push and every publish needs the user's go; the push order is the markdown-rs fork (if it changed), then `compmd`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "42351c5a-26f0-8cc3-b6e9-7230db13122a"
+      ],
+      "files": [
+        "CHANGELOG.md",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-13T04:14:35Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-11T13:42:24Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "with": "user",
+      "notes": [
+        {
+          "at": "2026-11-11T14:06:02Z",
+          "kind": "note",
+          "text": "Publish `compmd-host` too (new in CMD-222, CompMD `aa419c4`): after `compmd`, before `tauri-plugin-compmd`, which depends on it; add it to `.github/scripts/publish-crates.sh` and `RELEASING.md`.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T04:11:00Z",
+          "kind": "note",
+          "text": "Publish order for 0.7.0 (CMD-222): `compmd-pack` first (the processor and `compmd-host` depend on it), then `compmd`, `compmd-host`, `tauri-plugin-compmd`; add `compmd-pack` to `.github/scripts/publish-crates.sh` and `RELEASING.md` too.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T12:53:33Z",
+          "kind": "note",
+          "text": "Release notes (hosting H4): `@compmd/vite` 0.7.0 moves the frames from `compmd/strict.html` to `compmd/frames/<hash>/`, and serves every bundle file with the contract headers. Apps using `virtual:compmd` and `cspFor` change nothing; apps that wrote `compmd/` paths into their CSP or server rules update them. No compatibility layout. The README says so under *What it serves* (CMD-223).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-13T04:10:20Z",
+          "kind": "failure",
+          "text": "lease expired (claude:e2fd71c2)"
+        },
+        {
+          "at": "2026-11-13T04:10:54Z",
+          "kind": "review",
+          "text": "Released: tag `v0.7.0` on `ecff52a`, all 8 npm packages and 4 crates at 0.7.0. Check the version commit `ecff52a` (versions, READMEs’ notes, release.yml and RELEASING.md lists). Local `cargo make linux` Chromium timeouts accepted by the user.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-13T04:14:34Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-13T04:14:35Z",
+          "kind": "outcome",
+          "text": "CompMD 0.7.0 released (tag `v0.7.0` on `ecff52a`): 8 npm packages and the crates compmd-pack, compmd, compmd-host and tauri-plugin-compmd at 0.7.0. Local `cargo make linux` Chromium timeouts accepted by the user; GitHub CI, Tauri and Pages green.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-13T04:10:28Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-13T04:10:54Z",
+      "reviews": [
+        {
+          "from": "2026-11-13T04:10:54Z",
+          "to": "2026-11-13T04:14:34Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-13T04:14:35Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "0209a480-8c9b-880d-a4f7-17b78bb6605d",
+      "number": 231,
+      "name": "A pack's source component named by its place, loaded built",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [],
+      "description": "Decided with the user on 2026-11-12, during CMD-223: a frame loads the bundle's build-time compiled module of a pack's source component instead of compiling it ([hosting](docs/hosting.md), decision 3 and *What changes*).\n\n## Change\n- **The processor:** the `HostComponent` of a pack's source component (`.jsx`, `.tsx`, `.svelte`, `.ts`) also names its place, as `module` does for a `.js` file, beside its `code`. This is an addition to the processor's JSON, and `@compmd/processor`'s types follow.\n- **The sandbox:** for such a component, it asks `modules(place)` first. When the host gives a built module (`@compmd/vite` writes `<path>.js`, and `<path>.css` for a Svelte component's styles, each with its `sha384`, since CMD-223), it loads the module by URL, checked, and adopts the checked styles. Otherwise it compiles `code` in the compile frame, as today.\n- **The spec:** a line in §6.4 or §7 where it describes a host component's code and built modules, if the place needs one (spec changes go in the changelog).\n- The processor's and the sandbox's docs.\n\n## Tests\n- Processor unit tests.\n- Sandbox unit tests and browser tests, in Chrome and WebKit.\n- The `@compmd/vite` example's strict pack gains a `.jsx` component, which loads by URL from `packs/<place>.js`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "372790cd-b524-8715-b42a-260ff896497f"
+      ],
+      "files": [
+        "processor/src/resolve.rs",
+        "sandbox/src/",
+        "compmd-spec-v1.md",
+        "CHANGELOG.md",
+        "vite/example/packs/charts/"
+      ],
+      "created_at": "2026-11-12T13:03:51Z",
+      "updated_at": "2026-11-12T16:58:45Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-12T13:03:51Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "started_at": "2026-11-12T13:49:29Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-12T14:25:07Z",
+      "notes": [
+        {
+          "at": "2026-11-12T14:25:07Z",
+          "kind": "review",
+          "text": "CompMD `fab6fe9`. Check: `HostComponent.place`; protocol `binding` on modules; Svelte styles as the module’s `css` export (no `.css`); spec §6.4 line. Also CMD-223 fixes found by all-package tests: folder packs copied per npm `files`, no self-copy, site check and guide paths. All packages, site check and guides pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T16:58:44Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (session cb363b2981a2), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-12T16:58:45Z",
+          "kind": "outcome",
+          "text": "Pack source components load compiled ahead by their place (processor `place`, protocol `binding`, Svelte styles as the module’s `css`); spec §6.4; and CMD-223’s layout fixes.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-12T14:25:07Z",
+          "to": "2026-11-12T16:58:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-12T16:58:45Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "4d27ede8-ec11-8bed-9b2b-1c83b635b934",
+      "number": 232,
+      "name": "The guides and the site on 0.7.0's hosting",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [],
+      "description": "The Developer's Guide and the site still describe hosting as 0.6.0 did. Bring them to 0.7.0, once 0.7.0 is published on npm and crates.io (found 2026-11-12, after CMD-228's tag). The design is `docs/hosting.md`, `docs/vite.md` and `docs/tauri-plugin.md`.\n\n## Chapter 18, Other hosts: rewrite\n\n`guides/developers/18-other-hosts.md` and its example `examples/other-hosts/`.\n\nIt still shows:\n- the plugin building the frames \"into `compmd/`\" and serving them \"with its two headers\";\n- `buildFrames({ out })`, a hand-written two-header server, and `createSandbox({ base })`.\n\nRewrite it on the bundle:\n- `buildBundle` from `@compmd/vite`, which writes `frames/<hash>/`, `packs/<name>@<version>/` and `manifest.json`;\n- the serving contract, `CONTRACT_HEADERS` from `@compmd/sandbox/check`, all five headers;\n- `createSandbox`'s `origin` and `frames` options;\n- modules given by place;\n- `runCheck`, a host checking that it serves the contract.\n\nKeep a short part for a host that builds its frames itself, with `buildFrames` and `base`.\n\n## A new chapter after 18: a desktop app with Tauri\n\nBuilt on `examples/tauri`. It covers:\n- `compmd({ out, source: \"compmd://localhost/\" })`;\n- `tauri_plugin_compmd::build::bundle` in `build.rs`, and `include_bundle!`;\n- `init(...)`;\n- the processor's `packs()` (the `processor` feature);\n- the invoke key and WebKit's IPC handler, briefly, linking to the plugin's design;\n- the check mode.\n\nIts code is tested as the other chapters' code is, in `guides/test/`. Renumber the chapters after it, in the guide's contents (`guides/developers/README.md`), every \"Next:\" link and every chapter link, and the site's guide pages.\n\n## Small edits\n- **Chapter 1**, `01-introduction.md`: the packages table.\n  - `@compmd/vite` writes the bundle.\n  - A Rust part: `compmd`, `compmd-host`, `compmd-pack` (the crate) and `tauri-plugin-compmd`.\n- **Chapters 2 and 3**: `02-quick-start.md` line 116 and `03-how-it-fits-together.md` line 94 say the plugin \"serves … under `compmd/`\". Add that it writes the bundle a deployed app or a native host serves.\n- **Chapter 19**, `19-the-rust-crate.md`:\n  - its Versions note says \"written for 0.3.0\";\n  - add a short part on `compmd-host` (the bundle, the pack store, the serving contract) and on the crate `compmd-pack`.\n- **The glossary**, `22-a-glossary.md`:\n  - correct \"Frame documents\" for the bundle's layout and the contract;\n  - add **bundle**, **serving contract** and **origin**.\n- **The home page**, `website/src/App.svelte`: the \"Use it in your app\" note names `tauri-plugin-compmd` beside the crate `compmd`.\n\n## The name `compmd-pack`\n\nIt is now both the Rust crate and `@compmd/pack`'s command and npm keyword. Where the guides mean the crate, write \"the Rust crate `compmd-pack`\"; leave the command and the keyword as they are.\n\n## Checks\n- The guides' tests: `pnpm --dir guides test`.\n- `cargo make ci` in the submodule.\n- The site check: `cargo make linux site`, or `pnpm --dir website check`.\n- Clear the stale ignored `guides/test/.out/`, which has the old `compmd-frames/` layout.\n\nNo application is mentioned anywhere in CompMD.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "91a6d3ed-9be9-8064-96fc-32b51d89d45e"
+      ],
+      "files": [
+        "guides/developers/18-other-hosts.md",
+        "guides/developers/examples/other-hosts/build.ts",
+        "guides/developers/examples/other-hosts/server.ts",
+        "guides/developers/examples/other-hosts/page.ts",
+        "guides/developers/01-introduction.md",
+        "guides/developers/02-quick-start.md",
+        "guides/developers/03-how-it-fits-together.md",
+        "guides/developers/19-the-rust-crate.md",
+        "guides/developers/22-a-glossary.md",
+        "guides/developers/README.md",
+        "guides/test/part-5.test.ts",
+        "website/src/App.svelte"
+      ],
+      "created_at": "2026-11-13T03:57:39Z",
+      "updated_at": "2026-11-13T05:11:29Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "0.7.0: hosting",
+          "from": "2026-11-13T03:57:39Z"
+        }
+      ],
+      "sprint": "0.7.0: hosting",
+      "started_at": "2026-11-13T04:36:03Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-13T05:02:01Z",
+      "notes": [
+        {
+          "at": "2026-11-13T05:02:01Z",
+          "kind": "review",
+          "text": "Guides and site on 0.7.0 hosting (CompMD `aecdd76`): ch. 18 rewritten on the bundle and contract, new ch. 19 Tauri app, Rust crates ch. 20, appendices 21–23, glossary, ch. 1–3, landing page crates card. Guide tests (260), ci and the site check pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-13T05:11:29Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-13T05:11:29Z",
+          "kind": "outcome",
+          "text": "Guides and site on 0.7.0 hosting (CompMD `aecdd76`): ch. 18 on the bundle and contract, new ch. 19 Tauri app, Rust crates ch. 20, appendices renumbered, landing page crates card.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-13T05:02:01Z",
+          "to": "2026-11-13T05:11:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-13T05:11:29Z",
       "completed_by": "claude:e2fd71c2"
     }
   ]
