@@ -130,9 +130,12 @@ export class Editor {
     });
   }
 
-  /** Opens `document`: its text is the text area's. Its nodes carry origins, which the renderer's keys come from. */
+  /**
+   * Opens `document`: its text is the text area's. Its nodes carry origins, which the renderer's keys come from, and
+   * its tree has the definitions' examples, which a tool shows (spec §12.3).
+   */
   open({ request }: DevtoolsDocument, at = performance.now()): string {
-    this.#request = { ...request, origins: true };
+    this.#request = { ...request, origins: true, definitionExamples: true };
     this.#configured = request.allowedOrigins ?? [];
     this.#inputs = {};
     this.#text = request.files?.[request.path] ?? "";

@@ -4,7 +4,7 @@
 // keeps the document open and gives only what changed, so these come from a second worker that processes the
 // document from scratch, and only while a tab shows one.
 
-import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type Components, type Diagnostic, type Evaluated, type Frontmatter, type Request } from "@compmd/processor";
+import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type ComponentExample, type Components, type Diagnostic, type Evaluated, type Frontmatter, type Request } from "@compmd/processor";
 import { messageOf } from "./message-of.ts";
 import { WorkerLink, type WorkerPort } from "./worker-link.ts";
 
@@ -22,7 +22,7 @@ export type View =
   | { view: "trees"; parse: unknown; expanded: unknown }
   | { view: "plain"; html: string }
   | { view: "data"; frontmatter: Frontmatter }
-  | { view: "components"; components: Components }
+  | { view: "components"; components: Components; examples: Record<string, ComponentExample[]> }
   | { view: "diagnostics"; diagnostics: Diagnostic[] }
   | { view: "evaluate"; id: number; result: Evaluated }
   | { view: ViewKind | "evaluate"; id?: number; failed: string };
@@ -54,7 +54,11 @@ function documentView(request: Request, view: ViewKind): View {
   try {
     if (view === "plain") return { view, html: plainHtml(request.files?.[request.path] ?? "") };
     if (view === "data") return { view, frontmatter: frontmatterOf(request) };
-    if (view === "components") return { view, components: componentsOf(request) };
+    if (view === "components") {
+      // The examples of the components it uses that other documents define, processed with them (spec §7.3, §12.3).
+      const { expanded } = process({ ...request, definitionExamples: true });
+      return { view, components: componentsOf(request), examples: expanded.componentExamples ?? {} };
+    }
     const { parse, expanded, diagnostics } = process(request);
     if (view === "diagnostics") return { view, diagnostics };
     return { view, parse, expanded };

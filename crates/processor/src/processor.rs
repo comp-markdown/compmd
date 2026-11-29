@@ -60,6 +60,7 @@ use crate::{expand, tree, validate};
 use std::collections::HashMap;
 use std::rc::Rc;
 
+mod component_examples;
 mod edit;
 mod evaluate;
 mod examples;
@@ -413,7 +414,6 @@ impl Processor<Parsed> {
                     &mut parses,
                 ),
                 Some(documented) => resolve::resolve_documenting(
-                    &path,
                     (text, document.for_resolving()),
                     store.store(),
                     host,
@@ -579,6 +579,11 @@ impl Processor<Loaded> {
                     &options.after(used),
                 );
                 diagnostics.extend_from_slice(&result.diagnostics);
+                let mut result = result;
+                if options.definition_examples {
+                    result.root.component_examples =
+                        component_examples::of(&validated, &render, options);
+                }
                 let replaced = expand::Replaced {
                     nodes: 0..0,
                     inserted: result.root.children.len(),

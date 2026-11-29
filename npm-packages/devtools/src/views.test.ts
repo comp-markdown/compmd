@@ -29,6 +29,17 @@ describe("viewOf", () => {
     if (view.view !== "components" || !("components" in view)) throw new Error(JSON.stringify(view));
     const box = view.components.groups.flatMap((group) => group.components).find((component) => component.name === "box");
     expect(box?.uses).toEqual([{ start: { line: 1, column: 4 }, end: { line: 1, column: 7 } }]);
+    // No imported component documents one.
+    expect(view.examples).toEqual({});
+  });
+
+  it("gives the examples of the components the document imports, by the name it uses", () => {
+    const kit = "---\nmd:\n  export:\n    names: [tip]\n---\n\n```compmd component=tip\nexamples:\n  - \":: tip[Bring a coat]\"\n---\n**Tip:** {{md.fallback}}\n```\n";
+    const post = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [tip]\n---\n\n:: tip[Go early]\n";
+    const view = viewOf({ request: { ...request(post), files: { "a.comp.md": post, "kit.comp.md": kit } }, view: "components" });
+    if (view.view !== "components" || !("examples" in view)) throw new Error(JSON.stringify(view));
+    expect(view.examples.tip?.map((example) => example.source)).toEqual([":: tip[Bring a coat]"]);
+    expect(JSON.stringify(view.examples.tip?.[0]?.document)).toContain("Bring a coat");
   });
 
   it("gives what a plain GFM renderer shows", () => {

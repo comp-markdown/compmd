@@ -66,7 +66,7 @@ Hovering `card` in an editor then shows its `doc`, its slots with theirs, and th
 
 ## Examples rendered (CMD-482)
 
-**Status: proposed** (2026-11-29), for 0.14. A signature's examples are processed with their document, for their diagnostics, but a definition isn't in the expanded tree (§12.3), so nothing shows what an example draws. Two uses, both settled with the maintainer (2026-11-29):
+**Status: accepted** (CR-224, 2026-11-29); built in CMD-482, for 0.14. A signature's examples are processed with their document, for their diagnostics, but a definition isn't in the expanded tree (§12.3), so nothing shows what an example draws. Two uses, both settled with the maintainer (2026-11-29):
 
 - **A pack's author**, editing `card`'s document with the preview open, sees each example under the definition, its source then what it draws, as they type it.
 - **A writer**, whose post imports `card`, sees `card`'s examples drawn in the Developer Tools' components view, which lists the components the post uses.

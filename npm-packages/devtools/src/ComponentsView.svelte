@@ -2,12 +2,20 @@
      uses, wherever they come from; a definition's or a use's line selects it in the text. The imported and built-in components it doesn't use are folded away under
      them. -->
 <script lang="ts">
-  import type { Components, ListedComponent, Range } from "@compmd/processor";
+  import type { ComponentExample, Components, ListedComponent, Range } from "@compmd/processor";
+  import ComponentExamples from "./ComponentExamples.svelte";
   import { kindLabel, listsOf, paramText, slotsText, sourceText, usesText } from "./components.ts";
   import Place from "./Place.svelte";
 
-  /** `onselect` selects a place in the text; without it, as in the inspector, places are text. */
-  let { components, onselect }: { components: Components; onselect?: ((range: Range) => void) | undefined } = $props();
+  /**
+   * `onselect` selects a place in the text; without it, as in the inspector, places are text. `examples` are those of
+   * the used components other documents define, by the name the document uses (spec §7.3).
+   */
+  let {
+    components,
+    examples = {},
+    onselect,
+  }: { components: Components; examples?: Readonly<Record<string, readonly ComponentExample[]>>; onselect?: ((range: Range) => void) | undefined } = $props();
 
   const lists = $derived(listsOf(components));
 </script>
@@ -86,6 +94,17 @@
               {/if}
               <td class="used">{@render uses(used.uses)}</td>
             </tr>
+            {@const shown = examples[used.name]}
+            {#if shown && shown.length > 0}
+              <tr class="examples">
+                <td colspan="4">
+                  <details open>
+                    <summary>{shown.length === 1 ? "Its example" : `Its ${String(shown.length)} examples`}</summary>
+                    <ComponentExamples examples={shown} />
+                  </details>
+                </td>
+              </tr>
+            {/if}
           {/each}
         </tbody>
       </table>

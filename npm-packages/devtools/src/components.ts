@@ -1,7 +1,15 @@
 // The Components tab's lists, from what the processor gives, and how it writes a component's kind, params, slots and
 // source.
 
-import type { Components, Declaration, DeclaredType, ListedComponent, Range } from "@compmd/processor";
+import type { ComponentExample, Components, Declaration, DeclaredType, ExpandedRoot, ListedComponent, Range } from "@compmd/processor";
+
+/** `examples` as a tree the renderer draws: each an example node (spec §7.8, §12.3), its source, then its document. */
+export function examplesTree(examples: readonly ComponentExample[]): ExpandedRoot {
+  return {
+    type: "root",
+    children: examples.map(({ source, document }) => ({ type: "code", lang: "compmd", meta: null, value: source, render: "both", document })),
+  };
+}
 
 /** A component with where it comes from: the file that defines it, `undefined` for the document itself. */
 export interface Sourced extends ListedComponent {

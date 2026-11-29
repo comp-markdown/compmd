@@ -308,6 +308,22 @@
         "lang": { "description": "The document's `md.lang`, when it writes one (§2.1, §12.3).", "type": "string" },
         "dir": { "description": "The document's `md.dir`, or its language's direction when it writes only `md.lang` (§2.1, §12.3).", "enum": ["ltr", "rtl", "auto"] },
         "fonts": { "$ref": "#/$defs/fonts" },
+        "componentExamples": {
+          "description": "When a tool asks for definitions' examples, those of each component the document uses that another document defines, by the name it uses (§7.3, §12.3).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["source", "document"],
+              "properties": {
+                "source": { "type": "string" },
+                "document": { "$ref": "#/$defs/expandedRoot" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "position": { "$ref": "#/$defs/position" }
       },
       "additionalProperties": false

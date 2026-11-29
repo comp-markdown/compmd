@@ -1,6 +1,6 @@
 import type { Components, Signature } from "@compmd/processor";
 import { describe, expect, it } from "vitest";
-import { kindLabel, listsOf, paramText, slotsText, sourceText, typeText, usesText } from "./components.ts";
+import { examplesTree, kindLabel, listsOf, paramText, slotsText, sourceText, typeText, usesText } from "./components.ts";
 
 const at = (line: number) => ({ start: { line, column: 4 }, end: { line, column: 8 } });
 
@@ -79,5 +79,15 @@ describe("the Components tab's words", () => {
 
   it("counts uses", () => {
     expect([0, 1, 3].map(usesText)).toEqual(["not used", "1 use", "3 uses"]);
+  });
+});
+
+describe("a component's examples", () => {
+  it("are example nodes, each its source then its document, as the renderer draws them", () => {
+    const document = { type: "root" as const, children: [] };
+    expect(examplesTree([{ source: ":: tip[A]", document }])).toEqual({
+      type: "root",
+      children: [{ type: "code", lang: "compmd", meta: null, value: ":: tip[A]", render: "both", document }],
+    });
   });
 });

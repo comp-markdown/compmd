@@ -41,6 +41,23 @@ pub struct Root {
     /// The fonts its `font-family` params name, in the order they first do (spec §9.4); absent when they name none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub fonts: Vec<Font>,
+    /// When the options ask for definitions' examples, the examples of each component the document uses that
+    /// another document defines, by the name it uses, each processed with that document (spec §7.3, §12.3); absent
+    /// otherwise, and when there are none.
+    #[serde(
+        rename = "componentExamples",
+        skip_serializing_if = "std::collections::BTreeMap::is_empty"
+    )]
+    pub component_examples: std::collections::BTreeMap<String, Vec<ComponentExample>>,
+}
+
+/// An example of a component another document defines (spec §7.3): its source, and its expanded root.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct ComponentExample {
+    /// The example's source, as its signature writes it.
+    pub source: String,
+    /// What it expands to.
+    pub document: Root,
 }
 
 /// A font of a document's own that the expanded tree uses (spec §12.3): a `font-family` param names it by `family`.

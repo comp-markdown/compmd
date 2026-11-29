@@ -1,0 +1,152 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "A walk along the quay."
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "compmd",
+      "meta": null,
+      "value": ":: badge[New]",
+      "render": "both",
+      "document": {
+        "type": "root",
+        "children": [
+          {
+            "type": "componentContainer",
+            "name": "box",
+            "params": [],
+            "children": [
+              {
+                "type": "paragraph",
+                "children": [
+                  {
+                    "type": "strong",
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "New"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "slots": []
+          }
+        ],
+        "example": 1
+      }
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Tip:"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " Go early"
+            }
+          ]
+        },
+        {
+          "type": "componentContainer",
+          "name": "box",
+          "params": [],
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "emphasis",
+                  "children": []
+                }
+              ]
+            }
+          ],
+          "slots": []
+        }
+      ],
+      "slots": []
+    }
+  ],
+  "componentExamples": {
+    "tip": [
+      {
+        "source": ":: tip[Bring a coat] {aside=\"Wind on the quay\"}\n",
+        "document": {
+          "type": "root",
+          "children": [
+            {
+              "type": "componentContainer",
+              "name": "box",
+              "params": [],
+              "children": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "strong",
+                      "children": [
+                        {
+                          "type": "text",
+                          "value": "Tip:"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": " Bring a coat"
+                    }
+                  ]
+                },
+                {
+                  "type": "componentContainer",
+                  "name": "box",
+                  "params": [],
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "children": [
+                        {
+                          "type": "emphasis",
+                          "children": [
+                            {
+                              "type": "text",
+                              "value": "Wind on the quay"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "slots": []
+                }
+              ],
+              "slots": []
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

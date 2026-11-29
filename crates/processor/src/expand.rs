@@ -59,6 +59,9 @@ pub struct Options {
     pub work: usize,
     /// Whether errors fail the result (spec §10.1): [`Processor::failed`](crate::Processor#method.failed).
     pub mode: Mode,
+    /// Whether the examples of the processed document's definitions are in the expanded tree, each where its
+    /// definition is written, as a tool shows them (spec §7.3, §12.3): a preview, the Developer Tools.
+    pub definition_examples: bool,
 }
 
 impl Default for Options {
@@ -68,6 +71,7 @@ impl Default for Options {
             limit: LIMIT,
             work: WORK,
             mode: Mode::default(),
+            definition_examples: false,
         }
     }
 }
@@ -303,11 +307,11 @@ impl<'r> Expander<'r> {
     /// heading at its computed depth.
     fn node(&mut self, node: &'r Node, env: &Env<'r>, out: &mut Vec<expanded::Node>) {
         let content = match node {
-            Node::Yaml(_)
-            | Node::Toml(_)
-            | Node::ComponentDefinition(_)
-            | Node::ComponentSignature(_)
-            | Node::ComponentSlot(_) => return,
+            Node::ComponentDefinition(tree::Definition { signature, .. })
+            | Node::ComponentSignature(tree::SignatureFence { signature, .. }) => {
+                return self.definition_examples(signature.as_ref(), node, env, out);
+            }
+            Node::Yaml(_) | Node::Toml(_) | Node::ComponentSlot(_) => return,
             Node::Interpolation(interpolation) => {
                 return self.interpolation(interpolation, env, out);
             }
@@ -458,6 +462,42 @@ impl<'r> Expander<'r> {
             document: Some(Box::new(root.clone())),
             ..plain_code(code)
         }))
+    }
+
+    /// The examples of a definition or signature fence of the processed document, `node`, each an example where the
+    /// fence is, when the options ask for them (spec §7.3, §12.3); nothing otherwise, as a definition renders nothing.
+    fn definition_examples(
+        &mut self,
+        signature: Option<&'r tree::Signature>,
+        node: &'r Node,
+        env: &Env<'r>,
+        out: &mut Vec<expanded::Node>,
+    ) {
+        if !self.options.definition_examples || env.document != self.resolved.main {
+            return;
+        }
+        let starts = &self.resolved.document(env.document).line_starts;
+        for example in signature.iter().flat_map(|signature| signature.examples()) {
+            let Some(root) = example
+                .at
+                .and_then(|at| Some(starts.start(at.line)? + at.column - 1))
+                .and_then(|offset| self.examples.get(&offset))
+            else {
+                continue;
+            };
+            let content = Content::Code(expanded::Code {
+                lang: Some("compmd".to_string()),
+                meta: None,
+                value: example.source.clone(),
+                component: None,
+                alt: None,
+                render: Some(crate::render::Render::Both),
+                params: Vec::new(),
+                document: Some(Box::new(root.clone())),
+            });
+            let made = self.made(content, origins::of(node, env));
+            out.push(made);
+        }
     }
 
     /// The name of the code renderer that renders `code` in `env`'s document, when one alone does (spec §7.7).

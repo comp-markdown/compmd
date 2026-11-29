@@ -21377,13 +21377,13 @@
       "description": "Follow-up of CMD-479 ([component docs](docs/component-docs.md), decision 3: *rendered*, and CR-219: the rendering is left to the preview). A signature's examples are processed with their document (spec §7.3), so their diagnostics are reported, but the expanded tree has no place for them: a definition is left out of it (spec §12.3), and so are its examples' roots.\n\n## To settle with the maintainer first\n\n- Where a tool gets an example's rendering: the expanded tree (a list of the document's documented components, each with its examples' roots), or an API of the processor's (`examples_of(component)`), which the preview and the Developer Tools call.\n- What the preview shows: a pack's document with each definition's examples, source then rendering, as its page; and the Developer Tools' components view.\n\n## Then\n\nThe spec change if the tree changes (§12.3, the schema, conformance), the processor, the preview and the Developer Tools, with their tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a22583-3637-7272-b54f-09aa84e98c24"
       ],
       "files": [],
       "created_at": "2026-11-29T17:49:13Z",
-      "updated_at": "2026-11-29T19:06:00Z",
+      "updated_at": "2026-11-29T19:08:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21394,23 +21394,34 @@
       ],
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 482,
-      "started_at": "2026-11-29T19:01:43Z",
+      "started_at": "2026-11-29T19:08:56Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "e61be697b474baa46121f65bf6ecfa0b8e96bbd0",
+      "commit": "e710211549edc1433c849e0a714d6d632d11a937",
       "code_reviews": [
         {
           "id": "01a228b3-2ad5-756d-a80a-7c2ad0d8615c",
           "ref": "CR-224"
         }
       ],
-      "review_requested_at": "2026-11-29T19:06:00Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-29T19:06:00Z",
           "kind": "review",
           "text": "CR-224: Examples rendered: the design",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:08:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-224 (round 2)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T19:06:00Z",
+          "to": "2026-11-29T19:08:46Z",
+          "outcome": "approved"
         }
       ]
     },

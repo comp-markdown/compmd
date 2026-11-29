@@ -18,12 +18,115 @@ fn context() -> RenderContext {
 }
 
 fn process(path: &str, text: &str) -> Processor<compmd::processor::Expanded> {
+    process_with(path, text, &Options::default())
+}
+
+fn process_with(
+    path: &str,
+    text: &str,
+    options: &Options,
+) -> Processor<compmd::processor::Expanded> {
     Processor::new(path, text)
         .parse(&ParseOptions::default())
         .resolve(HashMap::<String, String>::new(), (), &Ambient::default())
         .validate(&[])
         .load(context(), (), ())
-        .expand(&Options::default())
+        .expand(options)
+}
+
+#[test]
+fn a_tool_gets_the_examples_of_the_components_a_document_imports() {
+    let kit = "---\nmd:\n  export:\n    names: [tip]\n---\n\n```compmd component=tip\nexamples:\n  - |\n    :: tip[Bring a coat]\n---\n**Tip:** {{md.fallback}}\n```\n";
+    let post = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [{name: tip, as: hint}]\n---\n\n:: hint[Go early]\n";
+    let files: HashMap<String, String> =
+        HashMap::from([("kit.comp.md".to_string(), kit.to_string())]);
+    let options = Options {
+        definition_examples: true,
+        ..Options::default()
+    };
+    let processed = Processor::new("post.comp.md", post)
+        .parse(&ParseOptions::default())
+        .resolve(files.clone(), (), &Ambient::default())
+        .validate(&[])
+        .load(context(), (), ())
+        .expand(&options);
+    assert_eq!(found(&processed), []);
+    let json = serde_json::to_value(processed.expanded()).expect("a tree");
+    let listed = &json["componentExamples"]["hint"];
+    assert_eq!(
+        listed[0]["source"], ":: tip[Bring a coat]\n",
+        "by the name the post gives it"
+    );
+    let drawn = listed[0]["document"].to_string();
+    assert!(
+        drawn.contains("\"Tip:\"") && drawn.contains("Bring a coat"),
+        "drawn as the kit defines it: {drawn}"
+    );
+    let edited = processed.edit(&TextEdit {
+        start: post.len() - 3,
+        end: post.len() - 3,
+        text: " now".into(),
+    });
+    let json = serde_json::to_value(edited.expanded()).expect("a tree");
+    assert_eq!(
+        json["componentExamples"]["hint"][0]["source"], ":: tip[Bring a coat]\n",
+        "kept through an edit"
+    );
+    let plain = Processor::new("post.comp.md", post)
+        .parse(&ParseOptions::default())
+        .resolve(files, (), &Ambient::default())
+        .validate(&[])
+        .load(context(), (), ())
+        .expand(&Options::default());
+    let json = serde_json::to_value(plain.expanded()).expect("a tree");
+    assert!(
+        json.get("componentExamples").is_none(),
+        "only where a tool asks"
+    );
+}
+
+#[test]
+fn a_tool_gets_each_definitions_examples_where_it_is_written() {
+    let text = "Intro.\n\n```compmd component=note\nexamples:\n  - |\n    :: note[A note]\n  - \":: note[Another]\"\n---\nA *note*.\n```\n\nEnd.\n";
+    let shown = process_with(
+        "post.comp.md",
+        text,
+        &Options {
+            definition_examples: true,
+            ..Options::default()
+        },
+    );
+    let json = serde_json::to_value(shown.expanded()).expect("a tree");
+    let children = json["children"].as_array().expect("children");
+    let kinds: Vec<&str> = children
+        .iter()
+        .map(|node| node["type"].as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(
+        kinds,
+        ["paragraph", "code", "code", "paragraph"],
+        "the examples in the definition's place"
+    );
+    let example = &children[1];
+    assert_eq!(
+        (&example["lang"], &example["render"], &example["value"]),
+        (
+            &serde_json::json!("compmd"),
+            &serde_json::json!("both"),
+            &serde_json::json!(":: note[A note]\n")
+        )
+    );
+    assert_eq!(
+        example["document"]["children"][0]["children"][0]["children"][0]["value"], "A ",
+        "what the example draws: the note, its body `A *note*.`"
+    );
+    assert_eq!(children[2]["value"], ":: note[Another]");
+    let json = serde_json::to_value(process("post.comp.md", text).expanded()).expect("a tree");
+    assert_eq!(
+        json["children"].as_array().map(Vec::len),
+        Some(2),
+        "without the option, a document renders as before"
+    );
 }
 
 /// Each diagnostic, as `(code, line, column)`.

@@ -493,6 +493,11 @@ impl Resolved {
         found.into_values().collect()
     }
 
+    /// Every component the processed document reaches: those it invokes, and those their bodies do.
+    pub(crate) fn reached_components(&self) -> HashSet<ComponentId> {
+        reached::reached(self)
+    }
+
     /// The diagnostics of stage 2, and of stage 1 for the documents it imports, in order.
     pub(crate) fn diagnostics(&self) -> impl Iterator<Item = &Diagnostic> {
         let found = &self.diagnostics;
@@ -600,26 +605,46 @@ pub(crate) fn resolve(
     )
 }
 
-/// The document that holds the signature a signature's example is in (spec §7.3), as it is now: its components are
-/// named in the example as they are there, as if the example had imported them all, whatever it exports.
+/// The document that holds the signature a signature's example is in (spec §7.3): its components are named in the
+/// example as they are there, as if the example had imported them all, whatever it exports.
 #[derive(Clone, Debug)]
 pub(crate) struct Documented {
-    /// Where the document is under its root folder.
-    pub(crate) path: String,
-    pub(crate) text: String,
-    pub(crate) parsed: Parsed,
+    /// Where the document comes from: a file of the root folder, or a pack's.
+    pub(crate) origin: Origin,
+    /// Where the example is: beside the document, so that its relative paths lead where the document's do.
+    pub(crate) example: Origin,
+    /// The document's text and parse as they are now, for the processed document, which the host's files may not
+    /// have yet; `None` reads it from the host, as an import does.
+    pub(crate) current: Option<(String, Parsed)>,
 }
 
-/// [`resolve`], for an example of a signature: the components of `documented` are named in it as they are there.
+impl Documented {
+    /// The document at `origin`, with the example numbered `number` beside it.
+    pub(crate) fn beside(
+        origin: Origin,
+        number: usize,
+        current: Option<(String, Parsed)>,
+    ) -> Option<Self> {
+        let file = origin.path().rsplit('/').next()?;
+        let example = origin.join(&format!("./{file}#example-{number}")).ok()?;
+        Some(Self {
+            origin,
+            example,
+            current,
+        })
+    }
+}
+
+/// [`resolve`], for an example of a signature, at its place beside `documented`, whose components are named in it as
+/// they are there.
 pub(crate) fn resolve_documenting(
-    path: &str,
     (text, parsed): (String, Parsed),
     store: Store,
     host: Host<'_>,
     known: &mut Parses,
     documented: Documented,
 ) -> Resolved {
-    load::Loader::new(store, Origin::main(path), known, host.policy)
+    load::Loader::new(store, documented.example.clone(), known, host.policy)
         .documenting(documented)
         .resolve(text, parsed, host.ambient)
 }

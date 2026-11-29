@@ -248,6 +248,7 @@ impl Setup {
                     .is_some_and(|features| features.contains(&json!("origins"))),
                 limit: limit(&context, "nodes", Options::default().limit),
                 work: limit(&context, "work", Options::default().work),
+                definition_examples: context["definitionExamples"] == json!(true),
                 ..Options::default()
             },
         }

@@ -121,6 +121,17 @@ export interface ExpandedRoot {
   dir?: "ltr" | "rtl" | "auto";
   /** The fonts of the document's own its params name (spec §9.4, §12.3). */
   fonts?: ExpandedFont[];
+  /**
+   * When a tool asked for definitions' examples (spec §7.3, §12.3), those of each component the document uses that
+   * another document defines, by the name it uses: each example's source and its expanded root.
+   */
+  componentExamples?: Record<string, ComponentExample[]>;
+}
+
+/** An example of a component another document defines (spec §7.3): its source, and what it expands to. */
+export interface ComponentExample {
+  source: string;
+  document: ExpandedRoot;
 }
 
 /** A font of a document's own, as the expanded tree's root lists it (spec §12.3): `font-family` names it by `family`. */

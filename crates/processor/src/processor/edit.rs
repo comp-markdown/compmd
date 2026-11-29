@@ -104,8 +104,11 @@ impl Processor<Expanded> {
             &mut diagnostics,
         );
         // A block the edit didn't touch may hold an example whose number or place it changed: a document with
-        // examples is loaded and expanded whole, as after a reload.
-        if reload || !validated.examples.is_empty() {
+        // examples is loaded and expanded whole, as after a reload; so is one whose expansion lists the examples of
+        // the components it uses, which an edit anywhere may change.
+        let lists_examples =
+            options.definition_examples && super::component_examples::any(&validated);
+        if reload || !validated.examples.is_empty() || lists_examples {
             let mut processor = Processor {
                 diagnostics,
                 state: validated,

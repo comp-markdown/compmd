@@ -51,7 +51,13 @@ enum Written {
     /// An example in a signature (spec §7.3), which isn't in the expanded tree, by where it is written: an edit that
     /// moves it processes it again, since the component it documents moved with it. `path` is the processed
     /// document's, which is another document to the example.
-    Signature { at: Location, path: String },
+    /// `offset`, where its value starts in code points, is how the expanded tree finds it at its definition, when
+    /// the options ask for definitions' examples.
+    Signature {
+        at: Location,
+        offset: usize,
+        path: String,
+    },
 }
 
 /// An example's processing, at a stage; boxed, as a processor is large.
@@ -310,7 +316,6 @@ impl Examples {
                 Written::Block(fence),
                 Place::block(fence, lines, &document.line_starts),
                 &code.value,
-                None,
             ))
         });
         let mut documented = Vec::new();
@@ -321,29 +326,29 @@ impl Examples {
         let signatures = documented.into_iter().filter_map(|example| {
             let lines = example.source.split('\n').count();
             let place = Place::signature(example, lines, &document.line_starts)?;
+            let at = example.at?;
             let written = Written::Signature {
-                at: example.at?,
+                at,
+                offset: document.line_starts.start(at.line)? + at.column - 1,
                 path: context.path.clone(),
             };
-            let documented = Documented {
-                path: context.path.clone(),
-                text: document.text.clone(),
-                parsed: context.parsed.for_resolving(),
-            };
-            Some((written, place, &example.source, Some(documented)))
+            Some((written, place, &example.source))
         });
         let examples = blocks
             .chain(signatures)
             .enumerate()
-            .map(|(index, (written, place, text, documented))| {
+            .map(|(index, (written, place, text))| {
                 let number = index + 1;
-                let path = match &written {
-                    Written::Block(_) => context.path.clone(),
-                    // Beside the processed document, so that its relative paths lead where the document's do.
-                    Written::Signature { .. } => format!("{}#example-{number}", context.path),
-                };
+                // A signature's example is beside the processed document, so that its relative paths lead where
+                // the document's do.
+                let documented = matches!(written, Written::Signature { .. })
+                    .then(|| {
+                        let current = (document.text.clone(), context.parsed.for_resolving());
+                        Documented::beside(Origin::main(&context.path), number, Some(current))
+                    })
+                    .flatten();
                 let processor = kept.take(number, text, &written).unwrap_or_else(|| {
-                    Processor::new(path, text.clone())
+                    Processor::new(context.path.clone(), text.clone())
                         .parse_example(&context.options)
                         .resolve_in(
                             HostFiles {
@@ -438,17 +443,28 @@ impl Examples {
         let mut used = expand::Used::default();
         for example in &mut self.0 {
             if let Some(Stage::Loaded(processor)) = example.stage.take() {
-                let expanded = processor.expand(&options.after(used));
+                // An example is a document of its own, which no tool asks to show the examples of.
+                let expanded = processor.expand(&expand::Options {
+                    definition_examples: false,
+                    ..options.after(used)
+                });
                 example.stage = Some(Stage::Expanded(Box::new(expanded)));
             }
             example.report(diagnostics);
             if let Some(Stage::Expanded(processor)) = &example.stage {
                 used = used + processor.state.result.used;
-                if let Written::Block(fence) = example.written {
+                let shown = match example.written {
+                    Written::Block(fence) => Some(fence.offset),
+                    Written::Signature { offset, .. } if options.definition_examples => {
+                        Some(offset)
+                    }
+                    Written::Signature { .. } => None,
+                };
+                if let Some(offset) = shown {
                     let mut root = processor.expanded().clone();
                     root.example = Some(example.number);
                     example.place.origins(&mut root.children);
-                    roots.insert(fence.offset, root);
+                    roots.insert(offset, root);
                 }
             }
         }

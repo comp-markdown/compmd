@@ -18,7 +18,7 @@ export { default as init, initSync } from "../pkg/compmd_wasm.js";
 export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
 export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
 export type * from "./parse-tree.ts";
-export type { ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
+export type { ComponentExample, ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
 
 /**
  * The version of the CompMD specification this processor implements (spec §1), the crate's `compmd::SPEC_VERSION`: a
@@ -69,6 +69,12 @@ export interface Request {
   exampleInputs?: Record<number, Record<string, unknown>>;
   /** Whether expanded nodes carry their origins (spec §12.3), as a live preview needs. */
   origins?: boolean;
+  /**
+   * Whether the expanded tree has the definitions' examples, as a preview or the Developer Tools show them (spec
+   * §7.3, §12.3): each of the document's own where its definition is, and those of the components it imports in the
+   * root's `componentExamples`.
+   */
+  definitionExamples?: boolean;
   /**
    * `lenient` (the default), for previews and editors, or `strict`, for CI and publishing, in which any `F` diagnostic
    * fails processing (spec §10.1): {@link Processed.failed}. Both report the same diagnostics and make the same trees.

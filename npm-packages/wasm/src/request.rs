@@ -60,15 +60,27 @@ struct Request {
     /// The values given for each example's inputs (spec §7.8), by its number, then by name.
     #[serde(default)]
     example_inputs: HashMap<usize, Map<String, Json>>,
-    /// Whether expanded nodes carry their origins (spec §12.3).
-    #[serde(default)]
-    origins: bool,
+    /// What a tool asks of the expanded tree beyond what a renderer needs.
+    #[serde(flatten)]
+    tool: ToolTree,
     /// `lenient` (the default) or `strict`, in which any `F` diagnostic fails processing (spec §10.1).
     #[serde(default)]
     mode: Mode,
     /// What the host is still getting (spec §6.4, §8.6).
     #[serde(default)]
     pending: Pending,
+}
+
+/// What a tool (a preview, the Developer Tools) asks of the expanded tree beyond what a renderer needs.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ToolTree {
+    /// Whether expanded nodes carry their origins (spec §12.3).
+    #[serde(default)]
+    origins: bool,
+    /// Whether the tree has the definitions' examples, as a tool shows them (spec §7.3, §12.3).
+    #[serde(default)]
+    definition_examples: bool,
 }
 
 /// The packs, remote URLs and `host:` sources the host is still getting: their uses render their fallbacks marked
@@ -235,8 +247,9 @@ impl Request {
                 pending: pending_host,
             },
             options: Options {
-                origins: self.origins,
+                origins: self.tool.origins,
                 mode: self.mode,
+                definition_examples: self.tool.definition_examples,
                 ..Options::default()
             },
             example_inputs: self.example_inputs,
@@ -370,6 +383,25 @@ mod tests {
     }
 
     #[test]
+    fn a_tool_asks_for_definitions_examples() {
+        let request = json!({
+            "path": "a.comp.md",
+            "files": { "a.comp.md": "```compmd component=note\nexamples:\n  - \":: note[N]\"\n---\nA note.\n```\n" },
+            "now": "2026-10-22T09:00:00Z",
+            "definitionExamples": true
+        });
+        let processed: Json = serde_json::from_str(
+            &process(&request.to_string(), Rc::new(()), Rc::new(())).expect("processed"),
+        )
+        .expect("JSON");
+        let example = &processed["expanded"]["children"][0];
+        assert_eq!(
+            (&example["value"], &example["render"]),
+            (&json!(":: note[N]"), &json!("both"))
+        );
+    }
+
+    #[test]
     fn requests_map_to_the_processors_parts() {
         let request = request(&json!({
             "path": "a.comp.md",
@@ -406,7 +438,7 @@ mod tests {
         assert_eq!(context.inputs["region"], "us");
         let defaults = self::request(&json!({ "path": "a", "now": "2026-10-22T09:00:00Z" }));
         assert_eq!(defaults.tz, "UTC");
-        assert!(!defaults.origins);
+        assert!(!defaults.tool.origins && !defaults.tool.definition_examples);
     }
 
     #[test]

@@ -201,6 +201,7 @@ pub(super) fn finished(
             lang,
             dir,
             fonts: Vec::new(),
+            component_examples: std::collections::BTreeMap::new(),
         },
         diagnostics,
         blocks: (!joined).then_some(blocks),

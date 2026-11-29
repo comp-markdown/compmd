@@ -192,7 +192,7 @@
         {:else if "frontmatter" in view}
           <DataView frontmatter={view.frontmatter} />
         {:else if "components" in view}
-          <ComponentsView components={view.components} {onselect} />
+          <ComponentsView components={view.components} examples={view.examples} {onselect} />
         {:else if "parse" in view}
           <div class="tree-tools">
             <button type="button" onclick={() => (treeDepth = Number.POSITIVE_INFINITY)}>Open all</button>

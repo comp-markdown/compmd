@@ -468,11 +468,16 @@ impl<'h, 'p> Loader<'h, 'p> {
     /// (spec §7.3): loaded as it is now. The example's own definitions and imports come first; `@compmd/core` and the
     /// ambient packs it has already.
     fn bind_documented(&mut self, documented: Documented, names: &mut Builder) {
-        let Documented { path, text, parsed } = documented;
-        let origin = Origin::main(&path);
-        let id = match self.loaded.get(&origin) {
-            Some(id) => *id,
-            None => self.load(origin, text, parsed, false),
+        let Documented {
+            origin, current, ..
+        } = documented;
+        let id = match (self.loaded.get(&origin), current) {
+            (Some(id), _) => *id,
+            (None, Some((text, parsed))) => self.load(origin, text, parsed, false),
+            (None, None) => match self.document_at(origin, Location::new(1, 1), false) {
+                Ok(id) => id,
+                Err(_) => return,
+            },
         };
         let theirs: Vec<(String, ComponentId)> = self
             .document(id)
