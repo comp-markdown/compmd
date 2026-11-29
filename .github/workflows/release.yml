@@ -37,10 +37,30 @@ jobs:
   tauri:
     uses: ./.github/workflows/tauri.yml
 
-  # The language server's binary for each platform (docs/releases.md, decision 9), each on a runner of its own. Like
-  # `build`, it runs the repository's code, so it has no `id-token` and no write permission: it uploads the binaries.
+  # The language server's preview, the page and bundle its `build.rs` embeds (docs/editor-support.md, decision 8), built
+  # once for the binaries and the crate: the same on every platform. Git ignores it, so no checkout has it. Like `build`,
+  # it runs the repository's code, so it has no `id-token` and no write permission: it uploads the preview.
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @compmd/lsp-preview... build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lsp-preview
+          path: crates/lsp/preview
+          if-no-files-found: error
+          retention-days: 7
+
+  # The language server's binary for each platform (docs/releases.md, decision 9), each on a runner of its own, with
+  # the preview. Like `build`, it runs the repository's code, so it has no `id-token` and no write permission: it
+  # uploads the binaries.
   lsp:
-    needs: tauri
+    needs: [tauri, preview]
     strategy:
       matrix:
         include:
@@ -66,6 +86,10 @@ jobs:
       # musl, so one binary runs on every distribution, whatever its glibc.
       - if: contains(matrix.target, 'linux-musl')
         run: sudo apt-get install -y musl-tools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lsp-preview
+          path: crates/lsp/preview
       - run: cargo build --release --locked -p compmd-lsp --target "${{ matrix.target }}"
       - name: The binary, named as the release names it
         run: |
@@ -238,6 +262,11 @@ jobs:
           submodules: recursive
       - name: Rust toolchain (rust-toolchain.toml)
         run: rustup toolchain install
+      # compmd-lsp's preview, which its crate holds, as its binaries do.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lsp-preview
+          path: crates/lsp/preview
       # A token for this job alone, which the action revokes when the job ends.
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth

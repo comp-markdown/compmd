@@ -72,7 +72,9 @@ publish compmd-host Cargo.toml
 # The language server and the crates it depends on (docs/releases.md, decision 9).
 publish compmd-project Cargo.toml
 publish compmd-components Cargo.toml
-publish compmd-lsp Cargo.toml
+# Its preview is the build's (release.yml's `preview` job), ignored by git, so cargo counts it as uncommitted:
+# `--allow-dirty` lets it in.
+publish compmd-lsp Cargo.toml --allow-dirty
 # Not built again here: building Tauri on Linux needs WebKitGTK, and the Tauri check built and tested this commit
 # before the release went on (release.yml).
 publish tauri-plugin-compmd crates/tauri/Cargo.toml --no-verify

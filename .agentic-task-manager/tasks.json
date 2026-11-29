@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 474,
+    "next_number": 475,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21094,14 +21094,14 @@
       "description": "Wrapping a web component reads the package's types three times (`kindOf`'s `elementTags`, `exportOf`'s `elementTags`, then `readProps`), and each read builds a TypeScript program that parses all 64 default library files (`lib.dom.d.ts` and the ES libraries) again. The package's own types are a few lines; the libraries are nearly all of the cost. On CI the test `wraps a web component by its only element…` in `npm-packages/create-pack/src/wrap.test.ts` took 3.1 to 4.4 s against vitest's 5 s, and went over it twice in the 0.12.0 release.\n\n## Change\n- `programOf` in `npm-packages/pack/src/wrap/props.ts` keeps the default libraries' parsed source files for the process: a map from a library file's path to its `SourceFile`, only for files in TypeScript's library folder. A package's files and the entry are read fresh at each call. The compiler options are one constant, so a library file parses the same way each time.\n- `readProps`'s doc comment, which sits above `programOf`, moves to `readProps`.\n\n## Tests\nIn `props.test.ts`: two packages read in turn, each with a global augmentation of its own, give only their own elements and props, in either order. No time limit changes.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/wrap/props.ts",
         "npm-packages/pack/src/wrap/props.test.ts"
       ],
       "created_at": "2026-11-28T23:28:20Z",
-      "updated_at": "2026-11-28T23:28:25Z",
+      "updated_at": "2026-11-28T23:31:52Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:89a77ee9",
       "sprint_history": [
@@ -21113,6 +21113,73 @@
       "sprint": "Editors 1: Neovim, Helix and Emacs",
       "number": 473,
       "started_at": "2026-11-28T23:28:25Z",
+      "started_by": "claude:89a77ee9",
+      "commit": "759c452e5320da8923a98492daabe1af58b777af",
+      "code_reviews": [
+        {
+          "id": "01a2247e-5d48-72e4-bff2-160d0a452cd3",
+          "ref": "CR-210"
+        }
+      ],
+      "review_requested_at": "2026-11-28T23:29:50Z",
+      "notes": [
+        {
+          "at": "2026-11-28T23:29:50Z",
+          "kind": "review",
+          "text": "CR-210: Wrap: TypeScript libraries parsed once per process",
+          "by": "claude:89a77ee9"
+        },
+        {
+          "at": "2026-11-28T23:31:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-210 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-28T23:31:52Z",
+          "kind": "outcome",
+          "text": "TypeScript library files parsed once per process; CR-210 approved",
+          "by": "claude:89a77ee9"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-28T23:29:50Z",
+          "to": "2026-11-28T23:31:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-28T23:31:52Z",
+      "completed_by": "claude:89a77ee9"
+    },
+    {
+      "id": "01a224a0-c69f-7728-9255-28b6e03e0eb2",
+      "name": "Release: the language server's preview in its binaries and its crate",
+      "type": "bugfix",
+      "priority": "P0",
+      "description": "The 0.12.0 release's crates dry run refused `compmd-lsp`: its `include` has `/preview/**`, the built preview that `build.rs` embeds, which git ignores, so cargo counts its 125 files as uncommitted. And the `lsp` jobs build the binaries on a fresh checkout without the preview (`build.rs` warns: this server has none), as the `crates` job would publish the crate, against [editor support](docs/editor-support.md), decision 8: the preview is compiled into the server.\n\n## Change\n- `release.yml`: a `preview` job builds it once (`pnpm --filter @compmd/lsp-preview... build`) and uploads `crates/lsp/preview` as the artifact `lsp-preview`; the `lsp` matrix needs it and downloads it before `cargo build`; the `crates` job downloads it before publishing.\n- `.github/scripts/publish-crates.sh`: `compmd-lsp` with `--allow-dirty`, in the dry run and the publish, as `tauri-plugin-compmd` once was.\n- `docs/releases.md`, decision 9: the preview built once, in the binaries and the crate.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        ".github/workflows/release.yml",
+        ".github/scripts/publish-crates.sh",
+        "docs/releases.md"
+      ],
+      "created_at": "2026-11-29T00:07:26Z",
+      "updated_at": "2026-11-29T00:07:30Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:89a77ee9",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T00:07:26Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 474,
+      "started_at": "2026-11-29T00:07:30Z",
       "started_by": "claude:89a77ee9"
     }
   ]
