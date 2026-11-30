@@ -60,7 +60,7 @@ The page of a document the writer edits in another editor, full window, with the
 ```ts
 import { mountPreview } from "@compmd/devtools";
 
-const preview = mountPreview(document.body, {
+const preview = mountPreview(document.getElementById("preview"), {   // not the body: an origin's dialog goes there
   sandbox,                              // as the editor's
   events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
   request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text

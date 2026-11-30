@@ -103,11 +103,12 @@ export interface PreviewHandle {
 
 /**
  * Mounts the preview in `target`'s shadow root, which it makes. Its worker is a file of its own next to it, as
- * {@link mountDevtools}'s are.
+ * {@link mountDevtools}'s are. Give it an element of its own, not `document.body`: the sandbox asks the reader about a
+ * data origin with a dialog in the body, which a body holding a shadow root doesn't show.
  *
  * @example
  * const base = new URL(".", location.href);
- * const preview = mountPreview(document.body, {
+ * const preview = mountPreview(document.getElementById("preview"), {
  *   sandbox,
  *   events: new URL("events", base).href,
  *   request: async () => (await fetch(new URL("request.json", base))).json(),

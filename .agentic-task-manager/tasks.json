@@ -22297,7 +22297,7 @@
       "description": "`compmd-pack dev` serves a test page of its own (`npm-packages/pack/src/dev.ts`), which can't load a data import from a URL: its request has no `loadData`, so a demo that imports a forecast from a weather service shows W118. The editors' preview (`@compmd/devtools`' `mountPreview`) already loads data, shows the Inspector and the Console, and is where the tools improve. Asked by the maintainer on CR-235 (2026-11-30): one view, improved over time for everything together.\n\n## Decisions\n\n- **The test page is the Developer Tools' preview.** `compmd-pack dev` serves `mountPreview` with the pack as a folder pack, rendering its `demo.comp.md`: each save of the demo is a `change` event, a rebuilt module or a changed data file a `reload`. Its own page script (`PAGE_SCRIPT`, `pageHtml`) goes.\n- **Nothing is written into packs.** The page is served from memory by `@compmd/pack`, as it is now. `@compmd/pack` depends on `@compmd/devtools` (`workspace:^`, a caret range when published), so a pack picks up Developer Tools changes by updating its one dev dependency, and a Developer Tools fix reaches it through `npm update` without a new `@compmd/pack`. The packs in this repository get it with no change to their files.\n- **Data from the web** loads as the preview loads it (spec §8.6: `loadData`, `sources`), with the origins the pack's `compmd.config.json` allows.\n\n## Change\n\n- `npm-packages/pack/src/dev.ts`: the preview's routes (the events, the request, the registry for the pack) on the Vite dev server, and `mountPreview` as the page.\n- `@compmd/pack`'s `package.json`, its README and `docs/writing-a-pack.md` (decision 3, the test page).\n- The packs' page tests (`compmd-packs/*/test/page.test.ts`) read the preview's page: the frames are where they were, the diagnostics are in the Console.\n\n## Tests\n\n`@compmd/pack`'s tests of `servePack`; the packs' page tests in Chrome and WebKit; the weather pack's demo with its service examples drawing (CMD-323 waits for this).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/dev.ts",
@@ -22306,7 +22306,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T20:20:38Z",
-      "updated_at": "2026-11-30T20:40:47Z",
+      "updated_at": "2026-11-30T20:49:28Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22317,7 +22317,7 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 491,
-      "commit": "e5d7e1e253760ee97a0e4673b838e503b9d2b9d0",
+      "commit": "55eabbe08f3e5e3c5569c4dc2a7fb5512a37c66d",
       "blocks": [
         {
           "from": "2026-11-30T20:36:05Z",
@@ -22338,10 +22338,24 @@
           "kind": "answer",
           "text": "Committed e5d7e1e. Host mode in the preview’s shadow root misses @compmd/render’s styles (adopted on the document, styles.ts:411), so 6 packs’ page tests fail. (A, recommended) the renderer adopts its sheets on the container’s root node, and the preview follows in-page #links; or (B) the test page uses frame mode, Show boxes needing a sandbox option? → A: the renderer adopts its stylesheets on the container’s root node, so a host rendering into a shadow root works; the preview follows a fragment link in its own page.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T20:49:28Z",
+          "kind": "review",
+          "text": "CR-238: compmd-pack dev on the Developer Tools preview",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-11-30T20:40:47Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a22e38-3fa9-7421-b150-1b99889b4f9e",
+          "ref": "CR-238"
+        }
+      ],
+      "review_requested_at": "2026-11-30T20:49:28Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a22e30-3db2-7563-a7c6-4bb9eadd221b",
@@ -22354,7 +22368,7 @@
       "description": "The language server's preview page (`npm-packages/devtools/preview/src/main.ts`) mounts the preview on `document.body`, which `mountPreview` gives a shadow root. The sandbox asks the reader about a data origin with a `<dialog>` it appends to `document.body` (`askWithDialog`, `npm-packages/sandbox/src/origins.ts`). A light-DOM child of a host with a shadow root and no slot isn't rendered, so the question never shows and remote data never loads. Found in CMD-491, whose pack test page mounts the preview in an element of its own.\n\n## Change\n- The preview page mounts the preview in an element of its own (`<div id=\"preview\">`, full height), as `compmd-pack dev` does.\n- `mountPreview`'s and `mountDevtools`' docs say not to mount on `document.body` when the page asks about origins.\n\n## Tests\nThe preview's page test (`npm-packages/devtools/preview/test/preview.test.ts`), in Chrome and WebKit: a document importing data from an origin not allowed shows the dialog; Allow loads it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/devtools/preview/src/main.ts",
@@ -22363,7 +22377,7 @@
         "npm-packages/devtools/src/index.ts"
       ],
       "created_at": "2026-11-30T20:40:43Z",
-      "updated_at": "2026-11-30T20:40:43Z",
+      "updated_at": "2026-11-30T20:49:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22373,7 +22387,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 492
+      "number": 492,
+      "started_at": "2026-11-30T20:49:32Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22e36-eeab-757d-b82c-cb7db5ce91ee",

@@ -37,7 +37,11 @@ if (opened) baseAtFolderOf(opened.path);
 /** The frames' origin, which the server gives the page first in its head, as `createSandbox` reads it. */
 const frames = (globalThis as { __COMPMD__?: { origin?: string } }).__COMPMD__?.origin ?? location.origin;
 
-mountPreview(document.body, {
+// In an element of its own: the sandbox asks about a data origin with a dialog in the body, which a body holding the
+// preview's shadow root wouldn't show.
+const element = document.getElementById("preview");
+if (!element) throw new Error("the preview's page has no #preview");
+mountPreview(element, {
   sandbox,
   // The host's stylesheet, from the frames' origin, as a frame loads one.
   stylesheets: [`${frames}/document.css`],

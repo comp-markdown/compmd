@@ -181,6 +181,22 @@ describe.each([
     await page.close();
   });
 
+  it("asks the reader about a data origin, and loads the data once allowed", async () => {
+    const page = await opened();
+    try {
+      // The origin's answer, played by the test: no network.
+      await page.route("https://tides.example/today.json", (route) => route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ at: "06:12" }, { at: "12:30" }, { at: "18:41" }]) }));
+      change("---\nmd:\n  data:\n    - from: https://tides.example/today.json\n      as: tides\n---\n\nThere are :value[no]{of=(string(md.data.tides.size()))} tides today.\n", 1);
+      const allow = page.getByRole("button", { name: "Allow", exact: true });
+      await expect.poll(() => allow.isVisible(), { timeout: 20_000 }).toBe(true);
+      await allow.click();
+      const frame = page.frameLocator("iframe");
+      await expect.poll(() => frame.locator("body").innerText(), { timeout: 20_000 }).toContain("There are 3 tides today.");
+    } finally {
+      await page.close();
+    }
+  });
+
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
     const page = await opened();
     change("# Harbour notes\n", 1);
