@@ -97,7 +97,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const [month] = await framesNow();
     const day = month.locator(".compmd-calendar td.compmd-event span").first();
     expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(9, 105, 218)");
-    await month.evaluate(() => document.documentElement.style.setProperty("--compmd-accent", "rgb(200, 40, 40)"));
+    await month.evaluate(() => {
+      document.documentElement.style.setProperty("--compmd-accent", "rgb(200, 40, 40)");
+    });
     expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(200, 40, 40)");
   }, 60_000);
 
