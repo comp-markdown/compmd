@@ -144,6 +144,32 @@ hierarchy, open-high-low-close), so each is a component of its own when it's ask
 | Chart.js 4.6.1 | MIT | 51 to 71 KB | canvas | the usual ones | one dataset per series | canvas only: prints at screen resolution, no text to read |
 | ApexCharts 8.9.1 | its own | 282 KB | SVG | many | | not open source: a platform that lets people configure charts needs a paid OEM licence |
 
+## Calendar
+
+**Decided 2026-11-30 (CMD-322).** A container over data rows: a month grid per month, its event days marked, and each
+day's events listed under the grid, by date. Its body is the author's list of the events, which a reader without the
+component sees (spec §4.5): the component draws from `rows` and doesn't show it.
+
+```md
+::: calendar[Club meetings this spring] {rows=(md.data.meetings) date=day title=topic month=2026-03 months=3}
+- 14 March: Opening night
+- 2 April: Spring walk
+::: /calendar
+```
+
+| Param | Value |
+|---|---|
+| `rows` | the events |
+| `date` | the field of an event's day, an ISO date (`2026-03-14`); `date` by default |
+| `title` | the field of an event's title; `title` by default |
+| `end` | the field of an event's last day, inclusive, for an event over several days |
+| `month` | the first month shown (`2026-03`); the first event's month by default |
+| `months` | how many months, side by side; 1 by default |
+
+**In the document's language:** day and month names from `Intl.DateTimeFormat`, and weeks starting on the day the
+language starts them. The host contract gives a component no language yet, and a frame doesn't pass `md.lang` on, so
+the calendar waits for the spec to give it one (the task before CMD-322).
+
 ## Music
 
 - **Playing offline.** abcjs's synth fetches one mp3 per note from a URL (by default its author's GitHub Pages), which

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 488,
+    "next_number": 489,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -10429,7 +10429,7 @@
       "description": "Item 10 of [the first list](docs/first-components.md#charts): a leaf over `md.data` rows, drawn by Observable Plot (ISC, 95 KB), strict. [Charts](docs/first-components.md#charts) has the params (`type`, `rows`, `x`, `y`, `color`, `stack`, `size`, `value`, `horizontal`, labels, `legend`, `description`) and why Plot; pie and donut with d3-shape. Its height is its box's (`height=20rem` on the use, spec §9.2): the chart fills its box.\n\n## Do\nThe pack with the command from CMD-9, every `type` in the demo, the colour scheme followed, print, the label as its accessible name, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -10438,7 +10438,7 @@
         "compmd-packs/chart/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T16:13:27Z",
+      "updated_at": "2026-11-30T16:35:42Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 321,
@@ -10450,7 +10450,24 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-11-30T16:13:27Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "edbd40a42373c14ab4ab927cd736fb80ce6faf30",
+      "code_reviews": [
+        {
+          "id": "01a22d4f-ec35-76f5-8b39-757d84c1dd2e",
+          "ref": "CR-233"
+        }
+      ],
+      "review_requested_at": "2026-11-30T16:35:42Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-30T16:35:42Z",
+          "kind": "review",
+          "text": "CR-233: Component: chart",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d19b73104e",
@@ -10464,7 +10481,7 @@
       "description": "Item 11 of [the first list](docs/first-components.md#:~:text=A%20month%2C%20or%20several): a month, or several, with dates marked and their events listed, from data rows; its own code, about 150 lines over `Intl.DateTimeFormat`, strict, in the document's language.\n\n## Do\nSignature, fallback (the events as a list), print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -10472,9 +10489,9 @@
         "compmd-packs/calendar/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:20:58Z",
+      "updated_at": "2026-11-30T16:35:44Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 322,
       "sprint_history": [
         {
@@ -10482,7 +10499,9 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-11-30T16:35:44Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d2f4c2efe3",
@@ -21963,6 +21982,41 @@
       ],
       "completed_at": "2026-11-30T01:48:44Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22d7d-2350-73d7-9e27-c5bcd75e7f24",
+      "name": "The host contract gives a component the language it is shown in",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec"
+      ],
+      "description": "Asked by the maintainer on 2026-11-30, the spec change approved for it.\n\nThe host contract ([spec §7.4](spec/compmd-spec-v1.md#:~:text=7.4%20The%20host%20contract)) gives a component no language, and a frame doesn't pass `md.lang` on, so a component can't write dates, names or numbers in the document's language: the calendar's day and month names and first day of the week ([the design](docs/first-components.md#calendar), CMD-322), a chart's number formats.\n\n## Change\n- **The spec, §7.4:** `context.lang`, a BCP 47 tag: the box's `lang` param when the use sets one, else the document's `md.lang` (§8), else the processor's default. A change comes as an update, as `scheme` and `type` do. Its changelog entry under `### Unreleased`, and conformance cases where the contract is tested.\n- **`@compmd/render`:** `MountContext.lang`, read as the spec says, and the update when it changes.\n- **`@compmd/sandbox`:** the frames pass it to their renderer.\n- **`@compmd/pack`:** `mountForTest`'s `lang` option, and `draw()`'s context; its README.\n- **Docs:** `docs/writing-a-pack.md`, and the guide's host contract chapter where it lists the context.\n\n## Tests\nThe renderer's and the sandbox's (a framed component in a document with `md.lang: fr`, and a use with `lang=de`), and `mountForTest`'s.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/render/src/contract.ts",
+        "npm-packages/sandbox/src",
+        "npm-packages/pack/src/testing.ts",
+        "npm-packages/pack/src/component.ts",
+        "docs/writing-a-pack.md"
+      ],
+      "created_at": "2026-11-30T17:25:05Z",
+      "updated_at": "2026-11-30T17:25:05Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T17:25:05Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 488
     }
   ]
 }
