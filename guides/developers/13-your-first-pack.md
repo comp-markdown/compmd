@@ -194,6 +194,8 @@ The second argument is the host contract's context (spec [§7.4](https://compmd.
 | `headingLevel` | the level the component's top heading should have, so the page's outline stays right wherever it is used |
 | `scheme` | `"light"` or `"dark"`: the colour scheme the page shows the component in |
 | `fit` | `{ mode, x, y }`: how a drawing with an aspect ratio of its own sits in the box, from the use's `object-fit` and `object-position`; `fitBox` applies it |
+| `type` | the box's type as values (`family`, `size`, `weight`, `color`, …), for text a component sets itself, as on a `<canvas>` |
+| `lang` | the box's language, a BCP 47 tag: the use's `lang`, the document's `md.lang`, or where it is shown; `en` when none says. Write dates and numbers in it: `new Intl.DateTimeFormat(lang)` |
 | `fail(message)` | the component can't draw what it was given, found after `mount` or `update` returned |
 | `host` | what the host gives the components of packs it makes permissive; absent otherwise, and always in the strict sandbox |
 
@@ -207,7 +209,7 @@ The second argument is the host contract's context (spec [§7.4](https://compmd.
 
 `mount` runs once per use. It returns an object with two optional functions, or nothing at all when it needs neither:
 
-- **`update(params, slots)`** is called when a param or a slot changes (a reader changed an input, the data changed), and when the scheme, the fit or the box's type changes, with the same params. The component is the same instance, and keeps its state: update what you drew, don't draw it again from nothing. Read the new values from the arguments; `context.params` and `context.slots` are those of the mount, while `context.scheme`, `context.fit` and `context.type` are always the current ones.
+- **`update(params, slots)`** is called when a param or a slot changes (a reader changed an input, the data changed), and when the scheme, the fit, the box's type or its language changes, with the same params. The component is the same instance, and keeps its state: update what you drew, don't draw it again from nothing. Read the new values from the arguments; `context.params` and `context.slots` are those of the mount, while `context.scheme`, `context.fit`, `context.type` and `context.lang` are always the current ones.
 
 Text you draw with HTML or SVG inherits the box's type (`font-size`, `color` and the other type params a document sets), in the page and in a sandbox's frame alike, so leave its font unset and it follows the document. A drawing on a `<canvas>`, which no CSS reaches, takes it from `context.type`: `` ctx.font = `${type.weight} ${type.size}px ${type.family}` ``, and `type.color` for its fill.
 - **`destroy()`** is called before the box is removed: stop timers, remove listeners, unmount a framework.

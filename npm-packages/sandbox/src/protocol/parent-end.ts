@@ -117,6 +117,8 @@ export interface ChildEnd {
   scheme(scheme: Scheme): void;
   /** The use's box's type in the page, which the frame's root takes, with the files of the fonts it names. */
   typeStyle(style: TypeStyle, fonts?: FrameFont[]): void;
+  /** The use's box's language in the page, a BCP 47 tag, which the frame's root takes. */
+  lang(lang: string): void;
   /** Sends a message of `@compmd/render`'s protocol, for a page frame, once the frame has its level. */
   send(message: unknown): void;
   /**
@@ -365,6 +367,9 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
     },
     typeStyle: (style, fonts) => {
       post({ type: "type-style", style: { ...style }, ...(fonts?.length ? { fonts: [...fonts] } : {}) } satisfies ToFrame);
+    },
+    lang: (lang) => {
+      post({ type: "lang", lang } satisfies ToFrame);
     },
     send: (message) => {
       post(message);

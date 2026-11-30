@@ -4,6 +4,7 @@ import type { ComponentError, ComponentRecovered, Fallback, Mount, Mounted, Moun
 import { applyBox } from "./box.ts";
 import { fitOf, isRtl, sameFit } from "./fit.ts";
 import { sameType, typeStyleOf } from "./type-style.ts";
+import { languageOf } from "./box-language.ts";
 import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
 import type { ExpandedComponent } from "./tree.ts";
 
@@ -97,11 +98,13 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   const shows = (): boolean => showing;
   /** The fit the box's params give, with its direction as it is placed now. */
   const fitNow = () => fitOf(current.params, isRtl(element));
-  /** Takes the box's type as it shows now; whether it changed. */
+  /** Takes the box's type and language as they are now; whether either changed. */
   const restyled = (): boolean => {
     const type = typeStyleOf(element);
-    if (sameType(type, context.type)) return false;
+    const lang = languageOf(element);
+    if (sameType(type, context.type) && lang === context.lang) return false;
     context.type = type;
+    context.lang = lang;
     return true;
   };
 
@@ -138,6 +141,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     scheme: options.scheme ?? "light",
     fit: fitNow(),
     type: typeStyleOf(element),
+    lang: languageOf(element),
     fail: (message) => {
       fallBack(new Error(message));
     },
@@ -175,9 +179,10 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       // An update before a later mount: the component mounts with what it gives.
       context.params = ownParams(current.params);
       context.slots = slots;
-      // Placed now: its direction and its type are its place's.
+      // Placed now: its direction, its type and its language are its place's.
       context.fit = fitNow();
       context.type = typeStyleOf(element);
+      context.lang = languageOf(element);
       try {
         mounted = mount(element, context) ?? undefined;
       } catch (error) {

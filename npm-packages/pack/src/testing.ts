@@ -11,6 +11,8 @@ export interface TestOptions {
   fallback?: string;
   /** The colour scheme it is shown in; `light` by default. */
   scheme?: Scheme;
+  /** The language its box is in, a BCP 47 tag; `en` by default, as a document that says none. */
+  lang?: string;
   /** How its drawing sits in its box (`object-fit`, `object-position`), in a left-to-right document; contain, centred, by default. */
   fit?: Fit;
   /** The params bound to an input, which the component may `set`. */
@@ -27,6 +29,8 @@ export interface TestMount {
   setScheme(scheme: Scheme): void;
   /** The box's fit changed: the component gets it, and an update with the same params. */
   setFit(fit: Fit): void;
+  /** The box's language changed: the component gets it, and an update with the same params. */
+  setLang(lang: string): void;
   /**
    * Resolves once its draws are done (`@compmd/pack/component`'s) and what it gave `busy` has settled, or at once for
    * one that draws synchronously.
@@ -68,6 +72,8 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
   const slots = options.slots ?? {};
   const stylesheet = new Stylesheet(document);
   const holder = document.body.appendChild(document.createElement("div"));
+  // The document's language, as the renderer sets it where it renders one.
+  if (options.lang !== undefined) holder.lang = options.lang;
   const sets: TestMount["sets"] = [];
   const failures: string[] = [];
   /** What the component said it was drawing (`busy`). */
@@ -103,6 +109,10 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
     setFit(next) {
       fit = next;
       handle.update(leafOf(params, inputs, fit), { slots });
+    },
+    setLang(lang) {
+      holder.lang = lang;
+      handle.restyle();
     },
     async settled() {
       if (mounted && SETTLED in mounted) await (mounted as DrawMounted)[SETTLED]();

@@ -243,6 +243,43 @@ describe("a component's box's type", () => {
   }
 });
 
+describe("a component's box's language", () => {
+  /** `label`, but setting its `context.lang` and the language its frame's text is in, on each update. */
+  const languaged: HostComponent = {
+    name: "label",
+    language: "js",
+    code: `export default function mount(target, context) {
+  const show = () => queueMicrotask(() => context.set("result", JSON.stringify([context.lang, target.closest("[lang]")?.lang])));
+  show();
+  return { update: show };
+}`,
+    trust: { level: "strict" },
+  };
+
+  /** A document in `lang` with one use of `label`, its box in `own` when it is given one. */
+  const inLanguage = (lang: string, text: string, own?: string): ExpandedRoot => {
+    const node = use(text);
+    const params = own === undefined ? node.params : [...node.params, { key: "lang", breakpoint: null, value: own }];
+    return { type: "root", lang, children: [{ ...node, params }], inputs: RESULT };
+  };
+
+  for (const mode of MODES) {
+    it(`gives a framed component the document's language, a use's own over it, and the new one when it changes (${mode} mode)`, async () => {
+      const { view, until, values, events } = open(mode, [languaged]);
+      const shown = async (expected: string[]) => {
+        await Promise.race([until(() => values().some((value) => JSON.stringify(value) === JSON.stringify(expected))), new Promise((resolve) => setTimeout(resolve, 4000))]);
+        expect(values()).toContainEqual(expected);
+      };
+      view.render(inLanguage("fr", "one"));
+      await shown(["fr", "fr"]);
+      view.render(inLanguage("fr", "two", "de"));
+      await shown(["de", "de"]);
+      expect(values().at(-1)).toEqual(["de", "de"]);
+      expect(events.error).toEqual([]);
+    });
+  }
+});
+
 describe("the page's colour scheme", () => {
   /** `label`, but setting the scheme it is shown in and the one its frame's document has, on each update. */
   const scheme: HostComponent = {

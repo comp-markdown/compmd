@@ -44,6 +44,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
     style: { family: '"compmd-font-0-harbour-serif", Georgia, serif', size: 14, weight: "700", style: "normal", color: "rgb(164, 14, 38)", lineHeight: "normal", letterSpacing: "normal" },
     fonts: [{ name: "compmd-font-0-harbour-serif", weight: "bold", style: "normal", file: new Blob(["wOF2"]) }],
   },
+  { type: "lang", lang: "pt-BR" },
   { type: "host" },
   { type: "ping", n: 1 },
   { type: "compile", id: 1, name: "chart", language: "jsx", code: "export default () => null" },
@@ -110,6 +111,7 @@ describe("protocol.schema.json", () => {
     ["a token has its text", { type: "highlighted", id: 1, lines: [[{ color: { light: "red", dark: "red" } }]] }],
     ["a block asked for has its language", { type: "highlight", id: 1, code: "let a" }],
     ["a font's face is one the page declared", { type: "type-style", style: { family: "a", size: 1, weight: "400", style: "normal", color: "red", lineHeight: "normal", letterSpacing: "normal" }, fonts: [{ name: "Georgia; }", weight: "normal", style: "normal", file: new Blob([]) }] }],
+    ["a language is a BCP 47 tag's characters", { type: "lang", lang: 'fr"><script>' }],
     ["an observed event is of a known type", { type: "observed", events: [{ type: "other", frame: "", at: 1 }] }],
   ])("refuses what isn't a message: %s", (_rule, message) => {
     expect(validate(message), JSON.stringify(message)).toBe(false);

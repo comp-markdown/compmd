@@ -9,7 +9,7 @@ import type { CodeLines, ExpandedInput, ExpandedUse, TypeStyle } from "@compmd/r
  * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
  * (docs/sandbox-protocol.md, decisions 6 and 7).
  */
-export const SANDBOX_VERSION = 4;
+export const SANDBOX_VERSION = 5;
 
 /** What the parent first posts to the frame's window, with the frame's port. */
 export const HELLO = "compmd-sandbox";
@@ -124,6 +124,8 @@ export type ToFrame =
    * with the files of the document's own fonts its family names (spec §9.4), which the frame declares.
    */
   | { type: "type-style"; style: TypeStyle; fonts?: FrameFont[] }
+  /** The use's box's language in the page (spec §7.4), which the frame's root takes, so the component's `lang` is it. */
+  | { type: "lang"; lang: string }
   | { type: "host" }
   | { type: "ping"; n: number }
   /** `id` is the parent's own count, which the answer repeats: two components of one name are two requests. */
@@ -206,7 +208,7 @@ export type FromFrame =
   | { type: "settled"; seen: number };
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "host", "ping", "compile", "observe", "fetched", "images-allowed", "highlighted", "box"];
+export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "highlighted", "box"];
 export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "settled"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
@@ -216,7 +218,7 @@ export const HIGHLIGHT_MS = 5000;
  * The messages that change what a frame shows, the sandbox's and `@compmd/render`'s: a parent counts those it sends, and
  * a frame those it takes, in the order the port keeps, so `settled` says for which it settled.
  */
-export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "render", "splices", "theme"];
+export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme"];
 
 /** Whether `data` is a message that changes what a frame shows. */
 export const isChange = (data: unknown): boolean => typeof data === "object" && data !== null && CHANGES.includes(String((data as { type?: unknown }).type));

@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
+### Unreleased
+
+- **A component's language (§7.4).** The host contract's context has `lang`, the box's language, a BCP 47 tag, as HTML gives an element one: the use's `lang` param, the document's `md.lang`, or the language of where the document is shown; `en`, `md.lang`'s default, when none says. A component writes dates, numbers and names in it, as the formatting functions write the document's; a processor that runs it in a frame gives the frame's root the box's language, as it gives it the box's type; when the language changes, the processor sets `lang` and calls `update`. Before, the context had no language, and a component in a frame couldn't see the document's, so a calendar's month names or a chart's numbers were in the reader's browser's language, whatever the document said. Not breaking: a component that doesn't read `lang` works as before.
+
 ### 1.0-draft.24, 2026-11-29
 
 - **Definitions' examples in the expanded tree, for a tool (§7.3, §12.3).** A host MAY ask for either of two, each on its own. The document's own: each example of a definition of the processed document is an example node where the definition is written, `render: "both"`, as an editor's preview shows them. The components it uses: the root lists in `componentExamples` the examples of each component the document uses that another document defines (`@compmd/core`'s among them), by the name the document uses, each `{source, document}`, processed with that document, as a developer's tool's list of components shows them. Their diagnostics are that document's. Unasked, the tree is as before. Before, a definition's examples were processed for their diagnostics only, so no tool could show what one draws. Not breaking: the tree changes only where a host asks. Conformance: `expand/definition-examples` and `expand/component-examples`, with `definitionExamples` and `componentExamples` in their `context.json`.

@@ -7,6 +7,9 @@ import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type Comp
 import type { Observed } from "./observed.ts";
 import { frameFontsIn, typeStyleIn } from "./type-style.ts";
 
+/** A BCP 47 tag's characters, as the protocol's schema has them. */
+const LANG_TAG = /^[A-Za-z0-9-]{1,35}$/;
+
 /** What the frame does with each message; the frame runtime implements it. */
 export interface FrameHandlers {
   /**
@@ -23,6 +26,8 @@ export interface FrameHandlers {
   scheme?(scheme: Scheme): void;
   /** The use's box's type in the page, which the frame's root takes, and the files of the fonts it names. */
   typeStyle?(style: TypeStyle, fonts: FrameFont[]): void;
+  /** The use's box's language in the page, a BCP 47 tag, which the frame's root takes. */
+  lang?(lang: string): void;
   /** The port for `host`, which only a permissive frame takes. */
   host?(port: MessagePort): void;
   /** Compiles a source: what only the compile frame does. */
@@ -137,6 +142,10 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
         if (style) handlers.typeStyle?.(style, frameFontsIn(data.fonts));
         break;
       }
+      case "lang":
+        // A BCP 47 tag's characters only: the frame sets it as its root's `lang`, and trusts no message's shape.
+        if (typeof data.lang === "string" && LANG_TAG.test(data.lang)) handlers.lang?.(data.lang);
+        break;
       case "host": {
         const [hostPort] = ports ?? [];
         if (level === "permissive" && hostPort) handlers.host?.(hostPort);

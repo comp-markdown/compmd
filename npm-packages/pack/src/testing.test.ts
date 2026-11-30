@@ -42,6 +42,20 @@ describe("mountForTest", () => {
     shown.destroy();
   });
 
+  it("gives the box's language, en by default, and the new one with an update, the params kept", () => {
+    const seen: string[] = [];
+    const languaged: Mount = (_, context) => {
+      seen.push(context.lang);
+      return { update: (params) => seen.push(`${context.lang} ${JSON.stringify(params)}`) };
+    };
+    const plain = mountForTest(languaged);
+    const shown = mountForTest(languaged, { params: { n: 1 }, lang: "fr" });
+    shown.setLang("de");
+    expect(seen).toEqual(["en", "fr", 'de {"n":1}']);
+    plain.destroy();
+    shown.destroy();
+  });
+
   it("records a throw in update as a failure, and shows the fallback until the next update", async () => {
     const fragile: Mount = (target) => ({
       update: (next) => {

@@ -32,6 +32,19 @@ describe("draw", () => {
     element.destroy();
   });
 
+  it("draws in the box's language, and again in the new one when it changes", async () => {
+    const month = mountForTest(
+      draw((_params, { lang }) => new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 2, 14)))),
+      { lang: "fr" },
+    );
+    await month.settled();
+    expect(month.target.textContent).toBe("mars");
+    month.setLang("de");
+    await month.settled();
+    expect(month.target.textContent).toBe("März");
+    month.destroy();
+  });
+
   it("keeps the last drawing until the next is ready, and drops one a newer draw overtakes", async () => {
     const slow = later<string>();
     const fast = later<string>();
@@ -135,7 +148,7 @@ describe("draw", () => {
     const mount = draw(() => slow.promise);
     const target = document.createElement("div");
     const fallback = { text: "", element: document.createElement("span") };
-    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5 }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, fail: () => undefined, busy: (work) => busy.push(work) });
+    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5 }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work) });
     const ended: number[] = [];
     void busy[0]?.then(() => ended.push(1));
     mounted?.update?.({ n: 2 }, {});

@@ -35,7 +35,7 @@ interface Instance {
   mounted?: Mounted | undefined;
 }
 
-/** The context a remount gets: the last params and slots, and the renderer's scheme, fit and type as they are now and later. */
+/** The context a remount gets: the last params and slots, and the renderer's scheme, fit, type and language as they are now and later. */
 function remountContext({ context, latest }: Instance): MountContext {
   return {
     ...context,
@@ -48,6 +48,9 @@ function remountContext({ context, latest }: Instance): MountContext {
     },
     get type() {
       return context.type;
+    },
+    get lang() {
+      return context.lang;
     },
   };
 }

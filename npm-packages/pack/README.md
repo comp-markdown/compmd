@@ -66,7 +66,7 @@ export default component<{ value: string }>((target, { params }) => {
 });
 ```
 
-`component<Params>` types a plain component's params as its signature declares them. `context.scheme` is the colour scheme the page shows it in, and a change of scheme comes as an update; `context.fail(message)` is for a drawing that can't be made, found after `mount` returned (spec §7.4).
+`component<Params>` types a plain component's params as its signature declares them. `context.scheme` is the colour scheme the page shows it in, and a change of scheme comes as an update; `context.lang` is its box's language, a BCP 47 tag, to write dates and numbers in (`draw()`'s render gets it as `lang`, and `mountForTest` takes `lang` and `setLang`); `context.fail(message)` is for a drawing that can't be made, found after `mount` returned (spec §7.4).
 
 A component fits its box, and has no size params of its own. `fitBox(drawing, context.fit)` gives a drawing with an aspect ratio of its own (an SVG, an `img`, a `canvas`) the box's size, scaled and placed as the use's `object-fit` and `object-position` say. `fillBox(element)` is for a drawing with no ratio, sized in script from its box (a chart, a map): it fills the box, and what it drew last never counts as its size.
 

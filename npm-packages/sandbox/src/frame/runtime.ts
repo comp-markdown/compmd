@@ -409,6 +409,12 @@ function start(port: MessagePort): void {
       region?.restyle();
       page?.restyle();
     },
+    lang: (lang) => {
+      // The use's box's language in the page (spec §7.4), so the component's `lang` is the box's, as it would be there.
+      document.documentElement.lang = lang;
+      region?.restyle();
+      page?.restyle();
+    },
     host: (hostPort) => {
       host = hostClient(hostPort);
     },

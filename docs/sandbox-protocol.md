@@ -42,6 +42,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
 | `part {node, inputs}` | the use to render, with its slots as expanded nodes, and the document's inputs; a code block a code renderer renders is its own node, with its `alt` and code, which are its fallback (spec §7.7) | U |
 | `theme {tokens}` | `@compmd/render`'s | P, U |
 | `type-style {style, fonts?}` | the use's box's type in the page (spec §7.4), which the frame's root takes, with the files of the document's own fonts its family names (spec §9.4) | U |
+| `lang {lang}` | the use's box's language in the page (spec §7.4), a BCP 47 tag, which the frame's root takes, so the component's `lang` is it | U |
 | `reveal {offset}`, `rects {id, offset}`, `point {on}` | `@compmd/render`'s: scroll to and mark what the text at `offset` drew, give its boxes, report the source of clicks or stop | P |
 | `lines {id, from, count}` | `@compmd/render`'s: give up to `count` lines' places in the page, from line `from` | P |
 | `styles {urls}` | the host's stylesheets | P, U |
@@ -218,6 +219,7 @@ sequenceDiagram
 The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
 
 - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
+- **Version 5** (2026-11-30, CMD-488) adds `lang {lang}`: the parent says the use's box's language when the frame loads and when it changes, as it says its type, so a component writes dates and numbers in the document's language (spec §7.4).
 - **Version 4** (2026-11-24, decisions 6 and 7) gives `compile`, `compiled` and `failed` an `id`, and `code`'s components their `pack`.
 - **Version 3** made a use frame's `size` its component's natural size, and added `box {width}`, with which the parent says the width of the box's inside when the frame loads and when the box changes size ([sizing a component in its box](sizing-components.md)). The parent says it because a browser pauses a frame's own observers while it is off screen, and may not give it its new size then; a message always arrives.
 

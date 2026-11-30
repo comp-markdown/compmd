@@ -2,7 +2,7 @@
 // gives it, and the frame over a sizer of its component's natural size, which it reports. The host's page frames strict and permissive uses this way,
 // and a permissive frame its strict ones (docs/running-components-in-the-sandbox.md, decision 1).
 
-import { BUSY_MS, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type TypeStyle } from "@compmd/render";
+import { BUSY_MS, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type TypeStyle } from "@compmd/render";
 import { fontFilesOf, namesFonts } from "./box-fonts.ts";
 import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
@@ -123,8 +123,18 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       if (sentType === style && fonts.length > 0) child?.typeStyle(style, fonts);
     });
   };
-  /** Sends the box's type when it changed since it was last sent: its params, a theme, the page's styles. */
+  /** The box's language as last sent, which the frame's root has. */
+  let sentLang: string | undefined;
+  /** Sends the box's language when it changed since it was last sent: its `lang` param, the document's, the page's. */
+  const relang = () => {
+    const now = languageOf(target);
+    if (now === sentLang) return;
+    sentLang = now;
+    child?.lang(now);
+  };
+  /** Sends the box's type and language when they changed since they were last sent: its params, a theme, the page's styles. */
   const restyle = () => {
+    relang();
     const now = typeStyleOf(target);
     if (sentType && sameType(now, sentType)) return;
     sentType = now;
@@ -183,6 +193,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     sentType = typeStyleOf(target);
     end.typeStyle(sentType);
     sendFonts(sentType);
+    sentLang = languageOf(target);
+    end.lang(sentLang);
     end.code([...code]);
     if (tokens) end.send({ type: "theme", tokens: { ...tokens } });
     end.part({ node: framedNode(node, target), inputs: { ...inputs }, ...inExample });

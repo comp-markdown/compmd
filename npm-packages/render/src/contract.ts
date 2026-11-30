@@ -73,6 +73,11 @@ export interface MountContext {
   /** Its box's type (`font-size`, `color`, …, inherited or its own); when it changes, the renderer sets it and calls `update`. */
   type: TypeStyle;
   /**
+   * Its box's language, a BCP 47 tag (the use's `lang`, the document's `md.lang`, or where it is shown; `en` when none
+   * says), to write dates, numbers and names in; when it changes, the renderer sets it and calls `update`.
+   */
+  lang: string;
+  /**
    * The component can't draw what it was given, found after `mount` or `update` returned: W118 with `message`, and the
    * fallback in `target` until the next `update`. Not for a resource that may come back.
    */

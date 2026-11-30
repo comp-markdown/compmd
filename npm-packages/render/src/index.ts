@@ -6,6 +6,7 @@ export { rendersSlots, type NodesContext, type NodesMount, type NodesMounted } f
 export { BOX_PARAMS, Stylesheet } from "./styles.ts";
 export { isRtl } from "./fit.ts";
 export { sameType, typeStyleOf } from "./type-style.ts";
+export { DEFAULT_LANG, languageOf } from "./box-language.ts";
 export { schemeOf } from "./scheme.ts";
 export { Keys, codePointOffset, utf16Offset, type EditRange, type KeyOf, type Keyed } from "./keys.ts";
 export { reveal, REVEALED_MS, type Source } from "./source.ts";

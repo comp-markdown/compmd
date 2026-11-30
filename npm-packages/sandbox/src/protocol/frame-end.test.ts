@@ -76,6 +76,16 @@ describe("the frame's end (serveParent)", () => {
     ]);
   });
 
+  it("takes the box's language when it is a BCP 47 tag's characters, and nothing else", async () => {
+    const { parent, frame } = frameChannel();
+    const langs: string[] = [];
+    serveParent(frame, { level: () => undefined, lang: (lang) => langs.push(lang) });
+    parent.postMessage({ type: "level", level: "strict" });
+    for (const lang of ["fr", "pt-BR", 'fr"><b>', "", 7]) parent.postMessage({ type: "lang", lang });
+    await settle();
+    expect(langs).toEqual(["fr", "pt-BR"]);
+  });
+
   it("takes code, a part and stylesheets after its level, in the order sent, and says when the code is loaded", async () => {
     const { parent, frame, got } = frameChannel();
     const { calls, handlers } = recording();
