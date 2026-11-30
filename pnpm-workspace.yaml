@@ -24,6 +24,7 @@ packages:
   - compmd-packs/rating
   - compmd-packs/sticky-note
   - compmd-packs/timeline
+  - compmd-packs/weather
   - compmd-packs/wireframe
   - crates/tauri/examples/tauri-app
   - guides

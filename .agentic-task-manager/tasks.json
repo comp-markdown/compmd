@@ -10530,7 +10530,7 @@
       "description": "Item 12 of [the first list](docs/first-components.md#weather): a forecast, a leaf over a data import the document makes from Open-Meteo (no key; the reader allows the origin once, decision 5), with Meteocons icons (MIT) in the pack, strict. Credits Open-Meteo (CC BY 4.0); its free use is non-commercial (G8), which the README says.\n\n## Do\nSignature, fallback, a demo with an example import, tests with fixed data in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -10538,9 +10538,9 @@
         "compmd-packs/weather/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:20:58Z",
+      "updated_at": "2026-11-30T17:35:04Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 323,
       "sprint_history": [
         {
@@ -10548,7 +10548,9 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-11-30T17:35:04Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d3471661ac",
@@ -22009,7 +22011,7 @@
       "description": "Asked by the maintainer on 2026-11-30, the spec change approved for it.\n\nThe host contract ([spec §7.4](spec/compmd-spec-v1.md#:~:text=7.4%20The%20host%20contract)) gives a component no language, and a frame doesn't pass `md.lang` on, so a component can't write dates, names or numbers in the document's language: the calendar's day and month names and first day of the week ([the design](docs/first-components.md#calendar), CMD-322), a chart's number formats.\n\n## Change\n- **The spec, §7.4:** `context.lang`, a BCP 47 tag: the box's `lang` param when the use sets one, else the document's `md.lang` (§8), else the processor's default. A change comes as an update, as `scheme` and `type` do. Its changelog entry under `### Unreleased`, and conformance cases where the contract is tested.\n- **`@compmd/render`:** `MountContext.lang`, read as the spec says, and the update when it changes.\n- **`@compmd/sandbox`:** the frames pass it to their renderer.\n- **`@compmd/pack`:** `mountForTest`'s `lang` option, and `draw()`'s context; its README.\n- **Docs:** `docs/writing-a-pack.md`, and the guide's host contract chapter where it lists the context.\n\n## Tests\nThe renderer's and the sandbox's (a framed component in a document with `md.lang: fr`, and a use with `lang=de`), and `mountForTest`'s.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22021,7 +22023,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T17:25:05Z",
-      "updated_at": "2026-11-30T17:25:12Z",
+      "updated_at": "2026-11-30T17:35:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22033,7 +22035,24 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 488,
       "started_at": "2026-11-30T17:25:12Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "47cf0948b4913429c6a48772a91ad8ac38c9400c",
+      "code_reviews": [
+        {
+          "id": "01a22d86-4007-7735-8b53-b6fb0510fb31",
+          "ref": "CR-234"
+        }
+      ],
+      "review_requested_at": "2026-11-30T17:35:02Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-30T17:35:02Z",
+          "kind": "review",
+          "text": "CR-234: The host contract gives a component its language",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a22d82-edf5-7483-8088-405d17551cc7",
