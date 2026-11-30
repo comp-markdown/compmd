@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 491,
+    "next_number": 492,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -10558,9 +10558,9 @@
         "compmd-packs/weather/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T17:43:17Z",
+      "updated_at": "2026-11-30T18:37:09Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "number": 323,
       "sprint_history": [
         {
@@ -10571,7 +10571,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-11-30T17:35:04Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "00e84cb632b18891e2df6b9f041a5501c4d539cf",
+      "commit": "cc587742f91eedf8520856599d831f907fb68291",
       "code_reviews": [
         {
           "id": "01a22d8d-cdcc-7170-93ca-0008a0bf3aba",
@@ -10579,15 +10579,22 @@
         }
       ],
       "review_requested_at": "2026-11-30T17:43:17Z",
-      "review_state": "waiting",
+      "review_state": "changes_requested",
       "notes": [
         {
           "at": "2026-11-30T17:43:17Z",
           "kind": "review",
           "text": "CR-235: Component: weather",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T18:37:09Z",
+          "kind": "rejection",
+          "text": "CR-235 round 2: 3 open comments",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-11-30T18:37:09Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d3471661ac",
@@ -22195,6 +22202,38 @@
       "from": [
         "IN-9"
       ]
+    },
+    {
+      "id": "01a22e1d-dbd2-7684-a68f-f86c42c46024",
+      "name": "compmd-pack dev on the Developer Tools' preview",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "`compmd-pack dev` serves a test page of its own (`npm-packages/pack/src/dev.ts`), which can't load a data import from a URL: its request has no `loadData`, so a demo that imports a forecast from a weather service shows W118. The editors' preview (`@compmd/devtools`' `mountPreview`) already loads data, shows the Inspector and the Console, and is where the tools improve. Asked by the maintainer on CR-235 (2026-11-30): one view, improved over time for everything together.\n\n## Decisions\n\n- **The test page is the Developer Tools' preview.** `compmd-pack dev` serves `mountPreview` with the pack as a folder pack, rendering its `demo.comp.md`: each save of the demo is a `change` event, a rebuilt module or a changed data file a `reload`. Its own page script (`PAGE_SCRIPT`, `pageHtml`) goes.\n- **Nothing is written into packs.** The page is served from memory by `@compmd/pack`, as it is now. `@compmd/pack` depends on `@compmd/devtools` (`workspace:^`, a caret range when published), so a pack picks up Developer Tools changes by updating its one dev dependency, and a Developer Tools fix reaches it through `npm update` without a new `@compmd/pack`. The packs in this repository get it with no change to their files.\n- **Data from the web** loads as the preview loads it (spec §8.6: `loadData`, `sources`), with the origins the pack's `compmd.config.json` allows.\n\n## Change\n\n- `npm-packages/pack/src/dev.ts`: the preview's routes (the events, the request, the registry for the pack) on the Vite dev server, and `mountPreview` as the page.\n- `@compmd/pack`'s `package.json`, its README and `docs/writing-a-pack.md` (decision 3, the test page).\n- The packs' page tests (`compmd-packs/*/test/page.test.ts`) read the preview's page: the frames are where they were, the diagnostics are in the Console.\n\n## Tests\n\n`@compmd/pack`'s tests of `servePack`; the packs' page tests in Chrome and WebKit; the weather pack's demo with its service examples drawing (CMD-323 waits for this).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/pack/src/dev.ts",
+        "npm-packages/pack/package.json",
+        "npm-packages/pack/README.md",
+        "docs/writing-a-pack.md"
+      ],
+      "created_at": "2026-11-30T20:20:38Z",
+      "updated_at": "2026-11-30T20:20:38Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T20:20:38Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 491
     }
   ]
 }

@@ -9,7 +9,7 @@ const ROWS = [
 ];
 
 /** A use's params, with the signature's defaults for what it leaves out. */
-const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({ rows: ROWS, date: "date", condition: "condition", high: "high", low: "low", unit: "°C", ...params });
+const use = (params: Record<string, unknown> = {}): Record<string, unknown> => ({ source: "rows", rows: ROWS, date: "date", condition: "condition", high: "high", low: "low", unit: "°C", ...params });
 
 /** Each day as it reads: its name, its high and low. */
 const daysOf = (target: Element) => Array.from(target.querySelectorAll("li"), (day) => day.textContent);
@@ -43,6 +43,17 @@ describe("weather", () => {
     expect(daysOf(shown.target)).toEqual(read("en", "°F"));
     shown.update(use({ days: 1 }));
     expect(daysOf(shown.target)).toHaveLength(1);
+    shown.destroy();
+  });
+});
+
+describe("weather from a service", () => {
+  it("draws the service's days with the unit its response gives, and fails with what to import for data it can't read", () => {
+    const forecast = { daily_units: { temperature_2m_max: "°F" }, daily: { time: ["2026-12-01"], weather_code: [61], temperature_2m_max: [40], temperature_2m_min: [30] } };
+    const shown = mountForTest(mount, { params: use({ source: "open-meteo", forecast }), lang: "en" });
+    expect(daysOf(shown.target)).toEqual([`${weekday("2026-12-01", "en")}40°F / 30°F`]);
+    shown.update(use({ source: "nws", forecast: {} }));
+    expect(shown.failures.at(-1)).toContain("/gridpoints/");
     shown.destroy();
   });
 });

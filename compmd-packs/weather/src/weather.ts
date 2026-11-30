@@ -1,13 +1,17 @@
-// `weather`: a forecast from data rows, whatever their source (docs/first-components.md, *Weather*), a day a column:
-// its name in the box's language, an icon for its weather, and its high and low. Text, so it flows and prints; styled
-// through the CSSOM, which a strict frame allows. Crediting the data's source is the document's, in its own text.
+// `weather`: a forecast, a day a column (docs/first-components.md, *Weather*): its name in the box's language, an icon
+// for its weather, and its high and low. Its data is rows of any source, or a weather service's response as the
+// document imports it, which its adapter reads (`sources/`). Text, so it flows and prints; styled through the CSSOM,
+// which a strict frame allows. Crediting the data's source is the document's, in its own text.
 import { component, type Context } from "@compmd/pack/component";
-import { daysOf, type Day, type Row } from "./forecast.ts";
+import type { Day } from "./forecast.ts";
 import { dataUrlOf, iconOf } from "./icons.ts";
+import { forecastFrom, type SourceName } from "./sources/index.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
 export interface Params {
-  rows: Row[];
+  source: SourceName;
+  rows?: unknown;
+  forecast?: unknown;
   date: string;
   condition: string;
   high: string;
@@ -49,20 +53,26 @@ function dayOf(document: Document, day: Day, unit: string, lang: string): HTMLEl
   return column;
 }
 
-/** The forecast `params` give, in `lang`: its days in a row that wraps. */
+/** The forecast `params` give, in `lang`: its days in a row that wraps. Throws a `SourceError` for data its source can't read. */
 export function drawForecast(document: Document, params: Params, lang: string): HTMLElement {
-  const days = daysOf(params.rows, params, params.days);
+  const { days, unit } = forecastFrom(params.source, params, params.days);
   const row = element(document, "ul", "display: flex; flex-wrap: wrap; gap: 1em; list-style: none; margin: 0; padding: 0;");
-  row.append(...days.map((day) => dayOf(document, day, params.unit, lang)));
+  row.append(...days.map((day) => dayOf(document, day, unit, lang)));
   return row;
 }
 
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 export default component<Params>((target, context: Context<Params>) => {
   const draw = (params: Params) => {
-    const drawn = drawForecast(target.ownerDocument, params, context.lang);
-    drawn.setAttribute("aria-label", context.fallback.text);
-    drawn.setAttribute("role", "group");
-    target.replaceChildren(drawn);
+    try {
+      const drawn = drawForecast(target.ownerDocument, params, context.lang);
+      drawn.setAttribute("aria-label", context.fallback.text);
+      drawn.setAttribute("role", "group");
+      target.replaceChildren(drawn);
+    } catch (error) {
+      context.fail(messageOf(error));
+    }
   };
   draw(context.params);
   return {

@@ -1,26 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conditionOf, daysOf } from "./forecast.ts";
-
-const FIELDS = { date: "day", condition: "weather", high: "max", low: "min" };
-
-describe("daysOf", () => {
-  it("reads each row by the fields named, numbers from CSV text too, leaving out what isn't what it should be", () => {
-    const rows = [
-      { day: "2026-12-01", weather: "Rain", max: "6.4", min: 1.8 },
-      { day: "2026-12-02", weather: 3, max: 5, min: "cold" },
-      { day: "2026-12-03", weather: "meteors", max: "" },
-    ];
-    expect(daysOf(rows, FIELDS)).toEqual([
-      { date: "2026-12-01", condition: "rain", high: 6.4, low: 1.8 },
-      { date: "2026-12-02", condition: "overcast", high: 5 },
-      { date: "2026-12-03" },
-    ]);
-  });
-
-  it("keeps the first `days`", () => {
-    expect(daysOf([{ day: "2026-12-01" }, { day: "2026-12-02" }], FIELDS, 1)).toEqual([{ date: "2026-12-01" }]);
-  });
-});
+import { conditionOf, wmoCondition } from "./forecast.ts";
 
 describe("conditionOf", () => {
   it("takes a condition's name, or a WMO weather code as a number or as text", () => {
@@ -32,5 +11,9 @@ describe("conditionOf", () => {
       undefined,
       undefined,
     ]);
+  });
+
+  it("reads each WMO code of a daily forecast", () => {
+    expect([0, 2, 3, 48, 55, 57, 65, 77, 82, 86, 95, 99].map(wmoCondition)).toEqual(["clear", "cloudy", "overcast", "fog", "drizzle", "sleet", "rain", "snow", "showers", "snow-showers", "thunder", "hail"]);
   });
 });
