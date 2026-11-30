@@ -116,38 +116,44 @@ The page in your browser, as a site renders it, following you as you type.
 
 ### The document, drawn in place
 
-In Neovim and Emacs, the frontmatter, headings, tables and boxes are drawn as they will look, while the text stays as
-you wrote it. The cursor's line shows as written, so you always edit what's there. Tables are drawn the way
-[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim), LazyVim's Markdown renderer,
-draws them.
+In Neovim and Emacs, your document looks much like the page it will become: headings, tables, boxes and the
+frontmatter are drawn in place, and the file itself stays exactly as you wrote it. Move the cursor onto a line, and it
+shows its plain text again, so you always know what you are editing. For tables, we took our cue from
+[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim), the renderer behind LazyVim's
+Markdown extra, which does this beautifully. Here is the same document in my own setups:
 
 :: figure[**Figure 1.** LazyVim in Ghostty: the frontmatter, headings, a table, a row and its boxes drawn in place, with the preview beside it.] {src="compmd-is-coming-to-your-editor/lazyvim.png"}
 
 :: figure[**Figure 2.** Doom Emacs: the same document, drawn in place, with the preview beside it.] {src="compmd-is-coming-to-your-editor/doom-emacs.png"}
 
-Helix has no plugins to draw with, so it shows the text as written, with the preview beside it:
+Helix has no plugins to draw with, so there you write the plain text and keep the preview open beside it. Everything
+below works in Helix too:
 
 :: figure[**Figure 3.** Helix: the same document as written, with the preview beside it.] {src="compmd-is-coming-to-your-editor/helix.png"}
 
 ### Components, without the guesswork
 
-Type `::` for the components you can use; pick one from a pack, and its import is added for you. Hover over one for
-its documentation and an example. Mistakes are underlined, with a fix when there is one.
+Type `::`, and your editor lists the components you can use. Pick one from a pack, and its import goes into the
+frontmatter for you, which is the part I like most. Not sure what a component takes? Hover over it for its
+documentation and an example. And if something is off, it is underlined right away, often with a fix one keystroke
+away.
 
 ### Expressions, as you write them
 
-Completion offers the `md.` paths and functions you can use, and every value shows beside its expression:
-`# {{md.doc.title}}` gets `= Harbour notes` after it.
+Expressions get completion too, for the `md.` paths and functions you can use. Better still, you see what each one
+comes to as you write: `# {{md.doc.title}}` shows `= Harbour notes` right after it, so no more guessing what the page
+will say.
 
 ### The preview
 
-`:LspCompmdPreview` in Neovim, `C-c C-p` in Emacs, or the *Open preview* code action opens the page in your browser,
-and it follows as you type:
+When you want to see the real thing, open the preview: `:LspCompmdPreview` in Neovim, `C-c C-p` in Emacs, or the
+*Open preview* code action in any of them. It shows the page in your browser and keeps up as you type. Check this out:
 
 :: figure[**Figure 4.** A Mermaid diagram in LazyVim, its preview redrawn as each edge is typed.] {src="compmd-is-coming-to-your-editor/live-preview-mermaid.gif"}
 
-It also draws the examples of the components you define, and has the
-[CompMD Inspector](https://compmd.dev/guides/developers/the-developer-tools/) behind a tab.
+If you write your own components, the preview draws their examples too, and the
+[CompMD Inspector](https://compmd.dev/guides/developers/the-developer-tools/) is one tab away when you want to look
+under the hood.
 
 ## Good, so what can I do with this?
 
