@@ -151,7 +151,7 @@ day's events listed under the grid, by date. Its body is the author's list of th
 component sees (spec §4.5): the component draws from `rows` and doesn't show it.
 
 ```md
-::: calendar[Club meetings this spring] {rows=(md.data.meetings) date=day title=topic month=2026-03 months=3}
+::: calendar {rows=(md.data.meetings) date=day title=topic month=2026-03 months=3}
 - 14 March: Opening night
 - 2 April: Spring walk
 ::: /calendar
