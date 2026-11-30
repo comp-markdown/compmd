@@ -255,6 +255,17 @@ describe("Editor", () => {
     expect(worker.received[3]).toMatchObject({ type: "open", request: { inputs: { region: "eu", live: true } } });
   });
 
+  it("opens the document again with an example's input when the page sets one, the document's own inputs unchanged", () => {
+    const { worker, frame, editor } = setup();
+    editor.open(example);
+    worker.answer(processed(["whole"], { opened: true }));
+    frame.emit("exampleSet", { example: 2, input: "from", value: "2026-12-04" });
+    expect(worker.received[1]).toMatchObject({ type: "open", request: { inputs: {}, exampleInputs: { 2: { from: "2026-12-04" } } } });
+    worker.answer(processed(["whole"], { opened: true }));
+    frame.emit("exampleSet", { example: 2, input: "place", value: "berlin" });
+    expect(worker.received[2]).toMatchObject({ request: { exampleInputs: { 2: { from: "2026-12-04", place: "berlin" } } } });
+  });
+
   it("opens the document again when packs arrive from the registry, its fetched modules where the sandbox finds them first", () => {
     const worker = new FakeWorker();
     const frame = new FakeFrame();

@@ -1,7 +1,16 @@
-// Bright Sky (brightsky.dev): the German Weather Service's (DWD) forecast, an hour a record, each with its `icon`.
-// Imported with `&tz=` the place's time zone, so its hours are grouped into the place's days.
-import type { Condition, Day } from "../forecast.ts";
-import { dayOf, listOf, numberOf, recordOf, SourceError, type Forecast } from "./source.ts";
+// Bright Sky (brightsky.dev): the German Weather Service's (DWD) data, in two responses: `/weather`, an hour a record,
+// each with its `icon`, imported with `&tz=` the place's time zone so its hours fall in the place's days; and
+// `/current_weather`, the weather now. Temperatures in °C, winds in km/h.
+import { dayCondition, type Condition, type Hour, type Now } from "../forecast.ts";
+import { daysOfHours, listOf, numberOf, recordOf, SourceError, textOf, withDefined, type Forecast } from "./source.ts";
+
+/** What to import for each view. */
+export const BRIGHT_SKY_NEEDS = {
+  daily: "`https://api.brightsky.dev/weather?lat=…&lon=…&date=…&last_date=…&tz=…`",
+  hourly: "`https://api.brightsky.dev/weather?lat=…&lon=…&date=…&tz=…`",
+  now: "`https://api.brightsky.dev/current_weather?lat=…&lon=…&tz=…`, or its `/weather`",
+  today: "`https://api.brightsky.dev/current_weather?lat=…&lon=…&tz=…`, or its `/weather`",
+};
 
 /** Bright Sky's icons, as the pack's conditions; `wind` and nothing say nothing of the sky. */
 const BY_ICON: Record<string, Condition> = {
@@ -18,44 +27,46 @@ const BY_ICON: Record<string, Condition> = {
   thunderstorm: "thunder",
 };
 
-/** The conditions from mildest to most telling: a day is its most telling one that lasts two hours or more. */
-const TELLING: Condition[] = ["clear", "cloudy", "overcast", "fog", "drizzle", "showers", "snow-showers", "rain", "sleet", "snow", "hail", "thunder"];
+const conditionOf = (icon: unknown): Condition | undefined => (typeof icon === "string" ? BY_ICON[icon] : undefined);
+const nightOf = (icon: unknown): boolean | undefined => (typeof icon === "string" && icon.endsWith("-night") ? true : undefined);
 
-/** The condition of a day's hours: the most telling that two hours or more have, else the most telling of all. */
-export function dayCondition(hours: Condition[]): Condition | undefined {
-  const count = new Map<Condition, number>();
-  for (const hour of hours) count.set(hour, (count.get(hour) ?? 0) + 1);
-  const ranked = [...count.keys()].sort((a, b) => TELLING.indexOf(b) - TELLING.indexOf(a));
-  return ranked.find((condition) => (count.get(condition) ?? 0) >= 2) ?? ranked[0];
-}
+/** A record of Bright Sky's as an hour. */
+const hourOf = (record: Record<string, unknown>): Hour =>
+  withDefined<Hour>({ time: String(record.timestamp) }, { temperature: numberOf(record.temperature), condition: conditionOf(record.icon), rainChance: numberOf(record.precipitation_probability), night: nightOf(record.icon) });
+
+/** A record of Bright Sky's as the weather now. */
+const nowOf = (record: Record<string, unknown>): Now =>
+  withDefined<Now>(
+    {},
+    {
+      time: textOf(record.timestamp),
+      temperature: numberOf(record.temperature),
+      condition: conditionOf(record.icon),
+      windSpeed: numberOf(record.wind_speed) ?? numberOf(record.wind_speed_10),
+      windDirection: numberOf(record.wind_direction) ?? numberOf(record.wind_direction_10),
+      humidity: numberOf(record.relative_humidity),
+      rainChance: numberOf(record.precipitation_probability),
+      night: nightOf(record.icon),
+    },
+  );
 
 /**
- * The days of Bright Sky's `/weather` response, its hours grouped by the date each starts, as written: each day's
- * highest and lowest temperature, and its weather.
+ * The weather now, the hours and the days of a Bright Sky response: `/weather`'s hours, the days they make (each its
+ * highest, lowest and most telling weather) and its first hour as now; or `/current_weather`'s weather now.
  *
  * @example
  * fromBrightSky({ weather: [{ timestamp: "2026-12-01T13:00:00+01:00", temperature: 4.2, icon: "rain" }] });
  */
 export function fromBrightSky(response: unknown): Forecast {
-  const hours = recordOf(response).weather;
-  if (!Array.isArray(hours)) throw new SourceError("A Bright Sky forecast needs its `weather`: import `https://api.brightsky.dev/weather?lat=…&lon=…&date=…&last_date=…&tz=…`.");
-  const days = new Map<string, { day: Day; conditions: Condition[] }>();
-  for (const given of listOf(hours)) {
-    const hour = recordOf(given);
-    const date = dayOf(hour.timestamp);
-    const entry = days.get(date) ?? { day: { date }, conditions: [] };
-    days.set(date, entry);
-    const temperature = numberOf(hour.temperature);
-    if (temperature !== undefined) {
-      entry.day.high = Math.max(entry.day.high ?? temperature, temperature);
-      entry.day.low = Math.min(entry.day.low ?? temperature, temperature);
-    }
-    const condition = typeof hour.icon === "string" ? BY_ICON[hour.icon] : undefined;
-    if (condition !== undefined) entry.conditions.push(condition);
+  const weather = recordOf(response).weather;
+  if (!Array.isArray(weather)) {
+    if (typeof weather === "object" && weather !== null) return { days: [], hours: [], now: nowOf(recordOf(weather)), unit: "°C", windUnit: "km/h" };
+    throw new SourceError(`A Bright Sky forecast needs its \`weather\`: import ${BRIGHT_SKY_NEEDS.daily}.`);
   }
-  const forecast = [...days.values()].map(({ day, conditions }) => {
-    const condition = dayCondition(conditions);
-    return condition === undefined ? day : { ...day, condition };
-  });
-  return { days: forecast, unit: "°C" };
+  const records = listOf(weather).map(recordOf);
+  const hours = records.map(hourOf);
+  const forecast: Forecast = { days: daysOfHours(hours, dayCondition), hours, unit: "°C", windUnit: "km/h" };
+  const first = records[0];
+  if (first) forecast.now = nowOf(first);
+  return forecast;
 }

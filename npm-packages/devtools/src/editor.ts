@@ -67,6 +67,8 @@ export class Editor {
   #configured: ConfiguredOrigins = [];
   readonly #load: typeof loadData;
   #inputs: Record<string, unknown> = {};
+  /** What the reader set in each example's own inputs (spec §7.8), by the example's number, then by name. */
+  #exampleInputs: Record<number, Record<string, unknown>> = {};
   /** When each render sent to the frame started, for its paint. */
   readonly #rendering: number[] = [];
 
@@ -113,6 +115,9 @@ export class Editor {
     frame.on("set", ({ input, value }) => {
       this.setInput(input, value);
     });
+    frame.on("exampleSet", ({ example, input, value }) => {
+      this.setExampleInput(example, input, value);
+    });
     // A component that couldn't compile, load or run (W121, W118), or isn't allowed where it is used; a page's own
     // problem has none. A use that failed and draws again takes its problem off the list.
     frame.on("error", ({ component, code, message, use }) => {
@@ -138,6 +143,7 @@ export class Editor {
     this.#request = { ...request, origins: true, definitionExamples: true };
     this.#configured = request.allowedOrigins ?? [];
     this.#inputs = {};
+    this.#exampleInputs = {};
     this.#text = request.files?.[request.path] ?? "";
     this.#caret = 0;
     this.#unfetched = [];
@@ -215,12 +221,22 @@ export class Editor {
     this.#reopen();
   }
 
+  /**
+   * Gives the input `name` of example `example` the value `value`, as an input component in the example does: the
+   * document opens again with it, the example showing it, the document's own inputs unchanged.
+   */
+  setExampleInput(example: number, name: string, value: unknown): void {
+    this.#exampleInputs = { ...this.#exampleInputs, [example]: { ...this.#exampleInputs[example], [name]: value } };
+    this.#reopen();
+  }
+
   /** The document as it is now, with the current text and the inputs' values: a request to process it from scratch. */
   get document(): Request | undefined {
     const request = this.#request;
     if (!request) return undefined;
     const files = { ...request.files, [request.path]: this.#text };
-    return { ...request, files, inputs: { ...request.inputs, ...this.#inputs } };
+    const exampleInputs = { ...request.exampleInputs, ...this.#exampleInputs };
+    return { ...request, files, inputs: { ...request.inputs, ...this.#inputs }, ...(Object.keys(exampleInputs).length > 0 ? { exampleInputs } : {}) };
   }
 
   /**

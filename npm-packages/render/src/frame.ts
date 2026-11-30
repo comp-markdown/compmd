@@ -1,6 +1,7 @@
 // The host and frame protocol: the page renders inside a frame its caller supplies, such as a sandboxed
 // iframe, and a port carries trees in and `set` calls out. Both ends take a port their caller made, so a host with its
 // own channel to the frame (a sandbox's bootstrap) hands one over, and any bridge fits behind a small adapter.
+import { applySplices } from "./apply-splices.ts";
 import type { Mount, RenderError } from "./contract.ts";
 import type { Line, Rect } from "./lines.ts";
 import { lookup } from "./lookup.ts";
@@ -80,18 +81,6 @@ export interface FrameOptions extends Omit<PageOptions, "onSet" | "onSetExample"
   container: HTMLElement;
   /** Host-language components by name; component code stays in the frame, since modules can't be posted. */
   components?: Record<string, Mount>;
-}
-
-/** A `splices` message on `page`; one that replaces every block renders the first splice's nodes as a whole tree. */
-function applySplices(page: Page, { splices, change, replace }: Extract<HostMessage, { type: "splices" }>): void {
-  const parsed = splices.map((splice) => (typeof splice === "string" ? (JSON.parse(splice) as Splice) : splice));
-  const [first, ...rest] = parsed;
-  if (!replace || !first) {
-    page.splice(parsed, change);
-    return;
-  }
-  page.render({ type: "root", children: first.nodes, ...(first.inputs ? { inputs: first.inputs } : {}) }, change);
-  if (rest.length > 0) page.splice(rest, change);
 }
 
 const rectOf = (element: Element): Rect => {
@@ -207,7 +196,7 @@ export function serveFrame(port: Port, options: FrameOptions): { page: Page; clo
         drawn();
         break;
       case "splices":
-        applySplices(page, message);
+        applySplices(page, message.splices, message.change, message.replace);
         seen += 1;
         drawn();
         break;

@@ -1,7 +1,7 @@
 // Where a view's page renders (docs/running-components-in-the-sandbox.md, Q1, Q7): in the host's page, with the
 // runtime's components, or in one strict frame, which renders it through `@compmd/render`'s frame protocol.
 
-import { createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
+import { applySplices, createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
 import { connectFrame, type FrameConnection } from "@compmd/render/frame";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { frameUrl } from "./frame-url.ts";
@@ -117,9 +117,10 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
       page.render(tree, change);
       painted(started);
     },
-    splice: (splices, change) => {
+    // A document opened again replaces the page, as in a page's frame (`replace`), rather than adding to it.
+    splice: (splices, change, spliceOptions = {}) => {
       const started = performance.now();
-      page.splice(splices.map((splice) => (typeof splice === "string" ? (JSON.parse(splice) as Splice) : splice)), change);
+      applySplices(page, splices, change, spliceOptions.replace === true);
       painted(started);
     },
     // The trusted components are the host's, loaded already; each frame loads its own as it mounts.

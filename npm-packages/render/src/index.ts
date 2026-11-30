@@ -1,5 +1,6 @@
 // @compmd/render: a CompMD expanded tree (spec §12.3) as a live page, in three layers (README.md).
 export { createPage, type Page, type PageOptions } from "./page.ts";
+export { applySplices } from "./apply-splices.ts";
 export { createRegion, type Region, type RegionContext, type RegionOptions, type SurfaceOptions } from "./region.ts";
 export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
 export { rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";

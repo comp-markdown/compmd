@@ -92,6 +92,16 @@ describe("render and splice", () => {
     });
   }
 
+  it("replaces the page with a document opened again, as a page's frame does, rather than adding to it (host mode)", async () => {
+    const { area, view, until, values } = open("host");
+    view.render({ type: "root", children: [use("one"), use("two")], inputs: RESULT });
+    await until(() => values().includes("two"));
+    // A document opened again: its first splice is of an empty tree, and replaces every block.
+    view.splice([{ from: 0, to: 0, nodes: [use("three")], lines: 0, offset: 0, inputs: RESULT }], undefined, { replace: true });
+    await until(() => values().includes("three"));
+    expect(area.querySelectorAll(".compmd-component")).toHaveLength(1);
+  });
+
   for (const mode of MODES) {
     it(`runs an example's own components, never for the document's uses of the same name (${mode} mode)`, async () => {
       const card: HostComponent = { ...label("example: "), name: "card", example: 1 };
