@@ -3,10 +3,12 @@
 # markdown-rs and compmd-grammars submodules, installs the packages, and runs a command there, `cargo make ci` by default (docs/ci.md,
 # decision 12).
 #
-# Usage: compmd-linux [--ref <commit>] [site | tauri | command...]
+# Usage: compmd-linux [--ref <commit>] [site | tauri | package <folder> [vitest's arguments...] | command...]
 #   --ref <commit>  the commit to check out: a hash, tag or branch of the mounted repository; HEAD by default
 #   site            the site's build and check, as the Pages workflow runs them
 #   tauri           the Tauri check, with WebKitGTK under a virtual display, as the Tauri workflow runs it
+#   package         one package's tests, after every package's build, in Chrome and WebKit as `cargo make ci` runs them:
+#                   `package npm-packages/vite --project example test/registry.test.ts`
 set -euo pipefail
 
 ref=HEAD
@@ -62,5 +64,12 @@ elif [ "$1" = tauri ]; then
   done
   export DISPLAY=:99
   set -- cargo make tauri-check
+elif [ "$1" = package ]; then
+  # A package's tests check against the others' built output, as `cargo make packages` builds it.
+  pnpm --dir npm-packages/sandbox exec playwright install --with-deps webkit
+  pnpm -r --if-present build
+  folder="$2"
+  shift 2
+  set -- pnpm --dir "$folder" exec vitest run "$@"
 fi
 exec "$@"
