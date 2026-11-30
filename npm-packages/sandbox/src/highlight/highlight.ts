@@ -119,7 +119,11 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
   /** The grammars the other languages' Shiki has, or is loading, by name. */
   const loaded = new Map<string, Promise<void>>();
 
-  const tokens = async (code: string, name: string): Promise<Lines> => {
+  /** Thrown when the block went while Shiki or its grammar loaded: what loaded stays, and nothing is tokenized. */
+  const gone = (signal: AbortSignal | undefined) => {
+    if (signal?.aborted) throw new Error("the block is gone");
+  };
+  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
     const { others } = await (shikis ??= load());
     let grammar = loaded.get(name);
     if (!grammar) {
@@ -127,22 +131,24 @@ export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
       loaded.set(name, grammar);
     }
     await grammar;
+    gone(signal);
     return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
   };
   /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
-  const markdown = async (code: string, frontmatter: boolean): Promise<Lines> => {
+  const markdown = async (code: string, frontmatter: boolean, signal?: AbortSignal): Promise<Lines> => {
     const [yaml, rest] = splitYaml(code, frontmatter);
     const { markdown: md } = await (shikis ??= load());
-    const head = yaml === "" ? [] : await tokens(yaml, "yaml");
+    const head = yaml === "" ? [] : await tokens(yaml, "yaml", signal);
+    gone(signal);
     const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
     return [...head, ...body];
   };
-  const linesOf = (code: string, language: string): Promise<Lines> | undefined => {
+  const linesOf = (code: string, language: string, signal?: AbortSignal): Promise<Lines> | undefined => {
     const name = language === "compmd" ? "compmd" : languageOf(language);
-    if (name === "markdown") return markdown(code, true);
-    if (name === "compmd") return markdown(code, false);
-    return name === undefined ? undefined : tokens(code, name);
+    if (name === "markdown") return markdown(code, true, signal);
+    if (name === "compmd") return markdown(code, false, signal);
+    return name === undefined ? undefined : tokens(code, name, signal);
   };
 
-  return (code, language) => linesOf(code, language)?.then(codeTokens);
+  return (code, language, signal) => linesOf(code, language, signal)?.then(codeTokens);
 }

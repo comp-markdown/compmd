@@ -10616,7 +10616,7 @@
       "description": "Item 14 of [the first list](docs/first-components.md#:~:text=A%20table%20of%20data%20the%20reader%20sorts): a table of data rows the reader sorts and searches, wrapping `gridjs` (MIT, 16 KB), strict. Its fallback is the table as Markdown would show it.\n\n## Do\nThe pack with CMD-9's command, columns from the rows or given, print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -10625,7 +10625,7 @@
         "compmd-packs/data-table/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T17:43:18Z",
+      "updated_at": "2026-11-30T17:47:18Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 325,
@@ -10637,7 +10637,24 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-11-30T17:43:18Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "c0b8942100e7cc068a0fcb99b5fb30da76456bf2",
+      "code_reviews": [
+        {
+          "id": "01a22d91-7b68-7052-87f2-7b93245253fc",
+          "ref": "CR-236"
+        }
+      ],
+      "review_requested_at": "2026-11-30T17:47:18Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-11-30T17:47:18Z",
+          "kind": "review",
+          "text": "CR-236: Component: data-table",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d520d37f01",
@@ -11597,7 +11614,7 @@
       "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name; its fallback the words by weight.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -11607,9 +11624,9 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T19:03:19Z",
-      "updated_at": "2026-11-20T19:03:19Z",
+      "updated_at": "2026-11-30T17:47:30Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 2: the basics, and data",
@@ -11617,7 +11634,14 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 349
+      "number": 349,
+      "started_at": "2026-11-30T17:47:19Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "Its fallback should be the words by weight and its label the accessible name, but a leaf falls back to its label only, and a container, whose body could list the words, has no label. Which: a container whose body is the author list of words, the drawing named by a title param; or a leaf whose fallback is the label alone?"
+      ],
+      "blocked_at": "2026-11-30T17:47:30Z"
     },
     {
       "id": "01a1fa61-91aa-7105-88cd-9b174f39bb18",
@@ -22084,7 +22108,7 @@
       "description": "From the inbox (IN-8), found by a host of `@compmd/render` 0.14.0 in host mode.\n\n## The problem\nWhen a view holding many code blocks is destroyed before they are highlighted, `CodeBlockView.destroy()` drops each block (`dropHighlight`), and the queue forgets those still waiting. The one the queue had already started on goes on: its language's grammar is loaded and it is tokenized, for a `<code>` no longer in any document. On a loaded machine the page's main thread stays in Shiki for several hundred ms after the view is gone.\n\n## Change\nIn `npm-packages/render/src/highlight-queue.ts`: skip a block that was dropped or is no longer connected (`isConnected`) before asking the highlighter, and again once a grammar has loaded, before tokenizing; a grammar import already started may finish. A dropped job is marked so it never calls `highlight` or draws its tokens.\n\n## Also\nSay in `@compmd/render`'s README whether `settled()` covers the highlighting (the `rendered` event comes before it): a host that waits for `rendered` can't tell when that work is over. If `settled()` doesn't cover it, say what does.\n\n## Tests\nA view destroyed while its first block's grammar loads: the block is not tokenized and nothing is drawn; the blocks still waiting are never asked for.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/highlight-queue.ts",
@@ -22092,7 +22116,7 @@
         "npm-packages/render/README.md"
       ],
       "created_at": "2026-11-30T17:31:25Z",
-      "updated_at": "2026-11-30T17:31:25Z",
+      "updated_at": "2026-11-30T17:47:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22105,7 +22129,9 @@
       "number": 489,
       "from": [
         "IN-8"
-      ]
+      ],
+      "started_at": "2026-11-30T17:47:31Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22d82-edf5-7483-8088-405ed3eeccf1",

@@ -27,14 +27,14 @@ const shared = new Map<string, Promise<CodeHighlighter>>();
  */
 export function framesHighlight(base: string, load: LoadHighlighter = loadFramesHighlighter): CodeHighlighter {
   const url = frameUrl(base, "highlight.js");
-  return async (code, language) => {
+  return async (code, language, signal) => {
     let highlighter = shared.get(url);
     if (!highlighter) {
       highlighter = load(url);
       shared.set(url, highlighter);
       highlighter.catch(() => shared.delete(url));
     }
-    return (await highlighter)(code, language);
+    return (await highlighter)(code, language, signal);
   };
 }
 

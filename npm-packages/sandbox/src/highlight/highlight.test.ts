@@ -99,6 +99,30 @@ describe("highlightWith", () => {
     expect(asked).toHaveLength(2);
   });
 
+  it("loads the grammar but tokenizes nothing for a block gone meanwhile", async () => {
+    let tokenized = 0;
+    let loadedGrammar: () => void = () => undefined;
+    const grammar = new Promise<void>((resolve) => {
+      loadedGrammar = resolve;
+    });
+    const shiki = {
+      loadLanguage: () => grammar,
+      codeToTokensWithThemes: () => {
+        tokenized += 1;
+        return [];
+      },
+    };
+    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
+    const gone = new AbortController();
+    const asked = highlight("const a = 1;", "js", gone.signal);
+    gone.abort();
+    loadedGrammar();
+    await expect(asked).rejects.toThrow("the block is gone");
+    expect(tokenized).toBe(0);
+    await highlight("const b = 2;", "js");
+    expect(tokenized).toBe(1);
+  });
+
   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
     const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");

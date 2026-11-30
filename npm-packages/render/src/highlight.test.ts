@@ -178,6 +178,49 @@ describe("a page of many blocks", () => {
   });
 });
 
+describe("a block that is gone", () => {
+  it("is never drawn, and its highlighter is told while it loads, when its page is destroyed meanwhile", async () => {
+    let grammarLoaded: () => void = () => undefined;
+    const grammar = new Promise<void>((resolve) => {
+      grammarLoaded = resolve;
+    });
+    const asked: string[] = [];
+    const told: boolean[] = [];
+    const loading: CodeHighlighter = async (code, _language, signal) => {
+      asked.push(code);
+      await grammar;
+      told.push(signal?.aborted ?? false);
+      return words(code, "js");
+    };
+    const root = area.appendChild(document.createElement("div"));
+    const page = createPage(root, { highlight: loading });
+    page.render(tree(block("let a;"), block("let b;"), block("let c;")));
+    await vi.waitFor(() => {
+      expect(asked).toEqual(["let a;"]);
+    });
+    page.destroy();
+    grammarLoaded();
+    await grammar;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(told).toEqual([true]);
+    expect(asked).toEqual(["let a;"]);
+    expect(root.querySelector(".compmd-line > span")).toBeNull();
+  });
+
+  it("is never asked for when it left its document before its turn", async () => {
+    const asked: string[] = [];
+    const counting: CodeHighlighter = (code) => {
+      asked.push(code);
+      return words(code, "js");
+    };
+    const code = area.appendChild(document.createElement("code"));
+    const highlighted = highlightCode(code, "let a;", "js", counting);
+    code.remove();
+    await highlighted;
+    expect(asked).toEqual([]);
+  });
+});
+
 describe("a block keeps its text", () => {
   const kept = '<pre><code class="language-js"><span class="compmd-line" data-line="5">let a;</span></code></pre>';
   /** What a page of the block `let a;` shows with `highlight`, once it has drawn. */

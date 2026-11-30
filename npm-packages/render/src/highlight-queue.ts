@@ -11,6 +11,9 @@ import { nextTask } from "./next-task.ts";
  */
 export const HIGHLIGHT_TIMEOUT_MS = 10_000;
 
+/** Whether a block's tokens may still be drawn: it wasn't dropped while they came, and it is still in its document. */
+const isLive = (target: HTMLElement, gone: AbortSignal): boolean => !gone.aborted && target.isConnected;
+
 /** A block waiting: what to ask for, and what to tell once it is drawn or dropped. */
 interface Job {
   target: HTMLElement;
@@ -31,6 +34,8 @@ class HighlightQueue {
   readonly #shown = new WeakSet<Element>();
   readonly #observer: IntersectionObserver | undefined;
   #running = false;
+  /** The block being highlighted, out of `#waiting`, with what tells its highlighter it is gone. */
+  #current: { target: HTMLElement; gone: AbortController } | undefined;
 
   static of(document: Document): HighlightQueue {
     let queue = HighlightQueue.#all.get(document);
@@ -63,8 +68,9 @@ class HighlightQueue {
     if (!this.#running) void this.#run();
   }
 
-  /** The block is gone: it isn't highlighted. */
+  /** The block is gone: it isn't highlighted, and if it is being highlighted now, its highlighter is told. */
   drop(target: HTMLElement): void {
+    if (this.#current?.target === target) this.#current.gone.abort();
     const job = this.#waiting.get(target);
     if (!job) return;
     this.#forget(job);
@@ -101,20 +107,26 @@ class HighlightQueue {
 
   /**
    * Asks for `job`'s tokens and draws them, unless its block has been asked for again meanwhile, or they take longer
-   * than its `timeout`: then the block keeps its text, and tokens that come later are dropped.
+   * than its `timeout`: then the block keeps its text, and tokens that come later are dropped. A block that is gone,
+   * dropped or out of its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
+   * so, for one that loads a grammar before it tokenizes.
    */
   async #highlight({ target, code, language, highlight, timeout }: Job): Promise<void> {
+    if (!target.isConnected) return;
+    const gone = new AbortController();
+    this.#current = { target, gone };
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<undefined>((resolve) => {
       timer = setTimeout(resolve, timeout, undefined);
     });
     try {
-      const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language)), late]);
-      if (lines && !this.#waiting.has(target)) drawTokens(target, code, lines);
+      const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language, gone.signal)), late]);
+      if (lines && isLive(target, gone.signal) && !this.#waiting.has(target)) drawTokens(target, code, lines);
     } catch {
       // The block keeps its text.
     } finally {
       clearTimeout(timer);
+      this.#current = undefined;
     }
   }
 }

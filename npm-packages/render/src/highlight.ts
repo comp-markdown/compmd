@@ -26,12 +26,15 @@ export type CodeLines = readonly (readonly CodeToken[])[];
  * The tokens must be the block's text: each line's texts joined give the line, and the lines are the code's. Tokens
  * that aren't are dropped, and the block keeps its text.
  *
+ * `signal` is aborted when the block is gone before its tokens are drawn (its page or region destroyed, the block
+ * removed): a highlighter that loads something before it tokenizes may stop then, and give nothing.
+ *
  * @example
  * const highlight: CodeHighlighter = (code, language) =>
  *   language === "todo" ? code.split("\n").map((line) => [{ text: line, bold: line.startsWith("!") }]) : undefined;
  * createPage(root, { highlight });
  */
-export type CodeHighlighter = (code: string, language: string) => CodeLines | undefined | Promise<CodeLines | undefined>;
+export type CodeHighlighter = (code: string, language: string, signal?: AbortSignal) => CodeLines | undefined | Promise<CodeLines | undefined>;
 
 /**
  * Puts `lines` in `target` as spans, each line's in its line's element, which keeps its attributes and its line break,
