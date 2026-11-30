@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-11-29T17:52:25Z",
+    "archived_at": "2026-11-30T16:13:30Z",
     "format": 2
   },
   "tasks": [
@@ -9931,6 +9931,179 @@
         }
       ],
       "completed_at": "2026-11-13T05:11:29Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "292d9aa3-f23e-81c4-b6eb-2706875f6ba7",
+      "number": 233,
+      "name": "Website: move from compmd.hakanserce.com to compmd.dev",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [],
+      "description": "Move the CompMD website from `compmd.hakanserce.com` to `compmd.dev`. Decided with the user on 2026-11-15.\n\n## DNS and GitHub Pages (the user, with the exact steps from the agent)\n\n- **Domain verification:** `compmd.dev` verified for the `comp-markdown` organization, with its TXT record. Done 2026-11-15.\n- **Route 53, apex:** A and AAAA records for `compmd.dev` to GitHub Pages' addresses. Done and checked 2026-11-15.\n- **Route 53, `www`:** a CNAME from `www.compmd.dev` to `comp-markdown.github.io`; Pages redirects `www` to the apex itself. Done and checked 2026-11-15.\n- **The repository's Pages settings:** the custom domain set to `compmd.dev`, with HTTPS enforced.\n\n## The change in the submodule (`compmd`), one commit\n\n- Replace the old domain in every tracked file:\n  - the site's code (`website/src/site.ts`, `website/build/card.ts`, `website/build/sitemap.ts`) and its tests;\n  - the READMEs and the guides;\n  - the `homepage` in each `package.json` and `Cargo.toml`, and in the markdown-rs fork;\n  - the spec's **Website:** line;\n  - both JSON Schema `$id`s: the sandbox protocol and `compmd.config`.\n- Describe the new setup in `website/README.md` (*Deploying*) and in decision 3 of `website/docs/design.md`.\n- Run the guide tests, the site's tests and the site check (`cargo make site`), which local CI skips.\n\n## The old address\n\n**Retired, not redirected** (decided with the user, 2026-11-15). It was live for two weeks, and no released spec links to it; packages released before the move keep it as their homepage until their next release. Its `CNAME` record in the `hakanserce.com` zone is deleted at the switch, so it points nowhere.\n\n## The switch\n\n1. The user sets the Pages custom domain to `compmd.dev` and enforces HTTPS, and deletes the `compmd.hakanserce.com` CNAME.\n2. Pushes, each with the user's go: the markdown-rs fork, then `compmd`.\n3. Check `compmd.dev`, `www.compmd.dev` and `comp-markdown.github.io/compmd/`, and that GoatCounter still counts.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/src/site.ts",
+        "website/build/card.ts",
+        "website/build/sitemap.ts",
+        "website/README.md",
+        "website/docs/design.md",
+        "compmd-spec-v1.md",
+        "README.md",
+        "sandbox/protocol.schema.json",
+        "vite/compmd.config.schema.json"
+      ],
+      "created_at": "2026-11-15T10:44:19Z",
+      "updated_at": "2026-11-16T03:30:57Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [],
+      "with": "user",
+      "started_at": "2026-11-15T10:44:35Z",
+      "started_by": "claude:e2fd71c2",
+      "notes": [
+        {
+          "at": "2026-11-15T10:57:04Z",
+          "kind": "note",
+          "text": "Committed, not pushed: markdown-rs `552bf19`, compmd `0ea57eb` (87 files). CompMD `cargo make ci` (99.37%) and `cargo make site` pass. The redirect is a CloudFront Function (path and query kept) instead of an S3 bucket. Left: DNS (B), redirect (C), the switch and pushes (D), GoatCounter.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-15T11:04:43Z",
+          "kind": "note",
+          "text": "Amended, not pushed: compmd `ffd6142` (the old address retired, not redirected); markdown-rs `552bf19` as before. DNS for compmd.dev checked: A, AAAA, www CNAME, the org TXT.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-15T11:19:45Z",
+          "kind": "review",
+          "text": "Live on compmd.dev: compmd `ffd6142`, markdown-rs `552bf19`, all pushed and green. HTTPS, www and github.io redirect to it; sitemap and robots.txt name it; GoatCounter counts it (user checked). Old address retired, CNAME deleted. Repo About links to it. The diff was not sent for review (the user: my check is enough).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T03:30:50Z",
+          "kind": "note",
+          "text": "Approved: Approved by the user in the conversation, 2026-11-15.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T03:30:57Z",
+          "kind": "outcome",
+          "text": "compmd.dev live; old address retired. Pushed: compmd `ffd6142`, markdown-rs `552bf19`; all CI green.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "review_requested_at": "2026-11-15T11:19:45Z",
+      "reviews": [
+        {
+          "from": "2026-11-15T11:19:45Z",
+          "to": "2026-11-16T03:30:50Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-16T03:30:57Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "03d01576-c341-8aca-bc1f-cf9ecf2f4663",
+      "number": 234,
+      "name": "Release 0.7.1",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [],
+      "description": "Release CompMD 0.7.1 and `@comp-markdown/mermaid` 0.1.2 as `RELEASING.md` says (asked for by the user, 2026-11-15), so the npm and crates.io pages link to `compmd.dev` (CMD-233). No code changed since 0.7.0 and 0.1.1.\n\n- **The versions, a commit each:** the 8 npm packages and the crates `compmd-pack`, `compmd`, `compmd-host` and `tauri-plugin-compmd` at 0.7.1, with their dependencies on each other and the lock files; the Mermaid pack at 0.1.2 (`package.json` and `index.comp.md`). Each README’s **Versions:** list says so.\n- **Not raised:** `compmd-markdown`, whose code didn’t change (RELEASING: it moves only with its code).\n- **Before the tags:** `cargo make ci`, `cargo make linux` and `cargo make linux site`.\n- **Pushes and the tags `v0.7.1` and `mermaid-v0.1.2`**, each with the user’s go: `compmd`, then the tags’s submodule pointer.\n- **The user approves** the staged npm versions and the `crates` job; then check each package’s `latest` and `cargo search compmd`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "292d9aa3-f23e-81c4-b6eb-2706875f6ba7"
+      ],
+      "files": [
+        "render/package.json",
+        "wasm/package.json",
+        "sandbox/package.json",
+        "registry/package.json",
+        "devtools/package.json",
+        "vite/package.json",
+        "pack/package.json",
+        "create-pack/package.json",
+        "processor/Cargo.toml",
+        "pack-types/Cargo.toml",
+        "host/Cargo.toml",
+        "tauri/Cargo.toml",
+        "packs/mermaid/package.json",
+        "packs/mermaid/index.comp.md"
+      ],
+      "created_at": "2026-11-16T03:34:03Z",
+      "updated_at": "2026-11-16T05:07:50Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [],
+      "with": "user",
+      "started_at": "2026-11-16T03:34:10Z",
+      "started_by": "claude:e2fd71c2",
+      "notes": [
+        {
+          "at": "2026-11-16T03:37:48Z",
+          "kind": "note",
+          "text": "Also `@comp-markdown/mermaid` 0.1.2 (the user, 2026-11-15), tag `mermaid-v0.1.2`. Commits, not pushed: `1b8a1bf` (0.7.1), `5f2d4c6` (mermaid 0.1.2). Crates dry run: the four crates at 0.7.1, `compmd-markdown` 0.1.0 skipped.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T03:37:54Z",
+          "kind": "note",
+          "text": "Correction to the note before: the Mermaid commit is `53614a9`, not `5f2d4c6`.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T03:44:19Z",
+          "kind": "note",
+          "text": "The Mermaid commit is now `49269de` (amended from `53614a9`): the guides’ tests took the repository’s pack as the version the chapters pin, so 0.1.2 failed two of them. Their registry now gives each pinned version (0.1.1) beside the repository’s, and part 5 expects the bundle at the repository’s version. Guides: 260 tests pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T04:00:27Z",
+          "kind": "note",
+          "text": "Local `cargo make linux` on `49269de`: 392 of 396 sandbox tests pass, 1 fails (O6 forged-report, Chromium, a timing wait in the emulated container); accepted by the user as at 0.7.0. Native `cargo make ci` green (99.37%).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T04:16:49Z",
+          "kind": "note",
+          "text": "Pushed: compmd `main` `ffd6142..49269de`; tags `v0.7.1` (`1b8a1bf`) and `mermaid-v0.1.2` (`49269de`). Runs: Release 43803103222, Mermaid 43803106560.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T05:05:27Z",
+          "kind": "review",
+          "text": "Released: tag `v0.7.1` on `1b8a1bf`, `mermaid-v0.1.2` on `49269de`. npm: 8 `@compmd` packages at 0.7.1 and `@comp-markdown/mermaid` 0.1.2 `latest`, approved by the user; crates.io: `compmd`, `compmd-pack`, `compmd-host`, `tauri-plugin-compmd` 0.7.1. Homepage compmd.dev. CI, Tauri, Pages green.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T05:07:43Z",
+          "kind": "note",
+          "text": "Approved: Approved by the user in the conversation, 2026-11-16.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-16T05:07:50Z",
+          "kind": "outcome",
+          "text": "CompMD 0.7.1 (8 npm packages, 4 crates) and @comp-markdown/mermaid 0.1.2 released; npm and crates.io show compmd.dev.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "review_requested_at": "2026-11-16T05:05:27Z",
+      "reviews": [
+        {
+          "from": "2026-11-16T05:05:27Z",
+          "to": "2026-11-16T05:07:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-16T05:07:50Z",
       "completed_by": "claude:e2fd71c2"
     }
   ]
