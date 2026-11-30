@@ -1,0 +1,251 @@
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+---
+
+Each example of `chart` shows its source, then what it draws. The data is in `data/`.
+
+# Bars
+
+`x` along the bottom, `y` up the side.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount}
+````
+
+# Stacked by a field
+
+`series` splits the rows into series, stacked, with a legend.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by month and region] {type=bar rows=(md.data.sales) x=month y=amount series=region}
+````
+
+# Grouped
+
+`stack=grouped` puts the series side by side.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by region, side by side] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=grouped}
+````
+
+# Normalized
+
+`stack=normalized` shows each series' share of its bar.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Each region's share of the month] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=normalized ylabel=Share}
+````
+
+# Across
+
+`horizontal` draws the bars across, in a shorter box.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by month, across] {type=bar rows=(md.data.sales) x=month y=amount series=region horizontal height=14rem}
+````
+
+# A line
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales over the months] {type=line rows=(md.data.sales) x=month y=amount series=region xlabel=Month ylabel=Sales}
+````
+
+# An area
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales over the months, stacked] {type=area rows=(md.data.sales) x=month y=amount series=region}
+````
+
+# A scatter chart, and bubbles
+
+`size` makes each dot as large as its field.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/cities.csv
+      as: cities
+      schema: {city: string, area: number, population: number, parks: number}
+---
+
+:: chart[Population by area] {type=scatter rows=(md.data.cities) x=area y=population}
+
+:: chart[Population by area, sized by parks] {type=scatter rows=(md.data.cities) x=area y=population size=parks}
+````
+
+# A histogram
+
+How often each value comes, in bins along `x`.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/commutes.csv
+      as: commutes
+      schema: {mode: string, minutes: number}
+---
+
+:: chart[How long commutes take] {type=histogram rows=(md.data.commutes) x=minutes}
+````
+
+# A heatmap
+
+`value` colours each cell.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/visits.csv
+      as: visits
+      schema: {day: string, time: string, visits: number}
+---
+
+:: chart[Visits by day and time] {type=heatmap rows=(md.data.visits) x=day y=time value=visits}
+````
+
+# Boxes
+
+The spread of `y` for each `x`.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/commutes.csv
+      as: commutes
+      schema: {mode: string, minutes: number}
+---
+
+:: chart[Commute times by mode] {type=box rows=(md.data.commutes) x=mode y=minutes}
+````
+
+# A pie, and a donut
+
+`series` names the slices, `value` sizes them; each slice is the sum of its rows.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by region] {type=pie rows=(md.data.sales) series=region value=amount}
+
+:: chart[Each month's share of sales] {type=donut rows=(md.data.sales) series=month value=amount}
+````
+
+# Written out
+
+Rows can be written in the use, as JSON.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+---
+
+:: chart[Books read by month] {type=bar x=month y=books height=12rem rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}
+````

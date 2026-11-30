@@ -9,6 +9,7 @@ import { DrawingSheet, parseMarkup } from "./markup.ts";
 /** The host contract's types (spec §7.4). */
 export type { Fallback, Fit, Mount, MountContext, Mounted, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
 export { fillBox, fitBox } from "./fit.ts";
+export { DrawingSheet } from "./markup.ts";
 
 /** The contract's context, its params typed as the component's signature declares them. */
 export interface Context<P> extends Omit<MountContext, "params"> {

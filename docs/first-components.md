@@ -29,8 +29,9 @@ pages have, and what CompMD covers already, with the list, each component's pack
    `@compmd/basics` (the reserved scope, never fetched from a registry), ambient in every document it renders, and
    trusted, since it is the host's own code shipped with it: they run in the page, with no frame to load. The spec
    doesn't change; a processor without the pack shows their fallbacks.
-7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `color` over
-   `md.data` rows, drawn by Observable Plot.
+7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `series` over
+   `md.data` rows, drawn by Observable Plot. The series param is `series`, not `color` (decided 2026-11-30, CMD-321):
+   `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013).
 8. **One package per kind,** by licence (MIT, BSD, ISC, Apache-2.0, or MPL-2.0 bundled unmodified), size, and whether
    it draws without the network and prints. A GPL package is not used.
 9. **A host makes the packs it wants built in once, in its configuration, and no document imports them.** A pack the
@@ -103,7 +104,7 @@ How they are grouped into packs is the packs' design (CMD-11): the basics are `@
 **The params**, over `md.data` rows, the label in brackets its title and accessible name:
 
 ```md
-:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount color=region}
+:: chart[Sales by month] {type=bar rows=(md.data.sales) x=month y=amount series=region}
 ```
 
 | Param | Value |
@@ -111,8 +112,8 @@ How they are grouped into packs is the packs' design (CMD-11): the basics are `@
 | `type` | `bar`, `line`, `area`, `scatter`, `histogram`, `heatmap`, `box`, `pie`, `donut` (a bubble chart is `scatter` with `size`) |
 | `rows` | the records |
 | `x`, `y` | field names; a histogram takes `x` alone, a heatmap `x`, `y` and `value` |
-| `color` | a field splitting the rows into series: the legend and the colours |
-| `stack` | `grouped`, `stacked` or `normalized`, for bars and areas; stacked when `color` is set |
+| `series` | a field splitting the rows into series: the legend and the colours |
+| `stack` | `grouped`, `stacked` or `normalized`, for bars and areas; stacked when `series` is set |
 | `size` | a field for a bubble's radius |
 | `value` | a field for a heatmap's cells and a pie's slices |
 | `horizontal` | bars and boxes across instead of up |
@@ -124,7 +125,7 @@ The chart's height is its box's: `height=20rem` on the use, a common param (spec
 the box and never passes to the component ([the spike of CMD-8](../spikes/wrap-npm-package/README.md), finding 2), so
 the chart fills its box.
 
-**Observable Plot draws them.** Each param is a Plot channel or option almost one to one (`fill` for `color`, `r` for
+**Observable Plot draws them.** Each param is a Plot channel or option almost one to one (`fill` for `series`, `r` for
 `size`, its stack transform and facets for stacked and grouped, `bin`, `cell`, `box`), it takes records as they are,
 it draws SVG, which prints, follows the colour scheme with CSS (`currentColor`), writes ARIA labels, and fetches and
 evaluates nothing: 95 KB gzipped with the parts of d3 it uses. Pie and donut, which Plot lacks, are drawn with

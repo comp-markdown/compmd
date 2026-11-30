@@ -1,0 +1,33 @@
+// The params, as the signature in `index.comp.md` declares them (docs/first-components.md, *Charts*).
+
+/** The kinds of chart. A bubble chart is `scatter` with `size`. */
+export type ChartType = "bar" | "line" | "area" | "scatter" | "histogram" | "heatmap" | "box" | "pie" | "donut";
+
+/** One record of the data: a row of a CSV, an item of a JSON list. */
+export type Row = Record<string, unknown>;
+
+export interface Params {
+  type: ChartType;
+  rows: Row[];
+  x?: string;
+  y?: string;
+  /** Not `color`, a common param (the box's text colour, spec §9.2), which a component never gets. */
+  series?: string;
+  stack?: "grouped" | "stacked" | "normalized";
+  size?: string;
+  value?: string;
+  horizontal: boolean;
+  xlabel?: string;
+  ylabel?: string;
+  legend: "auto" | "none";
+  description?: string;
+}
+
+/** A chart its params can't draw, with what is missing: the host reports the message, and the reader sees the fallback. */
+export class ChartError extends Error {}
+
+/** `field`, or a `ChartError` naming the param a chart of `type` needs. */
+export function needed(field: string | undefined, param: string, type: ChartType): string {
+  if (field === undefined || field === "") throw new ChartError(`A ${type} chart needs \`${param}\`, the name of a field of its rows.`);
+  return field;
+}

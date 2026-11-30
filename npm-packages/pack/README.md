@@ -70,6 +70,8 @@ export default component<{ value: string }>((target, { params }) => {
 
 A component fits its box, and has no size params of its own. `fitBox(drawing, context.fit)` gives a drawing with an aspect ratio of its own (an SVG, an `img`, a `canvas`) the box's size, scaled and placed as the use's `object-fit` and `object-position` say. `fillBox(element)` is for a drawing with no ratio, sized in script from its box (a chart, a map): it fills the box, and what it drew last never counts as its size.
 
+A library that writes `<style>` elements into what it draws (Observable Plot, Mermaid) is refused them in a strict frame. `draw()` keeps them for a drawing given as markup; a plain component takes them out of its drawing before inserting it, and gives their CSS to a `DrawingSheet`, which the page adopts: `const sheet = new DrawingSheet(target); sheet.replace(css, drawing)`, and `sheet.drop()` on `destroy`.
+
 ```ts
 import { component, fitBox } from "@compmd/pack/component";
 

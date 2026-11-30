@@ -1,0 +1,140 @@
+// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each chart in a strict
+// frame of its own with the pack's built module loaded by URL, its rows from the demo's data files, in Chrome and
+// WebKit. Every example draws, labelled, filling its box; a legend names the series; the text follows the colour
+// scheme; charts print as drawn; and the strict policy refuses nothing.
+import { join } from "node:path";
+import { readPack, servePack } from "@compmd/pack";
+import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+import type { ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = join(import.meta.dirname, "..");
+const PORT = 4236;
+
+const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+  ["Chrome", chromium, { channel: "chrome" }],
+  ["WebKit", webkit, {}],
+];
+
+/** Every example's label, in the demo's order. */
+const CHARTS = [
+  "Sales by month",
+  "Sales by month and region",
+  "Sales by region, side by side",
+  "Each region's share of the month",
+  "Sales by month, across",
+  "Sales over the months",
+  "Sales over the months, stacked",
+  "Population by area",
+  "Population by area, sized by parks",
+  "How long commutes take",
+  "Visits by day and time",
+  "Commute times by mode",
+  "Sales by region",
+  "Each month's share of sales",
+  "Books read by month",
+];
+
+let server: ViteDevServer;
+
+beforeAll(async () => {
+  server = await servePack(await readPack(ROOT), { port: PORT });
+}, 120_000);
+
+afterAll(async () => {
+  await server.close();
+});
+
+const chart = (label: string) => `[role="img"][aria-label="${label}"]`;
+
+/** The frame that draws the chart labelled `label`, once it has. */
+async function frameWith(page: Page, label: string): Promise<Frame> {
+  let found: Frame | undefined;
+  await expect
+    .poll(
+      async () => {
+        for (const frame of page.frames()) if ((await frame.locator(`${chart(label)} svg`).count().catch(() => 0)) > 0) found = frame;
+        return found !== undefined;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  return found as Frame;
+}
+
+/** The size of the chart labelled `label`, in pixels. */
+async function sizeOf(page: Page, label: string): Promise<{ width: number; height: number }> {
+  const box = await (await frameWith(page, label)).locator(chart(label)).boundingBox();
+  return { width: Math.round(box?.width ?? 0), height: Math.round(box?.height ?? 0) };
+}
+
+describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+  let browser: Browser;
+  let page: Page;
+  const problems: string[] = [];
+
+  beforeAll(async () => {
+    browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (message) => {
+      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
+    });
+    await page.goto(`http://localhost:${String(PORT)}/`);
+  }, 60_000);
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it("draws every example, each labelled, with nothing refused or reported", async () => {
+    for (const label of CHARTS) {
+      const size = await sizeOf(page, label);
+      expect(size.width, label).toBeGreaterThan(100);
+      expect(size.height, label).toBeGreaterThan(100);
+    }
+    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
+    expect(problems).toEqual([]);
+  }, 120_000);
+
+  it("fills its box: 20rem tall by default, the height a use gives, the column's width", async () => {
+    const plain = await sizeOf(page, "Sales by month");
+    expect(plain.height).toBe(320);
+    expect((await sizeOf(page, "Sales by month, across")).height).toBe(224);
+    expect((await sizeOf(page, "Books read by month")).height).toBe(192);
+    const svg = await (await frameWith(page, "Sales by month")).locator(`${chart("Sales by month")} svg`).boundingBox();
+    expect(Math.round(svg?.width ?? 0)).toBe(plain.width);
+  }, 60_000);
+
+  it("draws a bar per row, and a legend naming the series in the data's order", async () => {
+    const bars = await frameWith(page, "Sales by month");
+    expect(await bars.locator(`${chart("Sales by month")} g[aria-label="bar"] rect`).count()).toBe(8);
+    const legend = await frameWith(page, "Sales by month and region");
+    expect(await legend.locator(chart("Sales by month and region")).innerText()).toMatch(/North[\s\S]*South/);
+    const heatmap = await frameWith(page, "Visits by day and time");
+    expect(await heatmap.locator(`${chart("Visits by day and time")} svg`).count()).toBe(2);
+  }, 60_000);
+
+  it("draws its text in the page's colours, light and dark", async () => {
+    const colourOf = async () => {
+      const frame = await frameWith(page, "Sales by month");
+      return frame.locator(chart("Sales by month")).evaluate((element) => getComputedStyle(element.querySelector("svg") ?? element).color);
+    };
+    const light = await colourOf();
+    await page.emulateMedia({ colorScheme: "dark" });
+    try {
+      await expect.poll(colourOf, { timeout: 20_000 }).not.toBe(light);
+    } finally {
+      await page.emulateMedia({ colorScheme: "light" });
+    }
+  }, 60_000);
+
+  it("prints its charts as drawn", async () => {
+    await page.emulateMedia({ media: "print" });
+    try {
+      expect((await sizeOf(page, "Sales by region")).width).toBeGreaterThan(100);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+    }
+  }, 60_000);
+});
