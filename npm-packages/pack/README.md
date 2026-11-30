@@ -42,7 +42,7 @@ A pack's scripts run it in the pack's folder:
 | Command | What it does |
 |---|---|
 | `compmd-pack build` | Builds each module the pack publishes, then checks the pack as a host would (below). |
-| `compmd-pack dev [--port <n>]` | Serves the test page: `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, its diagnostics and failures under it, a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box. Saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack. |
+| `compmd-pack dev [--port <n>]` | Serves the test page, the Developer Tools' preview (`@compmd/devtools`): `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, with the CompMD Inspector behind a tab, its Console listing the diagnostics and failures; a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box. Data from the web loads once the reader allows its origin. Saving the demo shows the change; saving a data file opens it again; saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack: a Developer Tools fix reaches it with `@compmd/pack`'s dependency. |
 | `compmd-pack test [filter…]` | Runs `src/**/*.test.ts` in happy-dom, with no Vitest configuration in the pack. |
 
 **What it builds.** The pack's document (`package.json`'s `compmd`) imports each component's built module, `./dist/<name>.js`, which is built from `src/<name>.ts` (or `.tsx`, `.js`, `.jsx`): one ES module, minified, with every library bundled in, but the runtimes the sandbox's frames provide (React, React DOM, Svelte; spec §7.6) and the library packs the pack names in `peerDependencies`, which packs share. Code splitting is off, so a library that loads parts of itself on demand stays in the one file, which a host that loads the module as text needs. The build adds each runtime a module imports to `peerDependencies`, at the version it was built with, and writes the licences of what it bundles to `dist/LICENSES.md`. A library pack (`"compmd": { "library": "dist/index.js" }`) is built from `src/index.ts`, which re-exports its library, and takes the library's version as its own.
@@ -118,6 +118,21 @@ chart.destroy();
 ```
 
 `mountForTest` runs the component through `@compmd/render`'s component layer, as a host does, in the DOM `compmd-pack test` gives: `failures` are what it failed with, `sets` what it `set` (for the params named in `inputs`).
+
+## Testing the test page
+
+A pack's browser tests open its test page (`servePack`) and read what went wrong with `@compmd/pack/test-page`, so they don't depend on how the Developer Tools lay the page out:
+
+```ts
+import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
+
+const server = await servePack(await readPack("."), { port: 4300 });
+await page.goto("http://localhost:4300/");                 // a Playwright page
+expect(await page.evaluate(reported)).toEqual([]);         // the Console: the diagnostics now, each failure since it opened
+await page.getByLabel("Colour scheme").selectOption("dark");
+await page.getByLabel("Show boxes").check();
+```
 
 ## Commands
 

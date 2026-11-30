@@ -4,6 +4,7 @@
 // the document's language; the search is left off paper; and the strict policy refuses nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -74,7 +75,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect((await headOf(some)).map((text) => text.trim())).toEqual(["year", "title"]);
     expect(await some.locator(".compmd-data-table input").count()).toBe(0);
     expect(await german.locator(".compmd-data-table input").count()).toBe(1);
-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
+    expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
   }, 60_000);
 

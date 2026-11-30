@@ -4,6 +4,7 @@
 // as W118 with where the mistake is; the drawing follows the page's scheme and its switch; on paper it is kept whole.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -125,14 +126,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const { page } = await lightPage();
     const frame = await frameWith(page, "pre >> text=butn");
     expect(await frame.locator("pre", { hasText: 'butn "Go"' }).count()).toBe(1);
-    await expect.poll(() => page.locator("#diagnostics li").allInnerTexts(), { timeout: 30_000 }).toEqual(["W118: wireframe: line 2, column 3: no part `butn`: did you mean `button`?"]);
+    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 wireframe shows its fallback in frame \d+: line 2, column 3: no part `butn`: did you mean `button`\?$/)]);
   }, 60_000);
 
   it("draws in the page's dark scheme, and back when switched", async () => {
     const scheme = async (page: Page) => (await frameWith(page, drawing(SETTINGS))).locator(drawing(SETTINGS)).evaluate((root) => [root.getAttribute("data-scheme"), getComputedStyle(root).colorScheme]);
     const dark = await open("dark");
     expect(await scheme(dark.page)).toEqual(["dark", "dark"]);
-    await dark.page.selectOption("#scheme", "light");
+    await dark.page.getByLabel("Colour scheme").selectOption("light");
     await expect.poll(() => scheme(dark.page), { timeout: 30_000 }).toEqual(["light", "light"]);
     await dark.page.close();
   }, 60_000);

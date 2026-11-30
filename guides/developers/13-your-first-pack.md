@@ -127,7 +127,7 @@ Sized by the document: wider, a height it is fitted in, and a box it covers.
 :: hello[Hello, covering its box] {value="Cover" width=16rem height=8rem object-fit=cover}
 ```
 
-The page renders it as a host renders it: the pack as a folder pack, in host mode, each use in a strict frame of its own, laid out as it would be in the page. Under the page are the document's diagnostics and the components' failures, and above it a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box, so you see the box the document sized and how the drawing sits in it. Saving a file in `src/` (but a test) builds the modules again, and the page reloads. `--port <n>` picks the port: `npm run dev -- --port 4300`.
+The page is the Developer Tools' preview, the one editors show beside a document. It renders the demo as a host renders it: the pack as a folder pack, in host mode, each use in a strict frame of its own, laid out as it would be in the page. Above it are a switch between the reader's colour scheme, light and dark, and **Show boxes**, which outlines each use's box, so you see the box the document sized and how the drawing sits in it. The **CompMD Inspector** tab has the document's diagnostics and the components' failures in its Console, and what the processor made of the demo. Data the demo imports from the web loads once you allow its origin. Saving the demo shows the change at once; saving a file in `src/` (but a test) builds the modules again, and the page reloads. `--port <n>` picks the port: `npm run dev -- --port 4300`.
 
 Nothing of the page is written into the pack. Add uses to `demo.comp.md` as you add params, so you see each one, light and dark. The demo isn't published: `files` doesn't list it.
 

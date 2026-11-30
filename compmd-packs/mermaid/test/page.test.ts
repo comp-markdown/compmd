@@ -4,6 +4,7 @@
 // and the strict policy refuses nothing Mermaid does.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -53,8 +54,8 @@ async function frameWith(page: Page, selector: string, log: readonly string[] = 
       .toBe(true);
   } catch (error) {
     const frames = page.frames().map((frame) => frame.url());
-    // A frame the host's page stopped says so only in the page's diagnostics.
-    const diagnostics = await page.locator("#diagnostics li").allInnerTexts().catch(() => []);
+    // A frame the host's page stopped says so only in the page's Console.
+    const diagnostics = await page.evaluate(reported).catch(() => []);
     throw new Error(
       `No frame has ${selector} after 30 s. The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`,
       { cause: error },
@@ -113,7 +114,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const { page } = await lightPage();
     const frame = await frameWith(page, "pre >> text=A -->");
     expect(await frame.locator("pre", { hasText: "A -->" }).count()).toBe(1);
-    await expect.poll(() => page.locator("#diagnostics li").allInnerTexts(), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118: mermaid: Mermaid couldn't read this diagram: /)]);
+    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback in frame \d+: Mermaid couldn't read this diagram: /)]);
   }, 60_000);
 
   it("draws with Mermaid's dark theme, in a frame that takes the page's dark scheme, and back when switched", async () => {
@@ -125,12 +126,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const frame = await frameWith(dark.page, drawing(LABELS[0] ?? ""));
     expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
     // The page's own switch: the frame and its diagrams follow it, with no render.
-    await dark.page.selectOption("#scheme", "light");
+    await dark.page.getByLabel("Colour scheme").selectOption("light");
     await expect.poll(() => fill(dark.page), { timeout: 30_000 }).toBe(await fill(light.page));
-    // The diagram Mermaid can't read fails again at each scheme: the page lists it once.
-    await dark.page.selectOption("#scheme", "dark");
+    // The diagram Mermaid can't read fails again at each scheme: it is reported once.
+    await dark.page.getByLabel("Colour scheme").selectOption("dark");
     await expect.poll(() => fill(dark.page), { timeout: 30_000 }).toBe(darkFill);
-    expect(await dark.page.locator("#diagnostics li").allInnerTexts()).toEqual([expect.stringMatching(/^W118: mermaid: /)]);
+    expect(await dark.page.evaluate(reported)).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback /)]);
     await dark.page.close();
   }, 60_000);
 });

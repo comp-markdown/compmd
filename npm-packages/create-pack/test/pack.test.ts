@@ -9,6 +9,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -117,7 +118,7 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
       const { page, errors } = await testPage();
       const drawn = page.locator("iframe").first().contentFrame().locator(`[aria-label="${shows.label}"]`);
       expect(await drawn.textContent()).toContain(shows.text);
-      expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
+      expect(await page.evaluate(reported)).toEqual([]);
       expect(errors).toEqual([]);
     });
 
@@ -140,13 +141,13 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
 
     it("outlines each use's box with Show boxes, and moves nothing", async () => {
       const { page } = await testPage();
-      const box = page.locator("#page .compmd-component").first();
+      const box = page.locator(".compmd-component").first();
       const shown = () => box.evaluate((element) => ({ outline: getComputedStyle(element).outlineStyle, rect: JSON.stringify(element.getBoundingClientRect()) }));
       const before = await shown();
       expect(before.outline).toBe("none");
-      await page.check("#boxes");
+      await page.getByLabel("Show boxes").check();
       expect(await shown()).toEqual({ outline: "dashed", rect: before.rect });
-      await page.uncheck("#boxes");
+      await page.getByLabel("Show boxes").uncheck();
       expect(await shown()).toEqual(before);
     });
 
@@ -154,9 +155,9 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
       const { page } = await testPage();
       const frame = page.locator("iframe").first().contentFrame();
       const scheme = () => frame.locator(":root").evaluate((root) => getComputedStyle(root).colorScheme);
-      await page.selectOption("#scheme", "dark");
+      await page.getByLabel("Colour scheme").selectOption("dark");
       await expect.poll(scheme).toBe("dark");
-      await page.selectOption("#scheme", "light");
+      await page.getByLabel("Colour scheme").selectOption("light");
       await expect.poll(scheme).toBe("light");
     });
   });
@@ -217,7 +218,7 @@ describe("a pack of an npm package's component", () => {
       const title = page.locator("iframe").first().contentFrame().locator("svg title");
       await expect.poll(() => title.count(), { timeout: 20_000 }).toBe(1);
       expect(await title.textContent()).toBe("qr-code, as text");
-      expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
+      expect(await page.evaluate(reported)).toEqual([]);
       expect(errors).toEqual([]);
     } finally {
       await browser.close();

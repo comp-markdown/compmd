@@ -69,6 +69,8 @@ const preview = mountPreview(document.body, {
 preview.destroy();
 ```
 
+A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
+
 The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
 
 ## How it works

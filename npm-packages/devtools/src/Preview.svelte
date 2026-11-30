@@ -21,7 +21,14 @@
 
   let { sandbox: sandboxOptions, events, request, registries, stylesheets = [] }: Props = $props();
 
+  /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
+  const hostMode = untrack(() => sandboxOptions.page === "host");
+
   let tab: "page" | "inspector" = $state("page");
+  /** The page's colour scheme: the reader's, or one chosen; and whether each use's box is outlined. */
+  let scheme: "light dark" | "light" | "dark" = $state("light dark");
+  let boxes = $state(false);
+  let pageContainer: HTMLElement | undefined;
   /** Why the document couldn't be had from the server, until the next change. */
   let failure: string | undefined = $state();
   /** The page, and the document as it is now, which the Inspector processes again for its views. */
@@ -31,6 +38,7 @@
 
   /** Opens the page in `container`, follows the server's events, and gives what closes them. */
   function start(container: HTMLElement): () => void {
+    pageContainer = container;
     const fetchedModules = new Map<string, Blob>();
     const sandbox = createSandbox({
       ...sandboxOptions,
@@ -74,6 +82,12 @@
       worker.terminate();
     };
   }
+
+  /** The page takes the scheme chosen, and its frames follow. */
+  function switchScheme(): void {
+    if (pageContainer) pageContainer.style.colorScheme = scheme;
+    page?.scheme();
+  }
 </script>
 
 <div class="devtools preview">
@@ -82,12 +96,25 @@
       <button type="button" role="tab" aria-selected={tab === "page"} onclick={() => (tab = "page")}>Page</button>
       <button type="button" role="tab" aria-selected={tab === "inspector"} onclick={() => (tab = "inspector")}>CompMD Inspector</button>
     </div>
+    <div class="page-controls">
+      {#if hostMode}
+        <label><input type="checkbox" bind:checked={boxes} /> Show boxes</label>
+      {/if}
+      <label
+        >Colour scheme
+        <select bind:value={scheme} onchange={switchScheme}>
+          <option value="light dark">The reader's</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label
+      >
+    </div>
   </div>
   {#if failure}
     <p class="preview-failure" role="alert">{failure}</p>
   {/if}
   <div class="preview-page" hidden={tab !== "page"}>
-    <div class="page-frame" {@attach (container) => untrack(() => start(container))}></div>
+    <div class="page-frame" class:host-page={hostMode} class:show-boxes={boxes} {@attach (container) => untrack(() => start(container))}></div>
   </div>
   {#if page && inspected}
     <div class="preview-inspector" hidden={tab !== "inspector"}>

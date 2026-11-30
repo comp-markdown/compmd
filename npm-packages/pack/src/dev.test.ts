@@ -1,9 +1,10 @@
-// The test page's parts that aren't the browser's: its configuration and its HTML. The page itself is tested where
-// `@compmd/create-pack` writes packs and opens them, in Chrome and WebKit.
+// The test page's parts that aren't the browser's: its configuration, its HTML, the files the demo reads and the
+// preview's routes. The page itself is tested where `@compmd/create-pack` writes packs and opens them, in Chrome and
+// WebKit, and in each of CompMD's own packs.
 import { rm } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { documentOf, folder, write } from "../test/folders.ts";
-import { pageConfig, pageHtml, servePack } from "./dev.ts";
+import { changedLine, demoFiles, pageConfig, pageHtml, servePack } from "./dev.ts";
 import { readPack } from "./pack.ts";
 
 let dir: string;
@@ -29,22 +30,41 @@ describe("the test page", () => {
       "demo.comp.md": "# Demo\n",
       "walks.yaml": "- title: A walk\n",
       "notes/more.comp.md": "# More\n",
+      "src/chart.ts": "export {};\n",
       "node_modules/x/README.md": "# Not the demo's\n",
       "dist/built.json": "{}",
     });
+    expect(Object.keys(await demoFiles(dir)).sort()).toEqual(["demo.comp.md", "index.comp.md", "notes/more.comp.md", "package.json", "walks.yaml"]);
+    expect((await demoFiles(dir))["walks.yaml"]).toBe("- title: A walk\n");
+  });
+
+  it("serves the preview: the demo's text as the first change, and its files", async () => {
+    await write(dir, { "demo.comp.md": "# Demo\n", "walks.yaml": "[]\n" });
     const server = await servePack(await readPack(dir), { port: 4196 });
     try {
-      const page = await server.transformRequest("/@compmd-pack/page.ts");
-      const imported = [...(page?.code ?? "").matchAll(/from\s+"([^"?]+)\?[^"]*raw"/g)].map((match) => match[1]);
-      expect(imported.sort()).toEqual(["/demo.comp.md", "/index.comp.md", "/notes/more.comp.md", "/package.json", "/walks.yaml"]);
+      const events = await fetch("http://localhost:4196/@compmd-pack/events");
+      const reader = events.body?.getReader();
+      const first = new TextDecoder().decode((await reader?.read())?.value);
+      expect(first).toBe(`event: change\ndata: ${JSON.stringify({ text: "# Demo\n", line: 1 })}\n\n`);
+      await reader?.cancel();
+      const files = (await (await fetch("http://localhost:4196/@compmd-pack/files.json")).json()) as Record<string, string>;
+      expect(files["walks.yaml"]).toBe("[]\n");
+      expect(await (await fetch("http://localhost:4196/")).text()).toContain('<div id="preview"></div>');
     } finally {
       await server.close();
     }
   });
 
-  it("is titled by the pack, escaped, and follows the reader's scheme until switched", () => {
-    const html = pageHtml("<b>@kit/charts</b> & co");
-    expect(html).toContain("<title>&lt;b>@kit/charts&lt;/b> &amp; co</title>");
-    expect(html).toContain(":root { color-scheme: light dark; }");
+  it("is titled by the pack, escaped", () => {
+    expect(pageHtml("<b>@kit/charts</b> & co")).toContain("<title>&lt;b>@kit/charts&lt;/b> &amp; co</title>");
+  });
+});
+
+describe("changedLine", () => {
+  it("is the first line, from 1, that differs: the line being edited", () => {
+    expect(changedLine("a\nb\nc\n", "a\nB\nc\n")).toBe(2);
+    expect(changedLine("a\nb\n", "a\nb\nc\n")).toBe(3);
+    expect(changedLine("", "# Title\n")).toBe(1);
+    expect(changedLine("a\n", "a\n")).toBe(2);
   });
 });

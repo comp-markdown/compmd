@@ -10552,15 +10552,16 @@
       "use_cases": [],
       "status": "in_review",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e81c39ce10"
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a22e1d-dbd2-7684-a68f-f86c42c46024"
       ],
       "files": [
         "compmd-packs/weather/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T18:37:09Z",
+      "updated_at": "2026-11-30T20:21:38Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 323,
       "sprint_history": [
         {
@@ -10571,7 +10572,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-11-30T17:35:04Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "cc587742f91eedf8520856599d831f907fb68291",
+      "commit": "f4ded278c4e6b9de329a223392eda937eb71eeb3",
       "code_reviews": [
         {
           "id": "01a22d8d-cdcc-7170-93ca-0008a0bf3aba",
@@ -10592,6 +10593,12 @@
           "kind": "rejection",
           "text": "CR-235 round 2: 3 open comments",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T20:21:38Z",
+          "kind": "note",
+          "text": "Sources reworked (f4ded27): rows from a CSV file, and open-meteo, nws and bright-sky by URL, each a file in src/sources/. Waits for CMD-491 (the test page on the Developer Tools preview) so the URL examples draw; then a round on CR-235 answering c10 and c11.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviewed_at": "2026-11-30T18:37:09Z"
@@ -10643,7 +10650,7 @@
       "description": "Item 14 of [the first list](docs/first-components.md#:~:text=A%20table%20of%20data%20the%20reader%20sorts): a table of data rows the reader sorts and searches, wrapping `gridjs` (MIT, 16 KB), strict. Its fallback is the table as Markdown would show it.\n\n## Do\nThe pack with CMD-9's command, columns from the rows or given, print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -10652,7 +10659,7 @@
         "compmd-packs/data-table/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T17:47:18Z",
+      "updated_at": "2026-11-30T20:21:44Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 325,
@@ -10673,15 +10680,35 @@
         }
       ],
       "review_requested_at": "2026-11-30T17:47:18Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-30T17:47:18Z",
           "kind": "review",
           "text": "CR-236: Component: data-table",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T20:21:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-236 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T20:21:44Z",
+          "kind": "outcome",
+          "text": "Approved on CR-236: data-table, a container over Grid.js with its own CSS, numbers in the box language.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-30T17:47:18Z",
+          "to": "2026-11-30T20:21:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T20:21:44Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d520d37f01",
@@ -22081,7 +22108,7 @@
       "description": "Asked by the maintainer on 2026-11-30, the spec change approved for it.\n\nThe host contract ([spec §7.4](spec/compmd-spec-v1.md#:~:text=7.4%20The%20host%20contract)) gives a component no language, and a frame doesn't pass `md.lang` on, so a component can't write dates, names or numbers in the document's language: the calendar's day and month names and first day of the week ([the design](docs/first-components.md#calendar), CMD-322), a chart's number formats.\n\n## Change\n- **The spec, §7.4:** `context.lang`, a BCP 47 tag: the box's `lang` param when the use sets one, else the document's `md.lang` (§8), else the processor's default. A change comes as an update, as `scheme` and `type` do. Its changelog entry under `### Unreleased`, and conformance cases where the contract is tested.\n- **`@compmd/render`:** `MountContext.lang`, read as the spec says, and the update when it changes.\n- **`@compmd/sandbox`:** the frames pass it to their renderer.\n- **`@compmd/pack`:** `mountForTest`'s `lang` option, and `draw()`'s context; its README.\n- **Docs:** `docs/writing-a-pack.md`, and the guide's host contract chapter where it lists the context.\n\n## Tests\nThe renderer's and the sandbox's (a framed component in a document with `md.lang: fr`, and a use with `lang=de`), and `mountForTest`'s.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22093,7 +22120,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T17:25:05Z",
-      "updated_at": "2026-11-30T17:35:02Z",
+      "updated_at": "2026-11-30T20:21:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22114,15 +22141,35 @@
         }
       ],
       "review_requested_at": "2026-11-30T17:35:02Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-30T17:35:02Z",
           "kind": "review",
           "text": "CR-234: The host contract gives a component its language",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T20:21:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-234 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T20:21:34Z",
+          "kind": "outcome",
+          "text": "Approved on CR-234: context.lang, languageOf, the sandbox lang message (protocol 5), mountForTest lang.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-30T17:35:02Z",
+          "to": "2026-11-30T20:21:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T20:21:34Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22d82-edf5-7483-8088-405d17551cc7",
@@ -22135,7 +22182,7 @@
       "description": "From the inbox (IN-8), found by a host of `@compmd/render` 0.14.0 in host mode.\n\n## The problem\nWhen a view holding many code blocks is destroyed before they are highlighted, `CodeBlockView.destroy()` drops each block (`dropHighlight`), and the queue forgets those still waiting. The one the queue had already started on goes on: its language's grammar is loaded and it is tokenized, for a `<code>` no longer in any document. On a loaded machine the page's main thread stays in Shiki for several hundred ms after the view is gone.\n\n## Change\nIn `npm-packages/render/src/highlight-queue.ts`: skip a block that was dropped or is no longer connected (`isConnected`) before asking the highlighter, and again once a grammar has loaded, before tokenizing; a grammar import already started may finish. A dropped job is marked so it never calls `highlight` or draws its tokens.\n\n## Also\nSay in `@compmd/render`'s README whether `settled()` covers the highlighting (the `rendered` event comes before it): a host that waits for `rendered` can't tell when that work is over. If `settled()` doesn't cover it, say what does.\n\n## Tests\nA view destroyed while its first block's grammar loads: the block is not tokenized and nothing is drawn; the blocks still waiting are never asked for.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/highlight-queue.ts",
@@ -22143,7 +22190,7 @@
         "npm-packages/render/README.md"
       ],
       "created_at": "2026-11-30T17:31:25Z",
-      "updated_at": "2026-11-30T17:50:07Z",
+      "updated_at": "2026-11-30T20:22:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22167,15 +22214,35 @@
         }
       ],
       "review_requested_at": "2026-11-30T17:50:07Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-30T17:50:07Z",
           "kind": "review",
           "text": "CR-237: A block whose view is gone is not highlighted",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T20:22:22Z",
+          "kind": "note",
+          "text": "Approved: in CR-237 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T20:22:34Z",
+          "kind": "outcome",
+          "text": "Approved on CR-237: a block whose view is gone is not highlighted; CodeHighlighter takes a signal.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-30T17:50:07Z",
+          "to": "2026-11-30T20:22:22Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T20:22:34Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22d82-edf5-7483-8088-405ed3eeccf1",
@@ -22214,7 +22281,7 @@
       "description": "`compmd-pack dev` serves a test page of its own (`npm-packages/pack/src/dev.ts`), which can't load a data import from a URL: its request has no `loadData`, so a demo that imports a forecast from a weather service shows W118. The editors' preview (`@compmd/devtools`' `mountPreview`) already loads data, shows the Inspector and the Console, and is where the tools improve. Asked by the maintainer on CR-235 (2026-11-30): one view, improved over time for everything together.\n\n## Decisions\n\n- **The test page is the Developer Tools' preview.** `compmd-pack dev` serves `mountPreview` with the pack as a folder pack, rendering its `demo.comp.md`: each save of the demo is a `change` event, a rebuilt module or a changed data file a `reload`. Its own page script (`PAGE_SCRIPT`, `pageHtml`) goes.\n- **Nothing is written into packs.** The page is served from memory by `@compmd/pack`, as it is now. `@compmd/pack` depends on `@compmd/devtools` (`workspace:^`, a caret range when published), so a pack picks up Developer Tools changes by updating its one dev dependency, and a Developer Tools fix reaches it through `npm update` without a new `@compmd/pack`. The packs in this repository get it with no change to their files.\n- **Data from the web** loads as the preview loads it (spec §8.6: `loadData`, `sources`), with the origins the pack's `compmd.config.json` allows.\n\n## Change\n\n- `npm-packages/pack/src/dev.ts`: the preview's routes (the events, the request, the registry for the pack) on the Vite dev server, and `mountPreview` as the page.\n- `@compmd/pack`'s `package.json`, its README and `docs/writing-a-pack.md` (decision 3, the test page).\n- The packs' page tests (`compmd-packs/*/test/page.test.ts`) read the preview's page: the frames are where they were, the diagnostics are in the Console.\n\n## Tests\n\n`@compmd/pack`'s tests of `servePack`; the packs' page tests in Chrome and WebKit; the weather pack's demo with its service examples drawing (CMD-323 waits for this).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/dev.ts",
@@ -22223,7 +22290,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T20:20:38Z",
-      "updated_at": "2026-11-30T20:20:38Z",
+      "updated_at": "2026-11-30T20:21:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22233,7 +22300,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 491
+      "number": 491,
+      "started_at": "2026-11-30T20:21:46Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

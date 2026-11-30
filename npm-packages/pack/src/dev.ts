@@ -1,11 +1,13 @@
 // `compmd-pack dev` (docs/writing-a-pack.md, decision 3): the test page, served from memory, never written into the
-// pack. It renders the pack's `demo.comp.md` with the pack as a folder pack, in the strict sandbox, as a host renders
-// it, in host mode (each use in a strict frame of its own, which takes the height of what it draws), with the
-// document's diagnostics under it and a light and dark switch; saving a source builds its module again.
+// pack. It is the Developer Tools' preview (`@compmd/devtools`), as the editors' language server serves it: the pack's
+// `demo.comp.md` rendered with the pack as a folder pack, in the strict sandbox, in host mode (each use in a strict
+// frame of its own, which takes the height of what it draws), with the CompMD Inspector behind a tab. Saving the demo
+// sends its text, saving a data file opens it again, and saving a source builds its module again.
 
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { glob, readFile } from "node:fs/promises";
+import type { ServerResponse } from "node:http";
+import { basename, join, matchesGlob, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compmd, serialized } from "@compmd/vite";
 import { build, createServer, type Plugin, type ViteDevServer } from "vite";
@@ -19,8 +21,16 @@ export const DEMO = "demo.comp.md";
 
 const PAGE = "/@compmd-pack/page.ts";
 const RESOLVED_PAGE = "\0compmd-pack-page";
+/** The preview's routes: the demo's changes, and the files it reads. */
+const EVENTS = "/@compmd-pack/events";
+const FILES = "/@compmd-pack/files.json";
 
-/** The test page's HTML. */
+/** The files a document reads (spec §8.6): its data and the documents it imports. */
+const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
+/** The pack's folders that aren't the demo's: its packages and its build. */
+const NOT_READ = new Set(["node_modules", "dist"]);
+
+/** The test page's HTML: the preview, full window. */
 export function pageHtml(title: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -29,60 +39,33 @@ export function pageHtml(title: string): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</title>
     <style>
-      :root { color-scheme: light dark; }
-      body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; background: Canvas; color: CanvasText; }
-      header { display: flex; justify-content: flex-end; gap: 0.5rem; align-items: center; }
-      header label:first-child { margin-inline-end: auto; }
-      /* Each use's box, outlined: an outline takes no room, so the page is laid out as without it. */
-      #page.show-boxes .compmd-component { outline: 2px dashed #e5007d; outline-offset: -1px; }
-      #diagnostics { color: #d1242f; }
+      html, body, #preview { height: 100%; margin: 0; }
     </style>
   </head>
   <body>
-    <header><label><input type="checkbox" id="boxes" /> Show boxes</label> <label for="scheme">Colour scheme</label> <select id="scheme"><option value="light dark">The reader's</option><option value="light">Light</option><option value="dark">Dark</option></select></header>
-    <div id="page"></div>
-    <ul id="diagnostics"></ul>
+    <div id="preview"></div>
     <script type="module" src="${PAGE}"></script>
   </body>
 </html>
 `;
 }
 
-/** The test page's script: the document processed with the pack as a host gives it, and rendered in the sandbox. */
-export const PAGE_SCRIPT = `import { init, OpenDocument } from "@compmd/processor";
-import { createSandbox } from "@compmd/sandbox";
+/**
+ * The test page's script: the preview, on the routes beside it, with the request a host gives the demo. The pack's
+ * folder is the demo's root folder: its data files and the documents it imports are there, as a host's are (spec §8.6).
+ * The preview is in an element of its own, not the body, where the sandbox puts its dialog asking about an origin.
+ */
+export const PAGE_SCRIPT = `import { mountPreview } from "@compmd/devtools";
 import { request, sandbox } from "virtual:compmd";
-// The pack's folder is the demo's root folder: its data files and the documents it imports are there, as a host's
-// files are (spec §8.6). Images load by their URL, as in any page.
-const found = import.meta.glob(["/**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}", "!/node_modules/**", "!/dist/**"], { query: "?raw", import: "default", eager: true });
-const files = Object.fromEntries(Object.entries(found).map(([path, content]) => [path.slice(1), content]));
-const text = files["${DEMO}"];
 
-const page = document.getElementById("page");
-const list = document.getElementById("diagnostics");
-const scheme = document.getElementById("scheme");
-// A component that fails again when it draws again (a new scheme, say) reports the same failure: it shows once.
-const shown = new Set();
-const show = (line) => {
-  if (shown.has(line)) return;
-  shown.add(line);
-  list.append(Object.assign(document.createElement("li"), { textContent: line }));
-};
-
-await init();
-const opened = new OpenDocument({ ...request, path: "${DEMO}", files, now: new Date().toISOString() });
-// Host mode: each use in a strict frame of its own, sized to what it draws, as an app shows a document.
-const view = createSandbox({ ...sandbox, page: "host" }).open(page, { components: opened.components });
-view.on("error", ({ component, code, reason, message }) => show(\`\${code ?? reason}: \${component}: \${message}\`));
-view.render(opened.expanded);
-for (const { code, message } of opened.diagnostics) show(\`\${code}: \${message}\`);
-scheme.addEventListener("change", () => {
-  document.documentElement.style.colorScheme = scheme.value;
-  view.scheme();
-});
-const boxes = document.getElementById("boxes");
-boxes.addEventListener("change", () => {
-  page.classList.toggle("show-boxes", boxes.checked);
+mountPreview(document.getElementById("preview"), {
+  sandbox: { ...sandbox, page: "host" },
+  events: "${EVENTS}",
+  request: async () => {
+    const response = await fetch("${FILES}");
+    if (!response.ok) throw new Error(\`${FILES}: \${String(response.status)} \${response.statusText}\`);
+    return { ...request, path: "${DEMO}", files: await response.json(), now: new Date().toISOString() };
+  },
 });
 `;
 
@@ -93,12 +76,44 @@ export async function pageConfig(pack: Pack): Promise<Record<string, unknown>> {
   return { ...own, packs: { "./": {}, ...own.packs } };
 }
 
+/** A path in the pack's folder, `/`-separated, as a request names its files. */
+const pathIn = (dir: string, file: string): string => relative(dir, file).split(sep).join("/");
+
+/** Whether `path`, in the pack's folder, is a file the demo reads. */
+const isRead = (path: string): boolean => matchesGlob(path, READ) && !NOT_READ.has(path.split("/")[0] ?? "");
+
+/** The files the demo reads, by their path in the pack's folder: its data and documents, not its packages or build. */
+export async function demoFiles(dir: string): Promise<Record<string, string>> {
+  const files: Record<string, string> = {};
+  for await (const path of glob(READ, { cwd: dir, exclude: (found) => NOT_READ.has(basename(found)) })) {
+    const named = path.split(sep).join("/");
+    files[named] = await readFile(join(dir, path), "utf8");
+  }
+  return files;
+}
+
+/** The first line, from 1, where `after` differs from `before`: the line being edited. */
+export function changedLine(before: string, after: string): number {
+  const lines = before.split("\n");
+  const edited = after.split("\n").findIndex((line, i) => line !== lines[i]);
+  return edited === -1 ? Math.max(1, after.split("\n").length) : edited + 1;
+}
+
+/** Writes the server event `type` with `data` to each page listening. */
+function send(listening: Set<ServerResponse>, type: string, data: unknown): void {
+  for (const response of listening) response.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
 /**
- * The test page: its HTML at `/`, and its script, whose imports of `@compmd/processor` and `@compmd/sandbox` resolve
- * from this package, which depends on them, rather than from the pack, which doesn't.
+ * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
+ * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
+ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
  */
 function testPage(pack: Pack): Plugin {
   const here = fileURLToPath(import.meta.url);
+  const demo = join(pack.dir, DEMO);
+  const listening = new Set<ServerResponse>();
+  let text = "";
   return {
     name: "compmd-pack:page",
     resolveId(id, importer) {
@@ -109,9 +124,36 @@ function testPage(pack: Pack): Plugin {
     load(id) {
       return id === RESOLVED_PAGE ? PAGE_SCRIPT : undefined;
     },
-    configureServer(server) {
+    async configureServer(server) {
+      text = await readFile(demo, "utf8");
+      server.watcher.on("change", (file) => {
+        const path = pathIn(pack.dir, file);
+        if (path === DEMO) {
+          void readFile(demo, "utf8").then((saved) => {
+            const line = changedLine(text, saved);
+            text = saved;
+            send(listening, "change", { text, line });
+          });
+        } else if (isRead(path)) {
+          send(listening, "reload", {});
+        }
+      });
       server.middlewares.use((request, response, next) => {
         const path = new URL(request.url ?? "/", "http://localhost").pathname;
+        if (path === EVENTS) {
+          response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+          listening.add(response);
+          request.on("close", () => listening.delete(response));
+          send(new Set([response]), "change", { text, line: 1 });
+          return;
+        }
+        if (path === FILES) {
+          void demoFiles(pack.dir).then((files) => {
+            response.setHeader("Content-Type", "application/json");
+            response.end(JSON.stringify(files));
+          }, next);
+          return;
+        }
         if (path !== "/" && path !== "/index.html") {
           next();
           return;
@@ -172,6 +214,9 @@ export async function servePack(pack: Pack, options: { port?: number } = {}): Pr
     logLevel: "info",
     appType: "custom",
     server: options.port === undefined ? {} : { port: options.port, strictPort: true },
+    // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+    optimizeDeps: { exclude: ["@compmd/devtools"] },
+    worker: { format: "es" },
     plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), rebuild(pack)],
   });
   await server.listen();

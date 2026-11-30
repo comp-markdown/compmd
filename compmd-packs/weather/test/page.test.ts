@@ -1,9 +1,10 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each forecast in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The example from the demo's CSV
 // file draws its days with their icons, labelled, and prints as drawn; and the strict policy refuses nothing. Those
-// from a weather service aren't checked: the test needs no network, and this page can't load a URL's data (CMD-491).
+// from a weather service wait for the reader to allow its origin, which a test doesn't: it needs no network.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -71,8 +72,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const icons = frame.locator(`${forecast(FROM_FILE)} img`);
     await expect.poll(() => icons.evaluateAll((all) => all.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)), { timeout: 10_000 }).toBe(true);
     expect(await frame.locator(`${forecast(FROM_FILE)} li time`).first().innerText()).toMatch(/^Tue/);
-    const reported = await page.locator("#diagnostics li").allInnerTexts();
-    expect(reported.filter((line) => !line.startsWith("W118"))).toEqual([]);
+    // The services' examples: their origins not allowed (F028), so their forecasts fail (W118).
+    expect((await page.evaluate(reported)).filter((line) => !/^(F028 |W118 weather )/.test(line))).toEqual([]);
     expect(problems).toEqual([]);
   }, 60_000);
 

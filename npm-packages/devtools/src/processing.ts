@@ -161,11 +161,12 @@ export class Processing {
 
   /**
    * The built module at `place` in a pack the request itself holds, as a host gives the packs it read with the
-   * request (the language server's preview); none when it doesn't hold it.
+   * request (the language server's preview); none when it doesn't hold it, or holds it empty: a host whose frames load
+   * the module themselves gives it so (`@compmd/vite`'s folder packs), and the sandbox's own `modules` find it.
    */
   #heldModule({ pack, version, path }: ModulePlace): Blob | undefined {
     const text = this.#request?.packs?.[pack]?.find((release) => release.version === version)?.files[path];
-    return text === undefined ? undefined : new Blob([text], { type: "text/javascript" });
+    return text ? new Blob([text], { type: "text/javascript" }) : undefined;
   }
 
   /** Asks for the document's missing packs, and reports the remote URLs it needs, once typing pauses. */

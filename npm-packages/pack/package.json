@@ -39,6 +39,10 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
+    "./test-page": {
+      "types": "./dist/test-page.d.ts",
+      "default": "./dist/test-page.js"
+    },
     "./wrap": {
       "types": "./dist/wrap/index.d.ts",
       "default": "./dist/wrap/index.js"
@@ -51,6 +55,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@compmd/devtools": "workspace:^",
     "@compmd/processor": "workspace:^",
     "@compmd/registry": "workspace:^",
     "@compmd/render": "workspace:^",

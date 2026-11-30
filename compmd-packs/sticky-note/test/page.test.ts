@@ -3,6 +3,7 @@
 // and it prints as it shows.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -62,7 +63,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const style = await note(page, "Closed on Mondays").evaluate((element) => ({ rotate: getComputedStyle(element).rotate, shadow: getComputedStyle(element).boxShadow }));
     expect(style.rotate).toBe("3deg");
     expect(style.shadow).not.toBe("none");
-    expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
+    expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
   }, 60_000);
 

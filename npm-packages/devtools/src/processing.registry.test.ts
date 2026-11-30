@@ -120,4 +120,10 @@ describe("Processing, with a registry", () => {
     expect(code?.type).toBe("text/javascript");
     return expect(code?.text()).resolves.toBe("export default () => {};");
   });
+
+  it("gives no code for a built module the request holds empty, which the host's frames load themselves", () => {
+    const answer = new Processing(open).handle({ type: "open", request: { ...request(), packs: { "@kit/hello": [HELLO] } }, caret: 0 });
+    expect(codes(answer)).toEqual([]);
+    expect(answer.type === "processed" ? answer.modules?.["@kit/hello@1.0.0/dist/hello.js"] : "not processed").toBeUndefined();
+  });
 });
