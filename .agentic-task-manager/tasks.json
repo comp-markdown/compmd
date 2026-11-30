@@ -21599,7 +21599,7 @@
       "description": "Asked by the user (2026-11-29): the release that brings component docs in the signature (CMD-479: `doc`, slots' docs and `examples`, W127, the hovers, completion and signature help that show them, and `compmd-pack build` running the examples) to the released `compmd-lsp` and packages, at once. As [releases](docs/releases.md) says (*A release, step by step*) and RELEASING.md lists:\n\n- The spec is clean (`cargo make spec-check`): `1.0-draft.23` is cut and pushed.\n- `0.14.0` in every package's `package.json` and every crate's `Cargo.toml` (with their dependencies on each other), the READMEs that name the version, and `compmd-ts-lsp-version` in `editors/emacs/compmd-ts-mode.el` with its check; `cargo make ci` green, `cargo make linux` too.\n- CompMD's own packs: each documented in CMD-479, so each gets a new version in `compmd-packs/versions.json` and its files (the version settled with the maintainer), released by `cargo make release-packs` after the implementation.\n- `main` pushed with the maintainer's go, then the tag `v0.14.0`; the release workflow stages the npm packages, publishes the crates once the maintainer approves `crates-io`, and puts the six binaries on the GitHub release.\n- The maintainer approves the staged versions (`cargo make approve-release`).\n- After it: compmd.nvim and compmd-ts-mode, whose `compmd-ts-lsp-version` names 0.14.0, pushed again (compmd-ts-mode re-split), their CI against the released server.\n\nEach push, tag and publish with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a22583-3637-7272-b54f-09aa84e98c24",
         "01a2286c-e0fd-7266-b541-f39d9499361a",
@@ -21615,7 +21615,7 @@
         "compmd-packs/"
       ],
       "created_at": "2026-11-29T19:00:53Z",
-      "updated_at": "2026-11-30T02:55:17Z",
+      "updated_at": "2026-11-30T05:26:03Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21668,11 +21668,45 @@
           "kind": "handoff",
           "text": "Release commit 74a37f6 made (versions, READMEs, packs, SPEC_VERSION 1.0-draft.24, spec cut locally); ci green. Waits for CMD-485 (user, 2026-11-29: IN-7 into 0.14 first); then the READMEs gain its entry, ci, linux, linux site, tauri-check, and the pushes with the user’s go.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T04:38:38Z",
+          "kind": "review",
+          "text": "CR-231: Release compmd 0.14",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T05:24:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-231 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T05:26:03Z",
+          "kind": "outcome",
+          "text": "0.14.0 released (npm, crates.io, GitHub release with compmd-lsp), 11 packs, spec-v1.0-draft.24, compmd-ts-mode pushed; CR-231 approved.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "15a4d14ff34743f5dc4a641fe7a1dcc2450d8b23",
+      "commit": "e492be791bbc586db143a747dd5847ab1d6f2907",
       "started_at": "2026-11-29T21:36:27Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a22abf-6f0a-7645-8cf6-d04672da0742",
+          "ref": "CR-231"
+        }
+      ],
+      "review_requested_at": "2026-11-30T04:38:38Z",
+      "reviews": [
+        {
+          "from": "2026-11-30T04:38:38Z",
+          "to": "2026-11-30T05:24:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T05:26:03Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22922-d025-7027-9fbf-293e788a82f4",
