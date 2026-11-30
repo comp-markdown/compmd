@@ -116,60 +116,38 @@ The page in your browser, as a site renders it, following you as you type.
 
 ### The document, drawn in place
 
-In Neovim and Emacs, the document is drawn as it will look, while the text you type stays exactly as written. The
-frontmatter's fences become rules and its lines are set back. A heading's `#`s show as its level, `H1` to `H6`, the
-line in its colour (in a graphical Emacs, larger too). Bullets and checkboxes are symbols, quotes have a bar, and a
-container's lines have a bar down their left side, so you can see at a glance where a `box` or a `row` starts and
-ends.
-
-Tables get special care. A table is drawn as a box, its cells padded so the columns line up even when
-the text doesn't, and as you type a `|`, the cells in the file are padded too. The way it is drawn follows
-[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim), the renderer in LazyVim's
-Markdown extra, which got this right first.
-
-The line the cursor is on always shows as written, so you edit what is really there: move off it, and it is drawn
-again. Nothing in the file changes; it is only how the editor shows it. Here is the same document in my own setups:
+In Neovim and Emacs, the frontmatter, headings, tables and boxes are drawn as they will look, while the text stays as
+you wrote it. The cursor's line shows as written, so you always edit what's there. Tables are drawn the way
+[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim), LazyVim's Markdown renderer,
+draws them.
 
 :: figure[**Figure 1.** LazyVim in Ghostty: the frontmatter, headings, a table, a row and its boxes drawn in place, with the preview beside it.] {src="compmd-is-coming-to-your-editor/lazyvim.png"}
 
 :: figure[**Figure 2.** Doom Emacs: the same document, drawn in place, with the preview beside it.] {src="compmd-is-coming-to-your-editor/doom-emacs.png"}
 
-Helix has no plugins to draw with, so it shows the document as written, highlighted by the grammar, and the preview
-beside it shows how it looks. Everything else below works there too:
+Helix has no plugins to draw with, so it shows the text as written, with the preview beside it:
 
 :: figure[**Figure 3.** Helix: the same document as written, with the preview beside it.] {src="compmd-is-coming-to-your-editor/helix.png"}
 
 ### Components, without the guesswork
 
-Type `::` and completion offers the components your document can use: the built-ins, your project's own and those of
-the packs you have. Pick one from a pack, and its import is added to the frontmatter for you. Inside `{…}`, it offers
-the component's params, and then their values.
-
-Every component now comes with its documentation. Hover over `card`, or over a built-in like `box` or `grid`, and you
-get what it is for, each param and slot with what it does, and an example. Make a mistake, a param `card` doesn't take
-or a value of the wrong type, and it is underlined where it is, with what's wrong. When there is a fix, such as
-importing the pack that has a component you used, the code action offers it.
+Type `::` for the components you can use; pick one from a pack, and its import is added for you. Hover over one for
+its documentation and an example. Mistakes are underlined, with a fix when there is one.
 
 ### Expressions, as you write them
 
-CompMD's expressions are CEL, inside `(…)` and `{{…}}`. In an expression, completion offers the paths you can read,
-`md.doc` for the frontmatter, `md.data` for your data files, `md.loop` in a loop, and the functions you can call, each
-with its signature, a description and an example. And the value of every interpolation and expression shows right
-beside it, as the last render computed it: write `# {{md.doc.title}}`, and `= Harbour notes` appears after it, so you
-know what the page will say before you open it.
+Completion offers the `md.` paths and functions you can use, and every value shows beside its expression:
+`# {{md.doc.title}}` gets `= Harbour notes` after it.
 
 ### The preview
 
-The preview opens the document in your browser, as a site renders it: `:LspCompmdPreview` in Neovim, `C-c C-p` in
-Emacs, and the *Open preview* code action anywhere, Helix included. It follows as you type, and scrolls to the part
-you are editing. Here it is with a Mermaid diagram:
+`:LspCompmdPreview` in Neovim, `C-c C-p` in Emacs, or the *Open preview* code action opens the page in your browser,
+and it follows as you type:
 
 :: figure[**Figure 4.** A Mermaid diagram in LazyVim, its preview redrawn as each edge is typed.] {src="compmd-is-coming-to-your-editor/live-preview-mermaid.gif"}
 
-If you write components, the preview draws the examples of each one you define under its definition, its source and
-then what it draws, so you see an example break the moment you break it. And behind a tab there is the CompMD
-Inspector, the [Developer Tools](https://compmd.dev/guides/developers/the-developer-tools/): what the processor makes
-of your document, its data, its components and their examples, and its diagnostics.
+It also draws the examples of the components you define, and has the
+[CompMD Inspector](https://compmd.dev/guides/developers/the-developer-tools/) behind a tab.
 
 ## Good, so what can I do with this?
 
