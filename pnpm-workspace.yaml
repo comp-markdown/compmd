@@ -28,6 +28,7 @@ packages:
   - compmd-packs/timeline
   - compmd-packs/weather
   - compmd-packs/wireframe
+  - compmd-packs/word-cloud
   - crates/tauri/examples/tauri-app
   - guides
   - website

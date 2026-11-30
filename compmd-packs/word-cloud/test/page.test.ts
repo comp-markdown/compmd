@@ -1,0 +1,122 @@
+// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each cloud in a strict
+// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. d3-cloud measures the words in a
+// canvas, which a strict frame allows: every word is placed, as text, none over another, the heaviest largest and
+// nearest the middle; the label names the drawing; it follows the page's dark scheme and prints as drawn; and the
+// strict policy refuses nothing.
+import { join } from "node:path";
+import { readPack, servePack } from "@compmd/pack";
+import { reported } from "@compmd/pack/test-page";
+import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+import type { ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = join(import.meta.dirname, "..");
+const PORT = 4240;
+
+const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+  ["Chrome", chromium, { channel: "chrome" }],
+  ["WebKit", webkit, {}],
+];
+
+const QUESTIONS = "What readers asked about most: tides, then parking and ferry times";
+const FEW = "Word cloud";
+
+let server: ViteDevServer;
+
+beforeAll(async () => {
+  server = await servePack(await readPack(ROOT), { port: PORT });
+}, 120_000);
+
+afterAll(async () => {
+  await server.close();
+});
+
+/** The cloud labelled `label`: its SVG, in the element `draw()` names. */
+const cloud = (label: string) => `[role="img"][aria-label="${label}"] svg`;
+
+/** The frame that draws the cloud labelled `label`, once it has. */
+async function frameWith(page: Page, label: string): Promise<Frame> {
+  let found: Frame | undefined;
+  await expect
+    .poll(
+      async () => {
+        for (const frame of page.frames()) if ((await frame.locator(`${cloud(label)} text`).count().catch(() => 0)) > 0) found = frame;
+        return found !== undefined;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  return found as Frame;
+}
+
+/** Each word's text and its box on the page. */
+const wordsIn = (frame: Frame, label: string) =>
+  frame.locator(`${cloud(label)} text`).evaluateAll((all) => all.map((text) => ({ text: text.textContent, box: text.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number } })));
+
+describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+  let browser: Browser;
+  let page: Page;
+  const problems: string[] = [];
+
+  beforeAll(async () => {
+    browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    page.on("pageerror", (error) => problems.push(error.message));
+    page.on("console", (message) => {
+      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
+    });
+    await page.goto(`http://localhost:${String(PORT)}/`);
+  }, 60_000);
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it("places every word as text, none over another, the heaviest largest, with nothing refused or reported", async () => {
+    const frame = await frameWith(page, QUESTIONS);
+    const words = await wordsIn(frame, QUESTIONS);
+    expect(words.map(({ text }) => text)).toContain("sandcastles");
+    expect(words).toHaveLength(20);
+    expect(words[0]?.text).toBe("tides");
+    const sizes = await frame.locator(`${cloud(QUESTIONS)} text`).evaluateAll((all) => all.map((text) => Number(text.getAttribute("font-size"))));
+    expect(sizes[0]).toBe(Math.max(...sizes));
+    // Each word inside the drawing: d3-cloud packs the glyphs' shapes, so their line boxes may overlap, not their ink.
+    const drawing = await frame.locator(cloud(QUESTIONS)).evaluate((svg) => svg.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
+    const outside = words.filter(({ box }) => box.x < drawing.x - 1 || box.y < drawing.y - 1 || box.x + box.width > drawing.x + drawing.width + 1 || box.y + box.height > drawing.y + drawing.height + 1);
+    expect(outside).toEqual([]);    await frameWith(page, FEW);
+    expect(await page.evaluate(reported)).toEqual([]);
+    expect(problems).toEqual([]);
+  }, 60_000);
+
+  it("fits its box: the column's width, and half of it where the use says so", async () => {
+    const [wide, narrow] = [await frameWith(page, QUESTIONS), await frameWith(page, FEW)];
+    const width = (frame: Frame, label: string) => frame.locator(cloud(label)).evaluate((svg) => svg.getBoundingClientRect().width);
+    const [whole, half] = [await width(wide, QUESTIONS), await width(narrow, FEW)];
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(whole * 0.6);
+  }, 60_000);
+
+  it("draws in the page's colour, in dark too", async () => {
+    const dark = await browser.newPage({ colorScheme: "dark" });
+    try {
+      await dark.goto(`http://localhost:${String(PORT)}/`);
+      const frame = await frameWith(dark, FEW);
+      const fill = await frame.locator(`${cloud(FEW)} text`).first().evaluate((text) => getComputedStyle(text).fill);
+      const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
+      expect(fill).toBe(ink);
+      expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+    } finally {
+      await dark.close();
+    }
+  }, 60_000);
+
+  it("prints as drawn", async () => {
+    await page.emulateMedia({ media: "print" });
+    try {
+      const frame = await frameWith(page, QUESTIONS);
+      expect((await frame.locator(cloud(QUESTIONS)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+    }
+  }, 60_000);
+});

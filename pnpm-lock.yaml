@@ -562,6 +562,33 @@ importers:
         specifier: 5.0.5
         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
 
+  compmd-packs/word-cloud:
+    devDependencies:
+      '@compmd/pack':
+        specifier: workspace:*
+        version: link:../../npm-packages/pack
+      '@types/node':
+        specifier: 26.6.5
+        version: 26.6.5
+      d3-cloud:
+        specifier: 2.0.0
+        version: 2.0.0
+      happy-dom:
+        specifier: 21.0.3
+        version: 21.0.3
+      playwright:
+        specifier: 1.64.1
+        version: 1.64.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.3.4
+        version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+
   crates/tauri/examples/tauri-app:
     dependencies:
       '@comp-markdown/mermaid':
@@ -2468,6 +2495,10 @@ packages:
   d3-chord@3.0.2:
     resolution: {integrity: sha512-cGmADo5M2PTi3ewJZ2lcE32eURd4JmHtQ5JwRIUcas5L1SXqufG9yPyjWp8fW0gRi7aZi9bgbZPFZO1eyZ+1CQ==}
     engines: {node: '>=12'}
+
+  d3-cloud@2.0.0:
+    resolution: {integrity: sha512-zIHF7jUkviSOyC0IhrTK3hsiK+sscRYs5JDeQ+SQyeuXs4UZj7gFThBwzJpGmZBElFEQ6jLGeHPNlubvhTY1xw==}
+    engines: {node: '>=20'}
 
   d3-color@3.1.0:
     resolution: {integrity: sha512-zg/chbXyeBtMQ1LbD/WSoW2DpC3I0mpmPdW+ynRTj/x2DAWYrIY7qeZIHidozwV24m4iavr15lNwIwLxRmOxhA==}
@@ -4812,6 +4843,8 @@ snapshots:
   d3-chord@3.0.2:
     dependencies:
       d3-path: 3.1.0
+
+  d3-cloud@2.0.0: {}
 
   d3-color@3.1.0: {}
 
