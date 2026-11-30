@@ -1,6 +1,6 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each forecast in a strict
-// frame of its own with the pack's built module loaded by URL, its data a copy of an Open-Meteo forecast, in Chrome and
-// WebKit. Every example draws its days with their icons, labelled; the French one in French; it prints as drawn; and
+// frame of its own with the pack's built module loaded by URL, its data the demo's files (named conditions in a CSV, WMO
+// codes in JSON), in Chrome and WebKit. Every example draws its days with their icons, labelled; the French one in French; it prints as drawn; and
 // the strict policy refuses nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
@@ -19,7 +19,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 /** Each example's label, and how many days it shows. */
 const FORECASTS: [label: string, days: number][] = [
   ["Berlin this week: grey, rain, then snow and a clear, cold Saturday", 5],
-  ["Berlin, the next three days: grey, then rain", 3],
+  ["The next two days: grey, then rain", 2],
   ["Berlin cette semaine : gris, pluie, puis neige", 5],
 ];
 

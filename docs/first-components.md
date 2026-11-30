@@ -206,13 +206,17 @@ md:
       as: forecast
 ```
 
-Open-Meteo's data is CC BY 4.0, so the component credits it; its free use is for non-commercial sites, under 10,000
-calls a day (G8).
+Open-Meteo's data is CC BY 4.0, so a document that uses it credits it; its free use is for non-commercial sites, under
+10,000 calls a day (G8).
 
-**Its params (CMD-323, 2026-11-30, for the review to confirm):** `forecast`, the imported response, and `days`, how many
-of its days to show: `:: weather[Berlin: grey, then rain] {forecast=(md.data.forecast) days=3}`. A day a column, its
-name in the box's language (spec §7.4's `lang`), its icon an `<img>` of a `data:` URL, since Meteocons' ids repeat in
-every icon, and its high and low; the label is the forecast's name for a screen reader, and the icons say nothing more.
+**Its params (CMD-323, 2026-11-30, its review CR-235):** the component depends on no source: Open-Meteo is one a
+document may import, as any other. It takes rows, a row a day, and the names of their fields: `rows`, `date`,
+`condition`, `high`, `low` (each its own name by default), `unit` (`°C`) and `days`. A day's condition is a name
+(`clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder`,
+`hail`) or a WMO weather code, an international standard many sources give. Crediting a source is the document's, in its
+own text. A day a column, its name in the box's language (spec §7.4's `lang`), its icon an `<img>` of a `data:` URL,
+since Meteocons' ids repeat in every icon, and its high and low; the label is the forecast's name for a screen reader,
+and the icons say nothing more.
 
 ## Embeds
 

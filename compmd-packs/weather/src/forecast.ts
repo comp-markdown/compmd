@@ -1,52 +1,78 @@
-// An Open-Meteo forecast, as a document imports it (docs/first-components.md, *Weather*): its daily series read into
-// days. Only what the request's `daily` asked for is there, so each field may be missing.
+// A forecast as rows, from any source: a row a day, the fields a use names. A day's weather is a named condition, or a
+// WMO weather code (WMO code table 4677), an international standard that sources such as national weather services
+// and Open-Meteo use; a source with neither maps its own to one in the document.
+
+/** One record of the data: a row of a CSV, an item of a JSON list. */
+export type Row = Record<string, unknown>;
+
+/** The conditions the forecast draws, each with its icon. */
+export const CONDITIONS = ["clear", "cloudy", "overcast", "fog", "drizzle", "sleet", "rain", "snow", "showers", "snow-showers", "thunder", "hail"] as const;
+export type Condition = (typeof CONDITIONS)[number];
 
 /** One day of the forecast. */
 export interface Day {
   /** Its date, `2026-11-30`. */
   date: string;
-  /** Its WMO weather code, when the forecast has one. */
-  code?: number;
+  /** Its weather, when its row says one this knows. */
+  condition?: Condition;
   high?: number;
   low?: number;
 }
 
-/** The days of a forecast, and the unit of its temperatures (`°C`). */
-export interface Forecast {
-  days: Day[];
-  unit: string;
+/** Which field of a row is which. */
+export interface Fields {
+  date: string;
+  condition: string;
+  high: string;
+  low: string;
 }
 
-/** What a forecast's data can't be read as: the host reports the message, and the reader sees the fallback. */
-export class ForecastError extends Error {}
+/** WMO code table 4677's codes as daily forecasts use them, by the condition each is. */
+const BY_CODE: [codes: number[], condition: Condition][] = [
+  [[0], "clear"],
+  [[1, 2], "cloudy"],
+  [[3], "overcast"],
+  [[45, 48], "fog"],
+  [[51, 53, 55], "drizzle"],
+  [[56, 57, 66, 67], "sleet"],
+  [[61, 63, 65], "rain"],
+  [[71, 73, 75, 77], "snow"],
+  [[80, 81, 82], "showers"],
+  [[85, 86], "snow-showers"],
+  [[95], "thunder"],
+  [[96, 99], "hail"],
+];
 
-const record = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
-const numbers = (value: unknown): (number | undefined)[] => (Array.isArray(value) ? value.map((item) => (typeof item === "number" && Number.isFinite(item) ? item : undefined)) : []);
+/** A row's weather: a condition's name, or a WMO code, as a number or as text; nothing for anything else. */
+export function conditionOf(value: unknown): Condition | undefined {
+  if (typeof value === "string" && (CONDITIONS as readonly string[]).includes(value.trim().toLowerCase())) return value.trim().toLowerCase() as Condition;
+  const code = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : undefined;
+  return code === undefined ? undefined : BY_CODE.find(([codes]) => codes.includes(code))?.[1];
+}
+
+const numberOf = (value: unknown): number | undefined => {
+  const number = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+  return Number.isFinite(number) ? number : undefined;
+};
 
 /**
- * The days of `forecast`, Open-Meteo's response with `daily` (`time`, and `weather_code`, `temperature_2m_max` and
- * `temperature_2m_min` when asked for), the first `days` of them when given.
+ * The days of `rows`, a row a day, read by `fields`, the first `days` of them when given. A field a row doesn't have,
+ * or that isn't what it should be, is left out of its day.
  *
  * @example
- * forecastOf({ daily: { time: ["2026-11-30"], weather_code: [3] }, daily_units: { temperature_2m_max: "°C" } });
- * // { days: [{ date: "2026-11-30", code: 3 }], unit: "°C" }
+ * daysOf([{ date: "2026-12-01", condition: "rain", high: 6, low: 2 }], { date: "date", condition: "condition", high: "high", low: "low" });
+ * // [{ date: "2026-12-01", condition: "rain", high: 6, low: 2 }]
  */
-export function forecastOf(forecast: unknown, days?: number): Forecast {
-  const given = record(forecast);
-  const daily = record(given.daily);
-  if (!Array.isArray(daily.time)) throw new ForecastError("A weather forecast needs Open-Meteo's `daily` with its `time`: import it with `daily=weather_code,temperature_2m_max,temperature_2m_min`.");
-  const codes = numbers(daily.weather_code);
-  const highs = numbers(daily.temperature_2m_max);
-  const lows = numbers(daily.temperature_2m_min);
-  const read = daily.time.map((date, i): Day => {
-    const day: Day = { date: String(date) };
-    const [code, high, low] = [codes[i], highs[i], lows[i]];
-    if (code !== undefined) day.code = code;
+export function daysOf(rows: Row[], fields: Fields, days?: number): Day[] {
+  const read = rows.map((row): Day => {
+    const given = row[fields.date];
+    const day: Day = { date: typeof given === "string" ? given : "" };
+    const condition = conditionOf(row[fields.condition]);
+    const [high, low] = [numberOf(row[fields.high]), numberOf(row[fields.low])];
+    if (condition !== undefined) day.condition = condition;
     if (high !== undefined) day.high = high;
     if (low !== undefined) day.low = low;
     return day;
   });
-  const units = record(given.daily_units);
-  const unit = typeof units.temperature_2m_max === "string" ? units.temperature_2m_max : "°C";
-  return { days: days === undefined ? read : read.slice(0, Math.max(0, Math.floor(days))), unit };
+  return days === undefined ? read : read.slice(0, Math.max(0, Math.floor(days)));
 }

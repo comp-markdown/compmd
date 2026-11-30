@@ -5,10 +5,12 @@ md:
       names: [weather]
 ---
 
-Each example of `weather` shows its source, then what it draws. A real document imports the forecast from Open-Meteo's URL (`https://api.open-meteo.com/v1/forecast?…&daily=weather_code,temperature_2m_max,temperature_2m_min`); these import a copy of one, `data/berlin.json`, so they show the same days every time.
+Each example of `weather` shows its source, then what it draws. The data is in `data/`; a real document imports it from wherever its forecast comes from.
 
 # A forecast
 
+A CSV file of days, its fields named in the use.
+
 ````compmd {render=both}
 ---
 md:
@@ -16,16 +18,16 @@ md:
     - from: "@comp-markdown/weather@0"
       names: [weather]
   data:
-    - from: ./data/berlin.json
+    - from: ./data/forecast.csv
       as: forecast
 ---
 
-:: weather[Berlin this week: grey, rain, then snow and a clear, cold Saturday] {forecast=(md.data.forecast)}
+:: weather[Berlin this week: grey, rain, then snow and a clear, cold Saturday] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
 ````
 
-# The next days only
+# WMO codes, and the next days only
 
-`days` shows the first few.
+A source that gives WMO weather codes, each field its own name; `days` shows the first few.
 
 ````compmd {render=both}
 ---
@@ -34,11 +36,11 @@ md:
     - from: "@comp-markdown/weather@0"
       names: [weather]
   data:
-    - from: ./data/berlin.json
+    - from: ./data/codes.json
       as: forecast
 ---
 
-:: weather[Berlin, the next three days: grey, then rain] {forecast=(md.data.forecast) days=3}
+:: weather[The next two days: grey, then rain] {rows=(md.data.forecast) days=2}
 ````
 
 # In the document's language
@@ -53,9 +55,9 @@ md:
     - from: "@comp-markdown/weather@0"
       names: [weather]
   data:
-    - from: ./data/berlin.json
+    - from: ./data/forecast.csv
       as: forecast
 ---
 
-:: weather[Berlin cette semaine : gris, pluie, puis neige] {forecast=(md.data.forecast)}
+:: weather[Berlin cette semaine : gris, pluie, puis neige] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
 ````

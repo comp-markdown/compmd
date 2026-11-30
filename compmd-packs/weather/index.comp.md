@@ -11,34 +11,47 @@ md:
 
 # @comp-markdown/weather
 
-`weather` draws a forecast the document imports from [Open-Meteo](https://open-meteo.com/): each day's name in the document's language, an icon for its weather, and its high and low.
+`weather` draws a forecast from data rows, from whatever source a document imports: each day's name in the document's language, an icon for its weather, and its high and low.
 
 ```md
----
-md:
-  data:
-    - from: https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3
-      as: forecast
----
-
-:: weather[Berlin: grey, then rain, around 5°C] {forecast=(md.data.forecast)}
+:: weather[Berlin: grey, then rain, around 5°C] {rows=(md.data.forecast) date=day condition=weather high=max low=min}
 ```
 
-The reader is asked once to allow Open-Meteo's origin; until then, and in a plain Markdown reader, the text in `[…]` shows. Open-Meteo's data is CC BY 4.0, so the forecast credits it.
+A row is a day. `date`, `condition`, `high` and `low` name its fields (each is its own name by default); a day's condition is one of `clear`, `cloudy`, `overcast`, `fog`, `drizzle`, `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder` and `hail`, or a WMO weather code (WMO code table 4677), which many sources give. `unit` follows each temperature, `°C` by default. The text in `[…]` says the forecast in words: a screen reader's name for it, and what a reader without the component sees.
 
 ```compmd component=weather signature
 doc: |
-  A forecast from Open-Meteo, which the document imports with `daily=weather_code,temperature_2m_max,temperature_2m_min`:
-  each day's name in the document's language, an icon for its weather, and its high and low. The text in `[…]` says it
-  in words, for a screen reader and a reader without the component.
+  A forecast from data rows, a row a day, from any source: each day's name in the document's language, an icon for
+  its weather, and its high and low. A day's condition is a name (`clear`, `cloudy`, `overcast`, `fog`, `drizzle`,
+  `sleet`, `rain`, `snow`, `showers`, `snow-showers`, `thunder`, `hail`) or a WMO weather code.
 params:
-  forecast:
-    type: object
-    doc: Open-Meteo's forecast, as the document imports it (`md.data.forecast`), with its `daily` series.
+  rows:
+    type: array
+    doc: The days, a row each, such as a CSV file's rows from `md.data`.
+  date:
+    type: string
+    default: date
+    doc: The field of a day's date, an ISO date (`2026-12-01`).
+  condition:
+    type: string
+    default: condition
+    doc: The field of a day's weather, a condition's name or a WMO weather code.
+  high:
+    type: string
+    default: high
+    doc: The field of a day's highest temperature.
+  low:
+    type: string
+    default: low
+    doc: The field of a day's lowest temperature.
+  unit:
+    type: string
+    default: "°C"
+    doc: What follows each temperature.
   days:
     type: number?
     doc: How many of its days to show; all of them unless set.
 examples:
   - |
-    :: weather[Two days: cloudy, then rain] {forecast={"daily": {"time": ["2026-12-01", "2026-12-02"], "weather_code": [3, 61], "temperature_2m_max": [6, 5], "temperature_2m_min": [2, 2]}, "daily_units": {"temperature_2m_max": "°C"}}}
+    :: weather[Two days: cloudy, then rain] {rows=[{"date": "2026-12-01", "condition": "overcast", "high": 6, "low": 2}, {"date": "2026-12-02", "condition": "rain", "high": 5, "low": 2}]}
 ```

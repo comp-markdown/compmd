@@ -1,8 +1,8 @@
 {
   "name": "@comp-markdown/weather",
   "version": "0.1.0",
-  "description": "A CompMD pack: weather, a forecast from a data import of Open-Meteo, its days in the document's language with Meteocons icons, drawn in the host's strict sandbox.",
-  "keywords": ["compmd", "compmd-pack", "weather", "forecast", "open-meteo"],
+  "description": "A CompMD pack: weather, a forecast from data rows of any source, its days in the document's language with Meteocons icons, drawn in the host's strict sandbox.",
+  "keywords": ["compmd", "compmd-pack", "weather", "forecast"],
   "homepage": "https://compmd.dev/",
   "bugs": "https://github.com/comp-markdown/compmd/issues",
   "repository": {
