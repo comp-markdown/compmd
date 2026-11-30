@@ -17,6 +17,7 @@ packages:
   - compmd-packs/card
   - compmd-packs/chart
   - compmd-packs/columns
+  - compmd-packs/data-table
   - compmd-packs/figure
   - compmd-packs/gallery
   - compmd-packs/link-card
