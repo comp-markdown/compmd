@@ -27,7 +27,8 @@ md:
 - **The body** is what a reader without the component sees: write the events as a list. The component draws from `rows` and doesn't show it.
 - **Day and month names**, and the day a week starts on, are the document's language's (`md.lang`), or a use's own `lang`.
 - **A row without a date**, or ending before it starts, fails the use with which row, and the body shows: a calendar that left an event out would say something false.
-- **On paper** each month prints whole; the text follows the page's colours.
+- **Its look is the host's:** event days in the theme's accent (`--compmd-accent`, `--compmd-surface-accent`, `--compmd-text-accent`), rounded by `--compmd-radius-full`, weekday names in `--compmd-text-muted` over `--compmd-border-subtle`, in the host's font (spec §9.4, §9.5). A host's theme, a hand-drawn one too, is the calendar's; with none, the spec's defaults.
+- **On paper** each month prints whole.
 
 ## Try it
 

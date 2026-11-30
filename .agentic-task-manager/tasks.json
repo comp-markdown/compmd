@@ -10502,7 +10502,7 @@
       "description": "Item 11 of [the first list](docs/first-components.md#:~:text=A%20month%2C%20or%20several): a month, or several, with dates marked and their events listed, from data rows; its own code, about 150 lines over `Intl.DateTimeFormat`, strict, in the document's language.\n\n## Do\nSignature, fallback (the events as a list), print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a22d7d-2350-73d7-9e27-c5bcd75e7f24"
@@ -10511,9 +10511,9 @@
         "compmd-packs/calendar/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T23:20:06Z",
+      "updated_at": "2026-11-30T23:37:43Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 322,
       "sprint_history": [
         {
@@ -10550,7 +10550,7 @@
           "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-11-30T20:56:14Z",
+      "started_at": "2026-11-30T23:37:43Z",
       "started_by": "claude:b9a31f8c",
       "code_reviews": [
         {
@@ -10558,9 +10558,13 @@
           "ref": "CR-240"
         }
       ],
-      "review_requested_at": "2026-11-30T20:59:36Z",
-      "review_state": "changes_requested",
-      "reviewed_at": "2026-11-30T23:20:06Z"
+      "reviews": [
+        {
+          "from": "2026-11-30T20:59:36Z",
+          "to": "2026-11-30T23:20:06Z",
+          "outcome": "changes_requested"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d2f4c2efe3",
@@ -10583,7 +10587,7 @@
         "compmd-packs/weather/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T20:21:38Z",
+      "updated_at": "2026-11-30T23:34:45Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 323,
@@ -10622,6 +10626,12 @@
           "at": "2026-11-30T20:21:38Z",
           "kind": "note",
           "text": "Sources reworked (f4ded27): rows from a CSV file, and open-meteo, nws and bright-sky by URL, each a file in src/sources/. Waits for CMD-491 (the test page on the Developer Tools preview) so the URL examples draw; then a round on CR-235 answering c10 and c11.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T23:34:45Z",
+          "kind": "note",
+          "text": "Decided on CR-235 (2026-11-30): one component with `view`: now (small), today (large: animated icon, now and feels-like, wind, humidity, chance of rain, sunrise and sunset), daily (default), hourly (`hours`, 12). All sources give them (Open-Meteo current/hourly, NWS hourly and latest observation, Bright Sky current_weather and hours, rows by field). Plus examples: a select input of places, a trip date in the frontmatter (c14). Look from the host’s theme tokens.",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -22344,7 +22354,7 @@
       "description": "`compmd-pack dev` serves a test page of its own (`npm-packages/pack/src/dev.ts`), which can't load a data import from a URL: its request has no `loadData`, so a demo that imports a forecast from a weather service shows W118. The editors' preview (`@compmd/devtools`' `mountPreview`) already loads data, shows the Inspector and the Console, and is where the tools improve. Asked by the maintainer on CR-235 (2026-11-30): one view, improved over time for everything together.\n\n## Decisions\n\n- **The test page is the Developer Tools' preview.** `compmd-pack dev` serves `mountPreview` with the pack as a folder pack, rendering its `demo.comp.md`: each save of the demo is a `change` event, a rebuilt module or a changed data file a `reload`. Its own page script (`PAGE_SCRIPT`, `pageHtml`) goes.\n- **Nothing is written into packs.** The page is served from memory by `@compmd/pack`, as it is now. `@compmd/pack` depends on `@compmd/devtools` (`workspace:^`, a caret range when published), so a pack picks up Developer Tools changes by updating its one dev dependency, and a Developer Tools fix reaches it through `npm update` without a new `@compmd/pack`. The packs in this repository get it with no change to their files.\n- **Data from the web** loads as the preview loads it (spec §8.6: `loadData`, `sources`), with the origins the pack's `compmd.config.json` allows.\n\n## Change\n\n- `npm-packages/pack/src/dev.ts`: the preview's routes (the events, the request, the registry for the pack) on the Vite dev server, and `mountPreview` as the page.\n- `@compmd/pack`'s `package.json`, its README and `docs/writing-a-pack.md` (decision 3, the test page).\n- The packs' page tests (`compmd-packs/*/test/page.test.ts`) read the preview's page: the frames are where they were, the diagnostics are in the Console.\n\n## Tests\n\n`@compmd/pack`'s tests of `servePack`; the packs' page tests in Chrome and WebKit; the weather pack's demo with its service examples drawing (CMD-323 waits for this).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/dev.ts",
@@ -22353,7 +22363,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T20:20:38Z",
-      "updated_at": "2026-11-30T20:49:28Z",
+      "updated_at": "2026-11-30T23:37:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22364,7 +22374,7 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 491,
-      "commit": "55eabbe08f3e5e3c5569c4dc2a7fb5512a37c66d",
+      "commit": "3ef1e7c4f748fb2355f232ceef1c9a7864676126",
       "blocks": [
         {
           "from": "2026-11-30T20:36:05Z",
@@ -22391,6 +22401,18 @@
           "kind": "review",
           "text": "CR-238: compmd-pack dev on the Developer Tools preview",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T23:37:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-238 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T23:37:42Z",
+          "kind": "outcome",
+          "text": "Approved on CR-238: compmd-pack dev on the Developer Tools preview in host mode; the renderer works in a shadow root (styles, code frame clicks, input focus), the preview links stylesheets in host mode, one document.css in @compmd/devtools.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-11-30T20:40:47Z",
@@ -22402,7 +22424,15 @@
         }
       ],
       "review_requested_at": "2026-11-30T20:49:28Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-11-30T20:49:28Z",
+          "to": "2026-11-30T23:37:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T23:37:42Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22e30-3db2-7563-a7c6-4bb9eadd221b",

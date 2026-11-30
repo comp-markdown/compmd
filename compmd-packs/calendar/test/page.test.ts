@@ -93,6 +93,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(await month.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("Sunday");
   }, 60_000);
 
+  it("takes its look from the host's theme tokens: an event day in the accent, the spec's default where none is set", async () => {
+    const [month] = await framesNow();
+    const day = month.locator(".compmd-calendar td.compmd-event span").first();
+    expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(9, 105, 218)");
+    await month.evaluate(() => document.documentElement.style.setProperty("--compmd-accent", "rgb(200, 40, 40)"));
+    expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(200, 40, 40)");
+  }, 60_000);
+
   it("prints its months whole", async () => {
     await page.emulateMedia({ media: "print" });
     try {
