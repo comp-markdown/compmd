@@ -21,9 +21,10 @@ export const DEMO = "demo.comp.md";
 
 const PAGE = "/@compmd-pack/page.ts";
 const RESOLVED_PAGE = "\0compmd-pack-page";
-/** The preview's routes: the demo's changes, and the files it reads. */
+/** The preview's routes: the demo's changes, the files it reads, and the page's look. */
 const EVENTS = "/@compmd-pack/events";
 const FILES = "/@compmd-pack/files.json";
+const LOOK = "/@compmd-pack/document.css";
 
 /** The files a document reads (spec §8.6): its data and the documents it imports. */
 const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
@@ -60,6 +61,8 @@ import { request, sandbox } from "virtual:compmd";
 
 mountPreview(document.getElementById("preview"), {
   sandbox: { ...sandbox, page: "host" },
+  // The page's look, the editors' preview's: the page and each use's frame link it.
+  stylesheets: [new URL("${LOOK}", location.href).href],
   events: "${EVENTS}",
   request: async () => {
     const response = await fetch("${FILES}");
@@ -107,7 +110,8 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
 /**
  * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
  * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
+ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; its files; and
+ * the page's look, `@compmd/devtools`' `document.css`.
  */
 function testPage(pack: Pack): Plugin {
   const here = fileURLToPath(import.meta.url);
@@ -145,6 +149,15 @@ function testPage(pack: Pack): Plugin {
           listening.add(response);
           request.on("close", () => listening.delete(response));
           send(new Set([response]), "change", { text, line: 1 });
+          return;
+        }
+        if (path === LOOK) {
+          void readFile(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8").then((css) => {
+            response.setHeader("Content-Type", "text/css");
+            // The frames have an opaque origin: the stylesheet is theirs to load from any.
+            response.setHeader("Access-Control-Allow-Origin", "*");
+            response.end(css);
+          }, next);
           return;
         }
         if (path === FILES) {

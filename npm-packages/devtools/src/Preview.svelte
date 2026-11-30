@@ -50,6 +50,9 @@
     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
     const view = sandbox.open(container, { components: [] });
+    // A frame's page links them itself; a page in host mode is in this shadow root, which the host's own sheets don't
+    // reach, so they are linked here.
+    if (hostMode) linkStylesheets(container, stylesheets);
     view.styles(stylesheets);
     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
     view.on("link", ({ url }) => {
@@ -81,6 +84,13 @@
       view.destroy();
       worker.terminate();
     };
+  }
+
+  /** Links each of `urls` in the root `container` is in, before what it holds. */
+  function linkStylesheets(container: HTMLElement, urls: readonly string[]): void {
+    const root = container.getRootNode() as ShadowRoot | Document;
+    const parent = "host" in root ? root : root.head;
+    for (const href of [...urls].reverse()) parent.prepend(Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
   }
 
   /** The page takes the scheme chosen, and its frames follow. */

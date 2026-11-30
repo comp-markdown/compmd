@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
 import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { documentCss } from "../document-css.ts";
 
 const APP = join(import.meta.dirname, "..");
 const OUT = join(import.meta.dirname, ".out");
@@ -55,7 +56,7 @@ beforeAll(async () => {
     base: "./",
     cacheDir: join(OUT, ".vite"),
     logLevel: "warn",
-    plugins: [compmd(), server],
+    plugins: [compmd(), documentCss(), server],
     worker: { format: "es" },
     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
     preview: { port: PORT, strictPort: true },

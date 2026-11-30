@@ -115,7 +115,9 @@ export function followCodeFrames(document: Document): void {
   if (marked[FOLLOWED]) return;
   marked[FOLLOWED] = true;
   document.addEventListener("click", (event) => {
-    const target = event.target as Element | null;
+    // What was clicked, in a shadow root too: there the event's target is the root's host, outside the frame.
+    const clicked = event.composedPath()[0];
+    const target = clicked instanceof Element ? clicked : null;
     const pressed = target?.closest(`.${COPY}, .${TOGGLE}`);
     const frame = pressed?.closest(`.${CODE_FRAME}`);
     if (!pressed || !frame) return;

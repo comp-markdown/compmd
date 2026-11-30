@@ -220,6 +220,15 @@ describe("a pack of an npm package's component", () => {
       expect(await title.textContent()).toBe("qr-code, as text");
       expect(await page.evaluate(reported)).toEqual([]);
       expect(errors).toEqual([]);
+      // The page in host mode, in the tools' shadow root: its example's Show code works, and it has the editors'
+      // preview's look, the code's bar on its desk.
+      const example = page.locator(".compmd-both").first();
+      const code = example.locator("pre");
+      await expect.poll(() => code.isVisible()).toBe(false);
+      await example.locator(".compmd-code-toggle").click();
+      await expect.poll(() => code.isVisible()).toBe(true);
+      const desk = await example.locator(".compmd-code-bar").evaluate((bar) => getComputedStyle(bar).backgroundColor);
+      expect(desk).not.toBe("rgba(0, 0, 0, 0)");
     } finally {
       await browser.close();
     }

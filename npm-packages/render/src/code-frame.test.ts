@@ -108,6 +108,15 @@ describe("the frames' listener", () => {
     expect(toggle()?.getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("works the buttons of a frame in a shadow root, where a click's target is the root's host", () => {
+    const shadow = area.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
+    const inner = shadow.appendChild(document.createElement("pre"));
+    inner.textContent = "x";
+    const frame = new CodeFrame(inner, true);
+    frame.dom.querySelector<HTMLButtonElement>(".compmd-code-toggle")?.click();
+    expect(frame.dom.classList.contains(FOLDED)).toBe(false);
+  });
+
   it("leaves other clicks alone", () => {
     followCodeFrames(document);
     const other = area.appendChild(document.createElement("button"));

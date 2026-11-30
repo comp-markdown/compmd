@@ -184,6 +184,12 @@ export class BoxView implements View {
   }
 }
 
+/** Whether `element` has the focus in its root: its document, or the shadow root it is in. */
+function isFocused(element: Element): boolean {
+  const root = element.getRootNode() as Document | ShadowRoot;
+  return "activeElement" in root && root.activeElement === element;
+}
+
 /** An input's visible label: its fallback before the first colon, since a fallback writes the default after one ("From: today"). */
 export function inputLabel(fallback: string): string {
   const colon = fallback.indexOf(":");
@@ -252,8 +258,9 @@ export class InputView implements View {
     }
     const value = declared?.value;
     if (this.#kind === "checkbox") (control as HTMLInputElement).checked = value === true;
-    // While the reader types, the control keeps what they typed.
-    else if (control !== this.#surface.document.activeElement && control.value !== textOf(value)) control.value = textOf(value);
+    // While the reader types, the control keeps what they typed. Its root's focus, not the document's: in a shadow
+    // root, the document's focused element is the root's host.
+    else if (!isFocused(control) && control.value !== textOf(value)) control.value = textOf(value);
   }
 
   destroy(): void {

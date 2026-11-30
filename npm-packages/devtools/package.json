@@ -31,7 +31,8 @@
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
-    }
+    },
+    "./document.css": "./dist/document.css"
   },
   "scripts": {
     "build": "node scripts/build.ts && tsc -p tsconfig.build.json",

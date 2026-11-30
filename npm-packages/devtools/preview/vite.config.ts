@@ -3,6 +3,7 @@
 // port of their own; the page takes their origin from the server (`globalThis.__COMPMD__`).
 import { compmd } from "@compmd/vite";
 import { defineConfig } from "vite";
+import { documentCss } from "./document-css.ts";
 
 export default defineConfig({
   base: "./",
@@ -10,5 +11,5 @@ export default defineConfig({
   worker: { format: "es" },
   // The tools' workers are files beside their code, which Vite builds only from the package as it is.
   optimizeDeps: { exclude: ["@compmd/devtools"] },
-  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" })],
+  plugins: [compmd({ out: "../../../crates/lsp/preview/compmd" }), documentCss()],
 });

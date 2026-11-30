@@ -680,20 +680,10 @@ textarea::selection {
   white-space: nowrap;
 }
 
-/* A page in host mode is in this shadow root, where no host stylesheet reaches: a reading column, in the system's font,
-   in the page's colour scheme. */
+/* A page in host mode is as tall as what it holds; its look is the host's stylesheets', which the preview links in
+   this shadow root (`document.css`, the editors' preview's, for one). */
 .page-frame.host-page {
-  box-sizing: border-box;
   height: auto;
-  min-height: 100%;
-  padding: 24px max(16px, (100% - 48rem) / 2);
-  background: Canvas;
-  color: CanvasText;
-  font: 16px/1.5 system-ui, sans-serif;
-}
-
-.page-frame.host-page pre {
-  overflow: auto;
 }
 
 /* Each use's box, outlined: an outline takes no room, so the page is laid out as without it. */
