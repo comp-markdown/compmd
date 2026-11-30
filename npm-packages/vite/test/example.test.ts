@@ -18,6 +18,9 @@ const EXAMPLE = join(import.meta.dirname, "../example");
 const OUT = join(import.meta.dirname, ".out/example");
 const PORT = 4196;
 const URL_ = `http://localhost:${String(PORT)}/`;
+// A server Node's `fetch` reaches listens on an address, not `localhost`, which a machine may resolve to `::1` first:
+// it would then listen on IPv6 alone, and the `fetch` reach IPv4, where nothing listens.
+const HOST = "127.0.0.1";
 
 let server: PreviewServer;
 
@@ -88,7 +91,7 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
   });
 
   it("gives each page its own request: the root's trusts its components and every origin, the readers' neither", async () => {
-    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { port: PORT + 5, strictPort: true } });
+    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { host: HOST, port: PORT + 5, strictPort: true } });
     try {
       type Given = { request: { allowedOrigins: string[] | "any"; policy: { packs: Record<string, { level: string }> } }; sandbox: { trusted: Record<string, unknown> } };
       const root = (await dev.ssrLoadModule("virtual:compmd")) as Given;
@@ -103,7 +106,7 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
       expect(readers.sandbox.trusted, "no trusted code reaches the readers' page").toEqual({});
       // A pack only the readers' configuration lists is served as the app's are: the bundle's manifest names it.
       await dev.listen();
-      const notes = await fetch(`http://localhost:${String(PORT + 5)}/compmd/packs/@example/notes@1.0.0/index.comp.md`);
+      const notes = await fetch(`http://${HOST}:${String(PORT + 5)}/compmd/packs/@example/notes@1.0.0/index.comp.md`);
       expect(notes.status).toBe(200);
     } finally {
       await dev.close();
@@ -130,12 +133,12 @@ describe("the example with `out`, as a desktop app builds it", () => {
 
 describe("the example on the dev server", () => {
   it("serves the frames and the built module, and gives the page its packs", async () => {
-    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { port: PORT + 1, strictPort: true } });
+    const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { host: HOST, port: PORT + 1, strictPort: true } });
     await dev.listen();
     const browser = await chromium.launch({ headless: true, channel: "chrome" });
     try {
       const page = await browser.newPage();
-      await page.goto(`http://localhost:${String(PORT + 1)}/`);
+      await page.goto(`http://${HOST}:${String(PORT + 1)}/`);
       await expect.poll(() => page.getByRole("radiogroup", { name: "3 of 5" }).count(), { timeout: 15_000 }).toBe(1);
       const bars = page.frameLocator("iframe >> nth=0").locator('svg[aria-label="Pages read each day: 30, 52, 18, 41"] rect');
       await expect.poll(() => bars.count(), { timeout: 15_000 }).toBe(4);
@@ -143,12 +146,12 @@ describe("the example on the dev server", () => {
       const { sandbox } = (await dev.ssrLoadModule("virtual:compmd")) as { sandbox: { origin: string; frames: string } };
       expect(sandbox.origin).toBe("/compmd/");
       expect(sandbox.frames).toMatch(/^frames\/[0-9a-f]{16}\/$/);
-      const response = await fetch(`http://localhost:${String(PORT + 1)}${sandbox.origin}${sandbox.frames}strict.html`);
+      const response = await fetch(`http://${HOST}:${String(PORT + 1)}${sandbox.origin}${sandbox.frames}strict.html`);
       expect(Object.fromEntries([...response.headers].filter(([name]) => name in LOWER_CONTRACT))).toEqual(LOWER_CONTRACT);
       const unserved = ["packs/@example/old@1.0.0/index.comp.md", "manifest.json", `${sandbox.frames}../frames.json`];
       // Refused as every host refuses them (`@compmd/host`'s `respond`): a 404 that says why, readable from any origin.
       for (const path of unserved) {
-        const refused = await fetch(`http://localhost:${String(PORT + 1)}/compmd/${path}`);
+        const refused = await fetch(`http://${HOST}:${String(PORT + 1)}/compmd/${path}`);
         expect(refused.status, path).toBe(404);
         expect(await refused.text(), path).toBe("not a file of the frames or packs this host serves");
       }

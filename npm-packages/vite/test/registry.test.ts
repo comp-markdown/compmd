@@ -12,6 +12,9 @@ import { compmd } from "../src/plugin.ts";
 
 const APP = join(import.meta.dirname, ".out/registry-app");
 const PORT = 4198;
+// The servers listen on an address, not `localhost`, which a machine may resolve to `::1` first: the server would then
+// listen on IPv6 alone, and Node's `fetch` to `localhost` reach IPv4, where nothing listens.
+const ORIGIN = `http://127.0.0.1:${String(PORT)}`;
 const TARBALL = Buffer.from("the tarball's bytes");
 
 let upstream: Server;
@@ -53,8 +56,8 @@ const viteConfig = (port: number): InlineConfig => ({
   logLevel: "warn",
   plugins: [compmd()],
   build: { outDir: join(APP, "dist"), emptyOutDir: true, target: "es2024" },
-  server: { port, strictPort: true },
-  preview: { port, strictPort: true },
+  server: { host: "127.0.0.1", port, strictPort: true },
+  preview: { host: "127.0.0.1", port, strictPort: true },
 });
 
 /** What the page at `url` gets from its `registry`: who fetches, the cap, and where `@kit/bars`'s tarball is. */
@@ -90,7 +93,7 @@ describe("registries with fetch: host", () => {
     await writeApp({ registries: { "*": upstreamUrl }, maxPackSize: "2 MB" });
     const dev = await createServer(viteConfig(PORT));
     await dev.listen();
-    const origin = `http://localhost:${String(PORT)}`;
+    const origin = ORIGIN;
     try {
       const metadata = await fetch(`${origin}/compmd/registry/@kit%2fbars`);
       expect(metadata.status).toBe(200);
@@ -107,7 +110,7 @@ describe("registries with fetch: host", () => {
     await writeApp({ registries: { "@kit": upstreamUrl } });
     await build(viteConfig(PORT));
     const server = await preview(viteConfig(PORT));
-    const origin = `http://localhost:${String(PORT)}`;
+    const origin = ORIGIN;
     try {
       expect(await inPage(`${origin}/`)).toEqual({ fetch: "host", tarball: `${origin}/compmd/registry/-/tarball/@kit/bars/1.0.0` });
     } finally {
@@ -121,7 +124,7 @@ describe("registries with fetch: direct", () => {
     await writeApp({ registries: { "@kit": upstreamUrl }, fetch: "direct" });
     const dev = await createServer(viteConfig(PORT));
     await dev.listen();
-    const origin = `http://localhost:${String(PORT)}`;
+    const origin = ORIGIN;
     try {
       expect((await fetch(`${origin}/compmd/registry/@kit%2fbars`)).headers.get("content-type")).not.toContain("npm");
       // The upstream answers no CORS request: the page reads its registry's URL, not its metadata.
@@ -142,7 +145,7 @@ describe("no registries", () => {
     try {
       const { registry } = (await dev.ssrLoadModule("virtual:compmd")) as { registry: unknown };
       expect(registry).toBeUndefined();
-      expect((await fetch(`http://localhost:${String(PORT)}/compmd/registry/@kit%2fbars`)).headers.get("content-type")).not.toContain("npm");
+      expect((await fetch(`${ORIGIN}/compmd/registry/@kit%2fbars`)).headers.get("content-type")).not.toContain("npm");
     } finally {
       await dev.close();
     }
