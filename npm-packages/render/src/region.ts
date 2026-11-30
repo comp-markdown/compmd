@@ -15,7 +15,7 @@ import { needsContainer } from "./component-views.ts";
 import { destroyAll, patch, PendingMounts, type CodeRenderer, type MathRenderer, type Surface, type View } from "./render.ts";
 import { Schemes } from "./scheme.ts";
 import { Drawn, elementsIn, placedOf, sourceIn, type Source } from "./source.ts";
-import { Stylesheet, type ParentLayout } from "./styles.ts";
+import { styleRootOf, Stylesheet, type ParentLayout } from "./styles.ts";
 import type { ExpandedInput, ExpandedNode } from "./tree.ts";
 
 /** What a page or region needs from its caller. All of it is optional. */
@@ -187,7 +187,7 @@ function insideContainer(element: Element): boolean {
  */
 export function createRegion(target: HTMLElement, options: RegionOptions = {}): Region {
   const document = target.ownerDocument;
-  const stylesheet = options.stylesheet ?? new Stylesheet(document);
+  const stylesheet = options.stylesheet ?? new Stylesheet(styleRootOf(target));
   const schemes = new Schemes(target);
   const surface = { ...surfaceOf(document, stylesheet, schemes, options), part: options.part === true };
   let views: View[] = [];

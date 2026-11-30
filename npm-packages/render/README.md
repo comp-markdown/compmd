@@ -108,7 +108,7 @@ for (const [pane, nodes] of [[left, before], [right, after]]) {
 
 **Many pages in one document.** A host may open as many pages in one document as it has texts: a diff viewer's runs, a list of comments. What belongs to the document is paid once, not per page:
 
-- **The stylesheet:** every page and region of a document writes its rules to one sheet, which the document adopts with the first and drops with the last. The base rules are in it once. A page whose blocks have no rules of their own (text, code, tables) writes nothing to it, so opening or destroying one doesn't make the browser style the document again. A page with styled blocks (boxes, common params, breakpoints) writes the sheet when it renders them, and when it is destroyed.
+- **The stylesheet:** every page and region of a document writes its rules to one sheet, which the document adopts with the first and drops with the last. A page rendered in a shadow root, as the host's own styles section above advises, has that sheet in its shadow root, which the document's sheets don't reach (`styleRootOf`). The base rules are in it once. A page whose blocks have no rules of their own (text, code, tables) writes nothing to it, so opening or destroying one doesn't make the browser style the document again. A page with styled blocks (boxes, common params, breakpoints) writes the sheet when it renders them, and when it is destroyed.
 - **A block's class** (`compmd-b<n>`) is its own in the document and is never used again, so one page's rules can't match another's blocks.
 - **The colour scheme** is each page's own, read only for a page with components (above).
 
@@ -251,7 +251,7 @@ Host to frame: `render {tree, change?}`, `splices {splices, change?, replace?}`,
 
 ## The reference rendering of the built-ins
 
-The HTML and CSS this package writes for the built-ins is the reference rendering spec §13.1 calls informative. Every layout param means the CSS property it names (§9.4); the stylesheet is one per document (a constructed stylesheet, which a sandbox's CSP allows), and each styled block gets a class.
+The HTML and CSS this package writes for the built-ins is the reference rendering spec §13.1 calls informative. Every layout param means the CSS property it names (§9.4); the stylesheet is one per document, or per shadow root a page is rendered in (a constructed stylesheet, which a sandbox's CSP allows), and each styled block gets a class.
 
 | Built-in | HTML | CSS |
 |---|---|---|

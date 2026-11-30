@@ -219,6 +219,15 @@ describe("a block that is gone", () => {
     await highlighted;
     expect(asked).toEqual([]);
   });
+
+  it("is highlighted when it was asked for before it was placed, as a slot's block is before its component places it", async () => {
+    const code = document.createElement("code");
+    code.innerHTML = '<span class="compmd-line">let a;</span>';
+    // Its turn comes before it is placed: it is drawn all the same, and shows so once placed.
+    await highlightCode(code, "let a;", "js", (text) => words(text, "js"));
+    area.append(code);
+    expect(code.querySelector(".compmd-line > span")).not.toBeNull();
+  });
 });
 
 describe("a block keeps its text", () => {

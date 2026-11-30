@@ -11,12 +11,17 @@ import { nextTask } from "./next-task.ts";
  */
 export const HIGHLIGHT_TIMEOUT_MS = 10_000;
 
-/** Whether a block's tokens may still be drawn: it wasn't dropped while they came, and it is still in its document. */
-const isLive = (target: HTMLElement, gone: AbortSignal): boolean => !gone.aborted && target.isConnected;
+/**
+ * Whether `job`'s block left its document since it was asked for. A block asked for before it was placed, as a slot's
+ * is before its component puts it in its box, hasn't left: only one that was in its document and isn't is gone.
+ */
+const hasLeft = ({ target, placed }: Job): boolean => placed && !target.isConnected;
 
 /** A block waiting: what to ask for, and what to tell once it is drawn or dropped. */
 interface Job {
   target: HTMLElement;
+  /** Whether the block was in its document when it was asked for. */
+  placed: boolean;
   code: string;
   language: string;
   highlight: CodeHighlighter;
@@ -108,11 +113,12 @@ class HighlightQueue {
   /**
    * Asks for `job`'s tokens and draws them, unless its block has been asked for again meanwhile, or they take longer
    * than its `timeout`: then the block keeps its text, and tokens that come later are dropped. A block that is gone,
-   * dropped or out of its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
+   * dropped or left its document, is never asked for, and its tokens are never drawn: its highlighter's signal says
    * so, for one that loads a grammar before it tokenizes.
    */
-  async #highlight({ target, code, language, highlight, timeout }: Job): Promise<void> {
-    if (!target.isConnected) return;
+  async #highlight(job: Job): Promise<void> {
+    const { target, code, language, highlight, timeout } = job;
+    if (hasLeft(job)) return;
     const gone = new AbortController();
     this.#current = { target, gone };
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -121,7 +127,7 @@ class HighlightQueue {
     });
     try {
       const lines = await Promise.race([Promise.resolve().then(() => highlight(code, language, gone.signal)), late]);
-      if (lines && isLive(target, gone.signal) && !this.#waiting.has(target)) drawTokens(target, code, lines);
+      if (lines && !gone.signal.aborted && !hasLeft(job) && !this.#waiting.has(target)) drawTokens(target, code, lines);
     } catch {
       // The block keeps its text.
     } finally {
@@ -138,7 +144,7 @@ class HighlightQueue {
  */
 export function highlightCode(target: HTMLElement, code: string, language: string, highlight: CodeHighlighter, timeout = HIGHLIGHT_TIMEOUT_MS): Promise<void> {
   return new Promise((done) => {
-    HighlightQueue.of(target.ownerDocument).add({ target, code, language, highlight, timeout, done });
+    HighlightQueue.of(target.ownerDocument).add({ target, placed: target.isConnected, code, language, highlight, timeout, done });
   });
 }
 

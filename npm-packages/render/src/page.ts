@@ -15,7 +15,7 @@ import { printLight } from "./print.ts";
 import { Schemes } from "./scheme.ts";
 import { elementsIn, sourceIn, type Source } from "./source.ts";
 import { breaksDocument, errorsOf, type Change } from "./stable.ts";
-import { Stylesheet } from "./styles.ts";
+import { styleRootOf, Stylesheet } from "./styles.ts";
 import type { ExpandedRoot, Splice } from "./tree.ts";
 
 export interface PageOptions extends SurfaceOptions {
@@ -152,7 +152,7 @@ export interface Page {
  */
 export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
   root.classList.add("compmd-page");
-  const stylesheet = new Stylesheet(root.ownerDocument);
+  const stylesheet = new Stylesheet(styleRootOf(root));
   const schemes = new Schemes(root);
   const surface = surfaceOf(root.ownerDocument, stylesheet, schemes, options);
   const blocks = new Blocks(root, surface);

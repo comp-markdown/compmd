@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 492,
+    "next_number": 496,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -9705,14 +9705,14 @@
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c69d23f2a7",
-      "name": "Component: details, a collapsible",
+      "name": "Component: foldable, a section that folds",
       "type": "feature",
       "priority": "P2",
       "labels": [
         "packs",
         "component"
       ],
-      "description": "Item 2 of [the first list](docs/first-components.md#:~:text=9%20of%2011%20frameworks): a collapsible in `@compmd/basics`, its own code, trusted. Raw HTML's `<details>` exists, but its content is opaque (spec §2.3), so components and Markdown inside it need this one. Its fallback is its content, under its summary.\n\n## Do\nSignature (a `summary`, `open`), fallback, print (open), a demo, tests in Chrome and WebKit.",
+      "description": "Item 2 of [the first list](docs/first-components.md#:~:text=9%20of%2011%20frameworks): `foldable`, a section a reader folds and unfolds, in `@compmd/basics`, its own code, trusted. Named as the maintainer chose on 2026-11-30, from what other tools call it (Notion's toggle, Confluence's expand, GitBook's expandable, Obsidian's foldable callout, HTML's `details`); rename the first list's row to match. Raw HTML's `<details>` exists, but its content is opaque (spec §2.3), so components and Markdown inside it need this one. Its fallback is its content, under its summary.\n\n## Do\nSignature (a `summary`, `open`), fallback, print (open), a demo, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -9720,12 +9720,13 @@
         "01a1f870-9ad9-761a-afe5-57c47890f586"
       ],
       "files": [
-        "npm-packages/sandbox/"
+        "npm-packages/sandbox/",
+        "docs/first-components.md"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:09Z",
+      "updated_at": "2026-11-30T20:40:40Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 311,
       "sprint_history": [
         {
@@ -11665,10 +11666,10 @@
         "packs",
         "component"
       ],
-      "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name; its fallback the words by weight.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.",
+      "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name and its fallback, as for any leaf: the author writes what it says (\"Word cloud\", or the words that matter). Decided 2026-11-30: no list of the words as fallback; take that out of the first list's row.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -11678,7 +11679,7 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T19:03:19Z",
-      "updated_at": "2026-11-30T17:47:30Z",
+      "updated_at": "2026-11-30T20:40:41Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -11689,13 +11690,28 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 349,
-      "started_at": "2026-11-30T17:47:19Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "Its fallback should be the words by weight and its label the accessible name, but a leaf falls back to its label only, and a container, whose body could list the words, has no label. Which: a container whose body is the author list of words, the drawing named by a title param; or a leaf whose fallback is the label alone?"
+      "blocks": [
+        {
+          "from": "2026-11-30T17:47:30Z",
+          "to": "2026-11-30T20:40:23Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-11-30T17:47:30Z"
+      "attempts": [
+        {
+          "from": "2026-11-30T17:47:19Z",
+          "to": "2026-11-30T17:47:30Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-30T20:40:23Z",
+          "kind": "answer",
+          "text": "Its fallback should be the words by weight and its label the accessible name, but a leaf falls back to its label only, and a container, whose body could list the words, has no label. Which: a container whose body is the author list of words, the drawing named by a title param; or a leaf whose fallback is the label alone? → A leaf, its fallback the label alone: the author writes what it says (Word cloud, or more). Drop the words-by-weight fallback from the first list’s row.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1fa61-91aa-7105-88cd-9b174f39bb18",
@@ -22290,7 +22306,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T20:20:38Z",
-      "updated_at": "2026-11-30T20:21:46Z",
+      "updated_at": "2026-11-30T20:40:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22301,8 +22317,165 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 491,
-      "started_at": "2026-11-30T20:21:46Z",
+      "commit": "e5d7e1e253760ee97a0e4673b838e503b9d2b9d0",
+      "blocks": [
+        {
+          "from": "2026-11-30T20:36:05Z",
+          "to": "2026-11-30T20:40:22Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-30T20:21:46Z",
+          "to": "2026-11-30T20:36:05Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-30T20:40:22Z",
+          "kind": "answer",
+          "text": "Committed e5d7e1e. Host mode in the preview’s shadow root misses @compmd/render’s styles (adopted on the document, styles.ts:411), so 6 packs’ page tests fail. (A, recommended) the renderer adopts its sheets on the container’s root node, and the preview follows in-page #links; or (B) the test page uses frame mode, Show boxes needing a sandbox option? → A: the renderer adopts its stylesheets on the container’s root node, so a host rendering into a shadow root works; the preview follows a fragment link in its own page.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-11-30T20:40:47Z",
       "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22e30-3db2-7563-a7c6-4bb9eadd221b",
+      "name": "The editors' preview shows the dialog asking about a data origin",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "devtools"
+      ],
+      "description": "The language server's preview page (`npm-packages/devtools/preview/src/main.ts`) mounts the preview on `document.body`, which `mountPreview` gives a shadow root. The sandbox asks the reader about a data origin with a `<dialog>` it appends to `document.body` (`askWithDialog`, `npm-packages/sandbox/src/origins.ts`). A light-DOM child of a host with a shadow root and no slot isn't rendered, so the question never shows and remote data never loads. Found in CMD-491, whose pack test page mounts the preview in an element of its own.\n\n## Change\n- The preview page mounts the preview in an element of its own (`<div id=\"preview\">`, full height), as `compmd-pack dev` does.\n- `mountPreview`'s and `mountDevtools`' docs say not to mount on `document.body` when the page asks about origins.\n\n## Tests\nThe preview's page test (`npm-packages/devtools/preview/test/preview.test.ts`), in Chrome and WebKit: a document importing data from an origin not allowed shows the dialog; Allow loads it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/devtools/preview/src/main.ts",
+        "npm-packages/devtools/preview/index.html",
+        "npm-packages/devtools/preview/test/preview.test.ts",
+        "npm-packages/devtools/src/index.ts"
+      ],
+      "created_at": "2026-11-30T20:40:43Z",
+      "updated_at": "2026-11-30T20:40:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T20:40:43Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 492
+    },
+    {
+      "id": "01a22e36-eeab-757d-b82c-cb7db5ce91ee",
+      "name": "Locale functions that take the locale, pure, and parsing by locale",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "`md.number`, `md.currency`, `md.date`, `md.plural` and `md.list` format by the render's locale (`md.lang`), so a pure expression (spec §8.2, `compmd::cel::Pure`) can't call them. And `md.parseNumber` reads only `7.5`: `md.parseNumber(\"1,000\")` is none. A value type's pure `read` and `show` need both directions: showing `1234.5` as `1.234,5` in German, and reading `612,5` back as `612.5`. Asked by the maintainer 2026-11-30 (inbox IN-10, into this sprint).\n\n## Spec first\nA spec change, with the maintainer's go on its wording:\n- Each locale function takes the locale as a last argument, a BCP 47 tag (`md.number(x, 2, \"de-DE\")`, `md.date(d, \"short\", \"de-DE\")`, …). Given one, it is pure: the same arguments give the same result on every host. The forms without one stay as they are, reading the render.\n- Their reverse, parsing by a given locale, each giving an optional (none when the text isn't one): a number written with the locale's decimal and group separators, and a date written in one of the locale's CLDR styles.\n- What an unknown tag does (an error, or the processor's default locale), decided in the spec.\n\n## Do\nThe spec text and its changelog entry under Unreleased, conformance cases for each function in both forms and for parsing (separators, a group in the wrong place, none), the processor's functions (ICU4X, as the render forms), the purity check accepting the forms with a locale, and the guides' expression reference.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/"
+      ],
+      "created_at": "2026-11-30T20:48:01Z",
+      "updated_at": "2026-11-30T20:48:01Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T20:48:01Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 493,
+      "from": [
+        "IN-10"
+      ]
+    },
+    {
+      "id": "01a22e36-eeab-757d-b82c-cb7e1ca1b332",
+      "name": "The checker types optional.none() from the other branch of its condition",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "`cond ? optional.of(x) : optional.none()`, with `x` a double, checks as `optional(dyn)`, not `optional(double)`. So an expression meant to give an optional double that gives an optional string on its `of` branch by mistake passes the checker, and the mistake shows only when that branch runs. Asked by the maintainer 2026-11-30 (inbox IN-11, into this sprint).\n\n## Do\nThe checker types `optional.none()` from the other branch of a conditional, as cel-go's checker unifies the branches' types, and likewise in a list whose other elements are typed. If the spec's expression section (§8.2) doesn't say how branches unify, it says so first (with the maintainer's go), with its changelog entry. Tests: both branch orders, nested conditionals, a list of `optional.of(1.5)` and `optional.none()`, and the mistake above reported by the checker; conformance cases for the reported mistake.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/"
+      ],
+      "created_at": "2026-11-30T20:48:01Z",
+      "updated_at": "2026-11-30T20:48:01Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T20:48:01Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 494,
+      "from": [
+        "IN-11"
+      ]
+    },
+    {
+      "id": "01a22e36-eeab-757d-b82c-cb7f58dd309e",
+      "name": "Named time zones in pure expressions, from bundled zone data",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "A pure expression names a time zone only by its offset: `ts.getHours(\"Europe/Istanbul\")` fails with \"a pure expression names a time zone by its offset\", since it reads no host's zone data. So a value read or shown in a named zone is off by an hour for part of the year. Asked by the maintainer 2026-11-30 (inbox IN-12, into this sprint).\n\n## Spec first\nA spec change, with the maintainer's go on its wording: IANA zone names in pure expressions, resolved from time zone data CompMD bundles, as it bundles its locale data, so the result is the same on every host and doesn't depend on the system's zone database. The data's version becomes part of what a pure expression's result depends on: the spec says where that version is stated (as the locale data's is, if it is).\n\n## First\nMeasure what the zone data adds to the WebAssembly build (`npm-packages/wasm`), and how the data is updated with a release; write it into the task's notes before building.\n\n## Do\nThe spec text and its changelog entry, conformance cases (a zone's offset each side of a daylight saving change, an unknown name), the processor's zone lookup, and the guides.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/"
+      ],
+      "created_at": "2026-11-30T20:48:01Z",
+      "updated_at": "2026-11-30T20:48:01Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T20:48:01Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 495,
+      "from": [
+        "IN-12"
+      ]
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockCss, layoutOf, ownParams, Stylesheet, usesBreakpoints } from "./styles.ts";
+import { blockCss, layoutOf, ownParams, styleRootOf, Stylesheet, usesBreakpoints } from "./styles.ts";
 import type { ExpandedParam } from "./tree.ts";
 
 const p = (key: string, value: unknown, breakpoint: string | null = null): ExpandedParam => ({ key, breakpoint, value });
@@ -234,5 +234,23 @@ describe("a document's stylesheets", () => {
     expect(there.text).not.toContain(name);
     here.remove();
     there.remove();
+  });
+
+  it("are a shadow root's own for a page rendered in one, which the document's sheets don't reach", () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const shadow = host.attachShadow({ mode: "open" });
+    const target = shadow.appendChild(document.createElement("div"));
+    expect(styleRootOf(target)).toBe(shadow);
+    expect(styleRootOf(host)).toBe(document);
+    const before = document.adoptedStyleSheets.length;
+    const sheet = new Stylesheet(styleRootOf(target));
+    const name = sheet.style(target, blockCss([p("width", "40%")], "block"));
+    sheet.flush();
+    expect(shadow.adoptedStyleSheets).toHaveLength(1);
+    expect(document.adoptedStyleSheets).toHaveLength(before);
+    expect(Array.from(shadow.adoptedStyleSheets[0]?.cssRules ?? [], (rule) => rule.cssText).join("\n")).toContain(`.${name}`);
+    sheet.remove();
+    expect(shadow.adoptedStyleSheets).toHaveLength(0);
+    host.remove();
   });
 });

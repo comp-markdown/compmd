@@ -371,28 +371,49 @@ ${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
 const declarationsText = (declarations: Declarations) => Object.entries(declarations).map(([property, value]) => `${property}: ${value};`).join(" ");
 
 /**
- * The one sheet a document has for every {@link Stylesheet} in it: the base rules once, then each one's rules. The
- * document adopts it with the first and drops it with the last, so a page more is no change to the document's sheets,
- * which would restyle all of it. It is a constructed stylesheet, which a sandbox's CSP allows, or a `<style>` element
- * where constructed stylesheets aren't supported.
+ * Where a page's rules apply: its document, or the shadow root it is rendered in, which a document's sheets don't
+ * reach (a host's tools that render a page in their own shadow root, as the Developer Tools' preview does).
+ */
+export type StyleRoot = Document | ShadowRoot;
+
+/**
+ * The root `node` is styled in: the shadow root it is in, or its document. A node not yet in a document is styled in
+ * its own document.
+ */
+export function styleRootOf(node: Node): StyleRoot {
+  const root = node.getRootNode();
+  const document = node.ownerDocument ?? (node as Document);
+  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && "host" in root ? (root as ShadowRoot) : document;
+}
+
+/**
+ * The one sheet a root (a document, or a shadow root) has for every {@link Stylesheet} in it: the base rules once, then
+ * each one's rules. The root adopts it with the first and drops it with the last, so a page more is no change to its
+ * sheets, which would restyle all of it. It is a constructed stylesheet, which a sandbox's CSP allows, or a `<style>`
+ * element where constructed stylesheets aren't supported.
  */
 class DocumentSheet {
-  static readonly #all = new WeakMap<Document, DocumentSheet>();
-  readonly #document: Document;
+  static readonly #all = new WeakMap<StyleRoot, DocumentSheet>();
+  readonly #root: StyleRoot;
   readonly #users = new Set<Stylesheet>();
   #sheet: CSSStyleSheet | undefined;
   #element: HTMLStyleElement | undefined;
   #next = 0;
   #text = "";
 
-  static of(document: Document): DocumentSheet {
-    let sheet = DocumentSheet.#all.get(document);
-    if (!sheet) DocumentSheet.#all.set(document, (sheet = new DocumentSheet(document)));
+  static of(root: StyleRoot): DocumentSheet {
+    let sheet = DocumentSheet.#all.get(root);
+    if (!sheet) DocumentSheet.#all.set(root, (sheet = new DocumentSheet(root)));
     return sheet;
   }
 
-  private constructor(document: Document) {
-    this.#document = document;
+  private constructor(root: StyleRoot) {
+    this.#root = root;
+  }
+
+  /** The document the root is in. */
+  get #document(): Document {
+    return "host" in this.#root ? this.#root.ownerDocument : this.#root;
   }
 
   /**
@@ -408,12 +429,13 @@ class DocumentSheet {
     if (this.#users.size > 1) return;
     this.write();
     const Sheet = this.#document.defaultView?.CSSStyleSheet;
-    if (Sheet && typeof Sheet.prototype.replaceSync === "function" && "adoptedStyleSheets" in this.#document) {
+    if (Sheet && typeof Sheet.prototype.replaceSync === "function" && "adoptedStyleSheets" in this.#root) {
       this.#sheet = new Sheet();
       this.#sheet.replaceSync(this.#text);
-      this.#document.adoptedStyleSheets = [...this.#document.adoptedStyleSheets, this.#sheet];
+      this.#root.adoptedStyleSheets = [...this.#root.adoptedStyleSheets, this.#sheet];
     } else {
-      this.#element = this.#document.head.appendChild(this.#document.createElement("style"));
+      const parent = "host" in this.#root ? this.#root : this.#root.head;
+      this.#element = parent.appendChild(this.#document.createElement("style"));
       this.#element.textContent = this.#text;
     }
   }
@@ -424,7 +446,7 @@ class DocumentSheet {
       this.write();
       return;
     }
-    if (this.#sheet) this.#document.adoptedStyleSheets = this.#document.adoptedStyleSheets.filter((sheet) => sheet !== this.#sheet);
+    if (this.#sheet) this.#root.adoptedStyleSheets = this.#root.adoptedStyleSheets.filter((sheet) => sheet !== this.#sheet);
     this.#element?.remove();
     this.#sheet = undefined;
     this.#element = undefined;
@@ -444,10 +466,10 @@ class DocumentSheet {
  * The rules of one page, or of a region with a stylesheet of its own, which every layer of it writes to: each styled
  * block gets a class and its rules, and `flush` writes them all at once, into the one sheet its document has for all
  * of them. So many pages in one document share the base rules, and a page whose blocks have no rules never changes
- * the document's styles.
+ * the document's styles. A page in a shadow root has its rules there (`styleRootOf`).
  *
  * @example
- * const sheet = new Stylesheet(document);
+ * const sheet = new Stylesheet(document);              // or styleRootOf(element): its shadow root, or its document
  * element.classList.add(sheet.style(element, blockCss(params, "block")));
  * sheet.flush();
  */
@@ -458,8 +480,8 @@ export class Stylesheet {
   #rules = "";
   #text = "";
 
-  constructor(document: Document) {
-    this.#shared = DocumentSheet.of(document);
+  constructor(root: StyleRoot) {
+    this.#shared = DocumentSheet.of(root);
     this.#shared.join(this);
   }
 
