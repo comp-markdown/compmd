@@ -13,6 +13,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const EXAMPLES = join(import.meta.dirname, "../developers/examples");
 const OUT = join(import.meta.dirname, ".out/part-3");
+/** The servers' address: `localhost` may be IPv6 alone, which Node's `fetch` doesn't try. */
+const HOST = "127.0.0.1";
 
 const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["Chrome", chromium, { channel: "chrome" }],
@@ -39,7 +41,7 @@ async function served(name: string, port: number): Promise<PreviewServer> {
     build: { outDir: join(OUT, name), emptyOutDir: true, target: "es2024" },
   };
   await build(config);
-  return preview({ ...config, preview: { port, strictPort: true } });
+  return preview({ ...config, preview: { host: HOST, port, strictPort: true } });
 }
 
 /**
@@ -111,7 +113,7 @@ describe("the app's own components", () => {
     });
 
     it("mounts stars in the page, follows its click, and gives reviews the app's answer through host", async () => {
-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
+      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
       const stars = page.locator("#page [role=radiogroup] button");
       await expect.poll(() => stars.count(), { timeout: 20_000 }).toBe(5);
       expect(await page.locator("#page").innerText()).toContain("My rating: 3 of 5.");
@@ -127,7 +129,7 @@ describe("the app's own components", () => {
     });
 
     it("mounts spoiler in the page, its content hidden until the reader asks, and hidden again", async () => {
-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
+      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
       const spoiler = page.locator("#page button[aria-expanded]");
       const ending = page.locator("#page").getByText("Estraven is shot at the border");
       await expect.poll(() => spoiler.innerText(), { timeout: 20_000 }).toBe("Show the ending");
@@ -172,10 +174,10 @@ describe("the two page modes", () => {
   });
 
   it("serves compmd/ with the headers the frames need", async () => {
-    const response = await fetch(`http://localhost:${String(port)}/compmd/${frames()}strict.html`);
+    const response = await fetch(`http://${HOST}:${String(port)}/compmd/${frames()}strict.html`);
     expect(response.headers.get("access-control-allow-origin")).toBe("*");
     expect(response.headers.get("content-security-policy")).toBe("sandbox allow-scripts");
-    const runtime = await fetch(`http://localhost:${String(port)}/compmd/${frames()}runtime.js`);
+    const runtime = await fetch(`http://${HOST}:${String(port)}/compmd/${frames()}runtime.js`);
     expect(runtime.headers.get("access-control-allow-origin")).toBe("*");
   });
 
@@ -191,7 +193,7 @@ describe("the two page modes", () => {
     });
 
     it("renders the document in one frame, and in the page with a frame per use, and both follow an input", async () => {
-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
+      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
       const framed = page.frameLocator("#frame iframe").locator("body");
       await expect.poll(() => framed.innerText(), { timeout: 20_000 }).toContain("Tests: 90%");
       expect(await page.locator("#frame iframe").count()).toBe(1);
@@ -215,7 +217,7 @@ describe("the developer tools, on the dev server", () => {
   let server: ViteDevServer;
 
   beforeAll(async () => {
-    server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", cacheDir: join(OUT, "devtools.cache"), server: { port, strictPort: true } });
+    server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", cacheDir: join(OUT, "devtools.cache"), server: { host: HOST, port, strictPort: true } });
     await server.listen();
   });
 
@@ -235,7 +237,7 @@ describe("the developer tools, on the dev server", () => {
     });
 
     it("opens the inspector under the page, which follows the document the app processes again", async () => {
-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/`);
+      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/`);
       const framed = page.frameLocator("#page iframe").locator("body");
       await expect.poll(() => framed.innerText(), { timeout: 20_000 }).toContain("1 of 4 done");
       const inspector = page.locator("#inspector");
@@ -252,7 +254,7 @@ describe("the developer tools, on the dev server", () => {
     });
 
     it("embeds the editor: the page follows the text, and a diagnostic's fix mends it", async () => {
-      const { page, errors } = await opened(browser, `http://localhost:${String(port)}/editor.html`);
+      const { page, errors } = await opened(browser, `http://${HOST}:${String(port)}/editor.html`);
       const tools = page.locator("#tools");
       const framed = tools.frameLocator(".page-frame iframe").locator("body");
       await expect.poll(() => framed.innerText(), { timeout: 20_000 }).toContain("1 of 4 done");
