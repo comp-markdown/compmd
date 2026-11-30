@@ -21403,18 +21403,33 @@
       ],
       "files": [],
       "created_at": "2026-11-29T16:36:51Z",
-      "updated_at": "2026-11-29T19:57:50Z",
+      "updated_at": "2026-11-30T06:45:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
-          "from": "2026-11-29T16:36:51Z"
+          "from": "2026-11-29T16:36:51Z",
+          "to": "2026-11-30T06:45:47Z"
         }
       ],
-      "sprint": "Editors 1: Neovim, Helix and Emacs",
       "with": "user",
-      "number": 481
+      "number": 481,
+      "attempts": [
+        {
+          "from": "2026-11-30T05:26:35Z",
+          "to": "2026-11-30T06:45:46Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-30T06:45:46Z",
+          "kind": "handoff",
+          "text": "MELPA lists a package only after it has been publicly maintained for a month: `comp-markdown/compmd-ts-mode` was first pushed 2026-11-29, so submit on or after 2026-12-29. The recipe builds (`make recipes/compmd-ts-mode`, badge off: `CONFIG='\"(setq package-build-badge-data nil)\"'`) and installs in the sandbox (`emacs -Q --init-directory=sandbox --eval '(package-initialize)'`); the pull request is drafted in the maintainer’s fork, not opened.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2286c-e0fd-7266-b541-f39d9499361a",
