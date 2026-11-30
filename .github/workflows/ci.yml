@@ -48,7 +48,9 @@ jobs:
       - run: node tools/spec-revision/spec-revision.ts check
 
   # The links in what npmjs.com, crates.io and docs.rs show of the published packages, with the network: on pushes to
-  # `main` only, since a site that is down for a moment shouldn't fail a pull request (docs/ci.md, decision 14).
+  # `main` only, since a site that is down for a moment shouldn't fail a pull request (docs/ci.md, decision 14). A link
+  # to this repository's files is checked against the checkout's, as `cargo make links` does: GitHub answers a burst of
+  # them from a runner 503.
   links:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
@@ -57,5 +59,7 @@ jobs:
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           lycheeVersion: v0.24.2
-          args: --config lychee.toml --files-from lychee-inputs.txt
+          args: >-
+            --config lychee.toml --files-from lychee-inputs.txt
+            --remap '^https://github\.com/comp-markdown/compmd/(blob|tree)/main/ file://${{ github.workspace }}/'
           fail: true
