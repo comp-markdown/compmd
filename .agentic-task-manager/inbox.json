@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 8,
+  "next": 10,
   "items": [
     {
       "id": "IN-1",
@@ -102,6 +102,34 @@
         "CMD-485"
       ],
       "decided_at": "2026-11-29T21:08:04Z",
+      "decided_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "IN-8",
+      "text": "**A code block being highlighted when its view is destroyed is still highlighted** (`@compmd/render` 0.14.0, `highlight-queue.js`; `@compmd/sandbox` 0.14.0 host mode).\n\nFound in atm (ATM-789: the page busy for seconds after leaving a review with many comments, on a loaded machine).\n\n**What happens.** A host-mode view holding 180 code blocks (TypeScript) is destroyed before any is highlighted. `CodeBlockView.destroy()` calls `dropHighlight` for each (180 calls), which forgets the 179 still waiting. The one `#run` had already started on goes on: its language's grammar is loaded (here the first TypeScript block, so `typescript` is imported after the destroy) and it is tokenized, for a `<code>` no longer in any document. `#highlight` then skips `drawTokens` only if the block was asked for again, not if it is gone.\n\n**Measured** (Chromium, CPU throttled 10x to stand for a loaded machine, precise coverage from the destroy on): `drop` 180, the queue's forget 179, the grammar import 1, the highlighter's functions running after it. The page's main thread stays busy in Shiki (`findNextMatchSync`, the TypeScript grammar's regexes) for several hundred ms after the views are gone.\n\n**Suggested.** Before asking the highlighter, and again before tokenizing once a grammar has loaded, skip a block that is no longer connected (`target.isConnected`) or was dropped: a dropped job could be marked so `#highlight` returns without calling `highlight` or `drawTokens`. A grammar import already started may finish, but its tokenizing need not run.\n\n**Also worth a look.** The `rendered` event comes before the blocks are highlighted (all 181 texts had reported `rendered`, 0 of 180 blocks were highlighted), so a host that waits for `rendered` can't tell when the highlighting work is over. If `settled()` covers it, that may be enough, but the README could say so.\n\nReproduction: atm's `dashboard/tests/e2e/reviews.spec.ts`, the test \"back from a review with many large comments\" (CPU x10).",
+      "state": "injected",
+      "created_at": "2026-11-30T17:25:14Z",
+      "created_by": "claude:c8e6a7cf",
+      "updated_at": "2026-11-30T17:31:31Z",
+      "from_project": "ATM",
+      "tasks": [
+        "CMD-489"
+      ],
+      "decided_at": "2026-11-30T17:31:31Z",
+      "decided_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "IN-9",
+      "text": "**Host object types in the CEL profile: named, recursive types whose values the host provides, with field presence and the type's own equality**\n\n## The problem\n\nA host's data is often a graph of linked records: a book whose `author` is another record, whose `country` is another, and so on, sometimes in cycles (a task's `parent` is a task). Today a host can only give these to CEL as maps, and maps can't model a link well:\n\n- **An empty link is either an error or a lie.** If the key is absent, `book.author.name` is an error (\"no field 'author'\"). If it holds `null`, it is an error too (\"null has no fields\"). If it holds an empty map, reading works but `has(book.author)` is true when there is no author.\n- **Types can't refer to themselves.** `Type` has no recursive records, so a host can only type a link as deep as one expression reads it. Two reads of the same kind of record then have different types, and `==` between them is refused (\"'==' can't be applied to map(string, dyn) and map(string, dyn)\").\n- **Equality is deep.** Two maps of the same record, read to different depths, are not equal; and on a cyclic graph deep equality has no end. \"The same record\" has to be written `a.id == b.id`.\n- **Messages name maps,** not the host's types: `map(string, dyn)` where a reader expects `Author`.\n- **Every value is built before evaluation,** down to the depth read, including branches the expression never takes.\n\nProbes against 0.14.0 for each representation a host can choose today (absent keys, `null`, empty maps, optionals in fields, lists of zero or one) are summarized at the end.\n\n## What CEL already has for this\n\nCEL lets a host expose objects of its own as values of named types (protobuf messages; and in cel-go, custom types through its type provider, each value implementing field access, `IsSet` for presence and `Equal`). That is how Kubernetes, Envoy and others give CEL their own objects. So this asks for no new language: it is CEL's object types, without protobuf's own parts (type URLs, `Any`, enums, construction syntax).\n\n## The request\n\n1. **A host declares named object types:** each a name and its fields, each field typed, possibly by another object type, itself included (recursion allowed). Declared once, used in any scope.\n2. **The host gives values of them through a trait,** called while evaluating:\n   - a field's value, or its default when it is unset (the host decides the default: `null`, an empty object, a value);\n   - whether a field is set, for `has(x.f)`;\n   - whether two values are equal, for `==` and `!=` (a host can say \"the same record\" by its identity, so cycles never loop).\n3. **The checker types them by name:** a select on a field the type doesn't have is refused where it is written, with the type's name in the message (\"Author has no field 'nam'\"); `==` between two values of one object type checks.\n4. **Evaluation follows CEL's rules** for select, `has()`, `==`, `.?` and comprehensions over lists of them.\n5. **Values may be fetched when read:** the host is asked for a field only when the expression reads it.\n\n## Acceptance tests\n\nWith `book.author.country`, each a link to one record of a declared type, and each link possibly unset:\n\n| Expression | all set | no country | no author |\n|---|---|---|---|\n| `book.author.name` | \"Frank\" | \"Frank\" | the host's default for `name` (e.g. `null`), no error |\n| `book.author.country.name` | \"USA\" | default, no error | default, no error |\n| `has(book.author)` | true | true | false |\n| `has(book.author.country)` | true | false | false |\n| `book.author == other_book.author` (same record, read to different depths) | true | true | — |\n| `task.parent.parent.name` on a cycle (a task its own parent's parent) | evaluates, no loop | | |\n| `book.autor` | refused when checked, naming `Book` | | |\n\nPlus: a field of an object type that is a list of objects of that type (`author.books`), and `exists`, `map` and `filter` over it.\n\n## Probes against 0.14.0 (why the host can't do this itself)\n\n- **Absent keys:** `doc.book.author.name` is an error when a link is missing; `doc.?book.?author.name` works but needs `.?` at every hop, which the checker can't require.\n- **`null`:** `doc.book.author.name` is \"null has no fields\", with `.` and `.?` alike (as the CEL spec says).\n- **Empty maps:** reads give `null`, but `has(doc.book)` is always true, and `==` between records read to different depths is refused.\n- **Optionals in fields:** they nest: `doc.book.author` is `optional(optional(map))`, and `.name` on it is refused.\n- **Lists of zero or one:** `doc.book[?0].author[?0].name` works, but every hop needs `[?0]`, and a plain `[0]` is an error the checker can't catch.",
+      "state": "injected",
+      "created_at": "2026-11-30T17:29:53Z",
+      "created_by": "claude:99abbf78",
+      "updated_at": "2026-11-30T17:31:32Z",
+      "from_project": "FIG",
+      "tasks": [
+        "CMD-490"
+      ],
+      "decided_at": "2026-11-30T17:31:32Z",
       "decided_by": "claude:b9a31f8c"
     }
   ]

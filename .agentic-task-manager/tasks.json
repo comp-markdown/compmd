@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 489,
+    "next_number": 491,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22009,7 +22009,7 @@
       "description": "Asked by the maintainer on 2026-11-30, the spec change approved for it.\n\nThe host contract ([spec §7.4](spec/compmd-spec-v1.md#:~:text=7.4%20The%20host%20contract)) gives a component no language, and a frame doesn't pass `md.lang` on, so a component can't write dates, names or numbers in the document's language: the calendar's day and month names and first day of the week ([the design](docs/first-components.md#calendar), CMD-322), a chart's number formats.\n\n## Change\n- **The spec, §7.4:** `context.lang`, a BCP 47 tag: the box's `lang` param when the use sets one, else the document's `md.lang` (§8), else the processor's default. A change comes as an update, as `scheme` and `type` do. Its changelog entry under `### Unreleased`, and conformance cases where the contract is tested.\n- **`@compmd/render`:** `MountContext.lang`, read as the spec says, and the update when it changes.\n- **`@compmd/sandbox`:** the frames pass it to their renderer.\n- **`@compmd/pack`:** `mountForTest`'s `lang` option, and `draw()`'s context; its README.\n- **Docs:** `docs/writing-a-pack.md`, and the guide's host contract chapter where it lists the context.\n\n## Tests\nThe renderer's and the sandbox's (a framed component in a document with `md.lang: fr`, and a use with `lang=de`), and `mountForTest`'s.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22021,7 +22021,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T17:25:05Z",
-      "updated_at": "2026-11-30T17:25:05Z",
+      "updated_at": "2026-11-30T17:25:12Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22031,7 +22031,69 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 488
+      "number": 488,
+      "started_at": "2026-11-30T17:25:12Z",
+      "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22d82-edf5-7483-8088-405d17551cc7",
+      "name": "Highlighting: a block whose view is gone is not highlighted",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "highlighting"
+      ],
+      "description": "From the inbox (IN-8), found by a host of `@compmd/render` 0.14.0 in host mode.\n\n## The problem\nWhen a view holding many code blocks is destroyed before they are highlighted, `CodeBlockView.destroy()` drops each block (`dropHighlight`), and the queue forgets those still waiting. The one the queue had already started on goes on: its language's grammar is loaded and it is tokenized, for a `<code>` no longer in any document. On a loaded machine the page's main thread stays in Shiki for several hundred ms after the view is gone.\n\n## Change\nIn `npm-packages/render/src/highlight-queue.ts`: skip a block that was dropped or is no longer connected (`isConnected`) before asking the highlighter, and again once a grammar has loaded, before tokenizing; a grammar import already started may finish. A dropped job is marked so it never calls `highlight` or draws its tokens.\n\n## Also\nSay in `@compmd/render`'s README whether `settled()` covers the highlighting (the `rendered` event comes before it): a host that waits for `rendered` can't tell when that work is over. If `settled()` doesn't cover it, say what does.\n\n## Tests\nA view destroyed while its first block's grammar loads: the block is not tokenized and nothing is drawn; the blocks still waiting are never asked for.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/render/src/highlight-queue.ts",
+        "npm-packages/render/src/highlight.test.ts",
+        "npm-packages/render/README.md"
+      ],
+      "created_at": "2026-11-30T17:31:25Z",
+      "updated_at": "2026-11-30T17:31:25Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-30T17:31:25Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 489,
+      "from": [
+        "IN-8"
+      ]
+    },
+    {
+      "id": "01a22d82-edf5-7483-8088-405ed3eeccf1",
+      "name": "Design: host object types in the CEL profile",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel",
+        "spec"
+      ],
+      "description": "From the inbox (IN-9). A design document first, settled with the maintainer before any code (decisions first, tested on real examples, gaps listed).\n\n## The need\nA host's data is often a graph of linked records (a book's `author` is another record, a task's `parent` a task, sometimes in cycles). Today a host can only give them to CEL as maps, and none of the representations works: an absent key or `null` makes `book.author.name` an error, an empty map makes `has(book.author)` true when there is none, optionals nest, one-item lists need `[?0]` at every hop; types can't refer to themselves, so two reads of one kind of record have different types and `==` between them is refused; equality is deep, so it never ends on a cycle; messages say `map(string, dyn)`; and every value is built before evaluation.\n\n## What is asked\nCEL's own object types (as cel-go's type provider has them), without protobuf's parts (type URLs, `Any`, enums, construction syntax):\n1. A host declares named object types, each field typed, possibly by an object type, itself included.\n2. The host gives values through a trait called while evaluating: a field's value, or its default when unset (the host decides it); whether a field is set, for `has()`; whether two values are equal, for `==` and `!=` (by identity, so cycles never loop).\n3. The checker types them by name: an unknown field is refused where written, naming the type (`Book has no field 'autor'`); `==` between two values of one type checks.\n4. Evaluation follows CEL's rules for select, `has()`, `==`, `.?` and comprehensions over lists of them.\n5. A field is fetched only when the expression reads it.\n\n## Acceptance (from the request)\nWith `book.author.country`, each link possibly unset: reads through an unset link give the field's default, no error; `has(book.author)` and `has(book.author.country)` follow what is set; `book.author == other.author` is true for the same record read to different depths; `task.parent.parent.name` on a cycle evaluates without looping; `book.autor` is refused when checked, naming `Book`; a field that is a list of objects of its own type works with `exists`, `map` and `filter`.\n\n## The design should settle\nWhere a host declares the types (spec §8.2's profile, the pure expressions of §8.2, a host's configuration), how the trait looks in the processor's Rust API and its WebAssembly build, what a document's own expressions can reach of them, the checker's messages, and the conformance cases.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/host-object-types.md"
+      ],
+      "created_at": "2026-11-30T17:31:25Z",
+      "updated_at": "2026-11-30T17:31:25Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 490,
+      "from": [
+        "IN-9"
+      ]
     }
   ]
 }
