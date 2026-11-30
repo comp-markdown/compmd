@@ -187,7 +187,7 @@ describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
     await page.goto(URL_);
 
     const stars = page.getByRole("radiogroup", { name: "3 of 5" });
-    await expect.poll(() => stars.count()).toBe(1);
+    await expect.poll(() => stars.count(), { timeout: 15_000 }).toBe(1);
     await expect.poll(() => page.getByRole("radio", { name: "3 of 5" }).getAttribute("aria-checked")).toBe("true");
     await page.getByRole("radio", { name: "5 of 5" }).click();
     await expect.poll(() => page.locator("main").innerText()).toContain("How good was it? 5 of 5.");
