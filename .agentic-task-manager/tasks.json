@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 487,
+    "next_number": 488,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -11012,7 +11012,7 @@
       "description": "A post on writing CompMD in Neovim, Helix and Emacs: what the language server gives (diagnostics, hints, completions), the tree-sitter highlighting, the browser preview beside the editor, and how to install each, with screenshots. Written as a CompMD document in `website/blog/posts/`, in plain wording, drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
         "01a1ebb5-4120-7007-85a3-68f88dfb60a2",
@@ -11022,7 +11022,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-11-30T01:29:10Z",
+      "updated_at": "2026-11-30T01:36:27Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -11059,11 +11059,23 @@
           "kind": "review",
           "text": "CR-229: Blog: CompMD is coming to your editor",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:36:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-229 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T01:36:27Z",
+          "kind": "outcome",
+          "text": "Post written from the user’s draft, with screenshots, figures and logos; draft flag off, published with the 0.14 push (CR-229 approved)",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-11-30T00:23:27Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "666d1b076d0198e7d28e97b0b759681542942f42",
+      "commit": "d91f48dc37d7bdb140df2a9ee11a128f56195206",
       "code_reviews": [
         {
           "id": "01a22a0d-585d-7156-8309-8c968b030cab",
@@ -11071,7 +11083,15 @@
         }
       ],
       "review_requested_at": "2026-11-30T01:24:07Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-11-30T01:24:07Z",
+          "to": "2026-11-30T01:36:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T01:36:27Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef68304fc5f",
@@ -21779,6 +21799,81 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "number": 486
+    },
+    {
+      "id": "01a22a1d-8821-73d1-a1b6-4097ae749c68",
+      "name": "CEL in the Lezer grammar: expressions parsed and highlighted",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-30), in parallel with the 0.14 release.\n\n`@compmd/lezer` (`grammars/compmd-grammars/lezer/`) reads an expression param `(…)` as one opaque `ParamExpression` span and an interpolation `{{…}}` as a path: nothing in an expression is parsed or highlighted, and CEL's triple-quoted and raw strings aren't told apart, so a `)` in one can end the expression (the README's limits). The tree-sitter grammar injects `tree-sitter-cel` there; CodeMirror pages (the playground, the Developer Tools) have nothing.\n\n## The CEL parser that wasn't moved\n\nA CEL expression parser was written for the grammar as commit `ffba24a` (\"a CEL expression parser\", 2026-11-24) in a copy of `lezer-compmd` kept in another project, and never pushed to `comp-markdown/lezer-compmd`, which was moved into `compmd-grammars` (CMD-437) and archived. It is the only part of that repository not moved: every other file of its `main` is in `lezer/`, and the other differences are what `compmd-grammars` changed since.\n\nThe commit: `celParser`, which parses a text that is one CEL expression, in CompMD's profile (spec §8.2), into a Lezer tree, a `CelInvalid` node for what is wrong or missing, so an expression being typed always has a tree; expression params in a document hold the same nodes. `cel-tokens.ts`, `cel-parser.ts`, `cel-parse.ts` and their tests, with changes to `compmd.ts`, `component-parts.ts`, `highlighting.ts`, `index.ts`, `nodes.ts` and the README.\n\n## Work\n\n- Port the commit onto `lezer/` as it is now (the shared `syntax/`, `syntax.ts`, `definition.ts`), the CEL nodes' tags from `syntax/tokens.json` where it has them (the tree-sitter `cel` grammar's captures), so CEL is coloured as in the other editors.\n- CEL's string forms (triple-quoted, raw) parsed, so the README's limit goes.\n- Tests: the commit's, the shared test set's expression spans, and an expression param and an interpolation in a document.\n- Push `compmd-grammars` before the commit here that points to it, with the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "grammars/compmd-grammars/lezer/src/",
+        "grammars/compmd-grammars/lezer/README.md"
+      ],
+      "created_at": "2026-11-30T01:41:48Z",
+      "updated_at": "2026-11-30T01:48:44Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-30T01:41:48Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 487,
+      "started_at": "2026-11-30T01:41:56Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "5bb44a444eece274544f00acbbeadabeb1abed14",
+      "notes": [
+        {
+          "at": "2026-11-30T01:46:24Z",
+          "kind": "note",
+          "text": "Correction: nothing in this repository uses `@compmd/lezer` (the Developer Tools and the playground highlight otherwise); it is the grammar published for any CodeMirror page. The CEL work is compmd-grammars `ceaea10`, pointed to by `5bb44a4`.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:46:25Z",
+          "kind": "review",
+          "text": "CR-230: CEL in the Lezer grammar",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:47:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-230 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T01:48:44Z",
+          "kind": "outcome",
+          "text": "CEL in `@compmd/lezer` (compmd-grammars `ceaea10`); CR-230 approved. The grammars push waits for the release push.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "code_reviews": [
+        {
+          "id": "01a22a21-c1cc-758d-83cb-fa3b483d70e4",
+          "ref": "CR-230"
+        }
+      ],
+      "review_requested_at": "2026-11-30T01:46:25Z",
+      "reviews": [
+        {
+          "from": "2026-11-30T01:46:25Z",
+          "to": "2026-11-30T01:47:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T01:48:44Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -10,6 +10,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BLOG_FOLDER } from "./blog.ts";
 
 const PORT = 4192;
+const HOST = "127.0.0.1";
+const ORIGIN = `http://${HOST}:${String(PORT)}`;
 const PAGES = ["spec/", "guides/", "guides/developers/", "guides/developers/quick-start/", "blog/", "blog/hello-world/"];
 /** The site's desk colour in the light scheme, `--desk` in `src/base.css`. */
 const DESK = "rgb(233, 237, 241)";
@@ -23,7 +25,7 @@ let server: ViteDevServer;
 
 beforeAll(async () => {
   const root = join(import.meta.dirname, "..");
-  server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", server: { port: PORT, strictPort: true } });
+  server = await createServer({ root, configFile: join(root, "vite.config.ts"), logLevel: "warn", server: { host: HOST, port: PORT, strictPort: true } });
   await server.listen();
 }, 60_000);
 
@@ -34,7 +36,7 @@ afterAll(async () => {
 describe("the dev server's PDFs", () => {
   // Printed from the working tree when asked for, as the build prints them, not the HTML page a missing file would get.
   it.each(["guides/authors/compmd-authors-guide.pdf", "guides/developers/compmd-developers-guide.pdf", "spec/compmd-spec-draft.pdf"])("serves /%s as a PDF", async (path) => {
-    const response = await fetch(`http://localhost:${String(PORT)}/${path}`);
+    const response = await fetch(`${ORIGIN}/${path}`);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
     expect(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
@@ -54,7 +56,7 @@ describe.each(BROWSERS)("the dev server's pages in %s", (name, type, launch) => 
 
   it.each(PAGES)("/%s is styled before any script runs", async (path) => {
     const page = await browser.newPage({ javaScriptEnabled: false, colorScheme: "light" });
-    await page.goto(`http://localhost:${String(PORT)}/${path}`);
+    await page.goto(`${ORIGIN}/${path}`);
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(DESK);
     await page.close();
   }, 60_000);
@@ -63,7 +65,7 @@ describe.each(BROWSERS)("the dev server's pages in %s", (name, type, launch) => 
     const page = await browser.newPage();
     const saved = join(BLOG_FOLDER, "posts", `saved-in-${name.toLowerCase()}.comp.md`);
     try {
-      await page.goto(`http://localhost:${String(PORT)}/blog/`);
+      await page.goto(`${ORIGIN}/blog/`);
       await page.waitForTimeout(500);
       await writeFile(saved, `---\ntitle: Saved in ${name}\ndate: 2026-11-23\nsummary: A post saved while the list is open.\ndraft: true\n---\n\nText.\n`);
       await expect.poll(() => page.locator("main").innerText(), { timeout: 20_000 }).toContain(`Saved in ${name}`);
@@ -77,7 +79,7 @@ describe.each(BROWSERS)("the dev server's pages in %s", (name, type, launch) => 
     const page = await browser.newPage({ colorScheme: "light" });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`http://localhost:${String(PORT)}/guides/developers/quick-start/`);
+    await page.goto(`${ORIGIN}/guides/developers/quick-start/`);
     await expect.poll(() => page.locator("link[data-dev]").count(), { timeout: 20_000 }).toBe(0);
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(DESK);
     expect(errors).toEqual([]);
