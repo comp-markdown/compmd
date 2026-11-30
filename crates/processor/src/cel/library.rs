@@ -110,7 +110,8 @@ pub(crate) enum Returns {
     Unwrapped(usize),
     /// The value's type of the optional at this index joined with the type of the argument after it: `orValue(v)`.
     UnwrappedOr(usize),
-    /// An optional of the type of the argument at this index: `optional.of(v)`; `optional(dyn)` without one.
+    /// An optional of the type of the argument at this index: `optional.of(v)`; without one, `optional.none()`, an
+    /// optional whose value's type is unbound, which takes the type it is joined with.
     Optional(usize),
 }
 
@@ -135,9 +136,9 @@ impl Returns {
                 _ => Type::Dyn,
             },
             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
-            Self::Unwrapped(i) => unwrapped(arg(i)),
+            Self::Unwrapped(i) => unwrapped(arg(i)).cel().clone(),
             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
-            Self::Optional(i) => Type::optional(arg(i)),
+            Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
         }
     }
 }
@@ -530,7 +531,16 @@ mod tests {
         );
         assert_eq!(
             Returns::Optional(0).type_for(&[]),
-            Type::optional(Type::Dyn)
+            Type::optional(Type::Unbound)
+        );
+        let none = Type::optional(Type::Unbound);
+        assert_eq!(
+            Returns::Unwrapped(0).type_for(std::slice::from_ref(&none)),
+            Type::Dyn
+        );
+        assert_eq!(
+            Returns::UnwrappedOr(0).type_for(&[none, Type::Double]),
+            Type::Double
         );
     }
 }

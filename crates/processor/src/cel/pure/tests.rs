@@ -81,6 +81,36 @@ fn a_distance_is_read_and_shown() {
 }
 
 #[test]
+fn optional_none_takes_its_type_from_the_other_branch_or_element() {
+    let typed = |source: &str| compiled(source, &text()).result_type().clone();
+    let optional_double = Type::optional(Type::Double);
+    for source in [
+        "text == \"\" ? optional.none() : optional.of(1.5)",
+        "text == \"\" ? optional.of(1.5) : optional.none()",
+        "text == \"a\" ? optional.of(1.5) : text == \"b\" ? optional.none() : optional.of(2.5)",
+        "text == \"a\" ? optional.none() : text == \"b\" ? optional.none() : optional.of(2.5)",
+    ] {
+        assert_eq!(typed(source), optional_double, "{source}");
+    }
+    assert_eq!(
+        typed("[optional.of(1.5), optional.none()]"),
+        Type::list(optional_double.clone())
+    );
+    assert_eq!(
+        typed("optional.none().orValue(2.5)"),
+        Type::Double,
+        "orValue gives the default's type"
+    );
+    // The mistake it catches: meant to give an optional double, it gives an optional string on one branch.
+    let mistaken = typed("text == \"\" ? optional.none() : optional.of(text)");
+    assert_eq!(mistaken, Type::optional(Type::String));
+    assert!(!mistaken.fits(&optional_double));
+    // On its own, an optional of no type yet fits any optional.
+    assert!(typed("optional.none()").fits(&optional_double));
+    assert_eq!(typed("optional.none()").to_string(), "optional(dyn)");
+}
+
+#[test]
 fn md_is_refused_wherever_it_is_read() {
     for (source, at) in [
         ("md.doc.title", 0),

@@ -42,6 +42,10 @@ pub enum Type {
     Optional(Rc<Type>),
     /// Any type, checked when evaluated.
     Dyn,
+    /// No type yet: the value of `optional.none()`, which has none. It is `dyn` wherever it is used ([`Type::cel`]),
+    /// and a join takes the other type, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`, as
+    /// cel-go's checker unifies its type parameter.
+    Unbound,
 }
 
 impl Type {
@@ -118,14 +122,14 @@ impl Type {
         }
     }
 
-    /// The type CEL has for this one: a `date` is a `string` (spec §8.2); every other type is its own. The
-    /// operators and the functions take a type by it, so a date goes wherever a string goes.
+    /// The type CEL has for this one: a `date` is a `string` (spec §8.2), an unbound type is `dyn`; every other type
+    /// is its own. The operators and the functions take a type by it, so a date goes wherever a string goes.
     #[must_use]
     pub fn cel(&self) -> &Self {
-        if *self == Self::Date {
-            &Self::String
-        } else {
-            self
+        match self {
+            Self::Date => &Self::String,
+            Self::Unbound => &Self::Dyn,
+            other => other,
         }
     }
 
@@ -134,13 +138,14 @@ impl Type {
         types.into_iter().reduce(Self::join).unwrap_or(Self::Dyn)
     }
 
-    /// One type for values of two: the same type; the other one when one is `null` (an absent value); a record of
-    /// all the fields of two records, since a field may be missing from some records of data; `dyn` otherwise.
+    /// One type for values of two: the same type; the other one when one is `null` (an absent value) or unbound
+    /// (`optional.none()`'s value); a record of all the fields of two records, since a field may be missing from some
+    /// records of data; `dyn` otherwise.
     #[must_use]
     pub fn join(self, other: Self) -> Self {
         match (self, other) {
             (a, b) if a == b => a,
-            (Self::Null, other) | (other, Self::Null) => other,
+            (Self::Null | Self::Unbound, other) | (other, Self::Null | Self::Unbound) => other,
             (Self::Record(a), Self::Record(b)) => {
                 let mut fields = (*a).clone();
                 for (name, ty) in b.iter() {
@@ -169,7 +174,10 @@ impl Type {
     /// Whether this is a number type, or `dyn`.
     #[must_use]
     pub fn is_numeric(&self) -> bool {
-        matches!(self, Self::Int | Self::Uint | Self::Double | Self::Dyn)
+        matches!(
+            self.cel(),
+            Self::Int | Self::Uint | Self::Double | Self::Dyn
+        )
     }
 
     /// Whether a value of this type can be given where `expected` is asked for: `dyn` fits everywhere and takes
@@ -208,7 +216,8 @@ impl fmt::Display for Type {
             Self::Map(key, value) => write!(f, "map({key}, {value})"),
             Self::Record(_) => f.write_str("map(string, dyn)"),
             Self::Optional(value) => write!(f, "optional({value})"),
-            Self::Dyn => f.write_str("dyn"),
+            // As CEL writes a type it doesn't know: `optional.none()` is an `optional(dyn)` on its own.
+            Self::Dyn | Self::Unbound => f.write_str("dyn"),
         }
     }
 }

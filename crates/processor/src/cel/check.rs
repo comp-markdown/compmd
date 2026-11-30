@@ -398,7 +398,8 @@ impl<'a> Checker<'a> {
 /// value, and stays optional.
 fn unwrapped(ty: Type) -> (Type, bool) {
     match ty {
-        Type::Optional(value) => ((*value).clone(), true),
+        // `optional.none()`'s value, of no type yet, is read as `dyn`.
+        Type::Optional(value) => (value.cel().clone(), true),
         other => (other, false),
     }
 }
