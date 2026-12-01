@@ -6,17 +6,20 @@ import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 import { styleRootOf } from "./styles.ts";
 
+/** A document of happy-dom's, made in Node, typed as the DOM's. */
+const documentOutsideBrowser = (): Document => new Window().document as unknown as Document;
+
 describe("the root a node is styled in, outside a browser", () => {
   it("is its document", () => {
-    const { document } = new Window();
+    const document = documentOutsideBrowser();
     const container = document.body.appendChild(document.createElement("div"));
-    expect(styleRootOf(container as unknown as Node)).toBe(document);
+    expect(styleRootOf(container)).toBe(document);
   });
 
   it("is the shadow root it is in", () => {
-    const { document } = new Window();
+    const document = documentOutsideBrowser();
     const shadow = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
     const container = shadow.appendChild(document.createElement("div"));
-    expect(styleRootOf(container as unknown as Node)).toBe(shadow);
+    expect(styleRootOf(container)).toBe(shadow);
   });
 });

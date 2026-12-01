@@ -22413,7 +22413,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-11-30T20:20:38Z",
-      "updated_at": "2026-11-30T23:37:42Z",
+      "updated_at": "2026-12-01T00:23:13Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22424,7 +22424,7 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 491,
-      "commit": "3ef1e7c4f748fb2355f232ceef1c9a7864676126",
+      "commit": "e059f6c7f220bf6990b200c5bf0cd56ed8e3ec03",
       "blocks": [
         {
           "from": "2026-11-30T20:36:05Z",
