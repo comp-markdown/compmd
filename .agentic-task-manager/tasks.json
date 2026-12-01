@@ -24198,13 +24198,13 @@
       "description": "Split from CMD-504: the repository `comp-markdown/index` has GitHub Pages on, built by a workflow, with its domain set to `index.compmd.dev`. What is left is the maintainer's: a `CNAME` record in Route 53, `index.compmd.dev` to `comp-markdown.github.io`, beside the site's records (website/README.md, *Deploying*). The organization's verification of `compmd.dev` covers the subdomain. Then check that the repository's Pages settings show the domain verified and enforce HTTPS.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-193f8293706d"
       ],
       "files": [],
       "created_at": "2026-12-01T06:57:04Z",
-      "updated_at": "2026-12-01T17:46:14Z",
+      "updated_at": "2026-12-01T18:24:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24217,7 +24217,44 @@
       "with": "user",
       "number": 512,
       "started_at": "2026-12-01T17:46:14Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "ecca5d0182134773cf7e9b52632bb30c9383e86c",
+      "code_reviews": [
+        {
+          "id": "01a232c0-e99c-77d8-9f09-cf83da78efbe",
+          "ref": "CR-267"
+        }
+      ],
+      "review_requested_at": "2026-12-01T17:57:13Z",
+      "notes": [
+        {
+          "at": "2026-12-01T17:57:13Z",
+          "kind": "review",
+          "text": "CR-267: DNS: index.compmd.dev",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T18:23:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-267 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T18:24:02Z",
+          "kind": "outcome",
+          "text": "index.compmd.dev served by GitHub Pages over HTTPS, approved in CR-267.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T17:57:13Z",
+          "to": "2026-12-01T18:23:54Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T18:24:02Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23095-d61e-7750-8a7e-ec3549416ff3",
@@ -24449,7 +24486,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 3 to 5, in `crates/processor/src/cel/`:\n\n- `Type::Object(id)` resolved through the declarations in the checker's scope, with `Display` by label (identifier beside it when they differ), `fits` and `join`;\n- select on an object: the field's type, an optional field as `optional(T)`; an unknown field is F024 with the nearest field, for `x.f`, `has(x.f)` and `x.?f`; `.?` on an optional field doesn't nest;\n- `==`/`!=` only between one object type; an object isn't a map (`in`, `size()`, comprehensions refuse it);\n- CEL's optional entries in literals: `{?\"k\": v}` and `[?x]`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508d0a8ef3aa"
       ],
@@ -24457,7 +24494,7 @@
         "crates/processor/src/cel/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T17:34:07Z",
+      "updated_at": "2026-12-01T19:00:55Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24470,7 +24507,43 @@
       "number": 516,
       "started_at": "2026-12-01T17:25:30Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "2378535df28b1004f80f82acc5d9cf3f1d45a75f"
+      "commit": "2378535df28b1004f80f82acc5d9cf3f1d45a75f",
+      "code_reviews": [
+        {
+          "id": "01a232c5-f952-7010-94e8-e74adeb13bbc",
+          "ref": "CR-268"
+        }
+      ],
+      "review_requested_at": "2026-12-01T18:02:45Z",
+      "notes": [
+        {
+          "at": "2026-12-01T18:02:45Z",
+          "kind": "review",
+          "text": "CR-268: Host object types: the checker",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T19:00:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-268 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T19:00:55Z",
+          "kind": "outcome",
+          "text": "The checker types host objects, and optional entries; approved in CR-268.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T18:02:45Z",
+          "to": "2026-12-01T19:00:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T19:00:55Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508f9f797d40",
@@ -24483,7 +24556,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 4 to 7, in `crates/processor/src/cel/`:\n\n- `Value::Object { ty, id }` and the empty object;\n- a field read through `Objects`, once per processing and kept (failures too), costing a step plus the size of the first answer;\n- an unset field: the empty object, none, the `default` or the zero value;\n- a value that doesn't fit its field reads as default/none, counted for one warning per type and field;\n- `has()`, `.?`, identity equality (the empty object equals nothing; different types are false through `dyn`), `in` by identity;\n- a failed read is an error with the host's message;\n- optional entries in literals evaluated.\n\nTests for the *Examples* rows that are expressions, and a cycle (`task.parent.parent.name`).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508e4b9763b1"
       ],
@@ -24491,7 +24564,7 @@
         "crates/processor/src/cel/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T19:00:59Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24501,7 +24574,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 517
+      "number": 517,
+      "started_at": "2026-12-01T19:00:59Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-509017ce7e2d",

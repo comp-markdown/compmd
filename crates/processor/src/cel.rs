@@ -13,7 +13,9 @@ pub(crate) mod functions;
 mod getters;
 mod lexer;
 pub(crate) mod library;
+mod object_reader;
 mod object_type;
+mod object_value;
 mod ops;
 pub(crate) mod optionals;
 mod parser;
@@ -31,7 +33,9 @@ mod variables;
 pub(crate) mod zones;
 
 pub use eval::BUDGET;
+pub use object_reader::{Misfit, OBJECT_KEY, ObjectReader};
 pub use object_type::ObjectRef;
+pub use object_value::Object;
 pub use parser::MAX_DEPTH;
 pub use paths::{FieldBy, ReadPath, Segment};
 pub use pure::Pure;
@@ -310,6 +314,17 @@ impl Program {
     /// budget spent.
     pub fn evaluate(&self, values: &Values, functions: &dyn Functions) -> Result<Value, Error> {
         eval::evaluate(&self.expr, values, functions, BUDGET)
+    }
+
+    /// Evaluates the program within `budget` steps, for tests of what an evaluation spends.
+    #[cfg(test)]
+    pub(crate) fn evaluate_within(
+        &self,
+        values: &Values,
+        functions: &dyn Functions,
+        budget: u64,
+    ) -> Result<Value, Error> {
+        eval::evaluate(&self.expr, values, functions, budget)
     }
 
     /// Each field the program selects by dot under `path`, `md.doc` say, in the order they are written: its name,

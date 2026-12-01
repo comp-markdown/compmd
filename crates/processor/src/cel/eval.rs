@@ -3,6 +3,8 @@
 use super::ast::{Expr, Macro, OPTIONAL};
 use super::functions::Function;
 use super::library;
+use super::object_reader::Read;
+use super::object_value::Object;
 use super::optionals::OptionalFunction;
 use super::value::{Key, Value};
 use super::{Error, Functions, Values};
@@ -86,9 +88,10 @@ impl<'a> Evaluator<'a> {
                 .ok_or_else(|| Error::evaluation(*at, format!("unknown name '{name}'"))),
             Expr::Select(operand, field, at) => {
                 let operand = self.eval(operand)?;
-                within(&operand, |value| {
-                    select(value, field, *at)?
-                        .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'")))
+                within(&operand, |value| match value {
+                    Value::Object(object) => self.object_field(object, field, *at),
+                    value => select(value, field, *at)?
+                        .ok_or_else(|| Error::evaluation(*at, format!("no field '{field}'"))),
                 })
             }
             Expr::Index(operand, index, at) => {
@@ -157,15 +160,7 @@ impl<'a> Evaluator<'a> {
                 }
                 Ok(Value::Map(Rc::new(map)))
             }
-            Expr::Has(operand, field, at, _) => match self.eval(operand)? {
-                Value::Map(entries) => Ok(Value::Bool(
-                    entries.contains_key(&Key::String(Rc::from(field.as_str()))),
-                )),
-                other => Err(Error::evaluation(
-                    *at,
-                    format!("has() needs a map, not {}", other.kind()),
-                )),
-            },
+            Expr::Has(operand, field, at, field_at) => self.has(operand, field, *at, *field_at),
             Expr::Comprehension {
                 kind,
                 range,
@@ -185,7 +180,77 @@ impl<'a> Evaluator<'a> {
         at: usize,
     ) -> Result<Value, Error> {
         let operand = self.eval(operand)?;
-        found(&operand, |value| select(value, field, at))
+        let object = match &operand {
+            Value::Object(object) => Some(object),
+            Value::Optional(Some(value)) => match &**value {
+                Value::Object(object) => Some(object),
+                _ => None,
+            },
+            _ => None,
+        };
+        match object {
+            Some(object) => self.optional_object_field(&Rc::clone(object), field, at),
+            None => found(&operand, |value| select(value, field, at)),
+        }
+    }
+
+    /// `has(operand.field)`: whether a map has the key, or a host's record a value for the field (at `field_at` when
+    /// the host couldn't read it).
+    fn has(
+        &mut self,
+        operand: &'a Expr,
+        field: &str,
+        at: usize,
+        field_at: usize,
+    ) -> Result<Value, Error> {
+        match self.eval(operand)? {
+            Value::Map(entries) => Ok(Value::Bool(
+                entries.contains_key(&Key::String(Rc::from(field))),
+            )),
+            Value::Object(object) => {
+                let read = object.reader().has(&object, field);
+                self.answer(read, field_at)
+            }
+            other => Err(Error::evaluation(
+                at,
+                format!("has() needs a map, not {}", other.kind()),
+            )),
+        }
+    }
+
+    /// `object.?field`: the field when the record has a value for it, none otherwise; an optional field's own
+    /// optional, not nested (spec §8.6).
+    fn optional_object_field(
+        &mut self,
+        object: &Rc<Object>,
+        field: &str,
+        at: usize,
+    ) -> Result<Value, Error> {
+        let has = object.reader().has(object, field);
+        let set = matches!(self.answer(has, at)?, Value::Bool(true));
+        let value = self.object_field(object, field, at)?;
+        Ok(match value {
+            Value::Optional(_) => value,
+            value if set => Value::optional(Some(value)),
+            _ => Value::optional(None),
+        })
+    }
+
+    /// `object.field`, read through its reader, the budget spent for what the host gave when this read asked it.
+    fn object_field(
+        &mut self,
+        object: &Rc<Object>,
+        field: &str,
+        at: usize,
+    ) -> Result<Value, Error> {
+        let read = object.reader().field(object, field);
+        self.answer(read, at)
+    }
+
+    /// A read's value, or its error at `at`, with the budget spent for what the host gave.
+    fn answer(&mut self, read: Read, at: usize) -> Result<Value, Error> {
+        self.spend(at, read.asked)?;
+        read.value.map_err(|message| Error::evaluation(at, message))
     }
 
     /// `operand[?index]`: the element or the key's value as an optional, none when there is none.

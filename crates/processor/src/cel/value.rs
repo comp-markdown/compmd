@@ -1,6 +1,8 @@
 //! Values, their equality and order, their JSON form, and how they are written as text (spec §8.1).
 
 use super::ast::Literal;
+use super::object_reader::OBJECT_KEY;
+use super::object_value::Object;
 use super::time;
 use crate::tree::{DeclaredType, TypeName};
 use indexmap::IndexMap;
@@ -34,6 +36,8 @@ pub enum Value {
     Map(Rc<IndexMap<Key, Value>>),
     /// An optional value (CEL's optional types): `optional.of(v)`, or `optional.none()`.
     Optional(Option<Rc<Value>>),
+    /// One of a host's objects (spec §8.6), whose fields are read when an expression reads them.
+    Object(Rc<Object>),
 }
 
 /// A map key: an `int`, `uint`, `bool` or `string`, as in CEL. Number keys are equal by value, so `1` and `1u`
@@ -275,6 +279,17 @@ impl Value {
             Self::Optional(value) => value
                 .as_ref()
                 .map_or(Json::Null, |value| value.json_with(double)),
+            // As the host gives one: its type and its id, none of its fields.
+            Self::Object(object) => {
+                let mut json = serde_json::Map::from_iter([(
+                    OBJECT_KEY.to_string(),
+                    Json::from(object.ty().id()),
+                )]);
+                if let Some(id) = object.id() {
+                    json.insert("id".into(), Json::from(id));
+                }
+                Json::Object(json)
+            }
         }
     }
 
@@ -293,6 +308,7 @@ impl Value {
             Self::List(_) => "list",
             Self::Map(_) => "map",
             Self::Optional(_) => "optional",
+            Self::Object(_) => "object",
         }
     }
 
@@ -321,6 +337,8 @@ impl Value {
             }
             (Self::Null, Self::Null) | (Self::Optional(None), Self::Optional(None)) => true,
             (Self::Optional(Some(a)), Self::Optional(Some(b))) => a.equals_visiting(b, visited),
+            // Identity: one record, however deep each was read (spec §8.6).
+            (Self::Object(a), Self::Object(b)) => a.is_same_record(b),
             _ => self.order(other) == Ok(Some(Ordering::Equal)),
         }
     }
@@ -369,6 +387,7 @@ impl Value {
                 _ => return Err("a map is written only when it has a string 'name'"),
             },
             Self::List(_) => return Err("a list isn't written; use each, or md.list()"),
+            Self::Object(_) => return Err("an object can't be shown; show one of its fields"),
             other => other.text(),
         }))
     }
@@ -383,7 +402,9 @@ impl Value {
             Self::Bool(b) => b.to_string(),
             Self::Timestamp(t) => time::format_timestamp(*t),
             Self::Duration(d) => time::format_duration(*d),
-            Self::Null | Self::List(_) | Self::Map(_) => self.to_json().to_string(),
+            Self::Null | Self::List(_) | Self::Map(_) | Self::Object(_) => {
+                self.to_json().to_string()
+            }
             Self::Optional(None) => "optional.none()".to_string(),
             Self::Optional(Some(value)) => format!("optional.of({})", value.text()),
         }

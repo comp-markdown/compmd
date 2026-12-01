@@ -29,7 +29,6 @@ impl ObjectRef {
     pub fn id(&self) -> &str {
         &self.id
     }
-
     /// Its declaration.
     fn declared(&self) -> &ObjectType {
         self.types
