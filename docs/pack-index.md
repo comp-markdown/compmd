@@ -19,7 +19,7 @@ Developer Tools and any other application read it. It replaces the Components se
 
 ## Decisions
 
-Settled with the user on 2026-12-01: 1 to 7, 13 and 15. Proposed here, for review: 8 to 12 and 14.
+Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, for review: 8 to 10, 12, 14 and 16.
 
 1. **An index over npm, not a registry.** Packs are published to npm and fetched from it, as now; the index only
    describes them. CompMD stores and serves no one's code, runs no accounts, and the registry companion doesn't change
@@ -110,13 +110,49 @@ Settled with the user on 2026-12-01: 1 to 7, 13 and 15. Proposed here, for revie
     |---|---|---|
     | For | tools: the language server, the Developer Tools, the website's build, anyone's | readers choosing a component |
     | What | the index's files only (decision 8): `/v1/packs.json`, `/v1/names.json`, each entry, each demo's files; at `/`, a short page saying what the index is, linking to the format and to how to list a pack | the list of packs by category, and a page per pack: its components' params and docs, its README, its demo drawn live, Try it in the playground, how to import it |
-    | Made by | the index's workflow, from the listing and npm | the website's build, from the index as it is then |
-    | Updates | when the builder runs (G3) | at each site deploy, and when the index changes: the index's workflow asks the site's to deploy (a `repository_dispatch`), so a new pack's page follows within minutes |
-    | Served with | `Access-Control-Allow-Origin: *`, as GitHub Pages serves every file, so a page or an editor anywhere can read it | the site's own pages, as the guides and the spec |
+    | Made by | the index's workflow, from the listing and npm | the reader's browser, from the index, each time the page opens (decided by the user, 2026-12-01) |
+    | Updates | when the builder runs (G3) | as soon as the index does: the site isn't built again for a new pack or version |
+    | Served with | `Access-Control-Allow-Origin: *`, as GitHub Pages serves every file, so a page or an editor anywhere can read it | the site's own static files: one page, its script and its styles |
 
     So there is one source of what a pack is, the entry, and two readers of it: tools, which read the JSON, and people,
-    who read the site's pages made from it. Nothing about a pack is written for the site by hand. A pack's page links
-    to its entry, and the index's root page links to the site's list.
+    who read the page the site's script makes from it. Nothing about a pack is written for the site by hand. A pack's
+    page links to its entry, and the index's root page links to the site's list.
+
+16. **The builder's input and output.** One run of the builder is a function of what it reads, so two runs on the same
+    input write the same files:
+
+    | In | From |
+    |---|---|
+    | The listing: each listed pack's name, and each withdrawn one's with its reason | `listing.json`, in the index repository |
+    | The index as published: which entries exist already | the files the last run published (the Pages branch) |
+    | Each listed pack's versions on npm: each version's tarball URL, `integrity`, publish time, and whether it is deprecated or unpublished | the registry's metadata for the pack (`@compmd/registry`) |
+    | Each version that has no entry yet: its files | its tarball, checked against its `integrity` and the size cap (10 MB unpacked, as a host's default), then unpacked |
+    | The built-ins: `@compmd/core`'s and `@compmd/basics`' documents, and the processor's version | the processor `@compmd/index` is built with |
+
+    | Out | When |
+    |---|---|
+    | `packs/<scope>/<name>/<version>.json`, the entry, and the demo's files beside it | once, for each version without an entry; never written again but to add `withdrawn` |
+    | `packs.json` and `names.json`, rewritten | every run: from all entries, the listing and npm's deprecations |
+    | The built-ins' entries | when the processor's version is new |
+    | A report: each version it couldn't build, and why (a tarball that doesn't match its integrity, a pack over the cap, a document with an F diagnostic, no `compmd` field) | every run, as the workflow's summary; such a version has no entry and is tried again at the next run, so a fix to the builder reaches it |
+
+    It runs no pack code (decision 5), writes nothing but the index's files, and reads nothing but npm and its own repository.
+
+17. **The Components page is rendered in the browser** (decided by the user, 2026-12-01). `compmd.dev/components/` is
+    one static page, the site's header and footer around an empty main, built with the site; its script reads the index
+    and draws what the address names:
+    - `/components/`, the list: `packs.json`, grouped by category, each card a pack's name, summary, licence and
+      category, with no picture (decision 5: none in the index, and the page draws no demo for a list);
+    - `/components/?pack=@scope/name`, a pack's page: its newest entry, or `&version=` for another, with its
+      components' params and docs and its README rendered by the processor (`plainHtml`, as the site renders Markdown),
+      how to import it, and its demo drawn live in the strict sandbox with the pack fetched from npm, as the
+      playground fetches one. Try it opens the same demo in the playground. A query, not a path, since GitHub Pages
+      serves only files: every address is the one page.
+    - Until the index answers, the page says it is loading; without the script, or when the index can't be reached, it
+      says so and links to `index.compmd.dev`. The site's own search doesn't list packs (its index is built with the
+      site); the page has a filter of its own over `packs.json`.
+    - The site's checks open it against a copy of the index served from the test (a fixture), so they never depend on
+      the live index.
 
 14. **The builder is a package of this repository, `@compmd/index`**, with the index's types and a reader for clients.
     It uses `@compmd/registry` to find versions and fetch tarballs (checked against their integrity and the host's size
@@ -127,8 +163,8 @@ Settled with the user on 2026-12-01: 1 to 7, 13 and 15. Proposed here, for revie
 
 - **The website's Components section** (CMD-12, rebuilt on this): its list from `packs.json`, grouped by category; a
   page per pack from its newest entry, with its components' params and docs, its README, and its demo drawn live in the
-  strict sandbox with the pack fetched from npm; Try it opens the demo in the playground. Built at the site's build from
-  the index as it is then.
+  strict sandbox with the pack fetched from npm; Try it opens the demo in the playground. Rendered in the reader's
+  browser from the index (decision 17).
 - **The language server**: the index as a known-pack source (decision 7), for completion, auto-import and quick fixes
   for names nothing gives; hover docs for any listed component, from the entry of the version imported; a
   `compmd.packs.index` setting (the root URL), off with `compmd.packs.network: false`.
@@ -139,10 +175,10 @@ Settled with the user on 2026-12-01: 1 to 7, 13 and 15. Proposed here, for revie
 
 What this design doesn't settle yet, for the review:
 
-- **G1. Hosting:** settled, `comp-markdown/index` at `index.compmd.dev` (decisions 13 and 15). Its deploy asking the site's needs a token in the index repository's secrets that may start the site's workflow.
-- **G2. `compmd.demo`** (decision 11) is a change to the registry companion, as `compmd.category` was.
+- **G1. Hosting:** settled, `comp-markdown/index` at `index.compmd.dev` (decisions 13 and 15); the site needs no deploy when the index changes (decision 17).
+- **G2. `compmd.demo`:** settled, the field (decision 11), a change to the registry companion as `compmd.category` was; its wording goes with the companion spec's task.
 - **G3. The builder's schedule:** hourly, or on a webhook from npm (which needs a server).
-- **G4. Pictures:** none in the index (decision 5). The website takes its own at its build, in its sandbox; another client would draw the demo itself.
+- **G4. Pictures:** none in the index (decision 5), and none on the website's list (decision 17): a pack's own page draws its demo live. Pictures in the index would need the builder to run pack code, in a sandbox (decision 5's second version).
 - **G5. Moderation load:** who reviews listing pull requests besides the maintainer, and in what time.
 
 ## Tasks it leads to
