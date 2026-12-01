@@ -39,6 +39,22 @@ impl Macro {
     }
 }
 
+/// An element of a list literal: `x`, or `?x`, an optional left out when it is none (CEL's optional entries).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Element {
+    pub(crate) expr: Expr,
+    pub(crate) optional: bool,
+}
+
+/// An entry of a map literal: `key: value`, or `?key: value`, whose optional value leaves the entry out when it is
+/// none (CEL's optional entries).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Entry {
+    pub(crate) key: Expr,
+    pub(crate) value: Expr,
+    pub(crate) optional: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Expr {
     Literal(Literal, At),
@@ -65,8 +81,8 @@ pub(crate) enum Expr {
     And(Box<Expr>, Box<Expr>, At),
     Or(Box<Expr>, Box<Expr>, At),
     Conditional(Box<Expr>, Box<Expr>, Box<Expr>, At),
-    List(Vec<Expr>, At),
-    Map(Vec<(Expr, Expr)>, At),
+    List(Vec<Element>, At),
+    Map(Vec<Entry>, At),
     /// `has(operand.field)`, at `has`, with where the field's name is.
     Has(Box<Expr>, String, At, At),
     /// `range.macro(var, body)`, or `range.map(var, filter, body)`.

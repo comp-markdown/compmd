@@ -102,13 +102,13 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) 
         }
         Expr::List(items, _) => {
             for item in items {
-                walk(item, path, bound, found);
+                walk(&item.expr, path, bound, found);
             }
         }
         Expr::Map(entries, _) => {
-            for (key, value) in entries {
-                walk(key, path, bound, found);
-                walk(value, path, bound, found);
+            for entry in entries {
+                walk(&entry.key, path, bound, found);
+                walk(&entry.value, path, bound, found);
             }
         }
         Expr::Comprehension {

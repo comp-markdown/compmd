@@ -2,7 +2,7 @@
 //! the profile's macros.
 
 use super::Error;
-use super::ast::{Expr, Literal, Macro};
+use super::ast::{Element, Entry, Expr, Literal, Macro};
 use super::lexer::{Token, tokens};
 use super::ops::{BinaryOp, UnaryOp};
 
@@ -294,7 +294,7 @@ impl Parser {
                 self.expect(")")?;
                 inner
             }
-            Token::Punct("[") => Expr::List(self.list_until("]")?, at),
+            Token::Punct("[") => Expr::List(self.elements()?, at),
             Token::Punct("{") => Expr::Map(self.entries()?, at),
             other => return Err(unexpected(&other, at)),
         })
@@ -313,13 +313,35 @@ impl Parser {
         Ok(items)
     }
 
-    /// A map's entries up to `}`, which is consumed.
-    fn entries(&mut self) -> Result<Vec<(Expr, Expr)>, Error> {
+    /// A list literal's elements up to `]`, which is consumed, each optional after `?`.
+    fn elements(&mut self) -> Result<Vec<Element>, Error> {
+        let mut elements = Vec::new();
+        while self.eat("]").is_none() {
+            let optional = self.eat("?").is_some();
+            elements.push(Element {
+                expr: self.expr()?,
+                optional,
+            });
+            if self.eat(",").is_none() {
+                self.expect("]")?;
+                break;
+            }
+        }
+        Ok(elements)
+    }
+
+    /// A map's entries up to `}`, which is consumed, each optional after `?`.
+    fn entries(&mut self) -> Result<Vec<Entry>, Error> {
         let mut entries = Vec::new();
         while self.eat("}").is_none() {
+            let optional = self.eat("?").is_some();
             let key = self.expr()?;
             self.expect(":")?;
-            entries.push((key, self.expr()?));
+            entries.push(Entry {
+                key,
+                value: self.expr()?,
+                optional,
+            });
             if self.eat(",").is_none() {
                 self.expect("}")?;
                 break;
@@ -437,11 +459,26 @@ mod tests {
                 Expr::And(a, b, _) => format!("(&& {} {})", walk(a), walk(b)),
                 Expr::Or(a, b, _) => format!("(|| {} {})", walk(a), walk(b)),
                 Expr::Conditional(c, t, o, _) => format!("(? {} {} {})", walk(c), walk(t), walk(o)),
-                Expr::List(items, _) => format!("[{}]", all(items)),
+                Expr::List(items, _) => {
+                    let items: Vec<String> = items
+                        .iter()
+                        .map(|item| {
+                            format!(
+                                "{}{}",
+                                if item.optional { "?" } else { "" },
+                                walk(&item.expr)
+                            )
+                        })
+                        .collect();
+                    format!("[{}]", items.join(" "))
+                }
                 Expr::Map(entries, _) => {
                     let entries: Vec<String> = entries
                         .iter()
-                        .map(|(k, v)| format!("{}: {}", walk(k), walk(v)))
+                        .map(|entry| {
+                            let optional = if entry.optional { "?" } else { "" };
+                            format!("{optional}{}: {}", walk(&entry.key), walk(&entry.value))
+                        })
                         .collect();
                     format!("{{{}}}", entries.join(", "))
                 }
@@ -499,6 +536,12 @@ mod tests {
         );
         assert_eq!(shape("{'a': 1, 2: [],}"), "{String(\"a\"): 1, 2: []}");
         assert_eq!(shape("{}"), "{}");
+        assert_eq!(shape("[?a, b, ?c.d]"), "[?a b ?c.d]");
+        assert_eq!(
+            shape("{'t': a, ?'r': b}"),
+            "{String(\"t\"): a, ?String(\"r\"): b}"
+        );
+        assert!(parse("f(?a)").is_err(), "an argument isn't an entry");
     }
 
     #[test]

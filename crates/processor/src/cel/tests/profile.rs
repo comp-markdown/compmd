@@ -1,5 +1,6 @@
 //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
 
+mod objects;
 mod optionals;
 mod patterns;
 mod reading_and_showing;

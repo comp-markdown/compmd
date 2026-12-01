@@ -271,6 +271,10 @@ fn ordered(a: &Type, b: &Type) -> bool {
 
 /// Whether `==` compares these types: one fits the other, both are numbers, or one is `null`.
 fn equatable(a: &Type, b: &Type) -> bool {
+    // A host's object is compared with one of its own type alone, by identity (spec §8.6): not with `null`.
+    if matches!(a, Type::Object(_)) || matches!(b, Type::Object(_)) {
+        return a.fits(b);
+    }
     a.fits(b)
         || b.fits(a)
         || (a.is_numeric() && b.is_numeric())

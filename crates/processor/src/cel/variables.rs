@@ -47,13 +47,13 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
         }
         Expr::List(items, _) => {
             for item in items {
-                read(item, bound, found);
+                read(&item.expr, bound, found);
             }
         }
         Expr::Map(entries, _) => {
-            for (key, value) in entries {
-                read(key, bound, found);
-                read(value, bound, found);
+            for entry in entries {
+                read(&entry.key, bound, found);
+                read(&entry.value, bound, found);
             }
         }
         Expr::Comprehension {

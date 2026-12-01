@@ -1,6 +1,7 @@
 //! The profile's types (spec §8.2): the type of a JSON value as frontmatter and data give it, and the type of a
 //! declared param. Nested types are shared, so a type is cheap to clone when a scope is extended for each `each`.
 
+use super::object_type::ObjectRef;
 use crate::tree::{DeclaredType, TypeName};
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
@@ -40,6 +41,8 @@ pub enum Type {
     Record(Rc<BTreeMap<String, Type>>),
     /// `optional(value)`: a value of the type, or none (CEL's optional types).
     Optional(Rc<Type>),
+    /// One of a host's object types (spec §8.6): its fields are its declaration's; it is no map.
+    Object(ObjectRef),
     /// Any type, checked when evaluated.
     Dyn,
     /// No type yet: the value of `optional.none()`, which has none. It is `dyn` wherever it is used ([`Type::cel`]),
@@ -216,6 +219,7 @@ impl fmt::Display for Type {
             Self::Map(key, value) => write!(f, "map({key}, {value})"),
             Self::Record(_) => f.write_str("map(string, dyn)"),
             Self::Optional(value) => write!(f, "optional({value})"),
+            Self::Object(object) => object.fmt(f),
             // As CEL writes a type it doesn't know: `optional.none()` is an `optional(dyn)` on its own.
             Self::Dyn | Self::Unbound => f.write_str("dyn"),
         }

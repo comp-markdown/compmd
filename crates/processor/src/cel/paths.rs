@@ -250,13 +250,13 @@ impl Walk<'_> {
             }
             Expr::List(items, _) => {
                 for item in items {
-                    self.walk(item);
+                    self.walk(&item.expr);
                 }
             }
             Expr::Map(entries, _) => {
-                for (key, value) in entries {
-                    self.walk(key);
-                    self.walk(value);
+                for entry in entries {
+                    self.walk(&entry.key);
+                    self.walk(&entry.value);
                 }
             }
             Expr::Comprehension {

@@ -1,9 +1,10 @@
 //! The type-checker: every expression is checked before it is evaluated (spec §8.2), each branch of `&&`, `||` and
 //! `?:` too, so an error in a branch that isn't taken is still found.
 
-use super::ast::{Expr, Literal, Macro, OPTIONAL};
+use super::ast::{Entry, Expr, Literal, Macro, OPTIONAL};
 use super::functions::{Function, LEFT_OUT};
 use super::library::{self, INT_HINT};
+use super::object_type::ObjectRef;
 use super::ops::BinaryOp;
 use super::optionals::OptionalFunction;
 use super::patterns;
@@ -143,13 +144,14 @@ impl<'a> Checker<'a> {
             Expr::List(items, _) => {
                 let types = items
                     .iter()
-                    .map(|item| self.check(item))
+                    .map(|item| self.entry(&item.expr, item.optional))
                     .collect::<Result<Vec<_>, _>>()?;
                 Ok(Type::list(Type::joined(types)))
             }
             Expr::Map(entries, _) => self.map(entries),
-            Expr::Has(operand, _, at, _) => match self.check(operand)? {
+            Expr::Has(operand, field, at, field_at) => match self.check(operand)? {
                 Type::Record(_) | Type::Map(..) | Type::Dyn => Ok(Type::Bool),
+                Type::Object(object) => object_field(&object, field, *field_at).map(|_| Type::Bool),
                 other => Err(Error::type_error(
                     *at,
                     format!("has() needs a map, not {other}"),
@@ -218,10 +220,32 @@ impl<'a> Checker<'a> {
         })
     }
 
+    /// A literal's element, or a map entry's value: its type, or for an optional entry (`?x`), which must be an
+    /// optional, its value's.
+    fn entry(&mut self, expr: &'a Expr, optional: bool) -> Result<Type, Error> {
+        let ty = self.check(expr)?;
+        if !optional {
+            return Ok(ty);
+        }
+        match ty {
+            Type::Optional(value) => Ok(value.cel().clone()),
+            Type::Dyn => Ok(Type::Dyn),
+            other => Err(Error::type_error(
+                expr.at(),
+                format!("an optional entry needs an optional, not {other}"),
+            )),
+        }
+    }
+
     /// A map literal: CEL's map keys are `int`, `uint`, `bool` and `string`.
-    fn map(&mut self, entries: &'a [(Expr, Expr)]) -> Result<Type, Error> {
+    fn map(&mut self, entries: &'a [Entry]) -> Result<Type, Error> {
         let (mut keys, mut values) = (Vec::new(), Vec::new());
-        for (key, value) in entries {
+        for Entry {
+            key,
+            value,
+            optional,
+        } in entries
+        {
             let key_type = self.check(key)?;
             if !matches!(
                 key_type.cel(),
@@ -233,7 +257,7 @@ impl<'a> Checker<'a> {
                 ));
             }
             keys.push(key_type);
-            values.push(self.check(value)?);
+            values.push(self.entry(value, *optional)?);
         }
         Ok(Type::map(Type::joined(keys), Type::joined(values)))
     }
@@ -288,6 +312,7 @@ impl<'a> Checker<'a> {
                 )),
             },
             Type::Map(key, value) if Type::String.fits(key) => Ok((**value).clone()),
+            Type::Object(object) => object_field(object, field, at),
             Type::Dyn => Ok(Type::Dyn),
             other => Err(Error::type_error(at, format!("{other} has no fields"))),
         }
@@ -409,7 +434,7 @@ fn unwrapped(ty: Type) -> (Type, bool) {
 
 /// The type of `expr`, a select or an index whose operand has type `operand` and gives `found`: optional when it is
 /// `.?` or `[?…]`, or reads an optional (`on_optional`). `.?` and `[?…]` read a field a record of known fields lacks
-/// as `dyn`, which is none when evaluated rather than an error.
+/// as `dyn`, which is none when evaluated rather than an error; a host's object has no field it lacks.
 fn read(
     expr: &Expr,
     found: Result<Type, Error>,
@@ -426,6 +451,8 @@ fn read(
     }
     match (found, operand) {
         (Err(_), Type::Record(_)) => Ok(Type::optional(Type::Dyn)),
+        // An object's optional field is the field's own optional: `.?` doesn't nest it (spec §8.6).
+        (Ok(optional @ Type::Optional(_)), Type::Object(_)) => Ok(optional),
         (found, _) => found.map(Type::optional),
     }
 }
@@ -478,6 +505,18 @@ fn index(operand: &Type, index_type: &Type, index: &Expr, at: usize) -> Result<T
             format!("{other} can't be indexed with {index_type}"),
         )),
     }
+}
+
+/// The type a read of `object`'s field `field` gives, or an error at `at` naming the type and its nearest field: the
+/// type says what fields there are, so an unknown one is a mistake, for `x.f`, `has(x.f)` and `x.?f` alike.
+fn object_field(object: &ObjectRef, field: &str, at: usize) -> Result<Type, Error> {
+    object.field(field).map(|(_, ty)| ty).ok_or_else(|| {
+        let message = match nearest(field, object.field_names()) {
+            Some(near) => format!("`{object}` has no field `{field}`; did you mean `{near}`?"),
+            None => format!("`{object}` has no field `{field}`"),
+        };
+        Error::type_error(at, message)
+    })
 }
 
 /// An unknown name, field or function, with the nearest known one when one is close enough.

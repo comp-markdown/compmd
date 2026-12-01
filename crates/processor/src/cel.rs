@@ -13,6 +13,7 @@ pub(crate) mod functions;
 mod getters;
 mod lexer;
 pub(crate) mod library;
+mod object_type;
 mod ops;
 pub(crate) mod optionals;
 mod parser;
@@ -30,6 +31,7 @@ mod variables;
 pub(crate) mod zones;
 
 pub use eval::BUDGET;
+pub use object_type::ObjectRef;
 pub use parser::MAX_DEPTH;
 pub use paths::{FieldBy, ReadPath, Segment};
 pub use pure::Pure;

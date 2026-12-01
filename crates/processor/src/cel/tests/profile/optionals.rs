@@ -107,6 +107,31 @@ fn what_the_checker_cant_tell_fails_when_evaluated() {
 }
 
 #[test]
+fn an_optional_entry_is_left_out_when_it_is_none() {
+    check(&[
+        (
+            "{\"title\": \"Dune\", ?\"rating\": optional.none()}",
+            V(json!({ "title": "Dune" })),
+        ),
+        (
+            "{?\"rating\": optional.of(4.5)}",
+            V(json!({ "rating": 4.5 })),
+        ),
+        ("[?optional.none(), ?optional.of(1), 2]", V(json!([1, 2]))),
+        ("[?rows[?7], ?rows[?0]]", V(json!([1.0]))),
+        ("size([?md.doc.?subtitle])", V(json!(0))),
+        // The entry's value, not an optional, is the list's or the map's.
+        ("[?optional.of(1)][0] + 1", V(json!(2))),
+        // An optional entry needs an optional.
+        ("[?1]", Refused(3)),
+        ("{?\"a\": 1}", Refused(8)),
+        // What the checker can't tell fails when evaluated.
+        ("[?{\"a\": 1, \"b\": \"x\"}[\"a\"]]", Failed(21)),
+        ("{?\"a\": {\"a\": 1, \"b\": \"x\"}[\"a\"]}", Failed(26)),
+    ]);
+}
+
+#[test]
 fn none_read_into_is_none() {
     check(&[
         ("optional.none().?a.hasValue()", V(json!(false))),

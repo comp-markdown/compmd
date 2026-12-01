@@ -130,25 +130,29 @@ impl<'a> Evaluator<'a> {
                 }
             }
             Expr::List(items, at) => {
-                let items = items
-                    .iter()
-                    .map(|item| self.eval(item))
-                    .collect::<Result<_, _>>()?;
-                self.built(*at, Value::list(items))
+                let mut values = Vec::with_capacity(items.len());
+                for item in items {
+                    if let Some(value) = self.entry(&item.expr, item.optional)? {
+                        values.push(value);
+                    }
+                }
+                self.built(*at, Value::list(values))
             }
             Expr::Map(entries, _) => {
                 let mut map = IndexMap::new();
-                for (key, value) in entries {
-                    let key_value = self.eval(key)?;
+                for entry in entries {
+                    let key_value = self.eval(&entry.key)?;
                     let Some(map_key) = Key::of(&key_value) else {
                         return Err(Error::evaluation(
-                            key.at(),
+                            entry.key.at(),
                             format!("a map key can't be a {}", key_value.kind()),
                         ));
                     };
-                    let value = self.eval(value)?;
+                    let Some(value) = self.entry(&entry.value, entry.optional)? else {
+                        continue;
+                    };
                     if map.insert(map_key, value).is_some() {
-                        return Err(Error::evaluation(key.at(), "the same key twice"));
+                        return Err(Error::evaluation(entry.key.at(), "the same key twice"));
                     }
                 }
                 Ok(Value::Map(Rc::new(map)))
@@ -208,6 +212,22 @@ impl<'a> Evaluator<'a> {
             .find(|(n, _)| *n == name)
             .map(|(_, v)| v);
         local.or_else(|| self.values.get(name)).cloned()
+    }
+
+    /// A literal's element, or a map entry's value: `expr`'s value, or for an `optional` one (`?x`), the optional's
+    /// value, `None` when it is none and the entry is left out.
+    fn entry(&mut self, expr: &'a Expr, optional: bool) -> Result<Option<Value>, Error> {
+        let value = self.eval(expr)?;
+        if !optional {
+            return Ok(Some(value));
+        }
+        match value {
+            Value::Optional(inner) => Ok(inner.map(|inner| (*inner).clone())),
+            other => Err(Error::evaluation(
+                expr.at(),
+                format!("an optional entry needs an optional, not {}", other.kind()),
+            )),
+        }
     }
 
     fn boolean(&mut self, expr: &'a Expr, at: usize) -> Result<bool, Error> {
