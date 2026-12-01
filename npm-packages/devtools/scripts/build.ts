@@ -3,7 +3,7 @@
 // `new Worker(new URL("./worker.js", import.meta.url))` into a URL it marks to be ignored, which a host's bundler would
 // then never build, and the workers' imports of the processor would reach the browser as they are.
 
-import { copyFile, readFile } from "node:fs/promises";
+import { cp, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { build, type Plugin } from "rolldown";
 import { compile } from "svelte/compiler";
@@ -63,6 +63,14 @@ await build({
     cleanDir: true,
   },
 });
-// The preview's look for the page, a host's stylesheet: a file, for a host to serve and give in `stylesheets`.
-await copyFile(join(ROOT, "src/document.css"), join(ROOT, "dist/document.css"));
+// The host styles' plugin, for a site's Vite: on Node, beside the host styles' folder it serves.
+await build({
+  cwd: ROOT,
+  input: { vite: "src/vite.ts" },
+  platform: "node",
+  external: [/^node:/, "vite"],
+  output: { dir: "dist", format: "es", entryFileNames: "[name].js" },
+});
+// The host styles: files, for a host to serve and give the page.
+await cp(join(ROOT, "src/host-styles"), join(ROOT, "dist/host-styles"), { recursive: true });
 console.log("@compmd/devtools in dist/");

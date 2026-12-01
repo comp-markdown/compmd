@@ -65,11 +65,29 @@ const preview = mountPreview(document.getElementById("preview"), {   // not the 
   events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed
   request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
   registries: { registries: { "*": "/<token>/registry/" }, fetch: "host" },
+  hostStyles: "http://127.0.0.1:<frames' port>/host-styles/",   // the host styles to choose the page's look from
 });
 preview.destroy();
 ```
 
-A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. The preview's own look for the page is `@compmd/devtools/document.css`, one file for every host of it: the language server's page serves it to its frames, and `compmd-pack dev` links it in host mode. Its colours are `light-dark()`, so they follow the scheme the bar sets in either mode. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
+A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
+
+## Host styles
+
+The stylesheets a host might give a document's page, to see each component as each host would show it: **Reference** (the playground's own look), **GitHub-like**, **Documentation**, **Fancy**, **Terminal**, **Magazine**, **Hand-drawn** and **Unstyled**. The website's playground offers the same ones. Each is a file in `@compmd/devtools/host-styles/` (`<id>.css`; `HOST_STYLES` lists them, the reference first), which styles the document's text and sets the renderer's tokens. The layout of boxes and components stays the renderer's. Their colours are `light-dark()`, so they follow the colour scheme the preview's bar sets. They apply in a frame (`body > #page`) and in host mode's shadow root (`.host-body > .host-page`, the pane the page scrolls in and the page).
+
+Given `hostStyles`, the folder's URL from the frames' origin, the preview's bar offers them under **Host style**. The page shows in the chosen one, after `stylesheets`, and so do its uses' frames in host mode. The choice is kept in a cookie: the language server and `compmd-pack dev` start on a new port each time, and a cookie is kept per host, not per port. A host that gives the page its own look leaves `hostStyles` out, and the preview offers none.
+
+A site's Vite serves the folder with the package's plugin, on its dev server and in its build:
+
+```ts
+// vite.config.ts
+import { hostStyles } from "@compmd/devtools/vite";
+
+export default { plugins: [hostStyles("/host-styles/")] };
+```
+
+The language server's page builds them in and serves them from the frames' port, under `host-styles/`. `compmd-pack dev` serves them at `/@compmd-pack/host-styles/`, and the website at `playground/host-styles/`.
 
 The first change opens the document with the request the server gives; each one after it is an edit, what changed between the two texts, which the worker processes and the page splices, as the editor's inputs. Once the page painted a change, it scrolls to the block that holds the line being edited (`View.scrollToLine`), and at once when only the line moved. `reload` asks for the request again and opens the document with it (`src/follow.ts`). The language server's page is `preview/`, a package of its own: it builds with `@compmd/vite` into `crates/lsp/preview/`, which the server embeds.
 

@@ -1,6 +1,7 @@
 // The playground's document of a pack from npm, end to end: the playground built and served as the site is, with npm in
 // its configuration replaced by a local registry that serves this repository's Mermaid pack, packed as it is published.
 // In the installed Chrome, light and dark: the pack is fetched once, checked, and its diagrams drawn in the page's frame.
+import { hostStyles } from "@compmd/devtools/vite";
 import { compmd } from "@compmd/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { execFileSync } from "node:child_process";
@@ -67,12 +68,11 @@ beforeAll(async () => {
     configFile: false,
     root: EDITOR,
     base: "./",
-    // The playground's files under the site's `public/`, as the site serves them.
-    publicDir: join(EDITOR, "../public/playground"),
     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
     cacheDir: join(OUT, ".vite"),
     logLevel: "warn",
-    plugins: [svelte(), compmd({ config: { ...config, registries: { "*": `http://127.0.0.1:${String(REGISTRY_PORT)}/` } } })],
+    // The host styles beside the playground, as the site serves them.
+    plugins: [svelte(), compmd({ config: { ...config, registries: { "*": `http://127.0.0.1:${String(REGISTRY_PORT)}/` } } }), hostStyles("/host-styles/")],
     worker: { format: "es" },
     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
     preview: { port: PLAYGROUND_PORT, strictPort: true, cors: { origin: "*" } },

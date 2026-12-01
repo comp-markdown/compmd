@@ -1,0 +1,16 @@
+/* Unstyled: the browser's own defaults, to show what the renderer adds by itself. Only the tokens charts read. */
+
+@import "tokens.css";
+
+body,
+.host-body {
+  margin: 0;
+  background: Canvas;
+  color: CanvasText;
+  font: medium serif;
+}
+
+#page,
+.host-page {
+  padding: 8px;
+}

@@ -1,0 +1,27 @@
+/* What every host style starts from: the chart tokens charts read, the code frame's, and the page's colour schemes.
+   Colours by `light-dark()`, so they follow the page's colour scheme, which the preview's switch sets. A page in a
+   frame takes them at its root; a page in host mode, in the tools' shadow root, at the pane it scrolls in
+   (`.host-body`, the frame's body), so the tools' own look keeps its colours. */
+
+:root,
+.host-body {
+  color-scheme: light dark;
+  --viz-surface: light-dark(#fbfcfd, #161b22);
+  --viz-primary: light-dark(#1b2430, #e4e9ef);
+  --viz-secondary: light-dark(#5b6776, #97a3b1);
+  --viz-muted: #898781;
+  --viz-grid: light-dark(#d3dae2, #29313c);
+  --viz-axis: light-dark(#c3c2b7, #383835);
+  --viz-border: light-dark(rgba(11, 11, 11, 0.1), rgba(255, 255, 255, 0.1));
+  --viz-series-1: light-dark(#2a78d6, #3987e5);
+  --viz-series-2: light-dark(#eb6834, #d95926);
+  --viz-series-3: light-dark(#1baf7a, #199e70);
+  --viz-series-4: light-dark(#eda100, #c98500);
+  --viz-series-5: light-dark(#e87ba4, #d55181);
+  --viz-series-6: #008300;
+  --viz-series-7: light-dark(#6250d6, #9085e9);
+  --viz-series-8: light-dark(#e34948, #e66767);
+  --code-desk: light-dark(#e9edf1, #101419);
+  --code-accent: light-dark(#3557c4, #8da6ee);
+  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}

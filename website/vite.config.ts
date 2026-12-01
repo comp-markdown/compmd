@@ -1,4 +1,5 @@
 import { blogSources, changeOf, ClientCache, fileFor, sendBlogFile } from "@compmd/blog";
+import { hostStyles } from "@compmd/devtools/vite";
 import { compmd } from "@compmd/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { readFileSync } from "node:fs";
@@ -40,7 +41,7 @@ function assembled(): Plugin {
 }
 
 /**
- * The frames have an opaque origin, so what they load from the site, the playground's `frame.css` among them, loads
+ * The frames have an opaque origin, so what they load from the site, the playground's host styles among them, loads
  * cross-origin; `@compmd/vite` gives its own files, under `compmd/`, the same header.
  */
 const cors = { origin: "*" };
@@ -252,8 +253,9 @@ export default defineConfig({
   base: "./",
   // `compmd()` gives the site its own pack (`app/`, trusted) and the sandbox's frames, under `compmd/`; the playground's
   // page gets its own configuration, `playground/compmd.config.json`, in which readers' documents trust nothing of the
-  // site's (docs/vite-per-page-config.md).
-  plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd()],
+  // site's (docs/vite-per-page-config.md). The Developer Tools' host styles beside the playground, which its menu and the
+  // site's framed examples give the frames.
+  plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd(), hostStyles("/playground/host-styles/")],
   build: {
     target: "es2024",
     rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", blog: "blog/index.html", playground: "playground/index.html" } },

@@ -19,6 +19,7 @@ pub(crate) mod testing;
 mod token;
 
 use std::io::{self, Cursor};
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
@@ -36,8 +37,9 @@ use events::Events;
 use page_route::{PageRoute, page_route, with_origin};
 use token::token;
 
-/// The host's stylesheet, the page's look, which the frames link from their own origin, as a host's are.
-const HOST_STYLESHEET: &str = "/document.css";
+/// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
+/// origin, as a host's stylesheets are.
+const HOST_STYLES: &str = "/host-styles/";
 
 /// What the page's requests and the frames' are answered from.
 struct Served {
@@ -186,22 +188,31 @@ impl Served {
         sent(proxy.answer(path, &base))
     }
 
-    /// Answers `request` on the frames' port, by the serving contract, and the host's stylesheet the frames link.
+    /// The host style's file at `path`, under the page's `host-styles/`: a stylesheet, or a 404.
+    fn host_style(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
+        let found = Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("css"))
+            .then(|| self.files.page_file(&path[1..]))
+            .flatten();
+        let Some(bytes) = found else {
+            return plain(404, "no such host style in this build of the preview");
+        };
+        let stylesheet = typed(bytes.to_vec(), content_type(path));
+        // The frames have an opaque origin: the stylesheet is theirs to load from any.
+        match header("Access-Control-Allow-Origin", "*") {
+            Some(any) => stylesheet.with_header(any),
+            None => stylesheet,
+        }
+    }
+
+    /// Answers `request` on the frames' port, by the serving contract, and the host styles the frames link.
     fn frames(&self, request: Request) {
         if !is_own_host(&request, self.frames_port) {
             return drop(request.respond(plain(403, "this isn't the preview's host")));
         }
-        if request.url() == HOST_STYLESHEET {
-            let response = match self.files.page_file(&HOST_STYLESHEET[1..]) {
-                // The frames have an opaque origin: the stylesheet is theirs to load from any.
-                Some(bytes) => match header("Access-Control-Allow-Origin", "*") {
-                    Some(any) => {
-                        typed(bytes.to_vec(), content_type(HOST_STYLESHEET)).with_header(any)
-                    }
-                    None => typed(bytes.to_vec(), content_type(HOST_STYLESHEET)),
-                },
-                None => plain(404, "this build of the preview has no stylesheet"),
-            };
+        if request.url().starts_with(HOST_STYLES) {
+            let response = self.host_style(request.url());
             return drop(request.respond(response));
         }
         let asked = http::Request::builder()

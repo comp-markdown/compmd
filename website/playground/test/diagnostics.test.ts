@@ -1,5 +1,6 @@
 // The playground's diagnostics, in the installed Chrome, built and served as the site is: several at once are one list,
 // which scrolls as one if it must, and no line of it scrolls on its own, in the list under the text and in the Console.
+import { hostStyles } from "@compmd/devtools/vite";
 import { compmd } from "@compmd/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { readFileSync } from "node:fs";
@@ -26,12 +27,11 @@ beforeAll(async () => {
     configFile: false,
     root: EDITOR,
     base: "./",
-    // The playground's files under the site's `public/`, as the site serves them.
-    publicDir: join(EDITOR, "../public/playground"),
     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
     cacheDir: join(OUT, ".vite"),
     logLevel: "warn",
-    plugins: [svelte(), compmd({ config })],
+    // The host styles beside the playground, as the site serves them.
+    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
     worker: { format: "es" },
     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
     preview: { port: PORT, strictPort: true, cors: { origin: "*" } },

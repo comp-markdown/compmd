@@ -1,39 +1,12 @@
-/* The preview's look for the page, the host's stylesheet: the playground's reference look
-   (`website/public/playground/frame.css`), the page's surface and ink in light and dark, a reading column with room
-   around it, the chart tokens charts read, tables bordered and banded, and code blocks in the site's frame. Boxes and
-   components are the renderer's. One file for both of the preview's pages: a frame's (the editors' preview links it,
-   from the frames' origin), and a page in host mode, in the tools' shadow root (`.host-page`, which the preview adopts
-   it in). Colours by `light-dark()`, so they follow the page's colour scheme, which the preview's switch sets, in
-   either. */
+/* Reference: the playground's own look. The page's surface and ink in light and dark, a reading column with room
+   around it, tables bordered and banded, and code blocks in the site's frame. Boxes and components are the renderer's.
+   A page in a frame is `body > #page`; a page in host mode is `.host-body > .host-page`, in the tools' shadow root.
+   The page's rules are at no specificity (`:where`), so each host style that builds on this one overrides them. */
 
-:root,
-:host {
-  --viz-surface: light-dark(#fbfcfd, #161b22);
-  --viz-primary: light-dark(#1b2430, #e4e9ef);
-  --viz-secondary: light-dark(#5b6776, #97a3b1);
-  --viz-muted: #898781;
-  --viz-grid: light-dark(#d3dae2, #29313c);
-  --viz-axis: light-dark(#c3c2b7, #383835);
-  --viz-border: light-dark(rgba(11, 11, 11, 0.1), rgba(255, 255, 255, 0.1));
-  --viz-series-1: light-dark(#2a78d6, #3987e5);
-  --viz-series-2: light-dark(#eb6834, #d95926);
-  --viz-series-3: light-dark(#1baf7a, #199e70);
-  --viz-series-4: light-dark(#eda100, #c98500);
-  --viz-series-5: light-dark(#e87ba4, #d55181);
-  --viz-series-6: #008300;
-  --viz-series-7: light-dark(#6250d6, #9085e9);
-  --viz-series-8: light-dark(#e34948, #e66767);
-  --code-desk: light-dark(#e9edf1, #101419);
-  --code-accent: light-dark(#3557c4, #8da6ee);
-  --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
-}
-
-:root {
-  color-scheme: light dark;
-}
+@import "tokens.css";
 
 body,
-.host-page {
+.host-body {
   margin: 0;
   background: var(--viz-surface);
   color: var(--viz-primary);
@@ -41,44 +14,36 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
-#page,
-.host-page {
-  padding: 28px 32px;
+:where(#page, .host-page) {
+  box-sizing: border-box;
   max-width: 72rem;
   margin: 0 auto;
+  padding: 28px 32px;
 }
 
-/* A page in host mode fills the preview's page pane, the reading column in it. */
-.host-page {
-  box-sizing: border-box;
-  min-height: 100%;
-  max-width: none;
-  padding-inline: max(32px, (100% - 72rem) / 2);
-}
-
-:is(#page, .host-page) a {
+:where(#page, .host-page) a {
   color: light-dark(#3557c4, #8da6ee);
   text-underline-offset: 2px;
 }
 
 /* Tables: each cell bordered, the header row set apart, and the body's rows banded. A column's alignment is the
    renderer's (`compmd-align-*`). */
-:is(#page, .host-page) table {
+:where(#page, .host-page) table {
   border-collapse: collapse;
   margin-block: 1em;
 }
 
-:is(#page, .host-page) :is(th, td) {
+:where(#page, .host-page) :is(th, td) {
   padding: 6px 12px;
   border: 1px solid var(--viz-grid);
 }
 
-:is(#page, .host-page) thead th {
+:where(#page, .host-page) thead th {
   background: color-mix(in srgb, var(--viz-series-1) 12%, var(--viz-surface));
   font-weight: 600;
 }
 
-:is(#page, .host-page) tbody tr:nth-child(even) {
+:where(#page, .host-page) tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--viz-primary) 4%, var(--viz-surface));
 }
 
@@ -88,7 +53,7 @@ body,
    its corner. */
 
 /* No ligatures: source shows what is typed, `>=` and not `≥`. */
-:is(#page, .host-page) pre {
+:where(#page, .host-page) pre {
   font-family: var(--code-mono);
   font-variant-ligatures: none;
 }

@@ -8,12 +8,14 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
 import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
+import { hostStyles } from "@compmd/devtools/vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { documentCss } from "../document-css.ts";
 
 const APP = join(import.meta.dirname, "..");
 const OUT = join(import.meta.dirname, ".out");
 const PORT = 4251;
+/** The same site on another port, as the language server is when it starts again. */
+const OTHER_PORT = 4252;
 
 /** The pages listening to the events, and the request the server gives. */
 const listening = new Set<ServerResponse>();
@@ -47,6 +49,7 @@ function change(text: string, line: number): void {
 }
 
 let site: PreviewServer;
+let otherSite: PreviewServer;
 
 beforeAll(async () => {
   await rm(OUT, { recursive: true, force: true });
@@ -56,17 +59,19 @@ beforeAll(async () => {
     base: "./",
     cacheDir: join(OUT, ".vite"),
     logLevel: "warn",
-    plugins: [compmd(), documentCss(), server],
+    plugins: [compmd(), hostStyles("/host-styles/"), server],
     worker: { format: "es" },
     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
     preview: { port: PORT, strictPort: true },
   };
   await build(config);
   site = await preview(config);
+  otherSite = await preview({ ...config, preview: { port: OTHER_PORT, strictPort: true } });
 });
 
 afterAll(async () => {
   await site.close();
+  await otherSite.close();
 });
 
 /** The document's text: a title, then `count` paragraphs, each a line of its own after a blank one. */
@@ -88,12 +93,17 @@ describe.each([
 
   /** A new page of the preview in `colorScheme`, once it listens to the events. */
   async function opened(colorScheme: "light" | "dark" = "light"): Promise<Page> {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, colorScheme });
+    await goTo(page, PORT);
+    return page;
+  }
+
+  /** `page` at the preview on `port`, once it listens to the events. */
+  async function goTo(page: Page, port: number): Promise<void> {
     // The page before it gone, so the one listening is this one: it listens only once it has the request.
     await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(0);
-    const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, colorScheme });
-    await page.goto(`http://localhost:${String(PORT)}/`);
+    await page.goto(`http://localhost:${String(port)}/`);
     await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(1);
-    return page;
   }
 
   it("renders the writer's text, and follows an edit", async () => {
@@ -196,6 +206,36 @@ describe.each([
     } finally {
       await page.close();
     }
+  });
+
+  it("shows the page in the host style chosen, in the scheme chosen, and keeps the style on another port", async () => {
+    const page = await opened();
+    change("# Harbour notes\n\nThe tide is out.\n", 3);
+    const frame = page.frameLocator("iframe");
+    const heading = frame.getByRole("heading", { name: "Harbour notes" });
+    await expect.poll(() => heading.count(), { timeout: 20_000 }).toBe(1);
+    // Magazine's headline is ruled off with a double line, and its paper is near black in the dark.
+    const look = () =>
+      heading.evaluate((element) => ({
+        rule: getComputedStyle(element).borderBottomStyle,
+        paper: getComputedStyle(document.body).backgroundColor,
+      }));
+    const hostStyle = page.getByRole("combobox", { name: /Host style/ });
+    expect(await hostStyle.inputValue()).toBe("reference");
+    expect((await look()).rule).toBe("none");
+    await hostStyle.selectOption("magazine");
+    await expect.poll(async () => (await look()).rule, { timeout: 20_000 }).toBe("double");
+    expect((await look()).paper).toBe("rgb(253, 253, 251)");
+    await page.getByRole("combobox", { name: /Colour scheme/ }).selectOption("dark");
+    await expect.poll(async () => (await look()).paper, { timeout: 20_000 }).toBe("rgb(18, 19, 20)");
+    // The server started again, on a new port: the style chosen stays.
+    await page.goto("about:blank");
+    await goTo(page, OTHER_PORT);
+    expect(await page.getByRole("combobox", { name: /Host style/ }).inputValue()).toBe("magazine");
+    change("# Harbour notes\n\nThe tide is out.\n", 3);
+    await expect.poll(() => heading.count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(async () => (await look()).rule, { timeout: 20_000 }).toBe("double");
+    await page.close();
   });
 
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {

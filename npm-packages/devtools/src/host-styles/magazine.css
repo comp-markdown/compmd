@@ -1,0 +1,141 @@
+/* Magazine: an editorial page, with high-contrast display headlines, a drop cap, pull quotes and one red. */
+
+@import "reference.css";
+
+:root,
+.host-body {
+  --mag-paper: light-dark(#fdfdfb, #121314);
+  --mag-ink: light-dark(#141414, #edece8);
+  --mag-quiet: light-dark(#5a554e, #a8a39b);
+  --mag-rule: light-dark(#d9d4cc, #36332f);
+  --mag-red: light-dark(#b3122e, #ff5f72);
+  --mag-display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
+  --compmd-accent: var(--mag-red);
+  --compmd-surface-subtle: light-dark(#f3f1ed, #1c1d1f);
+  --compmd-surface-strong: light-dark(#e8e4dd, #26272a);
+  --compmd-surface-accent: color-mix(in srgb, var(--mag-red) 8%, var(--mag-paper));
+  --compmd-border-subtle: 1px solid var(--mag-rule);
+  --compmd-border-strong: 2px solid var(--mag-ink);
+  --compmd-radius-s: 2px;
+  --compmd-radius-m: 2px;
+  --compmd-radius-l: 4px;
+  --viz-surface: var(--mag-paper);
+  --viz-primary: var(--mag-ink);
+  --viz-secondary: var(--mag-quiet);
+  --viz-grid: light-dark(#e6e1d9, #2c2b29);
+}
+
+body,
+.host-body {
+  background: var(--mag-paper);
+  color: var(--mag-ink);
+  font: 18px/1.68 "Iowan Old Style", Palatino, "Palatino Linotype", Charter, Georgia, serif;
+}
+
+#page,
+.host-page {
+  max-width: 50rem;
+  padding: 56px 40px 80px;
+}
+
+:is(#page, .host-page) :is(h1, h2) {
+  font-family: var(--mag-display);
+  letter-spacing: -0.015em;
+}
+
+:is(#page, .host-page) h1 {
+  margin-bottom: 0.4em;
+  padding-bottom: 0.3em;
+  border-bottom: 4px double var(--mag-ink);
+  font-size: 3.3em;
+  font-weight: 700;
+  line-height: 1.02;
+}
+
+:is(#page, .host-page) h2 {
+  margin-top: 2em;
+  padding-top: 0.45em;
+  border-top: 1px solid var(--mag-ink);
+  font-size: 1.85em;
+  line-height: 1.15;
+}
+
+:is(#page, .host-page) h3 {
+  color: var(--mag-red);
+  font: 600 0.78em/1.4 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The opening paragraph: a drop cap in the display face. */
+:is(#page, .host-page) h1 + p::first-letter {
+  float: inline-start;
+  margin: 0.06em 0.1em 0 0;
+  color: var(--mag-red);
+  font: 700 4.1em/0.82 var(--mag-display);
+}
+
+:is(#page, .host-page) h1 + p {
+  font-size: 1.08em;
+}
+
+:is(#page, .host-page) .compmd-quote {
+  margin: 1.8em 0;
+  padding: 0.6em 0;
+  border: 0;
+  border-block: 2px solid var(--mag-red);
+  font: italic 1.45em/1.35 var(--mag-display);
+  text-align: center;
+}
+
+:is(#page, .host-page) .compmd-alert {
+  padding: 0.9em 1.1em;
+  border-inline-start: 4px solid var(--mag-red);
+  background: var(--compmd-surface-subtle);
+  font: 0.9em/1.6 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+}
+
+:is(#page, .host-page) a {
+  color: inherit;
+  text-decoration-color: var(--mag-red);
+  text-decoration-thickness: 2px;
+}
+
+:is(#page, .host-page) :not(pre) > code {
+  padding: 0.1em 0.35em;
+  background: var(--compmd-surface-subtle);
+  font-size: 0.8em;
+}
+
+:is(#page, .host-page) hr {
+  width: 30%;
+  margin: 2.5em auto;
+  border: 0;
+  border-top: 1px solid var(--mag-ink);
+}
+
+:is(#page, .host-page) table {
+  font: 0.86em/1.5 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+}
+
+:is(#page, .host-page) :is(th, td) {
+  padding: 6px 14px 6px 0;
+  border: 0;
+}
+
+:is(#page, .host-page) :is(thead th, tbody tr:nth-child(even)) {
+  background: none;
+}
+
+:is(#page, .host-page) th {
+  border-bottom: 2px solid var(--mag-ink);
+  text-align: start;
+}
+
+:is(#page, .host-page) td {
+  border-bottom: 1px solid var(--mag-rule);
+}
+
+:is(#page, .host-page) :is(input, select) {
+  accent-color: var(--mag-red);
+}

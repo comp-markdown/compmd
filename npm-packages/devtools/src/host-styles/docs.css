@@ -1,0 +1,27 @@
+/* Documentation: a serif reading column. */
+
+@import "reference.css";
+
+body,
+.host-body {
+  font: 18px/1.7 "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+}
+
+#page,
+.host-page {
+  max-width: 44rem;
+  padding: 48px 32px 64px;
+}
+
+:is(#page, .host-page) :is(h1, h2, h3) {
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+
+:is(#page, .host-page) h1 {
+  font-size: 2.1em;
+}
+
+:is(#page, .host-page) :is(code, pre) {
+  font-size: 0.85em;
+}

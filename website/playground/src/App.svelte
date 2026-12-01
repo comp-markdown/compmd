@@ -2,13 +2,12 @@
      site's: the header with the menu of documents and the host's stylesheets the author can try, the About, the links
      and the footer. The tools open the chosen document, with the playground's sandbox and its registry. -->
 <script lang="ts">
-  import { mountDevtools, type DevtoolsHandle, type Registries } from "@compmd/devtools";
+  import { HOST_STYLES, hostStyleOf, hostStyleUrl, mountDevtools, type DevtoolsHandle, type HostStyle, type Registries } from "@compmd/devtools";
   import { NpmRegistry } from "@compmd/registry";
   import { untrack } from "svelte";
   import { registry, sandbox } from "virtual:compmd";
   import { EXAMPLES, exampleIndex } from "./documents.ts";
   import { keep, recall } from "./stored.ts";
-  import { HOST_STYLES, stylesheetOf, type HostStyle } from "./styles.ts";
   // The site's own header and footer, so the playground is one of its pages.
   import Footer from "../../src/Footer.svelte";
   import Header from "../../src/Header.svelte";
@@ -16,9 +15,14 @@
   let chosen = $state(exampleIndex(new URLSearchParams(location.search).get("doc")));
   const example = $derived(EXAMPLES[chosen]);
 
-  /** The host's stylesheet the page shows in, remembered between visits. */
+  /**
+   * The host's stylesheet the page shows in, remembered between visits: one of the Developer Tools' host styles, which
+   * the site serves beside the playground (`host-styles/`), and the page's frame links. The tools' editor has no menu of
+   * its own for them: this one, in the site's header, is the only one.
+   */
   const STYLE_KEY = "compmd-editor-host-style";
-  let hostStyle: HostStyle = $state(HOST_STYLES.find(({ id }) => id === recall(STYLE_KEY))?.id ?? "reference");
+  let hostStyle: HostStyle = $state(hostStyleOf(recall(STYLE_KEY)) ?? HOST_STYLES[0].id);
+  const stylesheetOf = (style: HostStyle): string[] => [hostStyleUrl(new URL("host-styles/", location.href).href, style)];
 
   /** The registries the configuration names, which the tools fetch the packs a document imports from. */
   const registries: Registries | undefined = registry && {

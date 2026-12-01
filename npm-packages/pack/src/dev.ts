@@ -9,6 +9,7 @@ import { glob, readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
 import { basename, join, matchesGlob, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { hostStyles } from "@compmd/devtools/vite";
 import { compmd, serialized } from "@compmd/vite";
 import { build, createServer, type Plugin, type ViteDevServer } from "vite";
 import { buildModules, moduleConfig } from "./build.ts";
@@ -21,10 +22,10 @@ export const DEMO = "demo.comp.md";
 
 const PAGE = "/@compmd-pack/page.ts";
 const RESOLVED_PAGE = "\0compmd-pack-page";
-/** The preview's routes: the demo's changes, the files it reads, and the page's look. */
+/** The preview's routes: the demo's changes, the files it reads, and the host styles the page's look is chosen from. */
 const EVENTS = "/@compmd-pack/events";
 const FILES = "/@compmd-pack/files.json";
-const LOOK = "/@compmd-pack/document.css";
+const HOST_STYLES = "/@compmd-pack/host-styles/";
 
 /** The files a document reads (spec §8.6): its data and the documents it imports. */
 const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
@@ -61,8 +62,8 @@ import { request, sandbox } from "virtual:compmd";
 
 mountPreview(document.getElementById("preview"), {
   sandbox: { ...sandbox, page: "host" },
-  // The page's look, the editors' preview's: the page and each use's frame link it.
-  stylesheets: [new URL("${LOOK}", location.href).href],
+  // The page's look, chosen from the host styles, as in the editors' preview: the page and each use's frame link it.
+  hostStyles: new URL("${HOST_STYLES}", location.href).href,
   events: "${EVENTS}",
   request: async () => {
     const response = await fetch("${FILES}");
@@ -110,8 +111,7 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
 /**
  * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
  * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; its files; and
- * the page's look, `@compmd/devtools`' `document.css`.
+ * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
  */
 function testPage(pack: Pack): Plugin {
   const here = fileURLToPath(import.meta.url);
@@ -149,15 +149,6 @@ function testPage(pack: Pack): Plugin {
           listening.add(response);
           request.on("close", () => listening.delete(response));
           send(new Set([response]), "change", { text, line: 1 });
-          return;
-        }
-        if (path === LOOK) {
-          void readFile(fileURLToPath(import.meta.resolve("@compmd/devtools/document.css")), "utf8").then((css) => {
-            response.setHeader("Content-Type", "text/css");
-            // The frames have an opaque origin: the stylesheet is theirs to load from any.
-            response.setHeader("Access-Control-Allow-Origin", "*");
-            response.end(css);
-          }, next);
           return;
         }
         if (path === FILES) {
@@ -230,7 +221,7 @@ export async function servePack(pack: Pack, options: { port?: number } = {}): Pr
     // The tools' workers are files beside their code, which Vite builds only from the package as it is.
     optimizeDeps: { exclude: ["@compmd/devtools"] },
     worker: { format: "es" },
-    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), rebuild(pack)],
+    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), hostStyles(HOST_STYLES), rebuild(pack)],
   });
   await server.listen();
   return server;

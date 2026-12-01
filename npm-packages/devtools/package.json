@@ -32,7 +32,11 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
-    "./document.css": "./dist/document.css"
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./host-styles/*": "./dist/host-styles/*"
   },
   "scripts": {
     "build": "node scripts/build.ts && tsc -p tsconfig.build.json",
@@ -44,6 +48,14 @@
     "@compmd/registry": "workspace:^",
     "@compmd/render": "workspace:^",
     "@compmd/sandbox": "workspace:^"
+  },
+  "peerDependencies": {
+    "vite": ">=7"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,5 +1,6 @@
 // The playground's address, in the installed Chrome, built and served as the site is: the document chosen in the menu is
 // the address's `?doc=`, so the address bar holds a link to it, and back and forward open the documents again.
+import { hostStyles } from "@compmd/devtools/vite";
 import { compmd } from "@compmd/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { readFileSync } from "node:fs";
@@ -23,11 +24,10 @@ beforeAll(async () => {
     configFile: false,
     root: EDITOR,
     base: "./",
-    publicDir: join(EDITOR, "../public/playground"),
     // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
     cacheDir: join(OUT, ".vite"),
     logLevel: "warn",
-    plugins: [svelte(), compmd({ config })],
+    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
     worker: { format: "es" },
     build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
     preview: { port: PORT, strictPort: true, cors: { origin: "*" } },

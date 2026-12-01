@@ -7,8 +7,8 @@ import { createSandbox } from "@compmd/sandbox";
 import { request, sandbox } from "virtual:compmd";
 import { changed, type Live } from "./live.ts";
 
-/** The playground's host stylesheets, from this page. */
-const PLAYGROUND = new URL("playground/", location.href).href;
+/** The host styles the site serves beside the playground, from this page: the page's look is the reference one. */
+const HOST_STYLES = new URL("playground/host-styles/", location.href).href;
 
 /**
  * Renders the document `path`, whose text is `text`, in `container`, in a frame (`frame`) or in this page (`host`);
@@ -33,7 +33,7 @@ export async function keepInSandbox(container: HTMLElement, path: string, text: 
   let exampleInputs: Record<number, Record<string, unknown>> = {};
   const open = () => new OpenDocument({ ...request, path, files: { ...files, [path]: text }, now: new Date().toISOString(), inputs, exampleInputs });
   let document = open();
-  const view = createSandbox({ ...sandbox, page, stylesheets: [`${PLAYGROUND}frame.css?host=reference`] }).open(container, {
+  const view = createSandbox({ ...sandbox, page, stylesheets: [`${HOST_STYLES}reference.css`] }).open(container, {
     components: document.components,
   });
   let rendered = false;

@@ -43,8 +43,8 @@ const element = document.getElementById("preview");
 if (!element) throw new Error("the preview's page has no #preview");
 mountPreview(element, {
   sandbox,
-  // The host's stylesheet, from the frames' origin, as a frame loads one.
-  stylesheets: [`${frames}/document.css`],
+  // The host styles the writer tries, from the frames' origin, as a frame loads a host's stylesheet.
+  hostStyles: `${frames}/host-styles/`,
   events: route("events"),
   request,
   // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.

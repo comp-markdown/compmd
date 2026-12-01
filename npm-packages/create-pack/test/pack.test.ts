@@ -160,6 +160,21 @@ describe.each(PACKS)("a pack of $variant", ({ folder: name, port, shows, ...opti
       await page.getByLabel("Colour scheme").selectOption("light");
       await expect.poll(scheme).toBe("light");
     });
+
+    it("shows the page in the host style chosen, and each use's frame follows", async () => {
+      const { page } = await testPage();
+      const frame = page.locator("iframe").first().contentFrame();
+      // Terminal's green phosphor, in the page's pane and in the use's frame.
+      const ink = async () => ({
+        page: await page.locator(".preview-page").evaluate((pane) => getComputedStyle(pane).color),
+        frame: await frame.locator("body").evaluate((body) => getComputedStyle(body).color),
+      });
+      const before = await ink();
+      await page.getByRole("combobox", { name: /Host style/ }).selectOption("terminal");
+      await expect.poll(ink).toEqual({ page: "rgb(61, 255, 139)", frame: "rgb(61, 255, 139)" });
+      await page.getByRole("combobox", { name: /Host style/ }).selectOption("reference");
+      await expect.poll(ink).toEqual(before);
+    });
   });
 });
 

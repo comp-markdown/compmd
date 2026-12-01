@@ -1,0 +1,152 @@
+/* Fancy: an aurora behind a pane of frosted glass, headings in a moving sheen, and glowing code. The renderer's tokens
+   make its boxes glass too. */
+
+@import "reference.css";
+
+:root,
+.host-body {
+  --fancy-violet: light-dark(#7c3aed, #b794ff);
+  --fancy-rose: light-dark(#e11d74, #ff6fb1);
+  --fancy-cyan: light-dark(#0891b2, #5ee6ff);
+  --fancy-ink: light-dark(#1e1442, #efeaff);
+  --fancy-pane: light-dark(rgb(255 255 255 / 58%), rgb(24 16 56 / 55%));
+  --fancy-edge: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 12%));
+  --compmd-accent: var(--fancy-violet);
+  --compmd-surface-subtle: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%));
+  --compmd-surface-strong: light-dark(rgb(255 255 255 / 78%), rgb(255 255 255 / 11%));
+  --compmd-surface-accent: light-dark(color-mix(in srgb, #7c3aed 14%, rgb(255 255 255 / 50%)), color-mix(in srgb, #b794ff 18%, transparent));
+  --compmd-border-subtle: 1px solid light-dark(rgb(124 58 237 / 22%), rgb(183 148 255 / 25%));
+  --compmd-border-strong: 1px solid light-dark(rgb(124 58 237 / 50%), rgb(183 148 255 / 55%));
+  --compmd-radius-s: 10px;
+  --compmd-radius-m: 18px;
+  --compmd-radius-l: 30px;
+  --viz-surface: light-dark(#faf8ff, #1a1236);
+  --viz-primary: var(--fancy-ink);
+  --viz-secondary: light-dark(#5b4f86, #b5a8de);
+  --viz-grid: light-dark(#e4dcfb, #352a5c);
+}
+
+body {
+  min-height: 100vh;
+}
+
+body,
+.host-body {
+  background:
+    radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--fancy-rose) 38%, transparent), transparent 40%),
+    radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--fancy-cyan) 40%, transparent), transparent 42%),
+    radial-gradient(circle at 50% 105%, color-mix(in srgb, var(--fancy-violet) 42%, transparent), transparent 58%),
+    light-dark(#f6f3ff, #0c0822);
+  background-attachment: fixed;
+  color: var(--fancy-ink);
+  font: 16px/1.6 "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+
+#page,
+.host-page {
+  max-width: 66rem;
+  margin: 28px auto;
+  padding: 40px 48px;
+  border: 1px solid var(--fancy-edge);
+  border-radius: 30px;
+  background: var(--fancy-pane);
+  box-shadow:
+    0 30px 80px -24px color-mix(in srgb, var(--fancy-violet) 45%, transparent),
+    inset 0 1px 0 var(--fancy-edge);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+
+:is(#page, .host-page) :is(h1, h2) {
+  background: linear-gradient(100deg, var(--fancy-violet), var(--fancy-rose) 35%, var(--fancy-cyan) 65%, var(--fancy-violet)) 0 / 200% auto;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  animation: fancy-sheen 7s linear infinite;
+}
+
+:is(#page, .host-page) h1 {
+  font-size: 2.7em;
+  line-height: 1.08;
+}
+
+@keyframes fancy-sheen {
+  to {
+    background-position: 200% center;
+  }
+}
+
+:is(#page, .host-page) a {
+  color: var(--fancy-violet);
+  text-decoration: none;
+  background: linear-gradient(90deg, var(--fancy-rose), var(--fancy-cyan)) 0 100% / 0 2px no-repeat;
+  transition: background-size 250ms, text-shadow 250ms;
+}
+
+:is(#page, .host-page) a:hover {
+  background-size: 100% 2px;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--fancy-violet) 60%, transparent);
+}
+
+:is(#page, .host-page) :not(pre) > code {
+  padding: 0.15em 0.45em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fancy-violet) 12%, transparent);
+  color: var(--fancy-violet);
+  font-size: 0.88em;
+}
+
+:is(#page, .host-page) pre {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1e1b4b, #3b0764);
+  color: #e9e3ff;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 40px -16px color-mix(in srgb, var(--fancy-violet) 70%, transparent);
+}
+
+:is(#page, .host-page) :is(.compmd-alert, .compmd-quote) {
+  padding: 0.8em 1.1em;
+  border-inline-start: 0;
+  border-radius: 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fancy-violet) 16%, transparent), transparent);
+  box-shadow: inset 4px 0 0 var(--fancy-rose);
+}
+
+:is(#page, .host-page) hr {
+  height: 2px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--fancy-violet), var(--fancy-cyan), transparent);
+}
+
+:is(#page, .host-page) table {
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fancy-violet) 25%, transparent);
+}
+
+:is(#page, .host-page) th {
+  background: linear-gradient(90deg, var(--fancy-violet), var(--fancy-rose));
+  color: #fff;
+}
+
+:is(#page, .host-page) :is(th, td) {
+  padding: 8px 14px;
+  border: 0;
+}
+
+:is(#page, .host-page) :is(input, select) {
+  accent-color: var(--fancy-violet);
+}
+
+:is(#page, .host-page) ::selection {
+  background: color-mix(in srgb, var(--fancy-rose) 35%, transparent);
+}
+
+/* The moving parts stay still for a reader who asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  :is(#page, .host-page) :is(h1, h2) {
+    animation: none;
+  }
+}

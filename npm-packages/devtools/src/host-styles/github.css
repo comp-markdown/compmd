@@ -1,0 +1,50 @@
+/* GitHub-like: a README on GitHub. */
+
+@import "reference.css";
+
+body,
+.host-body {
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+
+#page,
+.host-page {
+  max-width: 980px;
+  padding: 32px 45px;
+}
+
+:is(#page, .host-page) :is(h1, h2) {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--viz-grid);
+  font-weight: 600;
+}
+
+:is(#page, .host-page) :not(pre) > code {
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: 85%;
+}
+
+:is(#page, .host-page) pre {
+  padding: 16px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 85%;
+}
+
+:is(#page, .host-page) blockquote {
+  margin-inline: 0;
+  padding: 0 1em;
+  border-inline-start: 0.25em solid var(--viz-grid);
+  color: var(--viz-secondary);
+}
+
+:is(#page, .host-page) :is(th, td) {
+  padding: 6px 13px;
+}
+
+:is(#page, .host-page) a {
+  color: light-dark(#0969da, #4493f8);
+  text-decoration: none;
+}

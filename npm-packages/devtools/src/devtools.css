@@ -681,7 +681,7 @@ textarea::selection {
 }
 
 /* A page in host mode is as tall as what it holds; its look is the host's stylesheets', which the preview links in
-   this shadow root (`document.css`, the editors' preview's, for one). */
+   this shadow root (a host style, for one, which colours the pane, `.host-body`, as a frame's body). */
 .page-frame.host-page {
   height: auto;
 }

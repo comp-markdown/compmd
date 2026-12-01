@@ -8,6 +8,8 @@
   import type { DevtoolsDocument } from "./document.ts";
   import { Editor } from "./editor.ts";
   import { Follower, type WriterChange } from "./follow.ts";
+  import { chosenHostStyle, keepHostStyle } from "./host-style-choice.ts";
+  import { HOST_STYLES, hostStyleUrl, type HostStyle } from "./host-styles.ts";
   import Inspector from "./Inspector.svelte";
   import type { Registries, RegistryConfig } from "./protocol.ts";
 
@@ -17,9 +19,10 @@
     request: () => Promise<Request>;
     registries?: Registries;
     stylesheets?: readonly string[];
+    hostStyles?: string;
   }
 
-  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [] }: Props = $props();
+  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [], hostStyles }: Props = $props();
 
   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
   const hostMode = untrack(() => sandboxOptions.page === "host");
@@ -28,7 +31,16 @@
   /** The page's colour scheme: the reader's, or one chosen; and whether each use's box is outlined. */
   let scheme: "light dark" | "light" | "dark" = $state("light dark");
   let boxes = $state(false);
+  /** The host style the page shows in, when the page offers them: the one the writer chose last, kept between runs. */
+  let hostStyle: HostStyle = $state(chosenHostStyle(document) ?? HOST_STYLES[0].id);
+  /** The pane the page scrolls in: in host mode, the page's body. */
+  let pagePane: HTMLElement | undefined = $state();
   let pageContainer: HTMLElement | undefined;
+  /** The links this preview gave its shadow root, in host mode. */
+  let linked: HTMLLinkElement[] = [];
+
+  /** The page's stylesheets: the page's own, then the host style chosen, where the page offers them. */
+  const pageStylesheets = (): string[] => [...stylesheets, ...(hostStyles === undefined ? [] : [hostStyleUrl(hostStyles, hostStyle)])];
   /** Why the document couldn't be had from the server, until the next change. */
   let failure: string | undefined = $state();
   /** The page, and the document as it is now, which the Inspector processes again for its views. */
@@ -50,10 +62,8 @@
     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
     const view = sandbox.open(container, { components: [] });
-    // A frame's page links them itself; a page in host mode is in this shadow root, which the host's own sheets don't
-    // reach, so they are linked here.
-    if (hostMode) linkStylesheets(container, stylesheets);
-    view.styles(stylesheets);
+    page = view;
+    applyStylesheets();
     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
     view.on("link", ({ url }) => {
       if (/^(https?|mailto):/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
@@ -78,7 +88,6 @@
     source.addEventListener("reload", () => {
       follower.reload();
     });
-    page = view;
     return () => {
       source.close();
       view.destroy();
@@ -86,16 +95,37 @@
     };
   }
 
-  /** Links each of `urls` in the root `container` is in, before what it holds. */
-  function linkStylesheets(container: HTMLElement, urls: readonly string[]): void {
-    const root = container.getRootNode() as ShadowRoot | Document;
-    const parent = "host" in root ? root : root.head;
-    for (const href of [...urls].reverse()) parent.prepend(Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
+  /**
+   * Gives the page its stylesheets: a frame's page links them itself, and so does each use's frame; a page in host mode
+   * is in this shadow root, which the host's own sheets don't reach, so they are linked here, in place of those before.
+   */
+  function applyStylesheets(): void {
+    const urls = pageStylesheets();
+    if (hostMode && pageContainer) {
+      for (const link of linked) link.remove();
+      linked = linkStylesheets(pageContainer, urls);
+    }
+    page?.styles(urls);
   }
 
-  /** The page takes the scheme chosen, and its frames follow. */
+  /** Links each of `urls` in the root `container` is in, before what it holds, and gives the links. */
+  function linkStylesheets(container: HTMLElement, urls: readonly string[]): HTMLLinkElement[] {
+    const root = container.getRootNode() as ShadowRoot | Document;
+    const parent = "host" in root ? root : root.head;
+    const links = urls.map((href) => Object.assign(container.ownerDocument.createElement("link"), { rel: "stylesheet", href }));
+    parent.prepend(...links);
+    return links;
+  }
+
+  /** The page shows in the host style chosen, which is kept for the next time. */
+  function switchHostStyle(): void {
+    keepHostStyle(document, hostStyle);
+    applyStylesheets();
+  }
+
+  /** The page takes the scheme chosen, and its frames follow: on its pane, which a host style's body colours. */
   function switchScheme(): void {
-    if (pageContainer) pageContainer.style.colorScheme = scheme;
+    if (pagePane) pagePane.style.colorScheme = scheme;
     page?.scheme();
   }
 </script>
@@ -110,6 +140,16 @@
       {#if hostMode}
         <label><input type="checkbox" bind:checked={boxes} /> Show boxes</label>
       {/if}
+      {#if hostStyles !== undefined}
+        <label title="The page's look is its host's, not the document's: try the stylesheets a host might give it."
+          >Host style
+          <select bind:value={hostStyle} onchange={switchHostStyle}>
+            {#each HOST_STYLES as { id, label } (id)}
+              <option value={id}>{label}</option>
+            {/each}
+          </select></label
+        >
+      {/if}
       <label
         >Colour scheme
         <select bind:value={scheme} onchange={switchScheme}>
@@ -123,7 +163,7 @@
   {#if failure}
     <p class="preview-failure" role="alert">{failure}</p>
   {/if}
-  <div class="preview-page" hidden={tab !== "page"}>
+  <div class="preview-page" class:host-body={hostMode} hidden={tab !== "page"} bind:this={pagePane}>
     <div class="page-frame" class:host-page={hostMode} class:show-boxes={boxes} {@attach (container) => untrack(() => start(container))}></div>
   </div>
   {#if page && inspected}

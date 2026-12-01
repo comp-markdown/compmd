@@ -1,0 +1,147 @@
+/* Hand-drawn: a notebook page in marker and highlighter, with wobbly boxes; a chalkboard in the dark. */
+
+@import "reference.css";
+
+:root,
+.host-body {
+  --sketch-paper: light-dark(#fdfefe, #1f2a24);
+  --sketch-line: light-dark(#dbe7f3, rgb(255 255 255 / 6%));
+  --sketch-margin: light-dark(#ffb3b3, rgb(255 140 140 / 35%));
+  --sketch-ink: light-dark(#2b2d42, #f1f3ee);
+  --sketch-blue: light-dark(#1971c2, #8cc8ff);
+  --sketch-orange: light-dark(#e8590c, #ffa94d);
+  --sketch-marker: light-dark(rgb(255 224 102 / 85%), rgb(255 224 102 / 32%));
+  --sketch-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --sketch-hand: "Marker Felt", "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
+  --compmd-accent: var(--sketch-orange);
+  --compmd-surface-subtle: light-dark(rgb(255 224 102 / 28%), rgb(255 224 102 / 12%));
+  --compmd-surface-strong: light-dark(rgb(77 171 247 / 18%), rgb(140 200 255 / 14%));
+  --compmd-surface-accent: light-dark(rgb(255 143 171 / 24%), rgb(255 143 171 / 16%));
+  --compmd-border-subtle: 2px solid var(--sketch-ink);
+  --compmd-border-strong: 3px solid var(--sketch-ink);
+  --compmd-radius-s: var(--sketch-wobble);
+  --compmd-radius-m: var(--sketch-wobble);
+  --compmd-radius-l: var(--sketch-wobble);
+  --viz-surface: var(--sketch-paper);
+  --viz-primary: var(--sketch-ink);
+  --viz-secondary: light-dark(#5c6178, #b9c2b9);
+  --viz-grid: light-dark(#cfd8e3, #34433b);
+}
+
+body {
+  min-height: 100vh;
+}
+
+body,
+.host-body {
+  background: linear-gradient(transparent calc(1.7em - 1px), var(--sketch-line) calc(1.7em - 1px)) 0 0 / 100% 1.7em,
+    var(--sketch-paper);
+  color: var(--sketch-ink);
+  font: 17px/1.7 "Chalkboard SE", "Comic Neue", "Segoe Print", "Comic Sans MS", cursive;
+}
+
+#page,
+.host-page {
+  max-width: 62rem;
+  padding: 36px 44px 56px 56px;
+  border-inline-start: 2px solid var(--sketch-margin);
+}
+
+:is(#page, .host-page) :is(h1, h2, h3) {
+  font-family: var(--sketch-hand);
+  font-weight: 400;
+}
+
+:is(#page, .host-page) h1 {
+  display: inline-block;
+  padding: 0 0.15em;
+  background: linear-gradient(transparent 55%, var(--sketch-marker) 55% 92%, transparent 92%);
+  font-size: 2.6em;
+  line-height: 1.15;
+  transform: rotate(-1.2deg);
+}
+
+:is(#page, .host-page) h2 {
+  text-decoration: underline wavy var(--sketch-blue) 2px;
+  text-underline-offset: 0.28em;
+}
+
+:is(#page, .host-page) strong {
+  background: linear-gradient(transparent 60%, var(--sketch-marker) 60%);
+}
+
+:is(#page, .host-page) a {
+  color: var(--sketch-blue);
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1px;
+}
+
+:is(#page, .host-page) .compmd-alert {
+  padding: 0.8em 1em;
+  border: 2px solid var(--sketch-ink);
+  border-radius: var(--sketch-wobble);
+  background: var(--compmd-surface-subtle);
+  box-shadow: 3px 4px 0 var(--sketch-ink);
+  transform: rotate(-0.4deg);
+}
+
+:is(#page, .host-page) .compmd-quote {
+  border-inline-start: 4px solid var(--sketch-orange);
+  font-style: italic;
+}
+
+:is(#page, .host-page) :not(pre) > code {
+  padding: 0.05em 0.35em;
+  border-radius: 4px;
+  background: var(--compmd-surface-strong);
+  font-size: 0.85em;
+}
+
+:is(#page, .host-page) pre {
+  padding: 14px 18px;
+  border: 2px dashed var(--sketch-ink);
+  border-radius: var(--sketch-wobble);
+  background: var(--sketch-paper);
+}
+
+:is(#page, .host-page) hr {
+  height: 6px;
+  border: 0;
+  background: radial-gradient(circle, var(--sketch-ink) 1.3px, transparent 1.6px) 0 0 / 11px 6px;
+}
+
+:is(#page, .host-page) table {
+  border: 2px solid var(--sketch-ink);
+  border-radius: var(--sketch-wobble);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+:is(#page, .host-page) th {
+  background: var(--compmd-surface-subtle);
+}
+
+:is(#page, .host-page) :is(th, td) {
+  padding: 6px 12px;
+  border: 0;
+}
+
+:is(#page, .host-page) tbody tr:nth-child(even) {
+  background: none;
+}
+
+:is(#page, .host-page) li::marker {
+  color: var(--sketch-orange);
+}
+
+:is(#page, .host-page) img {
+  border: 6px solid #fff;
+  box-shadow: 2px 3px 8px rgb(0 0 0 / 28%);
+  transform: rotate(1.2deg);
+}
+
+:is(#page, .host-page) :is(input, select) {
+  border: 2px solid var(--sketch-ink);
+  border-radius: var(--sketch-wobble);
+  accent-color: var(--sketch-orange);
+}

@@ -18,6 +18,7 @@ import type { Registries } from "./protocol.ts";
 export type { DevtoolsDocument, SupportingFile } from "./document.ts";
 export type { EditorState } from "./editor.ts";
 export type { WriterChange } from "./follow.ts";
+export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
 export type { Registries } from "./protocol.ts";
 export type { Timings } from "./timings.ts";
 
@@ -93,6 +94,13 @@ export interface PreviewOptions {
   registries?: Registries;
   /** The host's stylesheets for the page, served from the frames' origin. */
   stylesheets?: readonly string[];
+  /**
+   * The URL of the folder the package's `host-styles/` are served at, from the frames' origin (`hostStyles` of
+   * `@compmd/devtools/vite` serves them). Given it, the preview offers the writer the host styles ({@link HOST_STYLES}),
+   * the page shows in the one chosen after `stylesheets`, and the choice is kept for the next time, in a cookie of the
+   * page's host, whatever its port. A host that gives the page its own look leaves it out.
+   */
+  hostStyles?: string;
 }
 
 /** The preview, mounted. */
@@ -112,6 +120,7 @@ export interface PreviewHandle {
  *   sandbox,
  *   events: new URL("events", base).href,
  *   request: async () => (await fetch(new URL("request.json", base))).json(),
+ *   hostStyles: new URL("host-styles/", base).href,
  * });
  * preview.destroy();
  */
