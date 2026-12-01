@@ -5,6 +5,6 @@
     "jsx": "react-jsx",
     "types": ["node", "svelte", "vite/client", "@compmd/vite/client"]
   },
-  "include": ["src", "build", "scripts", "snippets", "app", "playground/src", "playground/bench", "playground/test", "*.ts", "*.js"],
+  "include": ["src", "build", "scripts", "snippets", "app", "playground/src", "playground/bench", "playground/test", "components/src", "components/test", "*.ts", "*.js"],
   "exclude": ["playground/test/.out"]
 }

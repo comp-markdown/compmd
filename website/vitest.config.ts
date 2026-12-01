@@ -14,6 +14,8 @@ export default defineConfig({
       { extends: true, plugins: [compmd()], test: { name: "playground", environment: "happy-dom", include: ["playground/src/**/*.test.ts"] } },
       // The playground built and opened in the installed Chrome, with packs from a local registry.
       { test: { name: "playground-page", environment: "node", include: ["playground/test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 120_000 } },
+      // The Components page built and opened in the installed Chrome, with the pack index and npm the test's.
+      { test: { name: "components-page", environment: "node", include: ["components/test/**/*.test.ts"], testTimeout: 60_000, hookTimeout: 180_000 } },
     ],
   },
 });

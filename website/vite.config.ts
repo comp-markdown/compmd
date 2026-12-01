@@ -258,7 +258,7 @@ export default defineConfig({
   plugins: [snapshotsOf(join(import.meta.dirname, "content"), import.meta.dirname), assembled(), specInDev(), guideInDev(), blogInDev(), searchInDev(), pdfInDev(), svelte(), compmd(), hostStyles("/playground/host-styles/")],
   build: {
     target: "es2024",
-    rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", blog: "blog/index.html", playground: "playground/index.html" } },
+    rolldownOptions: { input: { index: "index.html", spec: "spec/index.html", guides: "guides/index.html", components: "components/index.html", blog: "blog/index.html", playground: "playground/index.html" } },
   },
   // The Developer Tools' workers are files of their own, which Vite builds only in a package it doesn't pre-bundle.
   worker: { format: "es" },

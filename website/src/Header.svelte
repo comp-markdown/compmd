@@ -1,4 +1,4 @@
-<!-- The site's header: the logo, home, the places (the spec, the guides, the blog, the playground, GitHub), and search,
+<!-- The site's header: the logo, home, the places (the spec, the guides, the components, the blog, the playground, GitHub), and search,
      which `search.ts` opens. -->
 <script lang="ts">
   import Logo from "./Logo.svelte";
@@ -8,7 +8,7 @@
     /** The path from this page to the site's root: `""`, or `"../"` per folder down. */
     root?: string;
     /** The place this page is. */
-    current?: "spec" | "guides" | "blog" | "playground" | undefined;
+    current?: "spec" | "guides" | "components" | "blog" | "playground" | undefined;
   }
 
   let { root = "", current }: Props = $props();
@@ -20,6 +20,7 @@
     <nav aria-label="The site">
       <a href="{root}spec/" aria-current={current === "spec" ? "page" : undefined}>Spec</a>
       <a href="{root}guides/" aria-current={current === "guides" ? "page" : undefined}>Guides</a>
+      <a href="{root}components/" aria-current={current === "components" ? "page" : undefined}>Components</a>
       <a href="{root}blog/" aria-current={current === "blog" ? "page" : undefined}>Blog</a>
       <a href="{root}playground/" aria-current={current === "playground" ? "page" : undefined}>Playground</a>
       <button type="button" class="search" data-root={root} aria-label="Search the site" title="Search (/)">

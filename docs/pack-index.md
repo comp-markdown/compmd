@@ -3,8 +3,8 @@
 **Status: accepted (2026-12-01, CMD-499, CR-254).** One place that lists every CompMD pack people can use: the built-ins, CompMD's
 own packs and anyone else's, each with what it is, its components' signatures and docs, its examples and its demo, all
 generated from the pack itself. The website's Components section, the editors (through the language server), the
-Developer Tools and any other application read it. It replaces the Components section's first design
-([website/docs/components.md](../website/docs/components.md)), which listed only `compmd-packs/`.
+Developer Tools and any other application read it. It replaces the Components section's first design (CR-252, removed
+with CMD-12), which listed only `compmd-packs/`.
 
 ## Terms
 
@@ -224,7 +224,7 @@ maintainer's to create.
 | I7 | **The built-ins' entries** (decision 6): `@compmd/core`'s and `@compmd/basics`' from the processor the script depends on, written when its version is new | `comp-markdown/index` | I6 |
 | I8 | **The publishing workflow** (decision 14): hourly, when the listing changes, and by hand; runs the builder and publishes to Pages; the report as the run's summary | `comp-markdown/index` | I6 |
 | I9 | **The pull request's checks** (decision 10): the listing's format, each added pack on npm and not listed, its entry built by the builder and shown in the comment, its licence, picture and demo, names close to listed ones flagged; one comment, updated at each push | `comp-markdown/index` | I6 |
-| I10 | **The Components page on the index** (decision 17; CMD-12, rewritten): one static page, the list from `packs.json` with its pictures and a filter, a pack's page from its entry with its params, docs, README and import, its demo drawn live in the strict sandbox with the pack from npm, Try it; checked against an index served from the test. Replaces the first design ([website/docs/components.md](../website/docs/components.md)), and what CMD-12 wrote for it that the page doesn't use | this repository | I2 (the format); live once I8 runs |
+| I10 | **The Components page on the index** (decision 17; CMD-12, rewritten): one static page, the list from `packs.json` with its pictures and a filter, a pack's page from its entry with its params, docs, README and import, its demo drawn live in the strict sandbox with the pack from npm, Try it; checked against an index served from the test. Replaces the first design (CR-252), and what CMD-12 wrote for it that the page doesn't use | this repository | I2 (the format); live once I8 runs |
 | I11 | **The playground opens a listed pack's demo** (`?pack=@scope/name`): the entry's demo and files, the pack fetched from npm, as Try it needs | this repository | I2 |
 | I12 | **The language server's known packs from the index** (decision 7): a Rust client on `ureq` with a cache, `Packs::known` from `packs.json` and `names.json`, completion, auto-import and quick fixes from it, hover docs from the imported version's entry, the `compmd.packs.index` setting, off with `compmd.packs.network: false`; `@comp-markdown` no longer a default suggested scope; [the language server's design](language-server.md), decision 7, says so | this repository | I2 |
 | I13 | **The Developer Tools' list of packs**: browse the index, open a pack's demo, copy its import | this repository | I2, I11 |

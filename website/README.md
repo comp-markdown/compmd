@@ -6,6 +6,7 @@ The landing page, with the playground and the spec, assembled into one static si
 |---|---|---|
 | `/` | The landing page | `src/App.svelte`, with the documents in `content/` |
 | `/spec/` | The spec: the draft, then the latest release | `compmd-spec-v1.md`, and each `spec-v*` tag |
+| `/components/` | The packs of components from the pack index, and a page for each (`?pack=@scope/name`) | `components/`, a page drawn in the reader's browser, with a configuration of its own |
 | `/blog/` | The blog: its posts, tags and feed | `blog/`, built by `@compmd/blog` |
 | `/playground/` | The playground | [`playground/`](playground/README.md), a page of this site with a configuration of its own |
 | `/logo/` | The logo files | `branding/` |
@@ -22,6 +23,7 @@ The landing page, with the playground and the spec, assembled into one static si
 - **The snippets** of "Use it in your app" are the files in `snippets/`, which tests run as they are written.
 - **Visits are counted** with [GoatCounter](https://www.goatcounter.com), without cookies (`src/count.ts`). Its script loads once a page has loaded, on the landing page and the spec page, never in the playground's frame. It counts only on the published site: served from this machine, as by `pnpm dev` and `pnpm check`, it doesn't load.
 
+- **The Components page** (`components/`, [the pack index](../docs/pack-index.md), decision 17) is one static page whose script draws what its address names from the pack index at `index.compmd.dev` (`src/pack-index.ts`, which the playground's `?pack=` reads too): the list of packs from `packs.json`, by category with a filter; a pack's page from its entry, its components' params and docs, its README (rendered by `plainHtml`), how to import it, and its demo drawn live in the sandbox's strict frame with the pack fetched from npm by the reader's browser, with Try it in the playground. Its configuration (`components/compmd.config.json`) names npm and trusts nothing of the site's, as the playground's. Without the script, or when the index can't be reached, it says so and links to the index. `components/test/` builds it and opens it in Chrome against an index and npm served by the test.
 - **The playground** (`playground/`) is a page of this site's build, with a configuration of its own (`playground/compmd.config.json`): readers write its documents, so the site's own pack (`app/`) is strict there and runs in frames, where the landing page trusts it ([pack settings by page](../docs/vite-per-page-config.md)). Its `packs/minimermaid` is a package of its own, which `pnpm packs` builds first.
 
 `pnpm build` runs:

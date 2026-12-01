@@ -97,8 +97,8 @@ for (const page of books) {
 }
 // The page a wrong address gets, at any depth: the guides' page, with its links and stylesheets from the site's root.
 writeFileSync(join(DIST, "404.html"), prerendered(relocated(guideTemplate, "/"), server.renderNotFoundPage(), stylesheet("")));
-// What the site tells search engines: every page made above, and the playground.
-writeFileSync(join(DIST, "sitemap.xml"), sitemapOf(["", ...versions.map((page) => page.folder), ...guide.map((page) => page.folder), ...blog.folders, "playground/"]));
+// What the site tells search engines: every page made above, the Components page and the playground.
+writeFileSync(join(DIST, "sitemap.xml"), sitemapOf(["", ...versions.map((page) => page.folder), ...guide.map((page) => page.folder), ...blog.folders, "components/", "playground/"]));
 writeFileSync(join(DIST, "robots.txt"), ROBOTS);
 console.log(
   `Prerendered the landing page, ${String(pages.length)} page(s) of the spec (${pages.map((page) => page.folder).join(", ")}), ${String(guide.length)} of the guides, ${String(blog.folders.length)} of the blog and ${String(books.length)} books to print`,
