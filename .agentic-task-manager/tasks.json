@@ -11740,7 +11740,7 @@
       "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name and its fallback, as for any leaf: the author writes what it says (\"Word cloud\", or the words that matter). Decided 2026-11-30: no list of the words as fallback; take that out of the first list's row.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -11750,7 +11750,7 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T19:03:19Z",
-      "updated_at": "2026-11-30T23:55:25Z",
+      "updated_at": "2026-12-01T00:01:06Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -11793,11 +11793,17 @@
           "kind": "rejection",
           "text": "CR-241 round 1: 2 open comments",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T00:01:06Z",
+          "kind": "review",
+          "text": "CR-241: round 2",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-11-30T23:55:25Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c9b7b2e7d95c2de1b1112e7c992d06f6d149469d",
+      "commit": "0d42240ab59281ef0eed66e7075ef6db4b8473bb",
       "code_reviews": [
         {
           "id": "01a22e48-2bb2-7555-bdc7-88ed84b48aee",
@@ -11810,7 +11816,9 @@
           "to": "2026-11-30T23:20:20Z",
           "outcome": "changes_requested"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-01T00:01:06Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1fa61-91aa-7105-88cd-9b174f39bb18",
