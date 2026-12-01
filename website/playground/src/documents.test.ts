@@ -128,9 +128,9 @@ describe("EXAMPLES", () => {
     }
   });
 
-  it("gives every document the playground's packs from its configuration, the charts and the website's stars ambient", () => {
+  it("gives every document the playground's packs from its configuration, the charts, the website's stars and the basics ambient", () => {
     for (const example of EXAMPLES) {
-      expect(example.request.ambient, example.id).toEqual(["@preview/charts", "@site/app"]);
+      expect(example.request.ambient, example.id).toEqual(["@preview/charts", "@site/app", "@compmd/basics"]);
       expect(Object.keys(example.request.packs ?? {}), example.id).toEqual(expect.arrayContaining(["@preview/charts", "@preview/minimermaid", "@site/app"]));
       // The website trusts its own pack; in the playground it is sandboxed, as every pack there is.
       expect(example.request.policy?.packs, example.id).toEqual({ "@preview/charts": { level: "strict" }, "@preview/minimermaid": { level: "strict" }, "@site/app": { level: "strict" } });
