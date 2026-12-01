@@ -24198,13 +24198,13 @@
       "description": "Split from CMD-504: the repository `comp-markdown/index` has GitHub Pages on, built by a workflow, with its domain set to `index.compmd.dev`. What is left is the maintainer's: a `CNAME` record in Route 53, `index.compmd.dev` to `comp-markdown.github.io`, beside the site's records (website/README.md, *Deploying*). The organization's verification of `compmd.dev` covers the subdomain. Then check that the repository's Pages settings show the domain verified and enforce HTTPS.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-193f8293706d"
       ],
       "files": [],
       "created_at": "2026-12-01T06:57:04Z",
-      "updated_at": "2026-12-01T06:57:04Z",
+      "updated_at": "2026-12-01T17:46:14Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24215,7 +24215,9 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "with": "user",
-      "number": 512
+      "number": 512,
+      "started_at": "2026-12-01T17:46:14Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23095-d61e-7750-8a7e-ec3549416ff3",
@@ -24455,7 +24457,7 @@
         "crates/processor/src/cel/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T17:25:30Z",
+      "updated_at": "2026-12-01T17:34:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24467,7 +24469,8 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 516,
       "started_at": "2026-12-01T17:25:30Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2378535df28b1004f80f82acc5d9cf3f1d45a75f"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508f9f797d40",
