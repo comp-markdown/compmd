@@ -24097,7 +24097,7 @@
       "description": "I13 of [the pack index](docs/pack-index.md#tasks-it-leads-to): the Developer Tools list the index's packs to browse, open a pack's demo and copy its import.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-193c49ad2e3a",
         "01a23049-2687-7292-98a3-1944b7221ccc"
@@ -24106,7 +24106,7 @@
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T16:51:21Z",
+      "updated_at": "2026-12-01T16:52:55Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 511,
@@ -24131,7 +24131,9 @@
           "text": "Proposal for the Developer Tools list of packs: a third tab, Packs, beside Page and CompMD Inspector, in the editor (playground) only, not the editors preview, which has no document to replace. It reads packs.json from an index root the host gives (option packIndex; the playground gives index.compmd.dev), grouped by category with a filter; each pack its picture, name, summary, Open demo (the host opens it; the playground goes to ?pack=) and Copy import. Go as proposed, or another shape? → Approved: a Packs tab in the playground’s tools only, not in the editors’ preview.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-01T16:52:55Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23064-8722-71fb-8c0e-b20ac3250d9f",
@@ -24331,7 +24333,7 @@
         "crates/processor/src/host/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T16:48:46Z",
+      "updated_at": "2026-12-01T16:52:36Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24343,7 +24345,8 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 515,
       "started_at": "2026-12-01T16:48:46Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5c67304999a659c85adbae5ba0986b6cf87f0a94"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508e4b9763b1",

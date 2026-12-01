@@ -152,7 +152,8 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
+| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none | host | the host's data, or its declaration |
 
-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W128 is for a host's object types (spec §8.6), which the processor doesn't take yet.
 
 Next: [a glossary](27-a-glossary.md).
