@@ -17,20 +17,17 @@
 
 <Header root="../" current="components" />
 
-<main class="components">
-  <div class="wrap">
-    {#if pack}
-      <PackPage index={INDEX} name={pack.name} version={pack.version} />
-    {:else}
-      <PackList index={INDEX} />
-    {/if}
+<!-- The guides' shelf: a column of text, no contents beside it, its cards across it. -->
+<main class="wrap reading shelf">
+  <div class="text">
+    <article class="spec">
+      {#if pack}
+        <PackPage index={INDEX} name={pack.name} version={pack.version} />
+      {:else}
+        <PackList index={INDEX} />
+      {/if}
+    </article>
   </div>
 </main>
 
 <Footer />
-
-<style>
-  .components {
-    padding-block: 2rem 4rem;
-  }
-</style>

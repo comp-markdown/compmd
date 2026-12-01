@@ -81,18 +81,18 @@
 
 {#if failure}
   <h1>{name}</h1>
-  <p class="notice" role="alert">This pack couldn't be read from the pack index ({failure}). Its files are at <a href={index}>{index}</a>.</p>
+  <p role="alert">This pack couldn't be read from the pack index ({failure}). Its files are at <a href={index}>{index}</a>.</p>
 {:else if !entry}
   <h1>{name}</h1>
-  <p class="notice" aria-live="polite">Reading the pack index…</p>
+  <p aria-live="polite">Reading the pack index…</p>
 {:else}
-  <h1>{entry.name} <small>{entry.version}</small></h1>
-  {#if entry.description}<p class="lede">{entry.description}</p>{/if}
+  <h1>{entry.name}</h1>
+  {#if entry.description}<p>{entry.description}</p>{/if}
   <p class="facts">
-    {#if entry.license}<span>{entry.license}</span>{/if}
-    {#if entry.repository}<a href={entry.repository}>Source</a>{/if}
-    {#if entry.homepage}<a href={entry.homepage}>Home page</a>{/if}
-    <a href="https://www.npmjs.com/package/{entry.name}/v/{entry.version}">npm</a>
+    Version {entry.version}{#if entry.license}, {entry.license}{/if}.
+    {#if entry.repository}<a href={entry.repository}>Source</a> ·{/if}
+    {#if entry.homepage}<a href={entry.homepage}>Home page</a> ·{/if}
+    <a href="https://www.npmjs.com/package/{entry.name}/v/{entry.version}">npm</a> ·
     <a href="{index}packs/{entry.name}/{entry.version}.json">Its entry in the index</a>
   </p>
 
@@ -101,11 +101,11 @@
 
   {#if entry.demo}
     <h2>Its demo</h2>
-    <p class="actions"><a class="button" href="../playground/?pack={entry.name}&version={entry.version}">Try it in the playground</a></p>
+    <p><a href="../playground/?pack={entry.name}&version={entry.version}">Try it in the playground</a></p>
     {#if demo && "failed" in demo}
-      <p class="notice" role="alert">The demo couldn't be drawn ({demo.failed}).</p>
+      <p role="alert">The demo couldn't be drawn ({demo.failed}).</p>
     {:else if demo && demo.problems.length > 0}
-      <p class="notice" role="alert">Some of what the demo imports couldn't be had: {demo.problems.join("; ")}.</p>
+      <p role="alert">Some of what the demo imports couldn't be had: {demo.problems.join("; ")}.</p>
     {/if}
     <div class="demo" {@attach demoIn}></div>
   {/if}
@@ -145,32 +145,13 @@
 {/if}
 
 <style>
+  /* The text's styles are the site's (`spec.css`); these are what only this page has. */
   /* A pack's name is one long word, `@comp-markdown/mermaid`, which breaks where it must on a phone. */
-  h1,
-  h3 {
+  h1 {
     overflow-wrap: anywhere;
   }
-  h1 {
-    font-size: clamp(2rem, 6vw, 3rem);
-  }
-  h1 small {
-    color: var(--ink-secondary);
-    font-size: 0.6em;
-    font-weight: normal;
-  }
   .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
     color: var(--ink-secondary);
-  }
-  .import {
-    overflow-x: auto;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--rule);
-    background: var(--sheet);
-    border-radius: var(--radius);
-    font-family: var(--mono);
   }
   /* The demo's page fills its frame, which scrolls in this box: a window onto it, as the playground's page is. */
   .demo {
@@ -180,33 +161,14 @@
     border-radius: var(--radius);
     background: var(--sheet);
   }
-  /* The README's own headings come under its section's. */
+  /* The README is a document inside the page: its headings come under the page's own. */
   .readme :global(h1) {
-    font-size: 1.5rem;
+    font-size: 1.3rem;
   }
   .readme :global(h2) {
-    font-size: 1.25rem;
-  }
-  .component {
-    margin-block: 1.5rem;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    overflow-x: auto;
-    display: block;
-  }
-  th,
-  td {
-    text-align: start;
-    vertical-align: top;
-    padding: 0.4rem 0.75rem 0.4rem 0;
-    border-bottom: 1px solid var(--rule);
+    font-size: 1.1rem;
   }
   td :global(p) {
     margin: 0;
-  }
-  .notice {
-    color: var(--ink-secondary);
   }
 </style>

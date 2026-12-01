@@ -1203,7 +1203,7 @@
       "description": "I10 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 17: the website's Components page, rendered in the browser from the index. Asked by the user (2026-11-08); rewritten on 2026-12-01, when the user chose the pack index over listing `compmd-packs/` alone.\n\n- **One static page**, `compmd.dev/components/`, built with the site: the header (Spec · Guides · Components · Blog · Playground) and footer around an empty main.\n- **The list** (`/components/`): from `packs.json`, grouped by category in the companion's order, each card a pack's picture, name, summary, licence and category, with a filter.\n- **A pack's page** (`/components/?pack=@scope/name`, `&version=` for another): its entry's components with their params and docs, its README (rendered with the processor's `plainHtml`), how to import it, its demo drawn live in the strict sandbox with the pack fetched from npm, and Try it (CMD-509).\n- **Loading and failure:** says it is loading until the index answers; without the script, or when the index can't be reached, says so and links to `index.compmd.dev`.\n- **Checks:** the site's checks open it against an index served from the test (light and dark, desktop and phone); `cargo make site` after the work.\n- **What to remove:** the first design ([website/docs/components.md](website/docs/components.md), now superseded) and what CMD-12 wrote for it that the page doesn't use: `website/build/components.ts`, `component-pages.ts` and their test, uncommitted. The basics' demos go to the index (CMD-506).\n\nCommitted under CMD-12 and kept: the companion's `compmd.category`, each pack's category, `@compmd/registry`'s category helpers and the publish check.\n\nEach push needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
         "01a2302a-d2e2-77d5-b976-5e7d92c81078",
@@ -1216,7 +1216,7 @@
         "website/build/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T10:54:41Z",
+      "updated_at": "2026-12-01T17:27:12Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1279,6 +1279,12 @@
           "kind": "review",
           "text": "CR-263: Website: the Components page, from the pack index",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:26:56Z",
+          "kind": "rejection",
+          "text": "CR-263 round 1: 1 open comment",
+          "by": "Hakan Serce"
         }
       ],
       "reviews": [
@@ -1286,6 +1292,11 @@
           "from": "2026-12-01T05:17:26Z",
           "to": "2026-12-01T05:36:15Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-01T10:54:41Z",
+          "to": "2026-12-01T17:26:56Z",
+          "outcome": "changes_requested"
         }
       ],
       "attempts": [
@@ -1295,10 +1306,8 @@
           "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-01T10:34:29Z",
-      "started_by": "claude:b9a31f8c",
-      "review_requested_at": "2026-12-01T10:54:41Z",
-      "review_state": "waiting"
+      "started_at": "2026-12-01T17:27:12Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
@@ -24097,7 +24106,7 @@
       "description": "I13 of [the pack index](docs/pack-index.md#tasks-it-leads-to): the Developer Tools list the index's packs to browse, open a pack's demo and copy its import.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-193c49ad2e3a",
         "01a23049-2687-7292-98a3-1944b7221ccc"
@@ -24106,7 +24115,7 @@
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T16:52:55Z",
+      "updated_at": "2026-12-01T17:25:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 511,
@@ -24130,10 +24139,45 @@
           "kind": "answer",
           "text": "Proposal for the Developer Tools list of packs: a third tab, Packs, beside Page and CompMD Inspector, in the editor (playground) only, not the editors preview, which has no document to replace. It reads packs.json from an index root the host gives (option packIndex; the playground gives index.compmd.dev), grouped by category with a filter; each pack its picture, name, summary, Open demo (the host opens it; the playground goes to ?pack=) and Copy import. Go as proposed, or another shape? → Approved: a Packs tab in the playground’s tools only, not in the editors’ preview.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:23:18Z",
+          "kind": "review",
+          "text": "CR-266: Developer Tools: a list of packs from the index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:25:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-266 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T17:25:46Z",
+          "kind": "outcome",
+          "text": "The Packs tab in the playground’s tools, and one index reader in @compmd/registry, approved in CR-266.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T16:52:55Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "7ad60fef6a992e795bda19644fdd8dfa88db2ec2",
+      "code_reviews": [
+        {
+          "id": "01a232a1-dad9-71ed-9ddb-061140570b59",
+          "ref": "CR-266"
+        }
+      ],
+      "review_requested_at": "2026-12-01T17:23:18Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T17:23:18Z",
+          "to": "2026-12-01T17:25:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T17:25:46Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23064-8722-71fb-8c0e-b20ac3250d9f",
@@ -24324,7 +24368,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 2 and 7, in `crates/processor/src/host.rs` (a module each):\n\n- the declarations' types: a type's `id`, `label` and `fields`; a field's `id`, `label`, `type` (§7.3 types, `list<T>`, `map<T>`, an object type, `T?`), `doc` and `default`;\n- their check when given: an unknown type, an identifier that isn't one, a duplicate, a type named as a CEL type, a `default` of the wrong type, `list<number?>`, a field with no zero value that is neither optional nor given a `default`;\n- the `Objects` trait and `ReadError`;\n- a `Request` (and a pure expression) carries the declarations and an `Objects`.\n\nUnit tests for every refusal.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a230b7-cdc1-7631-8377-f9b88604eed7"
       ],
@@ -24333,7 +24377,7 @@
         "crates/processor/src/host/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T17:04:10Z",
+      "updated_at": "2026-12-01T17:25:27Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24354,15 +24398,35 @@
         }
       ],
       "review_requested_at": "2026-12-01T17:04:10Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-01T17:04:10Z",
           "kind": "review",
           "text": "CR-265: Host object types: the declarations and Objects",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:25:20Z",
+          "kind": "note",
+          "text": "Approved: in CR-265 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T17:25:27Z",
+          "kind": "outcome",
+          "text": "Declarations, their check, Objects and ReadError, approved in CR-265.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T17:04:10Z",
+          "to": "2026-12-01T17:25:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T17:25:27Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508e4b9763b1",
@@ -24375,7 +24439,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 3 to 5, in `crates/processor/src/cel/`:\n\n- `Type::Object(id)` resolved through the declarations in the checker's scope, with `Display` by label (identifier beside it when they differ), `fits` and `join`;\n- select on an object: the field's type, an optional field as `optional(T)`; an unknown field is F024 with the nearest field, for `x.f`, `has(x.f)` and `x.?f`; `.?` on an optional field doesn't nest;\n- `==`/`!=` only between one object type; an object isn't a map (`in`, `size()`, comprehensions refuse it);\n- CEL's optional entries in literals: `{?\"k\": v}` and `[?x]`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508d0a8ef3aa"
       ],
@@ -24383,7 +24447,7 @@
         "crates/processor/src/cel/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T17:25:30Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24393,7 +24457,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 516
+      "number": 516,
+      "started_at": "2026-12-01T17:25:30Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508f9f797d40",

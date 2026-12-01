@@ -1,6 +1,7 @@
 import { mount } from "svelte";
+// The guides' and the blog's styles, which the page's text and its cards share (the guides' shelf).
 import "../../src/base.css";
-import "../../src/site.css";
+import "../../src/spec.css";
 import { attachSearch } from "../../src/search.ts";
 import App from "./App.svelte";
 

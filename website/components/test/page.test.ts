@@ -137,17 +137,27 @@ afterAll(async () => {
   await site.close();
 });
 
+describe("the page's look", () => {
+  it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
+    const page = await opened("");
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
+    expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
+    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(2);
+    await page.close();
+  });
+});
+
 describe("the list of packs", () => {
   it("groups the packs by category in the companion's order, each a card with its picture, and filters them", async () => {
     const page = await opened("");
     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
-    expect(await page.locator("section h2").allTextContents()).toEqual(["Text", "Diagrams"]);
+    expect(await page.locator("article h2").allTextContents()).toEqual(["Text", "Diagrams"]);
     const card = page.locator(".card", { hasText: NAME });
-    expect(await card.getAttribute("href")).toBe(`?pack=${NAME}`);
+    expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}`);
     await expect.poll(() => card.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    await page.locator(".filter input").fill("diagram");
+    await page.locator("input[type=search]").fill("diagram");
     await expect.poll(() => page.locator(".card").count()).toBe(1);
-    await page.locator(".filter input").fill("nothing at all");
+    await page.locator("input[type=search]").fill("nothing at all");
     await expect.poll(() => page.locator("text=No pack matches").count()).toBe(1);
     await page.close();
   });
@@ -165,7 +175,8 @@ describe("the list of packs", () => {
 describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
   it("shows its components, how to import it and its README, and draws its demo with the pack from npm", async () => {
     const page = await opened(`?pack=${NAME}`, { scheme });
-    await expect.poll(() => page.locator("main > .wrap > h1").textContent(), { timeout: 10_000 }).toBe(`${NAME} ${version}`);
+    await expect.poll(() => page.locator("article > h1").textContent(), { timeout: 10_000 }).toBe(NAME);
+    expect(await page.locator(".facts").textContent()).toContain(`Version ${version}`);
     expect(await page.locator("pre.import").textContent()).toContain(`- from: "${NAME}@0.${version.split(".")[1] ?? ""}"`);
     expect(await page.locator(".component table").textContent()).toContain("The diagram's Mermaid code.");
     expect(await page.locator(".component .doc").textContent()).toContain("Draws a Mermaid diagram.");

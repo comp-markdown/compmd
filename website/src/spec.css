@@ -176,6 +176,45 @@
   font-size: 1.3rem;
 }
 
+/* Cards with pictures keep their size however few there are in a row (the Components page's packs). */
+.shelf .spec > ul.pictured {
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+
+/* A card's picture, at 16:9, or, without one, words in its place. */
+.shelf .spec > ul > li > :is(img, .no-picture) {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  margin-block-end: 12px;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--desk);
+  color: var(--ink-secondary);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  object-fit: cover;
+  object-position: top;
+}
+
+.shelf .spec > ul > li small {
+  color: var(--ink-secondary);
+}
+
+/* A field in the text, such as a list's filter. */
+.spec input[type="search"] {
+  inline-size: min(100%, 24rem);
+  margin-inline-start: 0.5em;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+}
+
 .toc {
   position: sticky;
   inset-block-start: calc(var(--header) + 16px);
