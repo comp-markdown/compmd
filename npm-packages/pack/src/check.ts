@@ -4,7 +4,7 @@
 import { existsSync, statSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { DEFAULT_MAX_PACK_SIZE } from "@compmd/registry";
+import { DEFAULT_MAX_PACK_SIZE, isPackCategory, PACK_CATEGORIES } from "@compmd/registry";
 import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vite/pack-folder";
 import { documentFindings } from "./document-check.ts";
 import { languageProblems, renderedLanguages } from "./languages.ts";
@@ -90,6 +90,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
       else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
     }
     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
+    const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
+    if (category !== undefined && !isPackCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give one of ${PACK_CATEGORIES.join(", ")}`);
     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
     if (languages !== undefined) {
       const documents = await documentsOf(dir, [pack.document, ...reach.imports.filter((path) => path.endsWith(".comp.md"))]);

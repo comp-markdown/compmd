@@ -40,6 +40,13 @@ describe("checkPack", () => {
     expect(await problems()).toEqual(["index.comp.md's export.version is 0.2.0, package.json's version is 0.1.0: write the same in both (F022 otherwise)"]);
   });
 
+  it("finds a category the companion doesn't name, which tools would list as other", async () => {
+    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "charts" } } });
+    expect(await problems()).toEqual(['package.json\'s `compmd.category` is "charts", which tools list as other: give one of text, layout, media, data, diagrams, music, embeds, other']);
+    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "data" } } });
+    expect(await problems()).toEqual([]);
+  });
+
   it("finds a module that isn't built, and one `files` doesn't publish", async () => {
     await rm(join(dir, "dist/line.js"));
     expect(await problems()).toEqual(["index.comp.md imports ./dist/line.js, which isn't there: run the build, or fix the import"]);

@@ -13,7 +13,7 @@
   "author": "Hakan Serce",
   "license": "MIT",
   "type": "module",
-  "compmd": "./index.comp.md",
+  "compmd": { "document": "./index.comp.md", "category": "diagrams" },
   "files": ["dist", "index.comp.md", "README.md"],
   "scripts": {
     "build": "compmd-pack build",
