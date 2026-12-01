@@ -19,7 +19,7 @@ Developer Tools and any other application read it. It replaces the Components se
 
 ## Decisions
 
-Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, for review: 8 to 10, 12, 14 and 16.
+Settled with the user on 2026-12-01: 1 to 7, 11, 13, 14, 15 and 17. Proposed here, for review: 8 to 10, 12 and 16.
 
 1. **An index over npm, not a registry.** Packs are published to npm and fetched from it, as now; the index only
    describes them. CompMD stores and serves no one's code, runs no accounts, and the registry companion doesn't change
@@ -134,7 +134,7 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
     | The index as published: which entries exist already | the files the last run published (the Pages branch) |
     | Each listed pack's versions on npm: each version's tarball URL, `integrity`, publish time, and whether it is deprecated or unpublished | the registry's metadata for the pack (`@compmd/registry`) |
     | Each version that has no entry yet: its files | its tarball, checked against its `integrity` and the size cap (10 MB unpacked, as a host's default), then unpacked |
-    | The built-ins: `@compmd/core`'s and `@compmd/basics`' documents, and the processor's version | the processor `@compmd/index` is built with |
+    | The built-ins: `@compmd/core`'s and `@compmd/basics`' documents, and the processor's version | the published `@compmd/processor` the script depends on |
 
     | Out | When |
     |---|---|
@@ -161,10 +161,15 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
     - The site's checks open it against a copy of the index served from the test (a fixture), so they never depend on
       the live index.
 
-14. **The builder is a package of this repository, `@compmd/index`**, with the index's types and a reader for clients.
-    It uses `@compmd/registry` to find versions and fetch tarballs (checked against their integrity and the host's size
-    cap, as a host's), and the processor to read documents. The language server reads the index with its own small
-    client in Rust, on `ureq`, as it fetches registry packs.
+14. **No backend: the builder is a script that GitHub Actions runs** (decided by the user, 2026-12-01). It is a
+    Node script in `comp-markdown/index`, beside the listing, run by that repository's workflow: on a schedule (hourly),
+    when a change to the listing is merged, and by hand. It writes the index's files and publishes them to the
+    repository's GitHub Pages, as static files (decision 16 has what it reads and writes). There is no server, database
+    or account anywhere: GitHub runs the script and serves what it wrote. It uses the published `@compmd/registry` to
+    find versions and fetch tarballs (checked against their integrity and the size cap, as a host's), and the published
+    `@compmd/processor` to read documents; the processor version it depends on is the built-ins' (decision 6). Nothing
+    new goes in this repository: the companion spec defines the format, the website's page reads the JSON itself, and
+    the language server reads it with its own small client in Rust, on `ureq`, as it fetches registry packs.
 
 ## Its clients
 
@@ -184,12 +189,12 @@ What this design doesn't settle yet, for the review:
 
 - **G1. Hosting:** settled, `comp-markdown/index` at `index.compmd.dev` (decisions 13 and 15); the site needs no deploy when the index changes (decision 17).
 - **G2. `compmd.demo` and `compmd.preview`:** settled, the fields (decision 11), changes to the registry companion as `compmd.category` was; their wording goes with the companion spec's task.
-- **G3. The builder's schedule:** hourly, or on a webhook from npm (which needs a server).
+- **G3. The builder's schedule:** settled, hourly and when the listing changes, in GitHub Actions (decision 14). A webhook from npm would need a server, which there isn't, so a new version shows up within the hour.
 - **G4. Pictures:** settled, a pack ships its own (`compmd.preview`, decision 11), which the list shows; a pack's page draws its demo live. The builder takes none itself, as that would run pack code (decision 5).
 - **G5. Moderation load:** who reviews listing pull requests besides the maintainer, and in what time.
 
 ## Tasks it leads to
 
-The companion spec (with `compmd.demo`), `@compmd/index` (types, builder, reader), the `comp-markdown/index` repository and its
-workflow, the built-ins' entries, the language server's client, the Components section on the index (CMD-12), and the
-Developer Tools' list. Each is a task once this design is accepted.
+The companion spec (with `compmd.demo` and `compmd.preview`); the `comp-markdown/index` repository, its builder script
+and workflow, and the built-ins' entries; the language server's client; the Components page on the index (CMD-12);
+and the Developer Tools' list. Each is a task once this design is accepted.
