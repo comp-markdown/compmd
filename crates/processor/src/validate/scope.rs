@@ -102,7 +102,7 @@ impl<'r> Scope<'r> {
     pub(crate) fn knows(&self, path: &str) -> bool {
         let segments: Vec<&str> = path.split('.').collect();
         match segments[..] {
-            ["md"] | ["md", "version" | "lang" | "tz" | "data"] => true,
+            ["md"] | ["md", "version" | "lang" | "tz" | "tzdb" | "data"] => true,
             ["md", "doc", ref keys @ ..] => has_keys(&self.settings.doc, keys),
             ["md", "data", name, ..] => self.settings.data.iter().any(|data| data.name == name),
             ["md", "input"] => self.sees_inputs(),
@@ -203,6 +203,7 @@ impl<'r> Scope<'r> {
             ("version".to_string(), Type::String),
             ("lang".to_string(), Type::String),
             ("tz".to_string(), Type::String),
+            ("tzdb".to_string(), Type::String),
         ]);
         if let Some(inputs) = self.inputs {
             let fields = inputs

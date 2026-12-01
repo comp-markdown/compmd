@@ -465,6 +465,9 @@ fn about(
         ["md", "version"] => "the CompMD version the document is written in".to_string(),
         ["md", "lang"] => "the document's language, a BCP 47 tag".to_string(),
         ["md", "tz"] => "the render's time zone".to_string(),
+        ["md", "tzdb"] => {
+            "the release of the processor's own tzdb, which a pure expression's named time zones come from".to_string()
+        }
         [name] => {
             if let Some((_, _, range)) = locals.iter().rev().find(|(local, ..)| local == name) {
                 format!("each element of `{range}`")

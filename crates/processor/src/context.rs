@@ -56,8 +56,9 @@ impl RenderContext {
         )
     }
 
-    /// `md` of a document with `settings`, as far as the document alone gives it: `doc`, `version`, `lang` and `tz`
-    /// (spec §8.1). A render adds `data` and `input` to it, and templates `loop`.
+    /// `md` of a document with `settings`, as far as the document alone gives it: `doc`, `version`, `lang`, `tz` and
+    /// `tzdb`, the release of the processor's own tzdb (spec §8.1, §8.2). A render adds `data` and `input` to it, and
+    /// templates `loop`.
     pub(crate) fn md(&self, settings: &Settings) -> MdValue {
         MdValue(IndexMap::from([
             (
@@ -73,6 +74,7 @@ impl RenderContext {
                 Value::string(settings.lang.as_deref().unwrap_or(DEFAULT_LANG)),
             ),
             (key("tz"), Value::string(self.tz(settings))),
+            (key("tzdb"), Value::string(crate::tzdb_version())),
         ]))
     }
 

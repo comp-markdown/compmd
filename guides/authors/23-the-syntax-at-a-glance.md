@@ -98,6 +98,7 @@ A slot line starts at the container's own level, never indented under a list ite
 | `{{md.doc.issue}}` | a value from the frontmatter, inserted as text | 4 |
 | `{{md.data.fees.small}}`, `{{md.input.size}}` | a value from data, and an input's value | 6, 7 |
 | `{{md.lang}}`, `{{md.version}}`, `{{md.tz}}` | the document's language, version and time zone | 4 |
+| `{{md.tzdb}}` | the release of the time zone data the processor carries, such as *2026f* | 4 |
 | `{{job}}`, `{{md.loop.number}}` | inside `each`: the item, and where the list is | 5 |
 | `{{title}}` | inside a definition: a param | 12 |
 | `\{{` | two braces as text | 4 |

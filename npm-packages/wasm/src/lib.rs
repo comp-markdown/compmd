@@ -111,6 +111,14 @@ pub fn functions() -> Result<String, JsError> {
     Ok(serde_json::to_string(&compmd::functions::all())?)
 }
 
+/// The release of the tzdb the processor carries, such as `2026f` (spec §8.2): a pure expression's named time zones
+/// come from it, and a render reads it as `md.tzdb`.
+#[wasm_bindgen(js_name = tzdbVersion)]
+#[must_use]
+pub fn tzdb_version() -> String {
+    compmd::tzdb_version().to_string()
+}
+
 /// What a plain CommonMark and GFM renderer shows of `text` (spec §14), as HTML.
 #[wasm_bindgen]
 #[must_use]

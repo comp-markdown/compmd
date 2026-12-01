@@ -22703,13 +22703,13 @@
       "description": "`cond ? optional.of(x) : optional.none()`, with `x` a double, checks as `optional(dyn)`, not `optional(double)`. So an expression meant to give an optional double that gives an optional string on its `of` branch by mistake passes the checker, and the mistake shows only when that branch runs. Asked by the maintainer 2026-11-30 (inbox IN-11, into this sprint).\n\n## Do\nThe checker types `optional.none()` from the other branch of a conditional, as cel-go's checker unifies the branches' types, and likewise in a list whose other elements are typed. If the spec's expression section (§8.2) doesn't say how branches unify, it says so first (with the maintainer's go), with its changelog entry. Tests: both branch orders, nested conditionals, a list of `optional.of(1.5)` and `optional.none()`, and the mistake above reported by the checker; conformance cases for the reported mistake.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/"
       ],
       "created_at": "2026-11-30T20:48:01Z",
-      "updated_at": "2026-12-01T01:12:59Z",
+      "updated_at": "2026-12-01T01:15:28Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22723,7 +22723,7 @@
       "from": [
         "IN-11"
       ],
-      "commit": "b3f155872553c525ba06a46aef9b0221040e8240",
+      "commit": "f21387ec2f46ed77046b78845a754afcbc270a96",
       "blocks": [
         {
           "from": "2026-11-30T21:11:30Z",
@@ -22744,10 +22744,24 @@
           "kind": "answer",
           "text": "Checker fixed and committed. The spec (§8.2, optional types) says the checker types them optional(T) but not what optional.none()’s T is. Add, with a changelog entry: “optional.none() takes its T from what it is joined with, the other branch of a conditional or a list’s other elements, so c ? optional.of(1.5) : optional.none() is an optional(double); on its own it is optional(dyn).” Go, or other wording? → Go, as written: add the optional.none() sentence to §8.2 with a changelog entry under Unreleased.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T01:15:28Z",
+          "kind": "review",
+          "text": "CR-245: optional.none() takes its type from what it is joined with",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T01:12:59Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a22f2b-c840-729b-9fd6-3cae9942cae5",
+          "ref": "CR-245"
+        }
+      ],
+      "review_requested_at": "2026-12-01T01:15:28Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a22e36-eeab-757d-b82c-cb7f58dd309e",
@@ -22760,7 +22774,7 @@
       "description": "A pure expression names a time zone only by its offset: `ts.getHours(\"Europe/Istanbul\")` fails with \"a pure expression names a time zone by its offset\", since it reads no host's zone data. So a value read or shown in a named zone is off by an hour for part of the year. Asked by the maintainer 2026-11-30 (inbox IN-12, into this sprint).\n\n## Spec first\nA spec change, with the maintainer's go on its wording: IANA zone names in pure expressions, resolved from time zone data CompMD bundles, as it bundles its locale data, so the result is the same on every host and doesn't depend on the system's zone database. The data's version becomes part of what a pure expression's result depends on: the spec says where that version is stated (as the locale data's is, if it is).\n\n## First\nMeasure what the zone data adds to the WebAssembly build (`npm-packages/wasm`), and how the data is updated with a release; write it into the task's notes before building.\n\n## Do\nThe spec text and its changelog entry, conformance cases (a zone's offset each side of a daylight saving change, an unknown name), the processor's zone lookup, and the guides.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22769,7 +22783,7 @@
         "crates/"
       ],
       "created_at": "2026-11-30T20:48:01Z",
-      "updated_at": "2026-12-01T00:54:20Z",
+      "updated_at": "2026-12-01T01:15:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22810,7 +22824,9 @@
           "to": "2026-11-30T21:12:29Z",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-01T01:15:32Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22eee-441b-7709-b016-93e34620d7de",

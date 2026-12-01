@@ -15,6 +15,12 @@ import type { ParseRoot, Signature } from "./parse-tree.ts";
 import { readerJson } from "./reader-json.ts";
 
 export { default as init, initSync } from "../pkg/compmd_wasm.js";
+/**
+ * The release of the tzdb the processor carries, such as `"2026f"` (spec §8.2): a pure expression's named time zones
+ * (`t.getHours("Europe/Istanbul")`) come from it, the same on every host, and a render reads it as `md.tzdb`. Beside
+ * {@link SPEC_VERSION}, what a pure expression's result depends on. Call it once the module is initialized.
+ */
+export { tzdbVersion } from "../pkg/compmd_wasm.js";
 export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
 export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
 export type * from "./parse-tree.ts";

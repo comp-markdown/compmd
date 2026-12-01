@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { initSync, PureExpression, PureExpressionError } from "./index.ts";
+import { initSync, PureExpression, PureExpressionError, tzdbVersion } from "./index.ts";
 
 beforeAll(() => {
   initSync({ module: readFileSync(join(import.meta.dirname, "../pkg/compmd_wasm_bg.wasm")) });
@@ -35,10 +35,19 @@ describe("PureExpression", () => {
   });
 
   it("gives an evaluation's error as its F024", () => {
-    const hours = new PureExpression('timestamp(text).getHours("Europe/Berlin")', { text: "string" });
+    const hours = new PureExpression('timestamp(text).getHours("Europe/Atlantis")', { text: "string" });
     const evaluated = hours.evaluate({ text: "2026-10-21T10:00:00Z" });
-    expect("error" in evaluated && evaluated.error.message).toBe("a pure expression names a time zone by its offset, such as \"+02:00\", not 'Europe/Berlin'");
+    expect("error" in evaluated && evaluated.error.message).toBe(
+      "the time zone 'Europe/Atlantis' is unknown: name one as the tzdb does, such as \"Europe/Istanbul\", or by its offset, such as \"+02:00\"",
+    );
     hours.free();
+  });
+
+  it("names a time zone from the processor's own tzdb, whose release it states", () => {
+    const hours = new PureExpression('timestamp(text).getHours("Europe/Istanbul")', { text: "string" });
+    expect(hours.evaluate({ text: "2026-10-21T10:00:00Z" })).toEqual({ value: 13 });
+    hours.free();
+    expect(tzdbVersion()).toMatch(/^\d{4}[a-z]$/);
   });
 
   it("refuses a variable's type that isn't one", () => {

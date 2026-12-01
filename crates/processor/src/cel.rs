@@ -27,6 +27,7 @@ pub(crate) mod time;
 mod types;
 mod value;
 mod variables;
+pub(crate) mod zones;
 
 pub use eval::BUDGET;
 pub use parser::MAX_DEPTH;

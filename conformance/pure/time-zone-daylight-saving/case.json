@@ -1,0 +1,11 @@
+{
+  "requires": ["processor"],
+  "expression": "timestamp(text).getHours('America/New_York')",
+  "variables": { "text": "string" },
+  "evaluations": [
+    { "values": { "text": "2026-03-08T06:30:00Z" }, "result": 1 },
+    { "values": { "text": "2026-03-08T07:30:00Z" }, "result": 3 },
+    { "values": { "text": "2026-11-01T05:30:00Z" }, "result": 1 },
+    { "values": { "text": "2026-11-01T06:30:00Z" }, "result": 1 }
+  ]
+}

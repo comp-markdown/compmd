@@ -263,8 +263,8 @@ fn what_the_checker_can_t_tell_fails_when_evaluated() {
             "a pure expression has no md.tz: name the time zone, an offset such as \"+00:00\"",
         ),
         (
-            r#"t.getHours("Europe/Berlin")"#,
-            "a pure expression names a time zone by its offset, such as \"+02:00\", not 'Europe/Berlin'",
+            r#"t.getHours("Europe/Atlantis")"#,
+            "the time zone 'Europe/Atlantis' is unknown: name one as the tzdb does, such as \"Europe/Istanbul\", or by its offset, such as \"+02:00\"",
         ),
     ] {
         let error = compiled(source, &scope)
@@ -272,6 +272,25 @@ fn what_the_checker_can_t_tell_fails_when_evaluated() {
             .expect_err(source);
         assert_eq!(error.message(), message, "{source}");
     }
+}
+
+#[test]
+fn a_time_zone_is_named_from_the_processors_own_tzdb() {
+    let hours = compiled(r#"timestamp(text).getHours("Europe/Istanbul")"#, &text());
+    let at = |text: &str| evaluated(&hours, &Values::default().with("text", Value::string(text)));
+    assert_eq!(at("2026-10-21T10:00:00Z"), json!(13));
+    // New York's clocks go forward at 07:00Z on 8 March 2026: each side of it, its offset is the zone's then.
+    let new_york = compiled(r#"timestamp(text).getHours("America/New_York")"#, &text());
+    let at = |text: &str| {
+        evaluated(
+            &new_york,
+            &Values::default().with("text", Value::string(text)),
+        )
+    };
+    assert_eq!(
+        (at("2026-03-08T06:30:00Z"), at("2026-03-08T07:30:00Z")),
+        (json!(1), json!(3))
+    );
 }
 
 #[test]

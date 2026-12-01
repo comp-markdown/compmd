@@ -1,8 +1,8 @@
 //! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale, and
 //! the locale's functions given a locale.
 
-use crate::cel::time;
 use crate::cel::{FunctionTypes, Functions, Type, Value, library};
+use crate::cel::{time, zones};
 use crate::md::{self, Md, MdFunction};
 
 /// The `md.` functions that read nothing of a render: they give the same result for the same arguments, and the same
@@ -62,7 +62,7 @@ impl FunctionTypes for PureSignatures {
 }
 
 /// What a pure evaluation calls: the pure `md.` functions, which read nothing of the render they are given, and time
-/// zones written as offsets.
+/// zones written as offsets or named by the processor's own tzdb.
 pub(super) struct PureRender(Md<'static>);
 
 impl PureRender {
@@ -84,13 +84,18 @@ impl Functions for PureRender {
         self.0.result_size(name, args)
     }
 
-    /// Only an offset: a pure expression has no `md.tz`, and reads no host's time zone data.
-    fn offset(&self, zone: Option<&str>, _: i64) -> Result<i32, String> {
+    /// An offset, or a zone the processor's own tzdb names: a pure expression has no `md.tz`, and reads no host's
+    /// time zone data.
+    fn offset(&self, zone: Option<&str>, at: i64) -> Result<i32, String> {
         let zone = zone.ok_or(
             "a pure expression has no md.tz: name the time zone, an offset such as \"+00:00\"",
         )?;
-        time::parse_offset(zone).ok_or_else(|| {
-            format!("a pure expression names a time zone by its offset, such as \"+02:00\", not '{zone}'")
-        })
+        time::parse_offset(zone)
+            .or_else(|| zones::offset(zone, at))
+            .ok_or_else(|| {
+                format!(
+                    "the time zone '{zone}' is unknown: name one as the tzdb does, such as \"Europe/Istanbul\", or by its offset, such as \"+02:00\""
+                )
+            })
     }
 }

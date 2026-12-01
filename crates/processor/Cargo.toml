@@ -39,6 +39,8 @@ toml = { workspace = true, features = ["parse"] }
 # A span for each stage, for a host that installs a subscriber.
 tracing.workspace = true
 yaml-rust2.workspace = true
+jiff-tzdb = "1"
+jiff = { version = "1", default-features = false, features = ["alloc"] }
 
 [dev-dependencies]
 # An oracle for the CEL profile, where it and CEL agree.
