@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://compmd.dev/schemas/index-v1/packs.schema.json",
   "title": "A CompMD pack index's packs.json",
-  "description": "Every listed pack that isn't withdrawn, as a list shows it (The CompMD pack index, section 3).",
+  "description": "Every listed pack that isn't withdrawn, as a list shows it (CompMD packs on a registry, section 6.3).",
   "type": "object",
   "required": ["format", "generated", "packs"],
   "properties": {

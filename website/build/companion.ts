@@ -1,38 +1,30 @@
-// The spec's companions, *CompMD packs on a registry* and *The CompMD pack index*, as sections of the spec's page:
-// where each is, and where the links between them go, within the page, since a reader of one is a click from the
-// others.
+// The spec's companion, *CompMD packs on a registry*, as a section of the spec's page: where it is, and where the links
+// between the two go, within the page, since a reader of one is a click from the other.
 
 import { renderMarkdown, type RenderedSpec } from "./spec.ts";
 
-/** The spec's file, by name: the companions link to it by it. */
+/** The spec's file, and its companion's, by name: they link to each other by it. */
 export const SPEC = "compmd-spec-v1.md";
+export const COMPANION = "compmd-registry-v1.md";
 
-/**
- * Each companion: its file, by name, which the spec and the others link to it by, and the id of its section on the
- * spec's page, its own ids under it (`registry-4-who-fetches`). In the order the page shows them.
- */
-export const COMPANIONS = [
-  { file: "compmd-registry-v1.md", section: "registry" },
-  { file: "compmd-index-v1.md", section: "index" },
-] as const;
-
-/** The folder of the repository they are all in. */
+/** The folder of the repository both are in. */
 export const SPEC_FOLDER = "spec/";
 
+/** The id of the companion's section on the spec's page; its own ids are under it (`registry-4-who-fetches`). */
+export const COMPANION_SECTION = "registry";
+
 /**
- * Where a link written in the spec or a companion goes on the page that holds them all: a link to one of them, or to
- * a section of it, within the page; `undefined` for any other link, which stays as it is.
+ * Where a link written in the spec or its companion goes on the page that holds both: a link to the other, or to a
+ * section of it, within the page; `undefined` for any other link, which stays as it is.
  *
  * @example
  * betweenThem("compmd-registry-v1.md#4-who-fetches"); // "#registry-4-who-fetches"
- * betweenThem("compmd-index-v1.md"); // "#index"
  * betweenThem("compmd-spec-v1.md#64-packages-and-the-registry"); // "#64-packages-and-the-registry"
  */
 export function betweenThem(href: string): string | undefined {
   const [file = "", fragment] = href.split("#");
   const path = file.replace(/^\.\//, "");
-  const companion = COMPANIONS.find((candidate) => candidate.file === path);
-  if (companion) return fragment ? `#${companion.section}-${fragment}` : `#${companion.section}`;
+  if (path === COMPANION) return fragment ? `#${COMPANION_SECTION}-${fragment}` : `#${COMPANION_SECTION}`;
   if (path === SPEC) return `#${fragment ?? ""}`;
   return undefined;
 }
@@ -52,22 +44,20 @@ export interface SpecPage extends RenderedSpec {
 }
 
 /**
- * The spec's page: the spec, then each companion it has at that version as a section of it, each from `read` (a file
- * of the repository by its path, at one version: `undefined` when that version has none), with their contents
- * together. `blob` is the repository's file URL at that version, ending in `/`, which each heading's source link starts
- * with.
+ * The spec's page: the spec, then its companion as a section of it, each from `read` (a file of the repository by its
+ * path, at one version: `undefined` when that version has none), with their contents together. `blob` is the
+ * repository's file URL at that version, ending in `/`, which each heading's source link starts with.
  */
 export async function renderSpecPage(read: (path: string) => string | undefined, blob: string): Promise<SpecPage> {
   const text = read(`${SPEC_FOLDER}${SPEC}`) ?? "";
   const spec = await renderMarkdown(text, { blob, path: `${SPEC_FOLDER}${SPEC}` }, { rules: true, link: betweenThem });
-  const sections = [spec];
-  let html = spec.html;
-  for (const { file, section } of COMPANIONS) {
-    const written = read(`${SPEC_FOLDER}${file}`);
-    if (written === undefined) continue;
-    const companion = await renderMarkdown(written, { blob, path: `${SPEC_FOLDER}${file}` }, { rules: true, link: betweenThem, section });
-    html += `<section class="companion" aria-labelledby="${section}">${companion.html}</section>`;
-    sections.push(companion);
-  }
-  return { html, toc: sections.flatMap(({ toc }) => toc), draft: draftOf(text) };
+  const draft = draftOf(text);
+  const written = read(`${SPEC_FOLDER}${COMPANION}`);
+  if (written === undefined) return { ...spec, draft };
+  const companion = await renderMarkdown(written, { blob, path: `${SPEC_FOLDER}${COMPANION}` }, { rules: true, link: betweenThem, section: COMPANION_SECTION });
+  return {
+    html: `${spec.html}<section class="companion" aria-labelledby="${COMPANION_SECTION}">${companion.html}</section>`,
+    toc: [...spec.toc, ...companion.toc],
+    draft,
+  };
 }

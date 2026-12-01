@@ -1,4 +1,4 @@
-// The spec's revisions (spec §1, docs/releases.md, decision 1): a change to the spec or a companion goes under
+// The spec's revisions (spec §1, docs/releases.md, decision 1): a change to the spec or its companion goes under
 // `### Unreleased` in the changelog, which makes the spec dirty; `cut` makes the next revision of it, `1.0-draft.N`,
 // and tags it; `check` fails while the spec is dirty, which a push to `main` and a release may not be.
 //
@@ -10,20 +10,19 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const SPEC = "spec/compmd-spec-v1.md";
-/** The spec's companions, each versioned with it: packs on a registry, and the pack index. */
-export const COMPANIONS = ["spec/compmd-registry-v1.md", "spec/compmd-index-v1.md"] as const;
+export const COMPANION = "spec/compmd-registry-v1.md";
 export const CHANGELOG = "spec/CHANGELOG.md";
 export const UNRELEASED = "### Unreleased";
 
 /** The spec's header: `**Version 1.0-draft.13. Last changed 2026-11-17.**`, or a release's, `**Version 1.0. …**`. */
 const HEADER = /^\*\*Version (\d+)\.(\d+)(?:-draft\.(\d+))?\. Last changed (\d{4}-\d{2}-\d{2})\.\*\*/m;
-/** A companion's: `**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**`. */
+/** The companion's: `**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**`. */
 const COMPANION_HEADER = /^\*\*Version (\S+), with the spec\. Last changed (\d{4}-\d{2}-\d{2}), in (\S+)\.\*\*$/m;
 
-/** The spec, its companions by path, and the changelog, as text. */
+/** The spec and its companion, and the changelog, as text. */
 export interface Files {
   spec: string;
-  companions: Record<string, string>;
+  companion: string;
   changelog: string;
 }
 
@@ -84,40 +83,33 @@ export function unreleasedOf(changelog: string): string | undefined {
 
 /**
  * The files with the next revision cut on `date` (`YYYY-MM-DD`): the changelog's `### Unreleased` becomes the
- * revision's heading, the spec's header names it with the date, and each companion's names it too, with its own date
- * and revision when it is among `changed`. The next revision is the next draft, or with `release` the release the
- * draft leads to (`1.0`).
+ * revision's heading, the spec's header names it with the date, and the companion's names it too, with its own date
+ * and revision when `companionChanged`. The next revision is the next draft, or with `release` the release the draft
+ * leads to (`1.0`).
  *
  * @throws Error when the changelog has nothing unreleased, a header isn't as expected, or `release` and the spec is
  * a release already.
  */
-export function cut(files: Files, date: string, changed: ReadonlySet<string>, release = false): Files & { revision: string } {
+export function cut(files: Files, date: string, companionChanged: boolean, release = false): Files & { revision: string } {
   if (!unreleasedOf(files.changelog)) throw new Error(`${CHANGELOG} has nothing under "${UNRELEASED}": write the changes there first`);
   const current = revisionOf(files.spec);
   if (current === undefined) throw new Error(`${SPEC}'s header names no revision`);
-  for (const [path, text] of Object.entries(files.companions)) {
-    if (!COMPANION_HEADER.test(text)) throw new Error(`${path}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
-  }
+  if (!COMPANION_HEADER.test(files.companion)) throw new Error(`${COMPANION}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
   const revision = release ? releaseOf(current) : nextRevision(current);
-  const companions = Object.fromEntries(
-    Object.entries(files.companions).map(([path, text]) => [
-      path,
-      text.replace(COMPANION_HEADER, (_, _version: string, at: string, changedIn: string) =>
-        changed.has(path) ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${at}, in ${changedIn}.**`,
-      ),
-    ]),
+  const companion = files.companion.replace(COMPANION_HEADER, (_, _version: string, changed: string, changedIn: string) =>
+    companionChanged ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${changed}, in ${changedIn}.**`,
   );
   return {
     revision,
     spec: files.spec.replace(HEADER, `**Version ${revision}. Last changed ${date}.**`),
-    companions,
+    companion,
     changelog: files.changelog.replace(UNRELEASED_LINE, (_, ending: string) => `### ${revision}, ${date}${ending}`),
   };
 }
 
 /**
  * What keeps the spec from being pushed or released as it is: no revision in its header, no tag for it, the spec or
- * a companion changed since that tag, or entries left under `### Unreleased`. Empty when it is clean.
+ * its companion changed since that tag, or entries left under `### Unreleased`. Empty when it is clean.
  */
 export function problems(files: Files, git: Git): string[] {
   const revision = revisionOf(files.spec);
@@ -126,7 +118,7 @@ export function problems(files: Files, git: Git): string[] {
   const tag = tagOf(revision);
   if (!git.hasTag(tag)) found.push(`the spec's revision ${revision} has no tag ${tag}`);
   else {
-    const changed = git.changedSince(tag, [SPEC, ...COMPANIONS]);
+    const changed = git.changedSince(tag, [SPEC, COMPANION]);
     if (changed.length > 0) found.push(`${changed.join(" and ")} changed since ${tag}`);
   }
   if (unreleasedOf(files.changelog)) found.push(`${CHANGELOG} has entries under "${UNRELEASED}"`);
@@ -142,35 +134,34 @@ export interface Repository extends Git {
 /**
  * Cuts the next revision of the spec in `root` on `today`, as {@link cut} does, writes it, commits it and tags it,
  * whole or not at all (audit B26): the tag is checked before anything is written, and a commit that fails puts the
- * files back as they were. The revision cut.
+ * three files back as they were. The revision cut.
  *
- * @throws Error when the current revision has no tag (so whether a companion changed since it can't be told), the
+ * @throws Error when the current revision has no tag (so whether the companion changed since it can't be told), the
  * next revision's tag exists, the cut can't be made, or the commit fails; or when the tag fails after the commit,
  * saying how to tag it.
  */
 export function cutRevision(root: string, today: string, git: Repository, { release = false } = {}): string {
-  const paths = [SPEC, ...COMPANIONS, CHANGELOG];
-  const read = (path: string) => readFileSync(join(root, path), "utf8");
-  const before = Object.fromEntries(paths.map((path) => [path, read(path)]));
-  const spec = before[SPEC] ?? "";
+  const paths = [SPEC, COMPANION, CHANGELOG] as const;
+  const [spec, companion, changelog] = paths.map((path) => readFileSync(join(root, path), "utf8")) as [string, string, string];
   const current = revisionOf(spec);
   if (current !== undefined && !git.hasTag(tagOf(current))) {
-    throw new Error(`the spec's revision ${current} has no tag ${tagOf(current)}, so whether its companions changed since it can't be told: tag the commit that cut it first`);
+    throw new Error(`the spec's revision ${current} has no tag ${tagOf(current)}, so whether ${COMPANION} changed since it can't be told: tag the commit that cut it first`);
   }
-  const changed = new Set(current === undefined ? [] : git.changedSince(tagOf(current), [...COMPANIONS]));
-  const companions = Object.fromEntries(COMPANIONS.map((path) => [path, before[path] ?? ""]));
-  const next = cut({ spec, companions, changelog: before[CHANGELOG] ?? "" }, today, changed, release);
+  const companionChanged = current !== undefined && git.changedSince(tagOf(current), [COMPANION]).length > 0;
+  const next = cut({ spec, companion, changelog }, today, companionChanged, release);
   const tag = tagOf(next.revision);
   if (git.hasTag(tag)) throw new Error(`${tag} exists already: nothing was written`);
-  const write = (texts: Record<string, string>) => {
-    for (const path of paths) writeFileSync(join(root, path), texts[path] ?? "");
+  const write = (texts: readonly string[]) => {
+    paths.forEach((path, index) => {
+      writeFileSync(join(root, path), texts[index] ?? "");
+    });
   };
-  write({ [SPEC]: next.spec, ...next.companions, [CHANGELOG]: next.changelog });
+  write([next.spec, next.companion, next.changelog]);
   try {
-    git.commit(`spec: ${next.revision}`, paths);
+    git.commit(`spec: ${next.revision}`, [...paths]);
   } catch (error) {
-    write(before);
-    throw new Error(`the commit failed, and the files are as they were: ${error instanceof Error ? error.message : String(error)}`);
+    write([spec, companion, changelog]);
+    throw new Error(`the commit failed, and the three files are as they were: ${error instanceof Error ? error.message : String(error)}`);
   }
   try {
     git.tag(tag);
@@ -212,7 +203,7 @@ export function main(args: readonly string[], root: string, today: string, git: 
   const [command, ...rest] = args;
   if (command === "check") {
     const read = (path: string) => readFileSync(join(root, path), "utf8");
-    const found = problems({ spec: read(SPEC), companions: Object.fromEntries(COMPANIONS.map((path) => [path, read(path)])), changelog: read(CHANGELOG) }, git);
+    const found = problems({ spec: read(SPEC), companion: read(COMPANION), changelog: read(CHANGELOG) }, git);
     for (const problem of found) console.error(`${problem}: cut a revision with \`cargo make spec-revision\` (docs/releases.md, decision 1)`);
     return found.length === 0 ? 0 : 1;
   }

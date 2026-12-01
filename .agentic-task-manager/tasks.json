@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 512,
+    "next_number": 513,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1480,13 +1480,14 @@
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
         "01a23049-2687-7292-98a3-19426d740ffe",
-        "01a1ebb5-4120-7007-85a3-68e96cefc8f6"
+        "01a1ebb5-4120-7007-85a3-68e96cefc8f6",
+        "01a23064-8722-71fb-8c0e-b20ac3250d9f"
       ],
       "files": [
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T06:29:27Z",
+      "updated_at": "2026-12-01T06:57:04Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23448,7 +23449,7 @@
       "description": "I1 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 11: the registry companion's `compmd.demo` (a CompMD document of the pack that shows its components off, with the files it reads beside it) and `compmd.preview` (an image of the pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9), with the changelog.\n\n- `compmd-pack build`'s publish check validates both (the demo is a document of the pack and processes without an F diagnostic; the picture is an image within the limits).\n- `create-pack` writes `demo` for a new pack.\n\nThe wording needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -23457,7 +23458,7 @@
         "npm-packages/create-pack/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:41:01Z",
+      "updated_at": "2026-12-01T07:07:25Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 500,
@@ -23482,6 +23483,18 @@
           "kind": "review",
           "text": "CR-255: Registry companion: compmd.demo and compmd.preview",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:06:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-255 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:07:25Z",
+          "kind": "outcome",
+          "text": "Approved in CR-255: compmd.demo and compmd.preview in the registry companion, checked by compmd-pack build (the demo processed with the pack), named by create-pack.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "a615ec0960201a0a8eda2ec743bb71fe1bf2e2f5",
@@ -23492,7 +23505,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T06:41:01Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T06:41:01Z",
+          "to": "2026-12-01T07:06:57Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:07:25Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-193c49ad2e3a",
@@ -23506,7 +23527,7 @@
       "description": "I2 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `spec/compmd-index-v1.md`, the index's format, so any tool can read an index and anyone can run one.\n\n- The files (decision 8): `packs.json`, `names.json`, each entry, the demos' files and pictures.\n- The entry (decision 9), with a JSON Schema for each file.\n- Entries never change but to add `withdrawn` (decision 12); what a client may and may not do with an entry (suggest, never import alone; no trust from listing).\n- The changelog; the website's spec page shows it as it shows the registry companion.\n\nThe wording needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-index-v1.md",
@@ -23514,7 +23535,7 @@
         "website/build/companion.ts"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:41:06Z",
+      "updated_at": "2026-12-01T06:47:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 501,
@@ -23531,10 +23552,25 @@
           "kind": "note",
           "text": "User decided on 2026-12-01: write the spec from the accepted design, commit it and open a review; the approved review is the go.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:47:54Z",
+          "kind": "review",
+          "text": "CR-256: Companion spec: The CompMD pack index",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T06:41:06Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "c592c110b23f6f35f1fe9c7f0bfcb3e9101d0fad",
+      "code_reviews": [
+        {
+          "id": "01a2305c-22b2-74b8-98cd-ab0a5a602787",
+          "ref": "CR-256"
+        }
+      ],
+      "review_requested_at": "2026-12-01T06:47:54Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a23049-2687-7292-98a3-193dab80f32f",
@@ -23618,11 +23654,11 @@
       "description": "I5 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 13 and 15: a new repository, which the maintainer creates, with its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (a DNS record in Route 53 beside the site's, the maintainer's), and the root page.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:36:46Z",
+      "updated_at": "2026-12-01T07:00:50Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 504,
@@ -23639,8 +23675,70 @@
           "kind": "note",
           "text": "User decided on 2026-12-01: I create comp-markdown/index with gh, public, MIT, and push to it freely; it is a git submodule of this repository at compmd-index. The DNS record for index.compmd.dev stays the user’s.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:56:41Z",
+          "kind": "note",
+          "text": "Done: comp-markdown/index created (public, MIT), first commit 4e7bab6 pushed (README, listing.json with the 16 packs, root page site/index.html), Pages on with a workflow build and the domain index.compmd.dev set; submodule at compmd-index in commit 89910a0. Left: the DNS record, the user’s.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:57:18Z",
+          "kind": "answer",
+          "text": "Please add a CNAME record in Route 53: index.compmd.dev to comp-markdown.github.io. Pages and its domain are set up on the repository already. → Withdrawn by the agent: the DNS record moved to CMD-512, the user’s; nothing else in CMD-504 waits on the user.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:57:19Z",
+          "kind": "review",
+          "text": "CR-257: The repository comp-markdown/index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:00:34Z",
+          "kind": "note",
+          "text": "Approved: in CR-257 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:00:50Z",
+          "kind": "outcome",
+          "text": "Approved in CR-257: comp-markdown/index created with its README, listing and root page, Pages on at index.compmd.dev, submodule at compmd-index; the DNS record is CMD-512.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-01T06:56:42Z",
+          "to": "2026-12-01T06:57:18Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-01T06:47:59Z",
+          "to": "2026-12-01T06:56:42Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T06:57:18Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a23064-c116-77e7-9b61-eb03518aacc4",
+          "ref": "CR-257"
+        }
+      ],
+      "review_requested_at": "2026-12-01T06:57:19Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T06:57:19Z",
+          "to": "2026-12-01T07:00:34Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:00:50Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-1940b05f78fe",
@@ -23858,6 +23956,36 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data"
+    },
+    {
+      "id": "01a23064-8722-71fb-8c0e-b20ac3250d9f",
+      "name": "DNS: index.compmd.dev",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "Split from CMD-504: the repository `comp-markdown/index` has GitHub Pages on, built by a workflow, with its domain set to `index.compmd.dev`. What is left is the maintainer's: a `CNAME` record in Route 53, `index.compmd.dev` to `comp-markdown.github.io`, beside the site's records (website/README.md, *Deploying*). The organization's verification of `compmd.dev` covers the subdomain. Then check that the repository's Pages settings show the domain verified and enforce HTTPS.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193f8293706d"
+      ],
+      "files": [],
+      "created_at": "2026-12-01T06:57:04Z",
+      "updated_at": "2026-12-01T06:57:04Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:57:04Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "with": "user",
+      "number": 512
     }
   ]
 }

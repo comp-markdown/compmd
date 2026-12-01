@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://compmd.dev/schemas/index-v1/names.schema.json",
   "title": "A CompMD pack index's names.json",
-  "description": "Each component name to the packs whose newest version gives it, a built-in first, then by name (The CompMD pack index, section 3).",
+  "description": "Each component name to the packs whose newest version gives it, a built-in first, then by name (CompMD packs on a registry, section 6.3).",
   "type": "object",
   "required": ["format", "names"],
   "properties": {

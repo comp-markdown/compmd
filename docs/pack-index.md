@@ -30,7 +30,7 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
    is merged, the builder writes the pack's entries, and every later version's, on its own. An author never has to come
    back for a new version.
 
-3. **The format is a companion spec**, *The CompMD pack index* (`spec/compmd-index-v1.md`), so another tool can read any
+3. **The format is in a companion spec**, section 6 of *CompMD packs on a registry* (`spec/compmd-registry-v1.md`; at first a companion of its own, merged into it at the user's word in CR-256, 2026-12-01, since every reader of the index also reads the registry rules), so another tool can read any
    index, and another organization can run one. CompMD's own index is one index among those possible.
 
 4. **Every version has its entry**, built once. A tool shows the entry of the version a document's import names (the
@@ -216,7 +216,7 @@ maintainer's to create.
 | # | Task | Where | Needs |
 |---|---|---|---|
 | I1 | **The registry companion's `compmd.demo` and `compmd.preview`** (decision 11): the fields, their rules (a document of the pack; an image within the limits), the changelog; `compmd-pack build`'s check validates them; `create-pack` writes `demo` for a new pack | this repository | — |
-| I2 | **The companion spec *The CompMD pack index*** (`spec/compmd-index-v1.md`): the files (decision 8), the entry (decision 9) with a JSON Schema for each file, that entries never change but to add `withdrawn` (decision 12), and what a client may do with them; the changelog; the website's spec page shows it as it shows the registry companion | this repository | — |
+| I2 | **The pack index in the registry companion**, its section 6: the files (decision 8), the entry (decision 9) with a JSON Schema for each file, that entries never change but to add `withdrawn` (decision 12), and what a client may do with them; the changelog | this repository | — |
 | I3 | **Our packs name their demo and picture**: each pack of `compmd-packs/` gives `compmd.demo`, and a `preview.png` of its demo, taken once by a script in this repository (the playground, light, at 16:9), and published with its next release | this repository | I1 |
 | I4 | **What the index needs on npm**: that `@compmd/processor`, `@compmd/registry` and each pack of `compmd-packs/` are published at a version with I1 and I3, released as the repository releases them | this repository | I3 |
 | I5 | **The repository `comp-markdown/index`**: its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (the DNS record in Route 53, beside the site's), and the root page | new repository; the maintainer creates it and the record | — |

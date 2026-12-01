@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://compmd.dev/schemas/index-v1/entry.schema.json",
   "title": "A CompMD pack index's entry",
-  "description": "What a pack index says of one version of one listed pack, generated from its files (The CompMD pack index, section 4).",
+  "description": "What a pack index says of one version of one listed pack, generated from its files (CompMD packs on a registry, section 6.4).",
   "type": "object",
   "required": ["format", "name", "version", "components"],
   "properties": {
