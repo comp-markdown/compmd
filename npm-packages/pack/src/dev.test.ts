@@ -41,15 +41,17 @@ describe("the test page", () => {
   it("serves the preview: the demo's text as the first change, and its files", async () => {
     await write(dir, { "demo.comp.md": "# Demo\n", "walks.yaml": "[]\n" });
     const server = await servePack(await readPack(dir), { port: 4196 });
+    // Where the server listens, as it says: `localhost` may be IPv4 or IPv6, whichever the machine resolves first.
+    const at = server.resolvedUrls?.local[0] ?? "http://localhost:4196/";
     try {
-      const events = await fetch("http://localhost:4196/@compmd-pack/events");
+      const events = await fetch(new URL("@compmd-pack/events", at));
       const reader = events.body?.getReader();
       const first = new TextDecoder().decode((await reader?.read())?.value);
       expect(first).toBe(`event: change\ndata: ${JSON.stringify({ text: "# Demo\n", line: 1 })}\n\n`);
       await reader?.cancel();
-      const files = (await (await fetch("http://localhost:4196/@compmd-pack/files.json")).json()) as Record<string, string>;
+      const files = (await (await fetch(new URL("@compmd-pack/files.json", at))).json()) as Record<string, string>;
       expect(files["walks.yaml"]).toBe("[]\n");
-      expect(await (await fetch("http://localhost:4196/")).text()).toContain('<div id="preview"></div>');
+      expect(await (await fetch(at)).text()).toContain('<div id="preview"></div>');
     } finally {
       await server.close();
     }

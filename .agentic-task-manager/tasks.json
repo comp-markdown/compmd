@@ -24014,7 +24014,7 @@
         "docs/language-server.md"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T09:14:18Z",
+      "updated_at": "2026-12-01T09:16:51Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 510,
@@ -24027,7 +24027,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-12-01T09:13:56Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "fb1ec33e736614467614ff940c2783fb5f4b4bb6",
+      "commit": "b31daa28060d2368bd60fe8f151081e2574b8929",
       "code_reviews": [
         {
           "id": "01a230e2-2c92-71eb-927a-10bea4569651",
