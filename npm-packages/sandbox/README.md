@@ -177,7 +177,7 @@ const sandbox = createSandbox({
 | The document's images | fetched by the host's page and shown from `blob:` URLs; alt text until then, and for one it can't have | loaded as any image of the host's page |
 | For | hosts of others' documents with strict packs | an app with components of its own, or permissive packs |
 
-**The basics.** The sandbox ships components of its own, `@compmd/basics` (`BASICS`, `basics`): `foldable`, `tabs` and `tab`, and `steps` to come. The processor builds the pack's signatures in and serves it when the host lists it as ambient (spec §6.4), as `@compmd/vite` and the other adapters do unless the configuration says `"basics": false`; a document then uses them without importing anything. Their code is the host's own, shipped with the sandbox, so they run wherever a use of them is: in the host's page in host mode, and in the page's frame in frame mode, and inside a use's frame too, where one holds them in a slot. A document reads the same in both modes. Without the pack, their uses show their fallbacks.
+**The basics.** The sandbox ships components of its own, `@compmd/basics` (`BASICS`, `basics`): `foldable`, `steps`, `tabs` and `tab`. The processor builds the pack's signatures in and serves it when the host lists it as ambient (spec §6.4), as `@compmd/vite` and the other adapters do unless the configuration says `"basics": false`; a document then uses them without importing anything. Their code is the host's own, shipped with the sandbox, so they run wherever a use of them is: in the host's page in host mode, and in the page's frame in frame mode, and inside a use's frame too, where one holds them in a slot. A document reads the same in both modes. Without the pack, their uses show their fallbacks.
 
 **Tabs.** `tabs` shows one of its items at a time, the reader choosing which by its label; each `tab` in it is one, labelled by its `label`, and an item that isn't a `tab` is labelled by its place (`1`, `2`, …). A code group is tabs that each hold a code block:
 
@@ -215,6 +215,20 @@ The table is in the port's own time zone, summer time included.
 - **On paper** it prints open, without its marker.
 - **Its look** is on the basics' stylesheet, as tabs' is: a marker that turns as it unfolds (still where the reader asks for less motion), the focus ring in `--compmd-accent`.
 - **Its fallback** is its slot: in a processor without the pack its content shows without its summary.
+
+**Steps.** `steps` draws an ordered list in it as numbered steps, for a how-to: each item a number in a circle, on the line that joins them, numbered from the list's start (`3.` starts at 3). Anything else in it shows as it is.
+
+```markdown
+::: steps
+1. **Name your port** in `harbour.json`.
+2. **Fetch its soundings** once.
+3. **Draw its chart.**
+::: /steps
+```
+
+- **Its fallback** is the numbered list itself, so a processor without the pack and a plain Markdown renderer show the same steps, numbers and all.
+- **The list stays a list** to screen readers (`role="list"`, which some drop with its markers), and its items are kept whole across pages on paper.
+- **Its look** is on the basics' stylesheet: the circles in `--compmd-accent`, the line in `--compmd-border-subtle-color`.
 
 **Each component's level** comes from the processor (`HostComponent.trust`, set by the host's configuration, spec §6.4), and so does its pack (`HostComponent.pack`): a permissive pack's frame gets that pack's permissive code and strict code only, so the network and `host` one pack is given reach no other code, and another permissive pack's use in its slot shows its fallback (`not-here`). So does a built module's place (`module`), which `modules` turns into a URL and the file's hash: the frame loads it with `<script integrity>`, so a file that doesn't match never runs. A host whose page holds the file, already checked, as a resolver of registry packs does, gives it instead: `modules: (module) => ({ code: blob })`. The frames load it as a `blob:` module, sharing the `Blob`'s bytes, and with no network; the module must be one file ([packs from a registry](https://github.com/comp-markdown/compmd/blob/main/docs/packs-from-a-registry.md), R2). The library packs a pack's components import (`HostComponent.libraries`) are asked of `modules` the same way, and must be given as code: each frame loads each library once, as a `blob:` module, and writes the components' imports of it as its URL, so the packs in a frame share one copy ([sharing library packs](https://github.com/comp-markdown/compmd/blob/main/docs/sharing-library-packs.md)). A built module given by its URL can't import them. Source (JSX, TSX, Svelte, TypeScript) is compiled in a hidden compile frame that runs no components, and the output kept by SHA-256 over the language, the runtime, the compiler's version and the source, in `compiled` (the page's Cache Storage by default): the same source in another document or view isn't compiled again, nor is a compile frame started for it, and an upgraded compiler misses what the old one kept. Kept output is still code from a sandbox: it runs where its source would. A host compiles ahead instead: for a pack's source component the processor gives its `place` too, and `modules` is asked for it first, so a module `@compmd/vite` compiled at build (`<path>.js`, a Svelte component's styles in its `css` export) loads by its URL, checked, and mounts through the component's binding. One that imports library packs is always compiled from its code.
 

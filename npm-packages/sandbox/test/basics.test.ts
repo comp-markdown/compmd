@@ -115,6 +115,52 @@ describe("foldable", () => {
   });
 });
 
+describe("steps", () => {
+  /** An ordered list from `start`, each item one block: a paragraph of the text, or the block given. */
+  const list = (items: (string | ExpandedNode)[], start: number | null = 1): ExpandedNode => ({
+    type: "list",
+    ordered: true,
+    start,
+    spread: false,
+    children: items.map((item) => ({ type: "listItem", spread: false, checked: null, children: [typeof item === "string" ? paragraph(item) : item] })),
+  });
+  const how = (children: ExpandedNode[]): ExpandedRoot => ({ type: "root", children: [container("steps", {}, children)], inputs: RESULT });
+
+  it("draws an ordered list as steps, numbered from its start, the rest as it is (host mode)", async () => {
+    const { area, view, until, events } = open("host", [basic("steps")]);
+    view.render(how([paragraph("Before you start: a terminal."), list(["Install the kit.", "Add your port.", "Draw the chart."], 3)]));
+    await until(() => events.rendered.length > 0);
+    const steps = area.querySelector<HTMLOListElement>("ol.compmd-steps-list");
+    expect(steps?.getAttribute("role")).toBe("list");
+    expect(steps?.style.counterReset).toBe("compmd-step 2");
+    const items = [...(steps?.children ?? [])];
+    expect(items.map((item) => getComputedStyle(item, "::before").content)).toEqual(["counter(compmd-step)", "counter(compmd-step)", "counter(compmd-step)"]);
+    expect(items.map((item) => getComputedStyle(item, "::after").content)).toEqual(['""', '""', "none"]);
+    expect(area.textContent).toContain("Before you start: a terminal.");
+    expect(area.querySelectorAll(".compmd-steps-list")).toHaveLength(1);
+    expect(events.error).toEqual([]);
+  });
+
+  it("runs in the page's frame, as in the host's page (frame mode)", async () => {
+    /** A strict component in a step: whether its list is drawn as steps, and its step's number. */
+    const where: HostComponent = {
+      name: "label",
+      language: "js",
+      code: probeCode(`async (target) => {
+        for (let frame = 0; frame < 60 && !target.closest(".compmd-steps-list"); frame++) await new Promise(requestAnimationFrame);
+        const item = target.closest("li");
+        return { steps: Boolean(target.closest(".compmd-steps-list")), number: item ? [...item.parentElement.children].indexOf(item) + 1 : null };
+      }`),
+      trust: { level: "strict" },
+    };
+    const { view, until, values, events } = open("frame", [basic("steps"), where]);
+    view.render(how([list(["Install the kit.", use("inside")])]));
+    await until(() => values().length > 0);
+    expect(values()[0]).toEqual({ steps: true, number: 2 });
+    expect(events.error).toEqual([]);
+  });
+});
+
 describe("tabs", () => {
   const TABS = [basic("tabs"), basic("tab")];
   /** A tab labelled `label`, holding a paragraph of `text`. */

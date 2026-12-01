@@ -4,6 +4,7 @@
 
 import type { Mount } from "@compmd/render";
 import { foldable } from "./foldable.ts";
+import { steps } from "./steps.ts";
 import { tab } from "./tab.ts";
 import { tabs } from "./tabs.ts";
 
@@ -11,7 +12,7 @@ import { tabs } from "./tabs.ts";
 export const BASICS = "@compmd/basics";
 
 /** The pack's components by name. */
-export const basics: Readonly<Record<string, Mount>> = { foldable, tab, tabs };
+export const basics: Readonly<Record<string, Mount>> = { foldable, steps, tab, tabs };
 
 /** The mount of `name`, of the pack `pack`, when it is one of the basics. */
 export const basicOf = (pack: string | undefined, name: string): Mount | undefined =>

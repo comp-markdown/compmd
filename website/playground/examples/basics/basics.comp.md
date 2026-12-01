@@ -7,7 +7,7 @@ md:
 
 # Harbour Kit, getting started
 
-Harbour Kit draws tide tables and harbour charts for your site. This page's tabs and folding sections come with every document, without an import: `@compmd/basics`.
+Harbour Kit draws tide tables and harbour charts for your site. This page's tabs, steps and folding sections come with every document, without an import: `@compmd/basics`.
 
 ## Install it
 
@@ -30,6 +30,18 @@ yarn add @harbour/kit
 ```
 ::: /tab
 ::: /tabs
+
+## Set up your first port
+
+::: steps
+1. **Name your port** in `harbour.json`, by the name its harbour master uses:
+
+   ```json
+   { "port": "Lisbon" }
+   ```
+2. **Fetch its soundings** once; they're kept with your site.
+3. **Draw its chart**, below, and put it on any page with `:: harbour-chart`.
+::: /steps
 
 ## Run its first chart
 

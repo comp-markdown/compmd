@@ -26,6 +26,12 @@ params:
 slots: [default]
 ```
 
+```compmd component=steps signature
+doc: Numbered steps, for a how-to. An ordered list in it is drawn as steps, each item a number on the line that joins them; its fallback is the list itself.
+params: {}
+slots: [default]
+```
+
 ```compmd component=tab signature
 doc: One tab of `tabs`, labelled `label`; on its own, its content.
 params:
