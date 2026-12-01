@@ -57,10 +57,10 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
 
    | File | What |
    |---|---|
-   | `packs.json` | every listed pack: its name, whether it is built in, its category, its newest version's one-line summary and component names, its versions, newest first. What a client loads first: about 1 KB a pack. |
+   | `packs.json` | every listed pack: its name, whether it is built in, its category, its newest version's one-line summary, component names and picture's path, its versions, newest first. What a client loads first: about 1 KB a pack. |
    | `names.json` | each component name to the packs that give it, newest version's: what the language server looks a name up in |
    | `packs/<scope>/<name>/<version>.json` | the entry of one version (decision 9) |
-   | `packs/<scope>/<name>/<version>/<path>` | the demo's files (decision 11) |
+   | `packs/<scope>/<name>/<version>/<path>` | the demo's files and the picture (decision 11) |
 
    A client reads `packs.json` once, then an entry when it shows that pack. Files never change once written but
    `packs.json` and `names.json`, which the builder rewrites when the listing or a version changes.
@@ -74,7 +74,7 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
      §12.3: `params`, `slots`, `doc`, `examples`, `renders`, `print`), and `kind`: `compmd` (no code), `code` (a
      host-language component, its language), or `host` (one the host implements); and the fonts it exports;
    - its README, as Markdown;
-   - its demo, when it names one (decision 11);
+   - its demo and its picture, when it names them (decision 11);
    - `builtIn: true` for `@compmd/core` and `@compmd/basics`, which have no npm fields.
 
 10. **What a reviewer checks before listing a pack**: it is on npm with the `compmd` field and the `compmd-pack` keyword
@@ -88,7 +88,14 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
     CompMD document in the pack that shows its components off, each use with its source: what every pack of
     `compmd-packs/` has today as `demo.comp.md`, and what `create-pack` writes for a new one. Nothing in the spec says a
     pack has one or where it is, so the builder couldn't find another author's; the field names it, as `compmd.document`
-    names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it. The builder copies the demo and those files
+    names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it.
+
+    **A pack may name a picture of itself too**, `"preview": "preview.png"` (decided by the user, 2026-12-01, as VS
+    Code's `icon`, Grafana's `screenshots` and Raycast's `metadata/` ship theirs in the package): an image file of the
+    pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9. It is versioned with the pack, so it shows the version it
+    describes and changes when the author publishes, without coming back to the index; the reviewer sees it at listing,
+    with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
+    fails is left out, with a line in the report. The builder copies the demo and those files
     into the index (they are data and documents, not code), so a client can show it with the pack fetched from npm, and
     a playground can open it. A pack without one has examples only (its signatures' `examples`).
 
@@ -141,8 +148,8 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
 17. **The Components page is rendered in the browser** (decided by the user, 2026-12-01). `compmd.dev/components/` is
     one static page, the site's header and footer around an empty main, built with the site; its script reads the index
     and draws what the address names:
-    - `/components/`, the list: `packs.json`, grouped by category, each card a pack's name, summary, licence and
-      category, with no picture (decision 5: none in the index, and the page draws no demo for a list);
+    - `/components/`, the list: `packs.json`, grouped by category, each card a pack's picture (decision 11), name,
+      summary, licence and category; a pack with no picture has a card of words alone. The list draws no demo;
     - `/components/?pack=@scope/name`, a pack's page: its newest entry, or `&version=` for another, with its
       components' params and docs and its README rendered by the processor (`plainHtml`, as the site renders Markdown),
       how to import it, and its demo drawn live in the strict sandbox with the pack fetched from npm, as the
@@ -176,9 +183,9 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 15 and 17. Proposed here, f
 What this design doesn't settle yet, for the review:
 
 - **G1. Hosting:** settled, `comp-markdown/index` at `index.compmd.dev` (decisions 13 and 15); the site needs no deploy when the index changes (decision 17).
-- **G2. `compmd.demo`:** settled, the field (decision 11), a change to the registry companion as `compmd.category` was; its wording goes with the companion spec's task.
+- **G2. `compmd.demo` and `compmd.preview`:** settled, the fields (decision 11), changes to the registry companion as `compmd.category` was; their wording goes with the companion spec's task.
 - **G3. The builder's schedule:** hourly, or on a webhook from npm (which needs a server).
-- **G4. Pictures:** none in the index (decision 5), and none on the website's list (decision 17): a pack's own page draws its demo live. Pictures in the index would need the builder to run pack code, in a sandbox (decision 5's second version).
+- **G4. Pictures:** settled, a pack ships its own (`compmd.preview`, decision 11), which the list shows; a pack's page draws its demo live. The builder takes none itself, as that would run pack code (decision 5).
 - **G5. Moderation load:** who reviews listing pull requests besides the maintainer, and in what time.
 
 ## Tasks it leads to
