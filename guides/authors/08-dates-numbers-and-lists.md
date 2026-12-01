@@ -138,7 +138,7 @@ Numbers in the frontmatter, in data and in inputs can have decimals: `4.2`, `12`
 | `md.number(n, digits)` | `md.number(1234.567, 1)` | *1,234.6*: grouped, rounded to that many decimals |
 | `md.currency(n, code)` | `md.currency(1234.5, "EUR")` | *€1,234.50*, with the currency's own decimals |
 
-`md.number` rounds a half up, away from zero: `md.number(2.5, 0)` is *3*. The currency is a three-letter code, `"USD"`, `"EUR"`, `"GBP"`. Both follow the document's language: with `lang: de`, `md.number(1234.567, 1)` is *1.234,6*.
+`md.number` rounds a half up, away from zero: `md.number(2.5, 0)` is *3*. The currency is a three-letter code, `"USD"`, `"EUR"`, `"GBP"`. Both follow the document's language: with `lang: de`, `md.number(1234.567, 1)` is *1.234,6*. To write in another language than the document's, give it last: `md.number(1234.567, 1, "de-DE")` is *1.234,6* whatever the document's language, and so do `md.currency`, `md.date`, `md.plural` and `md.list` (`md.list(list, "and", "de-DE")`).
 
 ### Sums, smallest and largest
 

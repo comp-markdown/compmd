@@ -1,0 +1,14 @@
+{
+  "requires": ["processor"],
+  "expression": "md.parseDate(text, lang)",
+  "variables": { "text": "string", "lang": "string" },
+  "evaluations": [
+    { "values": { "text": "21.10.2026", "lang": "de-DE" }, "result": "2026-10-21" },
+    { "values": { "text": "10/21/26", "lang": "en-US" }, "result": "2026-10-21" },
+    { "values": { "text": "1/5/2026", "lang": "en-US" }, "result": "2026-01-05" },
+    { "values": { "text": "2026-10-21", "lang": "fr-FR" }, "result": "2026-10-21" },
+    { "values": { "text": "21/10/2026", "lang": "en-US" }, "result": null },
+    { "values": { "text": "October 21, 2026", "lang": "en-US" }, "result": null },
+    { "values": { "text": "31.02.2026", "lang": "de-DE" }, "result": null }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "requires": ["processor"],
+  "expression": "md.parseNumber(text, lang)",
+  "variables": { "text": "string", "lang": "string" },
+  "evaluations": [
+    { "values": { "text": "1.234,5", "lang": "de-DE" }, "result": 1234.5 },
+    { "values": { "text": " 612,5 ", "lang": "de-DE" }, "result": 612.5 },
+    { "values": { "text": "-1,234.5", "lang": "en-US" }, "result": -1234.5 },
+    { "values": { "text": "1234.5", "lang": "en-US" }, "result": 1234.5 },
+    { "values": { "text": "12,34,567", "lang": "en-IN" }, "result": 1234567 },
+    { "values": { "text": "7,5", "lang": "en-US" }, "result": null },
+    { "values": { "text": "1.23,4", "lang": "de-DE" }, "result": null },
+    { "values": { "text": "1,234.5", "lang": "de-DE" }, "result": null },
+    { "values": { "text": "1e5", "lang": "en-US" }, "result": null }
+  ]
+}

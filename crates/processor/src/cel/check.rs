@@ -388,9 +388,12 @@ impl<'a> Checker<'a> {
             .iter()
             .map(|a| self.check(a))
             .collect::<Result<Vec<_>, _>>()?;
-        self.functions
+        let result = self
+            .functions
             .result_type(name, &arg_types)
-            .map_err(|message| Error::type_error(at, message))
+            .map_err(|message| Error::type_error(at, message))?;
+        crate::md::check_locale(name, &arg_types, args)?;
+        Ok(result)
     }
 }
 

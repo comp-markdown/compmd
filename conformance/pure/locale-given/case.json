@@ -1,0 +1,10 @@
+{
+  "requires": ["processor"],
+  "expression": "[md.number(value, 1, lang), md.date('2026-10-21', 'long', lang), md.list(['tides', 'ferries'], 'and', lang), md.plural(value, 'mile', 'miles', lang)]",
+  "variables": { "value": "number", "lang": "string" },
+  "evaluations": [
+    { "values": { "value": 1234.5, "lang": "en-US" }, "result": ["1,234.5", "October 21, 2026", "tides and ferries", "miles"] },
+    { "values": { "value": 1234.5, "lang": "de-DE" }, "result": ["1.234,5", "21. Oktober 2026", "tides und ferries", "miles"] },
+    { "values": { "value": 1, "lang": "en-US" }, "result": ["1.0", "October 21, 2026", "tides and ferries", "mile"] }
+  ]
+}

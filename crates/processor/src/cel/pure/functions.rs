@@ -1,12 +1,15 @@
-//! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale.
+//! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale, and
+//! the locale's functions given a locale.
 
 use crate::cel::time;
 use crate::cel::{FunctionTypes, Functions, Type, Value, library};
-use crate::md::{Md, MdFunction};
+use crate::md::{self, Md, MdFunction};
 
-/// The `md.` functions that read nothing of a render: they give the same result for the same arguments anywhere.
-pub(super) const PURE: [MdFunction; 12] = [
+/// The `md.` functions that read nothing of a render: they give the same result for the same arguments, and the same
+/// locale data for those given a locale, anywhere.
+pub(super) const PURE: [MdFunction; 13] = [
     MdFunction::ParseNumber,
+    MdFunction::ParseDate,
     MdFunction::AddDays,
     MdFunction::DaysBetween,
     MdFunction::Sort,
@@ -21,7 +24,8 @@ pub(super) const PURE: [MdFunction; 12] = [
 ];
 
 /// The `md.` functions that read the render (its time, its time zone) or its locale, which a pure expression has
-/// none of: with [`PURE`], every one, so a new function is a decision.
+/// none of, but for the locale's functions' forms given a locale: with [`PURE`], every one, so a new function is a
+/// decision.
 #[cfg(test)]
 pub(super) const RENDER: [MdFunction; 9] = [
     MdFunction::Now,
@@ -35,14 +39,22 @@ pub(super) const RENDER: [MdFunction; 9] = [
     MdFunction::List,
 ];
 
-/// The types of the pure `md.` functions, for the checker; any other is refused.
+/// The types of the pure `md.` functions and of the forms given a locale, for the checker; any other is refused.
 pub(super) struct PureSignatures;
 
 impl FunctionTypes for PureSignatures {
     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
-        if MdFunction::from_name(name).is_some_and(|function| !PURE.contains(&function)) {
+        let Some(function) = MdFunction::from_name(name) else {
+            return library::type_of::<MdFunction>(name, None, args);
+        };
+        if !PURE.contains(&function) && !md::takes_locale(name, args) {
+            let way_out = if md::has_locale_form(function) {
+                ": give it a locale, such as \"de-DE\", as its last argument"
+            } else {
+                ""
+            };
             return Err(format!(
-                "a pure expression can't call md.{name}(), which reads the render or its locale"
+                "a pure expression can't call md.{name}(), which reads the render or its locale{way_out}"
             ));
         }
         library::type_of::<MdFunction>(name, None, args)

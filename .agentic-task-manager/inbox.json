@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 13,
+  "next": 14,
   "items": [
     {
       "id": "IN-1",
@@ -172,6 +172,20 @@
         "CMD-495"
       ],
       "decided_at": "2026-11-30T20:48:06Z",
+      "decided_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "IN-13",
+      "text": "**`host` that knows which component is calling**\n\nA host gives the sandbox one `host` API (`HostRuntimeOptions.host`, `createSandbox`'s `host`), and every permissive frame given `host` is served by that same object. In `@compmd/sandbox` 0.14.0 the runtime makes a `MessageChannel` for each permissive use and serves its port with `serveHost(port, api)`, which calls `api[name](...args)` with the call's arguments alone. The runtime has the component in hand when it makes the port (its pack, version, name and level), but the host never learns it. So a host can't tell which pack, or which use, made a call. It can't apply its own rules per pack (what a pack may read or change, a reader's answer remembered for that pack), and it can't name the component when it shows the reader what an action will do (spec §15, *Acting*). Having the frame name itself in the call's arguments isn't an answer: a pack could claim to be another one.\n\nAsked: let `host` also be a function the runtime calls when it serves a frame's port, with the component the port is for (its pack, version and name, and the use), returning the `HostApi` for that frame. For example `host: HostApi | ((caller: Caller) => HostApi)`. The identity then comes from the runtime, never from the frame. A plain object works as today. Trusted components in the host's page could get the same `caller` through `localHost`, so a component is written the same way at either level.",
+      "state": "injected",
+      "created_at": "2026-12-01T01:05:26Z",
+      "created_by": "claude:99abbf78",
+      "updated_at": "2026-12-01T01:09:20Z",
+      "from_project": "FIG",
+      "tasks": [
+        "CMD-497"
+      ],
+      "decided_at": "2026-12-01T01:09:20Z",
       "decided_by": "claude:b9a31f8c"
     }
   ]

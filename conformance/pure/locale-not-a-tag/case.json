@@ -1,0 +1,6 @@
+{
+  "requires": ["processor"],
+  "expression": "md.number(value, 1, 'xx_yy')",
+  "variables": { "value": "number" },
+  "refused": { "code": "F024", "line": 1, "column": 21 }
+}

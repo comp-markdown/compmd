@@ -100,6 +100,8 @@ pub(crate) enum Returns {
     OptionalStrings,
     /// `optional(double)`: a number read from text, when it is one.
     OptionalDouble,
+    /// `optional(date)`: a date read from text, when it is one.
+    OptionalDate,
     /// The type of the argument at this index, such as a sorted list's.
     Same(usize),
     /// The values' type of the map at this index, such as a plural form's.
@@ -129,6 +131,7 @@ impl Returns {
             Self::Strings => Type::list(Type::String),
             Self::OptionalStrings => Type::optional(Type::list(Type::String)),
             Self::OptionalDouble => Type::optional(Type::Double),
+            Self::OptionalDate => Type::optional(Type::Date),
             Self::Same(i) => arg(i),
             Self::Values(i) => match arg(i) {
                 Type::Map(_, value) => (*value).clone(),
@@ -261,6 +264,7 @@ impl<Call> Overload<Call> {
             Returns::Strings => "list(string)",
             Returns::OptionalStrings => "optional(list(string))",
             Returns::OptionalDouble => "optional(double)",
+            Returns::OptionalDate => "optional(date)",
             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
             Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
             Returns::Groups(_) => "map",
@@ -283,11 +287,7 @@ pub(crate) fn type_of<L: Library>(
     args: &[Type],
 ) -> Result<Type, String> {
     let function = resolve::<L>(name)?.definition();
-    let overload = function
-        .overloads
-        .iter()
-        .find(|overload| fits(overload, receiver, args, Param::takes_type));
-    let Some(overload) = overload else {
+    let Some(overload) = overload_for::<L>(function, receiver, args) else {
         let hint = if function.counts && args.contains(&Type::Double) {
             INT_HINT
         } else {
@@ -299,6 +299,28 @@ pub(crate) fn type_of<L: Library>(
     };
     let all: Vec<Type> = receiver.into_iter().chain(args).cloned().collect();
     Ok(overload.returns.type_for(&all))
+}
+
+/// The first overload of `function` that takes arguments of these types.
+fn overload_for<L: Library>(
+    function: &'static Definition<L::Call>,
+    receiver: Option<&Type>,
+    args: &[Type],
+) -> Option<&'static Overload<L::Call>> {
+    function
+        .overloads
+        .iter()
+        .find(|overload| fits(overload, receiver, args, Param::takes_type))
+}
+
+/// The overload of `L`'s function `name` that a call with arguments of these types takes, the one [`type_of`] types
+/// it by; `None` for an unknown function or arguments no overload takes, which `type_of` reports.
+pub(crate) fn overload_of<L: Library>(
+    name: &str,
+    receiver: Option<&Type>,
+    args: &[Type],
+) -> Option<&'static Overload<L::Call>> {
+    overload_for::<L>(L::from_name(name)?.definition(), receiver, args)
 }
 
 /// The overload of `L`'s function `name` that takes these values.

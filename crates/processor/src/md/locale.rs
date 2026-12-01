@@ -1,6 +1,7 @@
 //! The document's language (spec §8.2): dates, numbers, currencies, plurals, lists and the first day of the week by
 //! CLDR, through ICU4X and all its compiled locale data.
 
+use super::reading::{DateShape, NumberShape};
 use crate::cel::{Key, Value};
 use crate::named::named;
 use fixed_decimal::{Decimal, FloatPrecision, SignedRoundingMode, UnsignedRoundingMode};
@@ -20,16 +21,46 @@ use icu_experimental::dimension::currency::formatter::CurrencyFormatter;
 use icu_experimental::dimension::currency::options::CurrencyFormatterOptions;
 use indexmap::IndexMap;
 
-/// A locale, from `md.lang`.
+/// A locale: `md.lang`, or the one a function is given.
+#[derive(Clone, Debug)]
 pub(crate) struct Language(Locale);
 
 /// The largest number of fraction digits `md.number` writes.
 const MAX_DIGITS: i64 = 20;
 
+/// Why `tag` isn't a locale a function takes.
+pub(crate) fn not_a_tag(tag: &str) -> String {
+    format!("'{tag}' is not a BCP 47 language tag, such as \"de-DE\"")
+}
+
 impl Language {
-    /// The locale of a BCP 47 tag; CLDR's root locale when the tag isn't one.
+    /// The locale of a BCP 47 tag; CLDR's root locale when the tag isn't one, as `md.lang` falls back.
     pub(crate) fn new(tag: &str) -> Self {
         Self(Locale::try_from_str(tag).unwrap_or(Locale::UNKNOWN))
+    }
+
+    /// The locale a function is given, a BCP 47 tag, its subtags joined by `-`.
+    ///
+    /// # Errors
+    ///
+    /// A tag that isn't one, such as `xx_yy`.
+    pub(crate) fn given(tag: &str) -> Result<Self, String> {
+        if tag.contains('_') {
+            return Err(not_a_tag(tag));
+        }
+        Locale::try_from_str(tag)
+            .map(Self)
+            .map_err(|_| not_a_tag(tag))
+    }
+
+    /// The number `text` writes with the locale's separators (`reading`), if it is one.
+    pub(crate) fn read_number(&self, text: &str) -> Result<Option<f64>, String> {
+        Ok(NumberShape::of(&self.0)?.read(text))
+    }
+
+    /// The date `text` writes in the locale's short, numeric style or in ISO (`reading`), if it is one.
+    pub(crate) fn read_date(&self, text: &str) -> Result<Option<Date<Iso>>, String> {
+        Ok(DateShape::read(DateShape::of(&self.0)?.as_ref(), text))
     }
 
     /// A date in one of CLDR's styles.

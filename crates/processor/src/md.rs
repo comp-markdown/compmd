@@ -3,18 +3,21 @@
 
 mod lists;
 mod locale;
+mod reading;
 #[cfg(test)]
 mod tests;
 
+use crate::cel::ast::{Expr, Literal};
 use crate::cel::library;
 use crate::cel::time::{self, DAY, NANOS};
-use crate::cel::{FunctionTypes, Functions, Type, Value};
+use crate::cel::{Error, FunctionTypes, Functions, Type, Value};
 use crate::host::Time;
 use crate::named::{choices, named};
 use compmd_macros::library;
 use icu::calendar::types::Weekday;
 use icu::calendar::{Date, Iso};
 use locale::{DateStyle, Language, ListKind};
+use std::borrow::Cow;
 use std::rc::Rc;
 
 /// An `md.` function's implementation: it takes the render and the arguments.
@@ -26,55 +29,80 @@ const SALES: &str = r#"{"sales": [{"region": "eu", "amount": 30}, {"region": "us
 /// An `md.` function, named without `md.`. Its examples are the spec's (§8.2), and its params' names too.
 #[library(prefix = "md.", call = Call)]
 pub(crate) enum MdFunction {
-    /// An amount written in a currency, by `md.lang`.
+    /// An amount written in a currency, by `md.lang`, or by the locale given.
     ///
     /// ```cel
     /// let price = 12
     /// md.currency(price * 10, "USD") // "$120.00"
+    /// md.currency(1234.5, "EUR", "de-DE") // "1.234,50 €"
     /// ```
     #[overload(fn(n: Number, code: String) -> String = currency)]
+    #[overload(fn(n: Number, code: String, locale: String) -> String = currency)]
     Currency,
 
-    /// A number written with the digits given, by `md.lang`.
+    /// A number written with the digits given, by `md.lang`, or by the locale given.
     ///
     /// ```cel
     /// md.number(0.183 * 100, 0) // "18"
+    /// md.number(1234.5, 1, "de-DE") // "1.234,5"
     /// ```
     #[overload(fn(n: Number, digits: Number) -> String = number)]
+    #[overload(fn(n: Number, digits: Number, locale: String) -> String = number)]
     Number,
 
-    /// A date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`.
+    /// A date or timestamp written in a style, `short`, `medium`, `long` or `full`, by `md.lang`; a date by the
+    /// locale given.
     ///
     /// ```cel
     /// let md.doc = {"released": "2026-10-21"}
     /// md.date(md.doc.released, "long") // "October 21, 2026"
+    /// md.date("2026-10-21", "long", "de-DE") // "21. Oktober 2026"
     /// ```
     #[overload(fn(d: Timestamp, style: String) -> String = format_timestamp)]
     #[overload(fn(d: String, style: String) -> String = format_date)]
+    #[overload(fn(d: String, style: String, locale: String) -> String = format_date)]
     Date,
 
-    /// The plural form for a number, by `md.lang`: one of two, or by CLDR's plural category, `other` when there is
-    /// no form for it.
+    /// The plural form for a number, by `md.lang` or by the locale given: one of two, or by CLDR's plural category,
+    /// `other` when there is no form for it.
     ///
     /// ```cel
     /// let count = 3
     /// md.plural(count, "item", "items") // "items"
     /// let n = 1
     /// md.plural(n, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"}) // "файл"
+    /// md.plural(2, {"one": "файл", "few": "файла", "many": "файлов", "other": "файла"}, "ru") // "файла"
     /// ```
     #[overload(fn(n: Number, one: String, other: String) -> String = plural_of_two)]
     #[overload(fn(n: Number, forms: Map) -> Values(1) = plural)]
+    #[overload(fn(n: Number, one: String, other: String, locale: String) -> String = plural_of_two)]
+    #[overload(fn(n: Number, forms: Map, locale: String) -> Values(1) = plural)]
     Plural,
 
-    /// The number the text writes, trimmed, locale-free: digits with a `-` before them or not, a fraction after a
-    /// `.` or not, and an exponent or not. None for anything else, such as `1,000`, `7,5` or `NaN`.
+    /// The number the text writes, trimmed. Locale-free without a locale: digits with a `-` before them or not, a
+    /// fraction after a `.` or not, and an exponent or not, none for anything else, such as `1,000`, `7,5` or `NaN`.
+    /// With one, as the locale writes it: its decimal separator, groups where it puts them or none, and its minus.
     ///
     /// ```cel
     /// md.parseNumber(" 7.5 ").value() // 7.5
     /// md.parseNumber("1,000").hasValue() // false
+    /// md.parseNumber("1.234,5", "de-DE").value() // 1234.5
+    /// md.parseNumber("1,23", "en-US").hasValue() // false
     /// ```
     #[overload(fn(text: String) -> OptionalDouble = parse_number)]
+    #[overload(fn(text: String, locale: String) -> OptionalDouble = parse_number_in)]
     ParseNumber,
+
+    /// The `date` the text writes, trimmed, in the locale's short, numeric style (its order of day, month and year,
+    /// and its separators) or in ISO: a year of four digits, or of two for 2000 to 2099. None for anything else.
+    ///
+    /// ```cel
+    /// md.parseDate("21.10.2026", "de-DE").value() // "2026-10-21"
+    /// md.parseDate("10/21/26", "en-US").value() // "2026-10-21"
+    /// md.parseDate("21 October", "en-GB").hasValue() // false
+    /// ```
+    #[overload(fn(text: String, locale: String) -> OptionalDate = parse_date)]
+    ParseDate,
 
     /// The render date, a `date`, in the render's time zone (`md.tz`).
     ///
@@ -207,14 +235,17 @@ pub(crate) enum MdFunction {
     #[overload(fn(list: List, field: String) -> Groups(0) = lists::group_by)]
     GroupBy,
 
-    /// The elements written as a list, by `md.lang`'s list pattern; with `"or"`, as alternatives.
+    /// The elements written as a list, by `md.lang`'s list pattern, or the locale's given; with `"or"`, as
+    /// alternatives, and with `"and"` as without it.
     ///
     /// ```cel
     /// let md.doc = {"contributors": ["Ana Lima", "Kenji Sato", "Priya Nair"]}
     /// md.list(md.doc.contributors) // "Ana Lima, Kenji Sato, and Priya Nair"
+    /// md.list(["Ana", "Kenji", "Priya"], "and", "de-DE") // "Ana, Kenji und Priya"
     /// ```
     #[overload(fn(list: List) -> String = list, size = lists::written_size)]
     #[overload(fn(list: List, kind: String) -> String = list, size = lists::written_size)]
+    #[overload(fn(list: List, kind: String, locale: String) -> String = list, size = lists::written_size)]
     List,
 }
 
@@ -283,7 +314,7 @@ impl<'a> Md<'a> {
         Ok(time::date((seconds + i64::from(offset)).div_euclid(DAY)))
     }
 
-    /// A date in the style the argument after it names.
+    /// A date in the style the argument after it names, by the locale at the argument after that, or `md.lang`.
     fn formatted_date(&self, date: Date<Iso>, args: &[Value]) -> Result<Value, String> {
         let style = library::text(args, 1);
         let style = DateStyle::from_name(style).ok_or_else(|| {
@@ -292,7 +323,49 @@ impl<'a> Md<'a> {
                 choices(DateStyle::NAMES)
             )
         })?;
-        Ok(Value::string(&self.language.date(date, style)?))
+        Ok(Value::string(
+            &self.language_at(args, 2)?.date(date, style)?,
+        ))
+    }
+
+    /// The locale a call is given as its argument at `i`, its last (spec §8.2); `md.lang` when it has none.
+    fn language_at(&self, args: &[Value], i: usize) -> Result<Cow<'_, Language>, String> {
+        if args.len() > i {
+            Language::given(library::text(args, i)).map(Cow::Owned)
+        } else {
+            Ok(Cow::Borrowed(&self.language))
+        }
+    }
+}
+
+/// Whether the overload of the `md.` function `name` that takes arguments of these types takes a locale, its last
+/// argument (spec §8.2): such a call reads no render, so a pure expression may make it.
+pub(crate) fn takes_locale(name: &str, args: &[Type]) -> bool {
+    library::overload_of::<MdFunction>(name, None, args)
+        .is_some_and(|overload| overload.names.last() == Some(&"locale"))
+}
+
+/// Whether one of `function`'s overloads takes a locale.
+pub(crate) fn has_locale_form(function: MdFunction) -> bool {
+    use crate::cel::library::Library;
+    function
+        .definition()
+        .overloads
+        .iter()
+        .any(|overload| overload.names.last() == Some(&"locale"))
+}
+
+/// The locale a call of the `md.` function `name` is given as a string literal, checked when the expression is: one
+/// that isn't a BCP 47 tag is a type error at the literal.
+pub(crate) fn check_locale(name: &str, types: &[Type], args: &[Expr]) -> Result<(), Error> {
+    if !takes_locale(name, types) {
+        return Ok(());
+    }
+    match args.last() {
+        Some(Expr::Literal(Literal::String(tag), at)) => Language::given(tag)
+            .map(drop)
+            .map_err(|message| Error::type_error(*at, message)),
+        _ => Ok(()),
     }
 }
 
@@ -357,18 +430,33 @@ fn format_timestamp(md: &Md, args: &[Value]) -> Result<Value, String> {
 
 fn number(md: &Md, args: &[Value]) -> Result<Value, String> {
     Ok(Value::string(
-        &md.language.number(number_arg(args, 0), whole(&args[1])?)?,
+        &md.language_at(args, 2)?
+            .number(number_arg(args, 0), whole(&args[1])?)?,
     ))
 }
 
 fn currency(md: &Md, args: &[Value]) -> Result<Value, String> {
     Ok(Value::string(
-        &md.language
+        &md.language_at(args, 2)?
             .currency(number_arg(args, 0), library::text(args, 1))?,
     ))
 }
 
-/// The shorthand for `{"one": one, "other": other}`.
+/// The number the text writes as the locale given writes it.
+fn parse_number_in(md: &Md, args: &[Value]) -> Result<Value, String> {
+    let number = md
+        .language_at(args, 1)?
+        .read_number(library::text(args, 0))?;
+    Ok(Value::optional(number.map(Value::Double)))
+}
+
+/// The date the text writes in the locale given's short style, or in ISO.
+fn parse_date(md: &Md, args: &[Value]) -> Result<Value, String> {
+    let date = md.language_at(args, 1)?.read_date(library::text(args, 0))?;
+    Ok(Value::optional(date.map(text)))
+}
+
+/// The number the text writes, locale-free.
 #[allow(
     clippy::unnecessary_wraps,
     reason = "every implementation has an overload's signature, which can fail"
@@ -399,8 +487,9 @@ fn is_decimal(text: &str) -> bool {
     mantissa && exponent
 }
 
+/// The shorthand for `{"one": one, "other": other}`.
 fn plural_of_two(md: &Md, args: &[Value]) -> Result<Value, String> {
-    let one = md.language.is_one(number_arg(args, 0))?;
+    let one = md.language_at(args, 3)?.is_one(number_arg(args, 0))?;
     Ok(args[if one { 1 } else { 2 }].clone())
 }
 
@@ -410,10 +499,12 @@ fn plural(md: &Md, args: &[Value]) -> Result<Value, String> {
         Value::Map(forms) => forms,
         _ => &empty,
     };
-    md.language.plural_form(number_arg(args, 0), forms)
+    md.language_at(args, 2)?
+        .plural_form(number_arg(args, 0), forms)
 }
 
-/// The items joined as the locale writes a list: with "and", or the kind the argument after them names.
+/// The items joined as the locale writes a list: with "and", or the kind the argument after them names, by the
+/// locale after that, or `md.lang`.
 fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
     let kind = if args.len() > 1 {
         let kind = library::text(args, 1);
@@ -427,7 +518,7 @@ fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
         ListKind::And
     };
     Ok(Value::string(
-        &md.language
+        &md.language_at(args, 2)?
             .list(&lists::written(library::list(args, 0))?, kind)?,
     ))
 }

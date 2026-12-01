@@ -138,16 +138,20 @@ fn md_is_refused_wherever_it_is_read() {
 
 #[test]
 fn an_md_function_that_reads_the_render_or_the_locale_is_refused() {
-    for (source, name) in [
-        ("md.today()", "today"),
-        ("md.number(value, 0)", "number"),
-        ("md.startOf(\"2026-10-21\", \"month\")", "startOf"),
+    for (source, name, way_out) in [
+        ("md.today()", "today", ""),
+        (
+            "md.number(value, 0)",
+            "number",
+            ": give it a locale, such as \"de-DE\", as its last argument",
+        ),
+        ("md.startOf(\"2026-10-21\", \"month\")", "startOf", ""),
     ] {
         let error = refused(source, &value());
         assert_eq!(
             error.message(),
             format!(
-                "a pure expression can't call md.{name}(), which reads the render or its locale"
+                "a pure expression can't call md.{name}(), which reads the render or its locale{way_out}"
             ),
             "{source}"
         );
@@ -158,6 +162,58 @@ fn an_md_function_that_reads_the_render_or_the_locale_is_refused() {
     assert_eq!(
         unknown.message(),
         "unknown function 'md.sumOf'; did you mean 'md.sum'?"
+    );
+}
+
+#[test]
+fn the_locales_functions_given_a_locale_are_pure() {
+    let shown = compiled("md.number(value, 1, \"de-DE\")", &value());
+    assert_eq!(of_value(&shown, 1234.5), json!("1.234,5"));
+    let read = compiled(
+        "md.parseNumber(text, \"de-DE\")",
+        &Scope::default().with("text", Type::String),
+    );
+    assert_eq!(read.result_type(), &Type::optional(Type::Double));
+    let date = compiled(
+        "md.parseDate(text, \"en-US\")",
+        &Scope::default().with("text", Type::String),
+    );
+    assert_eq!(date.result_type(), &Type::optional(Type::Date));
+    for source in [
+        "md.currency(value, \"EUR\", \"fr-FR\")",
+        "md.date(\"2026-10-21\", \"short\", \"en-GB\")",
+        "md.plural(value, \"day\", \"days\", \"en\")",
+        "md.plural(value, {\"one\": \"a\", \"other\": \"b\"}, \"ru\")",
+        "md.list([\"a\", \"b\"], \"or\", \"es\")",
+    ] {
+        compiled(source, &value());
+    }
+}
+
+#[test]
+fn a_locale_that_isnt_a_bcp_47_tag_is_refused_when_it_is_a_literal() {
+    let error = refused("md.number(value, 1, \"xx_yy\")", &value());
+    assert_eq!(
+        (error.at(), error.message()),
+        (
+            20,
+            "'xx_yy' is not a BCP 47 language tag, such as \"de-DE\""
+        )
+    );
+    let given = compiled(
+        "md.number(value, 1, tag)",
+        &value().with("tag", Type::String),
+    );
+    let failed = given
+        .evaluate(
+            &Values::default()
+                .with("value", Value::Double(1.0))
+                .with("tag", Value::string("de DE")),
+        )
+        .expect_err("not a tag");
+    assert_eq!(
+        failed.message(),
+        "'de DE' is not a BCP 47 language tag, such as \"de-DE\""
     );
 }
 
