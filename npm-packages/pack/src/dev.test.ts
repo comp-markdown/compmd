@@ -41,8 +41,11 @@ describe("the test page", () => {
   it("serves the preview: the demo's text as the first change, and its files", async () => {
     await write(dir, { "demo.comp.md": "# Demo\n", "walks.yaml": "[]\n" });
     const server = await servePack(await readPack(dir), { port: 4196 });
-    // Where the server listens, as it says: `localhost` may be IPv4 or IPv6, whichever the machine resolves first.
-    const at = server.resolvedUrls?.local[0] ?? "http://localhost:4196/";
+    // Where the server listens, the address it bound: `localhost` is IPv4 on one machine and IPv6 on another, and
+    // `fetch` may resolve it to the other one.
+    const bound = server.httpServer?.address();
+    const host = typeof bound === "object" && bound !== null ? (bound.family === "IPv6" ? `[${bound.address}]` : bound.address) : "localhost";
+    const at = `http://${host}:4196/`;
     try {
       const events = await fetch(new URL("@compmd-pack/events", at));
       const reader = events.body?.getReader();
