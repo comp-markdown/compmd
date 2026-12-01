@@ -23371,13 +23371,13 @@
       "description": "Asked by the user (2026-12-01): a CompMD pack index, so the built-ins, CompMD's own packs and other people's all show up in one place, with metadata, documentation and examples generated from each pack, for the website, the editors (the language server) and other applications. It replaces CMD-12's design, which listed only `compmd-packs/`.\n\n## Settled with the user (2026-12-01)\n- **An index over npm**: packs stay published to npm, as the registry companion says; the index keeps only what it generates from each version (metadata, signatures, docs, examples, demo, integrity). We store and serve no one's code.\n- **Registration by pull request** to a list of pack names in a git repository, reviewed; a scheduled job builds each listed pack's entries from npm, new versions included.\n- **Its JSON format is a companion spec**, so other tools and indexes can implement it; ours is built by CI and served as static files from compmd.dev.\n- **Every version's entry**, built once and never changed; tools pick the version a document's import names.\n- **No pack code runs** in the builder: it processes documents only. Clients draw examples in their own strict sandbox.\n- **Built-ins listed**: `@compmd/core` and `@compmd/basics`, marked built in.\n- **Editors suggest, never import alone**: completion and a quick fix offer listed packs that give a name, with docs on hover; the index is fetched over HTTPS and cached.\n\n## Do\nThe design (`docs/pack-index.md`), decisions first: the entry's fields, the files' layout, the registration process, moderation and removal, the builder, the clients (website, language server, Developer Tools), and the companion spec's draft. Reviewed with the user; then the tasks to build it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/pack-index.md"
       ],
       "created_at": "2026-12-01T05:54:02Z",
-      "updated_at": "2026-12-01T05:54:08Z",
+      "updated_at": "2026-12-01T05:55:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23390,7 +23390,24 @@
       "with": "user",
       "number": 499,
       "started_at": "2026-12-01T05:54:08Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "c4c0d619d0f2b015e6b549d67772d7339ec3d52d",
+      "code_reviews": [
+        {
+          "id": "01a2302c-3de1-7438-90a9-590620b14970",
+          "ref": "CR-254"
+        }
+      ],
+      "review_requested_at": "2026-12-01T05:55:35Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-01T05:55:35Z",
+          "kind": "review",
+          "text": "CR-254: The pack index: its design",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

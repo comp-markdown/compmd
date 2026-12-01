@@ -19,7 +19,7 @@ Developer Tools and any other application read it. It replaces the Components se
 
 ## Decisions
 
-Settled with the user on 2026-12-01: 1 to 7. Proposed here, for review: 8 to 14.
+Settled with the user on 2026-12-01: 1 to 7, 13 and 15. Proposed here, for review: 8 to 12 and 14.
 
 1. **An index over npm, not a registry.** Packs are published to npm and fetched from it, as now; the index only
    describes them. CompMD stores and serves no one's code, runs no accounts, and the registry companion doesn't change
@@ -84,8 +84,11 @@ Settled with the user on 2026-12-01: 1 to 7. Proposed here, for review: 8 to 14.
     truthfully; it says nothing of its code's quality, and grants no trust: a host runs it at the level its
     configuration gives, strict by default.
 
-11. **A pack names its demo** in the registry companion's `compmd` object, `"demo": "demo.comp.md"`: a document of the
-    pack, with the files it reads (data, documents it imports) beside it. The builder copies the demo and those files
+11. **A pack names its demo** in the registry companion's `compmd` object, `"demo": "demo.comp.md"`. A demo is a
+    CompMD document in the pack that shows its components off, each use with its source: what every pack of
+    `compmd-packs/` has today as `demo.comp.md`, and what `create-pack` writes for a new one. Nothing in the spec says a
+    pack has one or where it is, so the builder couldn't find another author's; the field names it, as `compmd.document`
+    names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it. The builder copies the demo and those files
     into the index (they are data and documents, not code), so a client can show it with the pack fetched from npm, and
     a playground can open it. A pack without one has examples only (its signatures' `examples`).
 
@@ -94,10 +97,26 @@ Settled with the user on 2026-12-01: 1 to 7. Proposed here, for review: 8 to 14.
     cached copy doesn't silently change meaning; `packs.json` and `names.json` leave it out, so no tool suggests it. A
     version npm unpublishes or deprecates gets the same mark.
 
-13. **CompMD's index lives in a repository of its own**, `comp-markdown/pack-index`: the listing (`listing.json`, each
-    pack's name and the pull request that added it), and the builder's scheduled workflow, which writes the files and
-    publishes them to GitHub Pages at `index.compmd.dev`. A contributor's pull request touches only the listing, never
-    this repository, and the index updates without a site release.
+13. **CompMD's index lives in a repository of its own**, `comp-markdown/index` (decided by the user, 2026-12-01): the
+    listing (`listing.json`, each pack's name and the pull request that added it), its README (how to list a pack, and
+    what a reviewer checks), and the builder's scheduled workflow, which writes the files and publishes them to that
+    repository's GitHub Pages, at the subdomain `index.compmd.dev`. A contributor's pull request touches only the
+    listing, never this repository, and the index updates without a site release.
+
+15. **`index.compmd.dev` serves data; `compmd.dev/components/` serves pages for people** (decided by the user,
+    2026-12-01):
+
+    | | `index.compmd.dev` | `compmd.dev/components/` |
+    |---|---|---|
+    | For | tools: the language server, the Developer Tools, the website's build, anyone's | readers choosing a component |
+    | What | the index's files only (decision 8): `/v1/packs.json`, `/v1/names.json`, each entry, each demo's files; at `/`, a short page saying what the index is, linking to the format and to how to list a pack | the list of packs by category, and a page per pack: its components' params and docs, its README, its demo drawn live, Try it in the playground, how to import it |
+    | Made by | the index's workflow, from the listing and npm | the website's build, from the index as it is then |
+    | Updates | when the builder runs (G3) | at each site deploy, and when the index changes: the index's workflow asks the site's to deploy (a `repository_dispatch`), so a new pack's page follows within minutes |
+    | Served with | `Access-Control-Allow-Origin: *`, as GitHub Pages serves every file, so a page or an editor anywhere can read it | the site's own pages, as the guides and the spec |
+
+    So there is one source of what a pack is, the entry, and two readers of it: tools, which read the JSON, and people,
+    who read the site's pages made from it. Nothing about a pack is written for the site by hand. A pack's page links
+    to its entry, and the index's root page links to the site's list.
 
 14. **The builder is a package of this repository, `@compmd/index`**, with the index's types and a reader for clients.
     It uses `@compmd/registry` to find versions and fetch tarballs (checked against their integrity and the host's size
@@ -120,7 +139,7 @@ Settled with the user on 2026-12-01: 1 to 7. Proposed here, for review: 8 to 14.
 
 What this design doesn't settle yet, for the review:
 
-- **G1. Hosting:** a subdomain of its own (`index.compmd.dev`, decision 13), or a folder of the website (`compmd.dev/index/`), which would tie its updates to the site's deploys.
+- **G1. Hosting:** settled, `comp-markdown/index` at `index.compmd.dev` (decisions 13 and 15). Its deploy asking the site's needs a token in the index repository's secrets that may start the site's workflow.
 - **G2. `compmd.demo`** (decision 11) is a change to the registry companion, as `compmd.category` was.
 - **G3. The builder's schedule:** hourly, or on a webhook from npm (which needs a server).
 - **G4. Pictures:** none in the index (decision 5). The website takes its own at its build, in its sandbox; another client would draw the demo itself.
@@ -128,6 +147,6 @@ What this design doesn't settle yet, for the review:
 
 ## Tasks it leads to
 
-The companion spec (with `compmd.demo`), `@compmd/index` (types, builder, reader), the `pack-index` repository and its
+The companion spec (with `compmd.demo`), `@compmd/index` (types, builder, reader), the `comp-markdown/index` repository and its
 workflow, the built-ins' entries, the language server's client, the Components section on the index (CMD-12), and the
 Developer Tools' list. Each is a task once this design is accepted.
