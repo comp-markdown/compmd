@@ -1,6 +1,6 @@
 # Host object types in the CEL profile
 
-**Status: proposal** (CMD-490, from the inbox's IN-9; revised after the maintainer's review in CR-261), for review with the maintainer. Nothing is built until it is settled.
+**Status: approved** (CMD-490, from the inbox's IN-9; CR-261, 2026-12-01). Built in CMD-514.
 
 A host's data is often a graph of linked records: a book whose `author` is another record, whose `country` is another; a task whose `parent` is a task, sometimes in a cycle. Today a host gives CEL such data only as maps (`Data::data` returns JSON, which `load` turns into `Value::Map`s before anything is evaluated), and no way of writing a missing link works:
 

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 514,
+    "next_number": 515,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22632,9 +22632,9 @@
         "docs/host-object-types.md"
       ],
       "created_at": "2026-11-30T17:31:25Z",
-      "updated_at": "2026-12-01T08:20:03Z",
+      "updated_at": "2026-12-01T08:27:47Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "number": 490,
       "from": [
         "IN-9"
@@ -22648,7 +22648,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-12-01T08:03:08Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "718521aec9818a975992f0d497f07a32f35f42bf",
+      "commit": "8943256ca938c219815a4a2aaf63965e76a74233",
       "code_reviews": [
         {
           "id": "01a230a4-8e10-74df-9731-d7744fcff555",
@@ -22656,15 +22656,22 @@
         }
       ],
       "review_requested_at": "2026-12-01T08:07:00Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-01T08:07:00Z",
           "kind": "review",
           "text": "CR-261: Design: host object types in the CEL profile",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T08:27:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-261 (round 3)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-01T08:27:47Z"
     },
     {
       "id": "01a22e1d-dbd2-7684-a68f-f86c42c46024",
@@ -24118,6 +24125,37 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a230b7-cdc1-7631-8377-f9b88604eed7",
+      "name": "Host object types in the CEL profile",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel",
+        "spec"
+      ],
+      "description": "Build [the approved design](docs/host-object-types.md) (CMD-490, CR-261), its *What would change*: the spec first (§8.1, §8.2, §8.4, §8.6, the diagnostics catalog, the changelog, conformance cases for every row of its *Examples*), then the processor (`Type::Object`, `Value::Object`, the checker, the evaluator, `Objects` and `ReadError`, the declarations and their check, host data's `$object`, optional entries in literals, showing an optional), pure expressions, and the WebAssembly build (`Request.types`, `objectField`). Spec changes need the maintainer's go before code follows.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a22d82-edf5-7483-8088-405ed3eeccf1"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/processor/src/cel/",
+        "crates/processor/src/host.rs",
+        "crates/processor/src/load/",
+        "npm-packages/wasm/"
+      ],
+      "created_at": "2026-12-01T08:28:01Z",
+      "updated_at": "2026-12-01T08:28:01Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 514
     }
   ]
 }
