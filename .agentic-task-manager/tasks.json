@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 499,
+    "next_number": 500,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1202,18 +1202,19 @@
       "description": "Asked by the user (2026-11-08): a section of the website listing the components that exist, showing them, and letting readers try them in the playground.\n\n- **First, with the user:** its name (Library, Discover, Components, …), where it sits in the header, and a sketch of the list and of one component's page.\n- Each component drawn live from its pack's demo, with its signature, the package it wraps, its licence and how to import it; a *Try it* that opens the demo in the playground.\n- The list is built from the packs (`compmd-packs/`, and what CMD-11 adds), not written by hand.\n- The site's budgets, its checks and the site check after the work (it isn't in local ci).\n\nEach push needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "todo",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
+        "01a1ebb5-4120-7007-85a3-68e63c5137a7",
+        "01a2302a-d2e2-77d5-b976-5e7d92c81078"
       ],
       "files": [
         "website/src/",
         "website/build/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T05:36:15Z",
+      "updated_at": "2026-12-01T05:54:07Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Rendering optimizations",
@@ -1233,8 +1234,6 @@
       "with": "user",
       "number": 12,
       "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-12-01T05:05:14Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "3c64319fe8e513d4902267ebde6504863b670058",
       "code_reviews": [
         {
@@ -1242,8 +1241,6 @@
           "ref": "CR-252"
         }
       ],
-      "review_requested_at": "2026-12-01T05:17:26Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-01T05:17:26Z",
@@ -1262,9 +1259,28 @@
           "kind": "note",
           "text": "Approved: in CR-252 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:54:07Z",
+          "kind": "handoff",
+          "text": "Paused at the user’s word (2026-12-01): the section will be built on the pack index (CMD-499), not on compmd-packs/ alone. Committed and kept: compmd.category and the registry helpers. Not committed, for the index builder: website/build/components.ts and its test, component-pages.ts, processor-module.ts, the basics’ demos in npm-packages/sandbox/src/basics/demos/.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "reviewed_at": "2026-12-01T05:36:15Z"
+      "reviews": [
+        {
+          "from": "2026-12-01T05:17:26Z",
+          "to": "2026-12-01T05:36:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-01T05:41:32Z",
+          "to": "2026-12-01T05:54:07Z",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
@@ -9760,7 +9776,7 @@
       "description": "Item 1 of [the first list](docs/first-components.md#:~:text=10%20of%2011%20frameworks%20ship%20tabs): tabs in `@compmd/basics`, its own code, trusted. A slot's items carry their params (spec §7.4), so each tab's label is its item's; a code group is tabs whose items are code blocks. The selected tab can be an input. Its fallback is every tab in order, under its label.\n\n## Do\nSignature, fallback, keyboard (arrow keys, as the ARIA tabs pattern), print (every tab), a demo, tests in Chrome and WebKit, and its README section.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57c47890f586"
       ],
@@ -9768,7 +9784,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-01T04:45:57Z",
+      "updated_at": "2026-12-01T05:40:17Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 310,
@@ -9793,6 +9809,18 @@
           "kind": "review",
           "text": "CR-249: Component: tabs, and code groups",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:40:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-249 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:40:17Z",
+          "kind": "outcome",
+          "text": "Approved in CR-249: tabs and tab in @compmd/basics, code groups, a bound selected input, ARIA keyboard, print every tab; demo in the playground.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "ad650c49b49d8dec4e41bbc165b7d33458e74eff",
@@ -9803,7 +9831,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T04:45:57Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T04:45:57Z",
+          "to": "2026-12-01T05:40:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:40:17Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c69d23f2a7",
@@ -9817,7 +9853,7 @@
       "description": "Item 2 of [the first list](docs/first-components.md#:~:text=9%20of%2011%20frameworks): `foldable`, a section a reader folds and unfolds, in `@compmd/basics`, its own code, trusted. Named as the maintainer chose on 2026-11-30, from what other tools call it (Notion's toggle, Confluence's expand, GitBook's expandable, Obsidian's foldable callout, HTML's `details`); rename the first list's row to match. Raw HTML's `<details>` exists, but its content is opaque (spec §2.3), so components and Markdown inside it need this one. Its fallback is its content, under its summary.\n\n## Do\nSignature (a `summary`, `open`), fallback, print (open), a demo, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57c47890f586"
       ],
@@ -9826,7 +9862,7 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-01T04:49:08Z",
+      "updated_at": "2026-12-01T05:40:35Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 311,
@@ -9849,6 +9885,18 @@
           "kind": "review",
           "text": "CR-250: Component: foldable, a section that folds",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:40:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-250 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:40:35Z",
+          "kind": "outcome",
+          "text": "Approved in CR-250: foldable as an ARIA disclosure (not details), prints open, find in page unfolds it; demo in the playground.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T04:45:58Z",
@@ -9861,7 +9909,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T04:49:08Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T04:49:08Z",
+          "to": "2026-12-01T05:40:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:40:35Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c79b0ae4a9",
@@ -9875,7 +9931,7 @@
       "description": "Item 3 of [the first list](docs/first-components.md#:~:text=7%20of%2011%20frameworks): numbered steps in `@compmd/basics`, its own code, trusted, for how-tos in posts: numbers its items and draws the line between them. Its fallback is the items in order.\n\n## Do\nSignature, fallback, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57c47890f586"
       ],
@@ -9883,7 +9939,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-01T04:58:54Z",
+      "updated_at": "2026-12-01T05:41:24Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 312,
@@ -9908,6 +9964,18 @@
           "kind": "review",
           "text": "CR-251: Component: steps",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:41:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-251 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:41:24Z",
+          "kind": "outcome",
+          "text": "Approved in CR-251: steps wraps an ordered list, numbers from its start, a line between; fallback is the list itself.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "a095b558949c20bf3682a61fb799f01e47c939d5",
@@ -9918,7 +9986,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T04:58:54Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T04:58:54Z",
+          "to": "2026-12-01T05:41:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:41:24Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c89c4468ad",
@@ -22781,7 +22857,7 @@
       "description": "`md.number`, `md.currency`, `md.date`, `md.plural` and `md.list` format by the render's locale (`md.lang`), so a pure expression (spec §8.2, `compmd::cel::Pure`) can't call them. And `md.parseNumber` reads only `7.5`: `md.parseNumber(\"1,000\")` is none. A value type's pure `read` and `show` need both directions: showing `1234.5` as `1.234,5` in German, and reading `612,5` back as `612.5`. Asked by the maintainer 2026-11-30 (inbox IN-10, into this sprint).\n\n## Spec first\nA spec change, with the maintainer's go on its wording:\n- Each locale function takes the locale as a last argument, a BCP 47 tag (`md.number(x, 2, \"de-DE\")`, `md.date(d, \"short\", \"de-DE\")`, …). Given one, it is pure: the same arguments give the same result on every host. The forms without one stay as they are, reading the render.\n- Their reverse, parsing by a given locale, each giving an optional (none when the text isn't one): a number written with the locale's decimal and group separators, and a date written in one of the locale's CLDR styles.\n- What an unknown tag does (an error, or the processor's default locale), decided in the spec.\n\n## Do\nThe spec text and its changelog entry under Unreleased, conformance cases for each function in both forms and for parsing (separators, a group in the wrong place, none), the processor's functions (ICU4X, as the render forms), the purity check accepting the forms with a locale, and the guides' expression reference.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22790,7 +22866,7 @@
         "crates/"
       ],
       "created_at": "2026-11-30T20:48:01Z",
-      "updated_at": "2026-12-01T01:12:49Z",
+      "updated_at": "2026-12-01T05:41:09Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22830,6 +22906,18 @@
           "kind": "review",
           "text": "CR-244: Locale functions given a locale, pure, and reading by a locale",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:40:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-244 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:41:09Z",
+          "kind": "outcome",
+          "text": "Approved in CR-244: formatting functions take a locale, pure; md.parseNumber and md.parseDate read by a locale; F024 for a tag that is not BCP 47.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T00:54:23Z",
@@ -22842,7 +22930,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T01:12:49Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T01:12:49Z",
+          "to": "2026-12-01T05:40:54Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:41:09Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22e36-eeab-757d-b82c-cb7e1ca1b332",
@@ -22855,13 +22951,13 @@
       "description": "`cond ? optional.of(x) : optional.none()`, with `x` a double, checks as `optional(dyn)`, not `optional(double)`. So an expression meant to give an optional double that gives an optional string on its `of` branch by mistake passes the checker, and the mistake shows only when that branch runs. Asked by the maintainer 2026-11-30 (inbox IN-11, into this sprint).\n\n## Do\nThe checker types `optional.none()` from the other branch of a conditional, as cel-go's checker unifies the branches' types, and likewise in a list whose other elements are typed. If the spec's expression section (§8.2) doesn't say how branches unify, it says so first (with the maintainer's go), with its changelog entry. Tests: both branch orders, nested conditionals, a list of `optional.of(1.5)` and `optional.none()`, and the mistake above reported by the checker; conformance cases for the reported mistake.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/"
       ],
       "created_at": "2026-11-30T20:48:01Z",
-      "updated_at": "2026-12-01T01:15:28Z",
+      "updated_at": "2026-12-01T05:40:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22902,6 +22998,18 @@
           "kind": "review",
           "text": "CR-245: optional.none() takes its type from what it is joined with",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:40:41Z",
+          "kind": "note",
+          "text": "Approved: in CR-245 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:40:54Z",
+          "kind": "outcome",
+          "text": "Approved in CR-245: optional.none() takes its type from what it is joined with; spec sentence, conformance and checker.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T01:12:59Z",
@@ -22913,7 +23021,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T01:15:28Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T01:15:28Z",
+          "to": "2026-12-01T05:40:41Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:40:54Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22e36-eeab-757d-b82c-cb7f58dd309e",
@@ -22926,7 +23042,7 @@
       "description": "A pure expression names a time zone only by its offset: `ts.getHours(\"Europe/Istanbul\")` fails with \"a pure expression names a time zone by its offset\", since it reads no host's zone data. So a value read or shown in a named zone is off by an hour for part of the year. Asked by the maintainer 2026-11-30 (inbox IN-12, into this sprint).\n\n## Spec first\nA spec change, with the maintainer's go on its wording: IANA zone names in pure expressions, resolved from time zone data CompMD bundles, as it bundles its locale data, so the result is the same on every host and doesn't depend on the system's zone database. The data's version becomes part of what a pure expression's result depends on: the spec says where that version is stated (as the locale data's is, if it is).\n\n## First\nMeasure what the zone data adds to the WebAssembly build (`npm-packages/wasm`), and how the data is updated with a release; write it into the task's notes before building.\n\n## Do\nThe spec text and its changelog entry, conformance cases (a zone's offset each side of a daylight saving change, an unknown name), the processor's zone lookup, and the guides.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22935,7 +23051,7 @@
         "crates/"
       ],
       "created_at": "2026-11-30T20:48:01Z",
-      "updated_at": "2026-12-01T01:23:28Z",
+      "updated_at": "2026-12-01T05:41:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22967,6 +23083,18 @@
           "kind": "review",
           "text": "CR-246: Named time zones in pure expressions, from the processor tzdb",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:41:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-246 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:41:18Z",
+          "kind": "outcome",
+          "text": "Approved in CR-246: named IANA zones in pure expressions from the bundled tzdb (2026f), md.tzdb; renders keep host::Time.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "blocks": [
@@ -22993,7 +23121,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T01:23:28Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T01:23:28Z",
+          "to": "2026-12-01T05:41:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:41:18Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22eee-441b-7709-b016-93e34620d7de",
@@ -23086,7 +23222,7 @@
       "description": "A host gives the sandbox one `host` API (`HostRuntimeOptions.host`, `createSandbox`'s `host`), and every permissive frame given `host` is served by that object with the call's arguments alone (`serveHost(port, api)`). The runtime knows the component each port is for, but the host never learns it, so it can't apply rules per pack (what a pack may read or change, a reader's answer remembered for that pack) or name the component when it shows the reader what an action will do (spec §15, *Acting*). A frame naming itself in its arguments is no answer: a pack could claim to be another. Asked 2026-12-01 (inbox IN-13), into this sprint.\n\n## Do\n- `host` may also be a function, `host: HostApi | ((caller: Caller) => HostApi)`, which the runtime calls when it serves a frame's port, with the component the port is for, returning the API for that frame. A plain object works as today.\n- `Caller`: the component's pack, version, name and level, from the runtime, never from the frame; and the use, so the host can show which use is acting: settled with the user, it is mostly for highlighting it in the page (a way to reach the use's box, such as its element or its source offset, as `View.reveal` takes).\n- Trusted components in the host's page get the same `caller` through their `host`, so a component is written the same way at either level.\n- Check whether spec §15 needs a sentence saying the host knows the calling component; if so, the wording goes to the maintainer first, with its changelog entry.\n\n## Tests\nIn Chrome and WebKit: two packs' permissive frames call one host function and each call arrives with its own caller; a frame can't pass itself off as another; a plain object still works; a trusted component gets its caller; the use given highlights the right box.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/host/runtime.ts",
@@ -23094,7 +23230,7 @@
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-01T01:09:13Z",
-      "updated_at": "2026-12-01T02:33:55Z",
+      "updated_at": "2026-12-01T05:41:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23122,6 +23258,18 @@
           "kind": "review",
           "text": "CR-247: host knows which component is calling",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:41:22Z",
+          "kind": "note",
+          "text": "Approved: in CR-247 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:41:31Z",
+          "kind": "outcome",
+          "text": "Approved in CR-247: a host knows which component calls it (Caller, a HostSource function), with the spec sentence in 7.4.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "49a085c8ff005ace399ed2bd05b2cac1d6ef6953",
@@ -23132,7 +23280,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T01:39:16Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T01:39:16Z",
+          "to": "2026-12-01T05:41:22Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:41:31Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2301b-a793-7235-8b58-b3bab8286dfc",
@@ -23145,14 +23301,14 @@
       "description": "Reported by the user (2026-12-01): typing `/` in the playground's editor opens the site's search instead of writing the character.\n\n## Cause\nThe site's search key (`src/search.ts`) skips a key pressed in a field, but reads the event's `target`. The playground's editor is in the Developer Tools' shadow root, so its keys reach the page's listener retargeted to the shadow root's host, which isn't a field.\n\n## Fix\nRead where the key was pressed, the first of `event.composedPath()`. A test in Chrome (`playground/test/search-key.test.ts`) types a path in the editor and checks that search stays closed, and that `/` elsewhere still opens it. happy-dom doesn't retarget events from a shadow root, so a unit test can't show the bug.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/src/search.ts",
         "website/playground/test/search-key.test.ts"
       ],
       "created_at": "2026-12-01T05:37:28Z",
-      "updated_at": "2026-12-01T05:37:32Z",
+      "updated_at": "2026-12-01T05:40:44Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23164,6 +23320,76 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 498,
       "started_at": "2026-12-01T05:37:32Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "38000d885b8c87ccfc2c3a8b51712de5c6c99c46",
+      "code_reviews": [
+        {
+          "id": "01a2301c-a5a1-72ad-b7ed-4495b9f04ee1",
+          "ref": "CR-253"
+        }
+      ],
+      "review_requested_at": "2026-12-01T05:38:33Z",
+      "notes": [
+        {
+          "at": "2026-12-01T05:38:33Z",
+          "kind": "review",
+          "text": "CR-253: Playground: / in the editor opens the site search",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:40:34Z",
+          "kind": "note",
+          "text": "Approved: in CR-253 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:40:44Z",
+          "kind": "outcome",
+          "text": "Approved in CR-253: the search key reads where the key was pressed (composedPath), so / types in the playground editor; tested in Chrome.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T05:38:33Z",
+          "to": "2026-12-01T05:40:34Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T05:40:44Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2302a-d2e2-77d5-b976-5e7d92c81078",
+      "name": "Pack index: its design",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "spec"
+      ],
+      "description": "Asked by the user (2026-12-01): a CompMD pack index, so the built-ins, CompMD's own packs and other people's all show up in one place, with metadata, documentation and examples generated from each pack, for the website, the editors (the language server) and other applications. It replaces CMD-12's design, which listed only `compmd-packs/`.\n\n## Settled with the user (2026-12-01)\n- **An index over npm**: packs stay published to npm, as the registry companion says; the index keeps only what it generates from each version (metadata, signatures, docs, examples, demo, integrity). We store and serve no one's code.\n- **Registration by pull request** to a list of pack names in a git repository, reviewed; a scheduled job builds each listed pack's entries from npm, new versions included.\n- **Its JSON format is a companion spec**, so other tools and indexes can implement it; ours is built by CI and served as static files from compmd.dev.\n- **Every version's entry**, built once and never changed; tools pick the version a document's import names.\n- **No pack code runs** in the builder: it processes documents only. Clients draw examples in their own strict sandbox.\n- **Built-ins listed**: `@compmd/core` and `@compmd/basics`, marked built in.\n- **Editors suggest, never import alone**: completion and a quick fix offer listed packs that give a name, with docs on hover; the index is fetched over HTTPS and cached.\n\n## Do\nThe design (`docs/pack-index.md`), decisions first: the entry's fields, the files' layout, the registration process, moderation and removal, the builder, the clients (website, language server, Developer Tools), and the companion spec's draft. Reviewed with the user; then the tasks to build it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/pack-index.md"
+      ],
+      "created_at": "2026-12-01T05:54:02Z",
+      "updated_at": "2026-12-01T05:54:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T05:54:02Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "with": "user",
+      "number": 499,
+      "started_at": "2026-12-01T05:54:08Z",
       "started_by": "claude:b9a31f8c"
     }
   ]
