@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 500,
+    "next_number": 512,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1193,26 +1193,29 @@
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68e96cefc8f6",
-      "name": "Website: a section of the components there are",
+      "name": "Website: the Components page, from the pack index",
       "type": "feature",
       "priority": "P2",
       "labels": [
-        "website"
+        "website",
+        "index"
       ],
-      "description": "Asked by the user (2026-11-08): a section of the website listing the components that exist, showing them, and letting readers try them in the playground.\n\n- **First, with the user:** its name (Library, Discover, Components, …), where it sits in the header, and a sketch of the list and of one component's page.\n- Each component drawn live from its pack's demo, with its signature, the package it wraps, its licence and how to import it; a *Try it* that opens the demo in the playground.\n- The list is built from the packs (`compmd-packs/`, and what CMD-11 adds), not written by hand.\n- The site's budgets, its checks and the site check after the work (it isn't in local ci).\n\nEach push needs the user's go.",
+      "description": "I10 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 17: the website's Components page, rendered in the browser from the index. Asked by the user (2026-11-08); rewritten on 2026-12-01, when the user chose the pack index over listing `compmd-packs/` alone.\n\n- **One static page**, `compmd.dev/components/`, built with the site: the header (Spec · Guides · Components · Blog · Playground) and footer around an empty main.\n- **The list** (`/components/`): from `packs.json`, grouped by category in the companion's order, each card a pack's picture, name, summary, licence and category, with a filter.\n- **A pack's page** (`/components/?pack=@scope/name`, `&version=` for another): its entry's components with their params and docs, its README (rendered with the processor's `plainHtml`), how to import it, its demo drawn live in the strict sandbox with the pack fetched from npm, and Try it (CMD-509).\n- **Loading and failure:** says it is loading until the index answers; without the script, or when the index can't be reached, says so and links to `index.compmd.dev`.\n- **Checks:** the site's checks open it against an index served from the test (light and dark, desktop and phone); `cargo make site` after the work.\n- **What to remove:** the first design ([website/docs/components.md](website/docs/components.md), now superseded) and what CMD-12 wrote for it that the page doesn't use: `website/build/components.ts`, `component-pages.ts` and their test, uncommitted. The basics' demos go to the index (CMD-506).\n\nCommitted under CMD-12 and kept: the companion's `compmd.category`, each pack's category, `@compmd/registry`'s category helpers and the publish check.\n\nEach push needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
-        "01a2302a-d2e2-77d5-b976-5e7d92c81078"
+        "01a2302a-d2e2-77d5-b976-5e7d92c81078",
+        "01a23049-2687-7292-98a3-193c49ad2e3a",
+        "01a23049-2687-7292-98a3-1944b7221ccc"
       ],
       "files": [
         "website/src/",
         "website/build/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T05:54:07Z",
+      "updated_at": "2026-12-01T06:27:23Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23377,9 +23380,9 @@
         "docs/pack-index.md"
       ],
       "created_at": "2026-12-01T05:54:02Z",
-      "updated_at": "2026-12-01T06:23:44Z",
+      "updated_at": "2026-12-01T06:26:25Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 2: the basics, and data",
@@ -23391,7 +23394,7 @@
       "number": 499,
       "started_at": "2026-12-01T05:54:08Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "5323a0a30892ab160cef98a66a033c7b5efd3a82",
+      "commit": "70b2763378cd665b5b5ce1d31d95f5de873213bb",
       "code_reviews": [
         {
           "id": "01a2302c-3de1-7438-90a9-590620b14970",
@@ -23399,15 +23402,315 @@
         }
       ],
       "review_requested_at": "2026-12-01T05:55:35Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-01T05:55:35Z",
           "kind": "review",
           "text": "CR-254: The pack index: its design",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:26:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-254 (round 7)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-01T06:26:25Z"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193b47fdb3ff",
+      "name": "Registry companion: compmd.demo and compmd.preview",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs",
+        "index"
+      ],
+      "description": "I1 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 11: the registry companion's `compmd.demo` (a CompMD document of the pack that shows its components off, with the files it reads beside it) and `compmd.preview` (an image of the pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9), with the changelog.\n\n- `compmd-pack build`'s publish check validates both (the demo is a document of the pack and processes without an F diagnostic; the picture is an image within the limits).\n- `create-pack` writes `demo` for a new pack.\n\nThe wording needs the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/pack/src/check.ts",
+        "npm-packages/create-pack/src/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 500
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193c49ad2e3a",
+      "name": "Companion spec: The CompMD pack index",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "index"
+      ],
+      "description": "I2 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `spec/compmd-index-v1.md`, the index's format, so any tool can read an index and anyone can run one.\n\n- The files (decision 8): `packs.json`, `names.json`, each entry, the demos' files and pictures.\n- The entry (decision 9), with a JSON Schema for each file.\n- Entries never change but to add `withdrawn` (decision 12); what a client may and may not do with an entry (suggest, never import alone; no trust from listing).\n- The changelog; the website's spec page shows it as it shows the registry companion.\n\nThe wording needs the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-index-v1.md",
+        "spec/CHANGELOG.md",
+        "website/build/companion.ts"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 501
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193dab80f32f",
+      "name": "Our packs name their demo and picture",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "index"
+      ],
+      "description": "I3 of [the pack index](docs/pack-index.md#tasks-it-leads-to): each pack of `compmd-packs/` gives `compmd.demo` (its `demo.comp.md`) and `compmd.preview`, a `preview.png` of its demo, taken once by a script in this repository (the playground, light, 16:9, within 200 KB), and published with each pack's next release.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193b47fdb3ff"
+      ],
+      "files": [
+        "compmd-packs/",
+        "tools/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 502
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193e1a75e461",
+      "name": "What the index needs on npm",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "index"
+      ],
+      "description": "I4 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `@compmd/processor`, `@compmd/registry` and each pack of `compmd-packs/` published on npm at a version with I1 and I3, released as the repository releases them ([releases](docs/releases.md)). Publishing needs the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193dab80f32f"
+      ],
+      "files": [
+        "compmd-packs/versions.json"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 503
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193f8293706d",
+      "name": "The repository comp-markdown/index",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "I5 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 13 and 15: a new repository, which the maintainer creates, with its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (a DNS record in Route 53 beside the site's, the maintainer's), and the root page.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 504
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-1940b05f78fe",
+      "name": "The index's builder script",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "I6 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 9, 14 and 16, in `comp-markdown/index`: a Node script that reads the listing, npm and each new version's tarball (checked against its integrity and the size cap) and writes the entries, the demos' files and pictures, `packs.json`, `names.json` and a report of what it couldn't build. It runs no pack code. Tested against a registry served from the test. What CMD-12 wrote to read a pack (signatures, licences, demo files) can start it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a",
+        "01a23049-2687-7292-98a3-193e1a75e461",
+        "01a23049-2687-7292-98a3-193f8293706d"
+      ],
+      "files": [],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 505
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-1941f790637d",
+      "name": "The index's built-in entries",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index"
+      ],
+      "description": "I7 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 6, in `comp-markdown/index`: `@compmd/core`'s and `@compmd/basics`' entries from the processor the script depends on, marked built in, written when its version is new; the basics' demos (CMD-12 wrote them in `npm-packages/sandbox/src/basics/demos/`).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-1940b05f78fe"
+      ],
+      "files": [],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 506
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-19426d740ffe",
+      "name": "The index's publishing workflow",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "I8 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 14, in `comp-markdown/index`: a GitHub Actions workflow, hourly, when the listing changes and by hand, that runs the builder and publishes to GitHub Pages, with its report as the run's summary. No server.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-1940b05f78fe"
+      ],
+      "files": [],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 507
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-194388b85d62",
+      "name": "The index's pull request checks",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "I9 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 10, in `comp-markdown/index`: a listing pull request's workflow checks the listing's format, each added pack on npm and not listed, its entry built by the builder and shown in the comment, its licence, picture and demo, and flags names close to listed ones; one comment, updated at each push, and a check that fails on any error.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-1940b05f78fe"
+      ],
+      "files": [],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 508
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-1944b7221ccc",
+      "name": "The playground opens a listed pack's demo",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "website",
+        "index"
+      ],
+      "description": "I11 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `/playground/?pack=@scope/name` opens the pack's demo from its entry, with its files, the pack fetched from npm, as the Components page's Try it needs.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a"
+      ],
+      "files": [
+        "website/playground/src/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 509
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-194504a86f51",
+      "name": "Language server: known packs from the index",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "lsp",
+        "index"
+      ],
+      "description": "I12 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 7: a Rust client on `ureq` with a cache; `Packs::known` from `packs.json` and `names.json`; completion, auto-import and quick fixes for names nothing gives; hover docs from the imported version's entry; the `compmd.packs.index` setting, off with `compmd.packs.network: false`; `@comp-markdown` no longer a default suggested scope; [the language server's design](docs/language-server.md), decision 7, updated.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a"
+      ],
+      "files": [
+        "crates/lsp/",
+        "crates/host/",
+        "docs/language-server.md"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 510
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-19464d2a6eed",
+      "name": "Developer Tools: a list of packs from the index",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "devtools",
+        "index"
+      ],
+      "description": "I13 of [the pack index](docs/pack-index.md#tasks-it-leads-to): the Developer Tools list the index's packs to browse, open a pack's demo and copy its import.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a",
+        "01a23049-2687-7292-98a3-1944b7221ccc"
+      ],
+      "files": [
+        "npm-packages/devtools/src/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:27:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 511
     }
   ]
 }

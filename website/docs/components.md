@@ -1,6 +1,8 @@
 # The Components section
 
-**Status: accepted (2026-12-01, CMD-12).** A section of [the website](design.md) that lists the components a document
+**Status: superseded (2026-12-01) by [the pack index](../../docs/pack-index.md), decision 17: the page is rendered in
+the browser from the index, which lists anyone's packs, not built from `compmd-packs/`. Kept for its history.** First
+accepted on 2026-12-01 (CMD-12). A section of [the website](design.md) that lists the components a document
 can use, shows each one drawn, says how to use it, and opens its demo in the playground.
 
 ## Decisions

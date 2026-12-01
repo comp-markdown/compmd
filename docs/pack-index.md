@@ -1,6 +1,6 @@
 # The CompMD pack index
 
-**Status: proposed (2026-12-01, CMD-499).** One place that lists every CompMD pack people can use: the built-ins, CompMD's
+**Status: accepted (2026-12-01, CMD-499, CR-254).** One place that lists every CompMD pack people can use: the built-ins, CompMD's
 own packs and anyone else's, each with what it is, its components' signatures and docs, its examples and its demo, all
 generated from the pack itself. The website's Components section, the editors (through the language server), the
 Developer Tools and any other application read it. It replaces the Components section's first design
@@ -19,7 +19,8 @@ Developer Tools and any other application read it. It replaces the Components se
 
 ## Decisions
 
-Settled with the user on 2026-12-01: 1 to 7, 10, 11, 13, 14, 15 and 17. Proposed here, for review: 8, 9, 12 and 16.
+Settled with the user on 2026-12-01, all of them: 1 to 7, 10, 11, 13, 14, 15 and 17 in the conversation and its review,
+and 8, 9, 12 and 16 as proposed, with the design's approval.
 
 1. **An index over npm, not a registry.** Packs are published to npm and fetched from it, as now; the index only
    describes them. CompMD stores and serves no one's code, runs no accounts, and the registry companion doesn't change
