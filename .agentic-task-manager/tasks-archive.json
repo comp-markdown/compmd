@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-11-30T16:13:30Z",
+    "archived_at": "2026-12-01T07:08:03Z",
     "format": 2
   },
   "tasks": [
@@ -10105,6 +10105,52 @@
       ],
       "completed_at": "2026-11-16T05:07:50Z",
       "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "50fa6cf9-deae-83fd-9679-1250ed1b4d06",
+      "number": 84,
+      "name": "Reconsider a separate compmd-cel crate",
+      "type": "refactor",
+      "priority": "P3",
+      "labels": [],
+      "description": "Option 3 from CMD-63, left for later. CMD-63 made `cel` and `md` crate-private (option 2), since nothing outside the crate used them.\n\n**When to take it up:** a tool needs CompMD expressions on their own, without a document, for example an editor's language server showing an expression's type or errors. Until then, leave it.\n\n**What it would be:** the CEL profile becomes its own crate, `compmd-cel`, in the compmd workspace, public by being one.\n- It holds the parser, checker and evaluator, `Program`, `Scope`, `Values`, `Type`, `Value`, `Error`, and the `FunctionTypes` and `Functions` traits.\n- `compmd` depends on it.\n- `md` (the `md.` functions, with ICU4X) stays in `compmd`, crate-private.\n\n**What it takes:**\n- `cel` uses three things from `compmd`, which have to move or be inverted:\n  - `DeclaredType` to `Type` becomes a conversion in `compmd`;\n  - `named` and `nearest` move to the new crate, or are shared.\n- The tests in `cel/tests/` (`profile`, `errors`, `differential`) move with it, as the new crate's tests. `md/tests.rs` stays in `compmd`.\n- One more crate to publish, version and document, alongside `compmd` and `compmd-markdown`.\n\n**Decide first:** whether the tool that needs it exists. Settle the crate's name and public surface with the user before starting.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "skipped",
+      "dependencies": [],
+      "files": [
+        "processor/src/cel.rs",
+        "Cargo.toml"
+      ],
+      "created_at": "2026-10-28T21:56:47Z",
+      "updated_at": "2026-11-17T07:07:04Z",
+      "created_by": "claude:8860b42b",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T04:57:47Z",
+      "started_by": "claude:e2fd71c2",
+      "blocks": [
+        {
+          "from": "2026-11-17T04:57:56Z",
+          "to": "2026-11-17T07:07:04Z",
+          "on": "user"
+        }
+      ],
+      "skipped_at": "2026-11-17T07:07:04Z",
+      "notes": [
+        {
+          "at": "2026-11-17T07:07:04Z",
+          "kind": "note",
+          "text": "Skipped: The user: skip it; a task gets created when a separate `compmd-cel` crate actually becomes a concern.",
+          "by": "claude:e2fd71c2"
+        }
+      ]
     }
   ]
 }
