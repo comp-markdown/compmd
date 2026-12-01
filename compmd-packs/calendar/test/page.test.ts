@@ -108,8 +108,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const day = month.locator(".compmd-calendar td.compmd-event span").first();
     const mark = () =>
       day.evaluate((span) => {
-        const loop = getComputedStyle(span, "::before") as CSSStyleDeclaration & { webkitMaskImage?: string };
-        return { pill: getComputedStyle(span).backgroundImage !== "none" || getComputedStyle(span).backgroundColor !== "rgba(0, 0, 0, 0)", loop: (loop.maskImage || loop.webkitMaskImage || "").includes("svg") };
+        const own = getComputedStyle(span);
+        return { pill: own.backgroundColor !== "rgba(0, 0, 0, 0)", loop: getComputedStyle(span, "::before").getPropertyValue("mask-image").includes("svg") };
       });
     expect(await mark()).toEqual({ pill: true, loop: false });
     const hostStyle = page.getByLabel("Host style");
