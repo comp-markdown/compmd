@@ -4,12 +4,14 @@
 
 import type { Mount } from "@compmd/render";
 import { foldable } from "./foldable.ts";
+import { tab } from "./tab.ts";
+import { tabs } from "./tabs.ts";
 
 /** The pack's name, as the processor gives its components' `pack`. */
 export const BASICS = "@compmd/basics";
 
 /** The pack's components by name. */
-export const basics: Readonly<Record<string, Mount>> = { foldable };
+export const basics: Readonly<Record<string, Mount>> = { foldable, tab, tabs };
 
 /** The mount of `name`, of the pack `pack`, when it is one of the basics. */
 export const basicOf = (pack: string | undefined, name: string): Mount | undefined =>

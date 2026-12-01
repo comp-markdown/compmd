@@ -171,6 +171,7 @@ export const EXAMPLES: Example[] = [
   example("dashboard", "Data: a sales dashboard", { path: "dashboard.comp.md", files: own("dashboard"), now: NOW }, [CHARTS_PACK]),
   example("inputs", "Inputs: plan a stay", { path: "planner.comp.md", files: own("inputs"), now: NOW }),
   example("kyoto", "Layout: Kyoto in four days", { path: "kyoto.comp.md", files: own("kyoto"), now: NOW }),
+  example("basics", "The basics: tabs that switch together", { path: "basics.comp.md", files: own("basics"), now: NOW }),
   example("complete", "Components in JSX and from packs: the spec's complete example", completeExample()),
   example("diagrams", "Packs: diagrams from a built module", { path: "diagrams.comp.md", files: own("diagrams"), now: NOW }, [DIAGRAMS_PACK]),
   // Its pack isn't the playground's: it comes from npm, which the playground's configuration names.

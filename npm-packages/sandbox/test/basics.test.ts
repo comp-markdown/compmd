@@ -1,0 +1,181 @@
+// The basics, the components the sandbox ships (`@compmd/basics`): each in the host's page (host mode) and in the
+// page's frame (frame mode), as the processor gives them, components the host implements, trusted.
+
+import type { HostComponent } from "@compmd/processor";
+import type { ExpandedComponent, ExpandedNode, ExpandedRoot } from "@compmd/render";
+import { afterEach, describe, expect, it } from "vitest";
+import { probeCode } from "./harness.ts";
+import { closeViews, open, RESULT, use } from "./open-view.ts";
+
+afterEach(closeViews);
+
+/** The basic `name` as the processor gives it. */
+const basic = (name: string): HostComponent => ({ name, code: "", trust: { level: "trusted" }, pack: "@compmd/basics" });
+
+/** A paragraph of `text`. */
+const paragraph = (text: string): ExpandedNode => ({ type: "paragraph", children: [{ type: "text", value: text }] });
+
+/** A use of the container `name` with `params`, holding `children`. */
+const container = (name: string, params: Record<string, unknown>, children: ExpandedNode[], input?: string): ExpandedComponent => ({
+  type: "componentContainer",
+  name,
+  params: Object.entries(params).map(([key, value]) => ({ key, breakpoint: null, value, ...(key === "selected" && input ? { input } : {}) })),
+  children,
+  slots: [],
+});
+
+describe("foldable", () => {
+  /** A strict component that says where it is: the summary and the state of the fold around it, in its document. */
+  const where: HostComponent = {
+    name: "label",
+    language: "js",
+    code: probeCode(`async (target) => {
+      const fold = target.closest("details");
+      return { summary: fold?.querySelector("summary")?.textContent ?? null, open: fold?.open ?? null };
+    }`),
+    trust: { level: "strict" },
+  };
+  const fold = (children: ExpandedNode[]): ExpandedRoot => ({ type: "root", children: [container("foldable", { summary: "Tide tables", open: true }, children)], inputs: RESULT });
+
+  it("runs in the host's page, with no frame of its own (host mode)", async () => {
+    const { area, view, until, events } = open("host", [basic("foldable")]);
+    view.render(fold([paragraph("High water at 06:12.")]));
+    await until(() => events.rendered.length > 0);
+    const details = area.querySelector("details");
+    expect(details?.querySelector("summary")?.textContent).toBe("Tide tables");
+    expect(details?.open).toBe(true);
+    expect(details?.textContent).toContain("High water at 06:12.");
+    expect(area.querySelector("iframe")).toBeNull();
+    expect(events.error).toEqual([]);
+  });
+
+  it("runs in the page's frame, as in the host's page (frame mode)", async () => {
+    const { view, until, values, events } = open("frame", [basic("foldable"), where]);
+    view.render(fold([use("inside")]));
+    await until(() => values().length > 0);
+    expect(values()[0]).toEqual({ summary: "Tide tables", open: true });
+    expect(events.error).toEqual([]);
+  });
+});
+
+describe("tabs", () => {
+  const TABS = [basic("tabs"), basic("tab")];
+  /** A tab labelled `label`, holding a paragraph of `text`. */
+  const tab = (label: string, text: string) => container("tab", { label }, [paragraph(text)]);
+  /** One use of `tabs` holding `children`, with `params`. */
+  const group = (children: ExpandedNode[], params: Record<string, unknown> = {}, inputs: ExpandedRoot["inputs"] = {}): ExpandedRoot => ({
+    type: "root",
+    children: [container("tabs", params, children, "pm")],
+    inputs,
+  });
+  const INSTALL = [tab("npm", "npm i @acme/kit"), tab("pnpm", "pnpm add @acme/kit"), tab("yarn", "yarn add @acme/kit")];
+
+  /** The tabs of `area` and their panels, as the reader finds them. */
+  const parts = (area: HTMLElement) => {
+    const tabs = [...area.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...area.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const selected = () => tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    const shown = () => panels.filter((panel) => !panel.hidden).map((panel) => panel.textContent);
+    return { tabs, panels, selected, shown };
+  };
+
+  /** Presses `key` on the tab list of `area`. */
+  const press = (area: HTMLElement, key: string) => area.querySelector('[role="tablist"]')?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+
+  it("shows the first tab, each labelled by its `tab`, as the ARIA tabs pattern has them", async () => {
+    const { area, view, until, events } = open("host", TABS);
+    view.render(group(INSTALL));
+    await until(() => events.rendered.length > 0);
+    const { tabs, panels, selected, shown } = parts(area);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["npm", "pnpm", "yarn"]);
+    expect(selected()).toBe(0);
+    expect(shown()).toEqual([expect.stringContaining("npm i @acme/kit")]);
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+    expect(tabs[1]?.getAttribute("aria-controls")).toBe(panels[1]?.id);
+    expect(panels[1]?.getAttribute("aria-labelledby")).toBe(tabs[1]?.id);
+    expect(events.error).toEqual([]);
+  });
+
+  it("shows the tab the reader clicks, and moves between tabs with the arrow keys, Home and End", async () => {
+    const { area, view, until, events } = open("host", TABS);
+    view.render(group(INSTALL));
+    await until(() => events.rendered.length > 0);
+    const { tabs, selected, shown } = parts(area);
+    tabs[1]?.click();
+    expect(selected()).toBe(1);
+    expect(shown()).toEqual([expect.stringContaining("pnpm add")]);
+    press(area, "ArrowRight");
+    expect(selected()).toBe(2);
+    expect(document.activeElement).toBe(tabs[2]);
+    press(area, "ArrowRight");
+    expect(selected()).toBe(0);
+    press(area, "ArrowLeft");
+    expect(selected()).toBe(2);
+    press(area, "Home");
+    expect(selected()).toBe(0);
+    press(area, "End");
+    expect(selected()).toBe(2);
+    expect(events.set).toEqual([]);
+  });
+
+  it("turns the arrow keys round in a right-to-left box", async () => {
+    const { area, view, until, events } = open("host", TABS);
+    area.dir = "rtl";
+    view.render(group(INSTALL));
+    await until(() => events.rendered.length > 0);
+    press(area, "ArrowLeft");
+    expect(parts(area).selected()).toBe(1);
+  });
+
+  it("labels an item that isn't a `tab` by its place", async () => {
+    const { area, view, until, events } = open("host", TABS);
+    view.render(group([paragraph("First"), tab("Second", "Second")]));
+    await until(() => events.rendered.length > 0);
+    expect(parts(area).tabs.map((tab) => tab.textContent)).toEqual(["1", "Second"]);
+  });
+
+  it("shows the tab its bound input names, and sets the input to the label the reader picks", async () => {
+    const { area, view, until, events } = open("host", TABS);
+    const inputs = { pm: { type: "string" as const, value: "pnpm" } };
+    view.render(group(INSTALL, { selected: "pnpm" }, inputs));
+    await until(() => events.rendered.length > 0);
+    expect(parts(area).selected()).toBe(1);
+    parts(area).tabs[2]?.click();
+    await until(() => events.set.length > 0);
+    expect(events.set).toEqual([{ input: "pm", value: "yarn" }]);
+    expect(parts(area).selected()).toBe(2);
+  });
+
+  it("prints every tab, in order, under its label", async () => {
+    const { area, view, until, events } = open("host", TABS);
+    view.render(group(INSTALL));
+    await until(() => events.rendered.length > 0);
+    expect(parts(area).panels.map((panel) => panel.querySelector(".compmd-tabs-label")?.textContent)).toEqual(["npm", "pnpm", "yarn"]);
+    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join("\n");
+    expect(rules).toMatch(/@media print \{[^]*\.compmd-tabs-list \{ display: none; \}[^]*\.compmd-tabs-panel\[hidden\] \{ display: block; \}/);
+  });
+
+  it("runs in the page's frame, its tabs and panels there (frame mode)", async () => {
+    /**
+     * A strict component in the second tab: the tabs' labels and whether its own panel shows, once `tabs` has placed
+     * it in one (slots are rendered before the component that holds them mounts).
+     */
+    const where: HostComponent = {
+      name: "label",
+      language: "js",
+      code: probeCode(`async (target) => {
+        for (let frame = 0; frame < 60 && !target.closest('[role="tabpanel"]'); frame++) await new Promise(requestAnimationFrame);
+        return {
+          labels: [...target.ownerDocument.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent),
+          hidden: target.closest('[role="tabpanel"]')?.hidden ?? null,
+        };
+      }`),
+      trust: { level: "strict" },
+    };
+    const { view, until, values, events } = open("frame", [...TABS, where]);
+    view.render({ ...group([tab("npm", "npm i @acme/kit"), container("tab", { label: "probe" }, [use("inside")])]), inputs: RESULT });
+    await until(() => values().length > 0);
+    expect(values()[0]).toEqual({ labels: ["npm", "probe"], hidden: true });
+    expect(events.error).toEqual([]);
+  });
+});

@@ -16,3 +16,19 @@ params:
   open: boolean = false
 slots: [default]
 ```
+
+```compmd component=tabs signature
+doc: Tabs, one shown at a time, the reader choosing which by its label. Each `tab` in it is one; a code group is tabs that each hold a code block.
+params:
+  selected:
+    type: input<string>?
+    doc: The selected tab's label; the first tab when none is. Two tabs bound to one input switch together.
+slots: [default]
+```
+
+```compmd component=tab signature
+doc: One tab of `tabs`, labelled `label`; on its own, its content.
+params:
+  label: string
+slots: [default]
+```

@@ -1,11 +1,8 @@
 // `foldable` (`@compmd/basics`): a section the reader folds and unfolds, its content under its summary. A first
 // version, for the pack's plumbing (CMD-309); its print, keyboard and look are CMD-311's.
 
-import type { Mount, Params, SlotItem, Slots } from "@compmd/render";
-
-/** The default slot's elements: a container's items, in order. */
-const contentOf = (slots: Slots): Element[] =>
-  (slots.default ?? []).flatMap((item) => ("element" in item ? [item.element] : item.items.map(({ element }: SlotItem) => element)));
+import type { Mount, Params, Slots } from "@compmd/render";
+import { slotElements } from "./slot-items.ts";
 
 export const foldable: Mount = (target, { params, slots }) => {
   const document = target.ownerDocument;
@@ -18,7 +15,7 @@ export const foldable: Mount = (target, { params, slots }) => {
     summary.textContent = typeof next.summary === "string" ? next.summary : "";
     if (next.open !== given) details.open = next.open === true;
     given = next.open;
-    content.replaceChildren(...contentOf(nextSlots));
+    content.replaceChildren(...slotElements(nextSlots));
   };
   show(params, slots);
   return { update: show };

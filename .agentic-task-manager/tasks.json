@@ -9649,7 +9649,7 @@
       "description": "Decision 6 of [the first components](docs/first-components.md): `tabs`, `details` and `steps` are a pack the sandbox ships, `@compmd/basics` (the reserved scope, never fetched from a registry), ambient in every document it renders, and trusted, since it is the host's own code: they run in the page, with no frame to load. The spec doesn't change; a processor without the pack shows their fallbacks.\n\n## Settle first, with the user\n- **Frame mode:** a page frame runs only strict components, so a trusted component there is `not-here` today. Do the basics run in the page frame (shipped in the frames, as the renderer is), or stay fallbacks in frame mode?\n- **How a host gets it:** given by the sandbox to the processor's request as an ambient pack (its files built into `@compmd/sandbox`), and how a host turns it off.\n\n## Do\nThe pack's folder (under `compmd-packs/` or `npm-packages/sandbox/`), its build into the sandbox, the request's `ambient` and `packs`, and a test that a document uses a basic without importing it, in both page modes. The three components are tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -9658,7 +9658,7 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-01T04:17:58Z",
+      "updated_at": "2026-12-01T04:32:35Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -9684,9 +9684,21 @@
           "kind": "review",
           "text": "CR-248: @compmd/basics: the sandbox built-in pack",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T04:32:30Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T04:32:35Z",
+          "kind": "outcome",
+          "text": "Built-in @compmd/basics with foldable first; config basics key; trusted host-implemented components get defaults.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "b3392e0b46fcac074d2d684145d8bb8b892374a6",
+      "commit": "c5614f6032c1c360e979f7500d92dc59e15a8ade",
       "code_reviews": [
         {
           "id": "01a22f89-f2fa-70d5-b941-1384ae273990",
@@ -9694,7 +9706,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T02:58:19Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T02:58:19Z",
+          "to": "2026-12-01T04:32:30Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T04:32:35Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c5218b7632",
@@ -9708,7 +9728,7 @@
       "description": "Item 1 of [the first list](docs/first-components.md#:~:text=10%20of%2011%20frameworks%20ship%20tabs): tabs in `@compmd/basics`, its own code, trusted. A slot's items carry their params (spec §7.4), so each tab's label is its item's; a code group is tabs whose items are code blocks. The selected tab can be an input. Its fallback is every tab in order, under its label.\n\n## Do\nSignature, fallback, keyboard (arrow keys, as the ARIA tabs pattern), print (every tab), a demo, tests in Chrome and WebKit, and its README section.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57c47890f586"
       ],
@@ -9716,9 +9736,9 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:20:52Z",
+      "updated_at": "2026-12-01T04:45:40Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 310,
       "sprint_history": [
         {
@@ -9726,7 +9746,17 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T04:32:35Z",
+      "started_by": "claude:b9a31f8c",
+      "notes": [
+        {
+          "at": "2026-12-01T04:45:40Z",
+          "kind": "note",
+          "text": "Settled with the user 2026-12-01: a tab is a `tab` use (`label`), others labelled by place; code groups wrap each block in `tab`; `selected: input<string>?`. The fallback is the slot as spec §4.5 has it, so a processor without the pack shows each tab without its label: no spec change. On paper every tab prints under its label.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c69d23f2a7",

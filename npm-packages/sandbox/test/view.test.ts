@@ -1,80 +1,21 @@
 // A `View`, as a host uses it (docs/running-components-in-the-sandbox.md, Q1, Q7): each method and event, in the
-// page modes where it differs, each a test. Its component is `label`, which shows its `label` param and sets the
-// input bound to its `result` param to it, when it mounts and on each update.
+// page modes where it differs, each a test. Its component is `label` (open-view.ts).
 
 import type { HostComponent } from "@compmd/processor";
 import type { ExpandedComponent, ExpandedRoot, Mount, Splice } from "@compmd/render";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostClient } from "../src/host-api.ts";
-import { createSandbox, type SandboxOptions, type View, type ViewEvents } from "../src/index.ts";
+import { createSandbox, type SandboxOptions, type ViewEvents } from "../src/index.ts";
 import { frames, missing, pause, probeCode, refused } from "./harness.ts";
+import { areas, closeViews, label, labelCode, open, RESULT, use, views } from "./open-view.ts";
 
-const views: View[] = [];
-const areas: HTMLElement[] = [];
-afterEach(() => {
-  for (const view of views.splice(0)) view.destroy();
-  for (const area of areas.splice(0)) area.remove();
-});
-
-/**
- * `label`'s code, with `prefix` before what it shows. It sets its input after an update, not in it: a renderer refuses
- * `set` while it updates a component.
- */
-const labelCode = (prefix = "") => `export default function mount(target, { params, set }) {
-  const show = (next) => { target.textContent = ${JSON.stringify(prefix)} + next.label; queueMicrotask(() => set("result", JSON.stringify(${JSON.stringify(prefix)} + next.label))); };
-  show(params);
-  return { update: (next) => show(next) };
-}`;
-
-const label = (prefix = ""): HostComponent => ({ name: "label", language: "js", code: labelCode(prefix), trust: { level: "strict" } });
-
-/** A use of `label` showing `text`, its result bound to the input `result`. */
-const use = (text: string): ExpandedComponent => ({
-  type: "componentLeaf",
-  name: "label",
-  params: [
-    { key: "label", breakpoint: null, value: text },
-    { key: "result", breakpoint: null, value: "", input: "result" },
-  ],
-  fallback: [{ type: "text", value: "label's fallback" }],
-});
-
-const RESULT = { result: { type: "string" as const, value: "" } };
+afterEach(closeViews);
 
 /** A document of one use of `label` showing `text`. */
 const page = (text: string): ExpandedRoot => ({ type: "root", children: [use(text)], inputs: RESULT });
 
 /** A splice that makes the first block a use showing `text`. */
 const spliceTo = (text: string): Splice => ({ from: 0, to: 1, nodes: [use(text)], lines: 0, offset: 0, inputs: RESULT });
-
-/** A view of `components` in `mode`, with what it reports, and a way to wait for an event. */
-function open(mode: "frame" | "host", components: HostComponent[] = [label()], options: Partial<SandboxOptions> = {}) {
-  const area = document.body.appendChild(document.createElement("div"));
-  area.style.height = "300px";
-  areas.push(area);
-  const view = createSandbox({ base: frames, page: mode, ...options }).open(area, { components });
-  views.push(view);
-  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
-  const waiting: (() => void)[] = [];
-  for (const type of ["set", "exampleSet", "link", "error", "recovered", "rendered", "loaded", "layout", "settled"] as const) {
-    view.on(type, (event) => {
-      (events[type] as unknown[]).push(event);
-      for (const check of waiting) check();
-    });
-  }
-  /** Resolves once `done` holds of the events so far. */
-  const until = (done: () => boolean) =>
-    new Promise<void>((resolve) => {
-      const check = () => {
-        if (done()) resolve();
-      };
-      waiting.push(check);
-      check();
-    });
-  /** The values set so far, parsed. */
-  const values = () => events.set.map(({ value }) => JSON.parse(value as string) as unknown);
-  return { area, view, events, until, values };
-}
 
 const MODES = ["frame", "host"] as const;
 
@@ -278,58 +219,6 @@ ${typed.code}`,
     view.scheme();
     await Promise.race([shown(20), new Promise((resolve) => setTimeout(resolve, 4000))]);
     expect(values().at(-1)).toEqual([20, "400", "rgb(0, 0, 0)", 20, "400", "rgb(0, 0, 0)"]);
-  });
-});
-
-describe("the basics, the components the sandbox ships (`@compmd/basics`)", () => {
-  /** `foldable` as the processor gives it: a component the host implements, of the built-in pack, trusted. */
-  const foldable: HostComponent = { name: "foldable", code: "", trust: { level: "trusted" }, pack: "@compmd/basics" };
-  /** A strict component that says where it is: the summary and the state of the fold around it, in its document. */
-  const where: HostComponent = {
-    name: "label",
-    language: "js",
-    code: probeCode(`async (target) => {
-      const fold = target.closest("details");
-      return { summary: fold?.querySelector("summary")?.textContent ?? null, open: fold?.open ?? null };
-    }`),
-    trust: { level: "strict" },
-  };
-  /** A fold summarised `summary`, holding `children`. */
-  const fold = (summary: string, children: ExpandedRoot["children"]): ExpandedRoot => ({
-    type: "root",
-    children: [
-      {
-        type: "componentContainer",
-        name: "foldable",
-        params: [
-          { key: "summary", breakpoint: null, value: summary },
-          { key: "open", breakpoint: null, value: true },
-        ],
-        children,
-        slots: [],
-      },
-    ],
-    inputs: RESULT,
-  });
-
-  it("runs a basic in the host's page, with no frame of its own (host mode)", async () => {
-    const { area, view, until, events } = open("host", [foldable]);
-    view.render(fold("Tide tables", [{ type: "paragraph", children: [{ type: "text", value: "High water at 06:12." }] }]));
-    await until(() => events.rendered.length > 0);
-    const details = area.querySelector("details");
-    expect(details?.querySelector("summary")?.textContent).toBe("Tide tables");
-    expect(details?.open).toBe(true);
-    expect(details?.textContent).toContain("High water at 06:12.");
-    expect(area.querySelector("iframe")).toBeNull();
-    expect(events.error).toEqual([]);
-  });
-
-  it("runs a basic in the page's frame, as in the host's page (frame mode)", async () => {
-    const { view, until, values, events } = open("frame", [foldable, where]);
-    view.render(fold("Tide tables", [use("inside")]));
-    await until(() => values().length > 0);
-    expect(values()[0]).toEqual({ summary: "Tide tables", open: true });
-    expect(events.error).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 //! The `@compmd/` packs the processor builds in besides `@compmd/core` (spec §6.4): served, never fetched, when the
 //! host lists one as ambient, and trusted, since their components' code ships with the processor's host. Only
-//! `@compmd/basics` today: the components a sandbox ships (`foldable`, and later `tabs` and `steps`).
+//! `@compmd/basics` today: the components a sandbox ships (`foldable`, `tabs` and `tab`, and later `steps`).
 
 use crate::host::Release;
 use compmd_pack::{PackName, Place};

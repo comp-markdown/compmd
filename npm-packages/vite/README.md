@@ -91,7 +91,7 @@ view.render(document.expanded);
 | `packs.*.host` | whether a permissive pack's components get `host` (spec §7.4) |
 | `packs.*.ambient` | every document gets the pack's names without importing it |
 | `packs.*.version` | a semver range the installed version must satisfy |
-| `basics` | `true` (the default): every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, then `tabs` and `steps`), without importing it; `false` leaves them out, so their uses show their fallbacks |
+| `basics` | `true` (the default): every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `tabs` and `tab`, then `steps`), without importing it; `false` leaves them out, so their uses show their fallbacks |
 | `imports` | `any` (the default): a document may import any installed pack; `listed`: only those listed |
 | `deny` | packs denied, all versions or a range, with the reason readers see (F026) |
 | `maxPackSize` | a pack whose files are larger is left out: bytes, or a size such as `"5 MB"`; for a pack from a registry, its unpacked size, before it is downloaded (10 MB there when not given) |

@@ -84,7 +84,7 @@ Checked when the app builds: a pack at a version outside it stops the build. It 
 
 ### `basics`
 
-`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, then `tabs` and `steps`), without importing it. Default: `true`.
+`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, `tabs` and `tab`, then `steps`), without importing it. Default: `true`.
 
 ```json
 { "basics": false }

@@ -1,0 +1,66 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "tabs",
+      "params": [
+        {
+          "key": "selected",
+          "breakpoint": null,
+          "value": "pnpm",
+          "input": "pm"
+        }
+      ],
+      "children": [
+        {
+          "type": "componentContainer",
+          "name": "tab",
+          "params": [
+            {
+              "key": "label",
+              "breakpoint": null,
+              "value": "npm"
+            }
+          ],
+          "children": [
+            {
+              "type": "code",
+              "lang": "sh",
+              "meta": null,
+              "value": "npm i @acme/kit"
+            }
+          ],
+          "slots": []
+        },
+        {
+          "type": "componentContainer",
+          "name": "tab",
+          "params": [
+            {
+              "key": "label",
+              "breakpoint": null,
+              "value": "pnpm"
+            }
+          ],
+          "children": [
+            {
+              "type": "code",
+              "lang": "sh",
+              "meta": null,
+              "value": "pnpm add @acme/kit"
+            }
+          ],
+          "slots": []
+        }
+      ],
+      "slots": []
+    }
+  ],
+  "inputs": {
+    "pm": {
+      "type": "string",
+      "value": "pnpm"
+    }
+  }
+}
