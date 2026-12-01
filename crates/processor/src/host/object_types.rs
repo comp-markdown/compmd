@@ -24,7 +24,7 @@ use crate::reserved;
 use crate::values::forms::is_identifier;
 use serde::Deserialize;
 use serde_json::Value as Json;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 /// An object type as a host declares it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -55,10 +55,11 @@ pub struct FieldDeclaration {
     pub default: Option<Json>,
 }
 
-/// A host's object types, checked.
+/// A host's object types, checked, and the type of each `host:` source it gives as objects.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ObjectTypes {
     types: Vec<ObjectType>,
+    sources: BTreeMap<String, FieldType>,
 }
 
 /// A checked object type.
@@ -122,10 +123,91 @@ impl ObjectTypes {
             })
             .collect();
         if errors.is_empty() {
-            Ok(Self { types })
+            Ok(Self {
+                types,
+                sources: BTreeMap::new(),
+            })
         } else {
             Err(errors)
         }
+    }
+
+    /// These types with the type of each `host:` source the host gives as objects, by the source's name (what follows
+    /// `host:`, up to any `?`): an object type's identifier, or `list<T>` of one. A document is checked with them, so
+    /// `md.data.book` is a `Book` before the host's data loads.
+    ///
+    /// ```
+    /// use compmd::host::{FieldType, ObjectTypes, TypeDeclaration};
+    /// use serde_json::json;
+    /// use std::collections::BTreeMap;
+    ///
+    /// let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
+    ///     { "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }
+    /// ]))?;
+    /// let sources = BTreeMap::from([("current-book".into(), "Book".into()), ("books".into(), "list<Book>".into())]);
+    /// let types = ObjectTypes::new(&declared).and_then(|types| types.with_sources(&sources)).expect("well declared");
+    /// assert_eq!(types.source("books"), Some(&FieldType::List(Box::new(FieldType::Object("Book".into())))));
+    /// # Ok::<(), serde_json::Error>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Each source whose type isn't an object type these declare, or a list of one.
+    pub fn with_sources(
+        mut self,
+        sources: &BTreeMap<String, String>,
+    ) -> Result<Self, Vec<DeclarationError>> {
+        let mut errors = Vec::new();
+        for (name, written) in sources {
+            match self.source_type(written) {
+                Ok(ty) => {
+                    self.sources.insert(name.clone(), ty);
+                }
+                Err(reason) => errors.push(DeclarationError {
+                    place: format!("host:{name}"),
+                    reason,
+                }),
+            }
+        }
+        if errors.is_empty() {
+            Ok(self)
+        } else {
+            Err(errors)
+        }
+    }
+
+    /// The type `written` names for a source, or why a source can't have it.
+    fn source_type(&self, written: &str) -> Result<FieldType, String> {
+        let refusal = || {
+            format!(
+                "`{written}` isn't a source's type: a `host:` source given as objects is an object type or a list of one"
+            )
+        };
+        let WrittenType {
+            field_type,
+            optional,
+        } = WrittenType::read(written).map_err(|_| refusal())?;
+        let object = match &field_type {
+            FieldType::Object(id) => id,
+            FieldType::List(element) => match &**element {
+                FieldType::Object(id) => id,
+                _ => return Err(refusal()),
+            },
+            _ => return Err(refusal()),
+        };
+        if optional {
+            return Err(refusal());
+        }
+        if self.get(object).is_none() {
+            return Err(format!("`{object}` names no declared type"));
+        }
+        Ok(field_type)
+    }
+
+    /// The type of the `host:` source `name` (what follows `host:`, up to any `?`), when the host named one.
+    #[must_use]
+    pub fn source(&self, name: &str) -> Option<&FieldType> {
+        self.sources.get(name)
     }
 
     /// The type `id`.
@@ -362,6 +444,56 @@ mod tests {
                 "`Book.next`: a link takes no `default`: unset, it reads as its type's empty object",
                 "`Book.due`: a `date` has no zero value, so the field must be optional or have a `default`",
                 "`Book.tint`: a `color` has no zero value, so the field must be optional or have a `default`",
+            ]
+        );
+    }
+
+    #[test]
+    fn sources_are_given_an_object_type_or_a_list_of_one() {
+        let declared = book(&json!([{ "id": "title", "label": "Title", "type": "string" }]));
+        let types = check(declared).expect("well declared");
+        let named = |pairs: &[(&str, &str)]| {
+            pairs
+                .iter()
+                .map(|(name, ty)| ((*name).to_string(), (*ty).to_string()))
+                .collect::<BTreeMap<_, _>>()
+        };
+        let with_sources = types
+            .clone()
+            .with_sources(&named(&[("current-book", "Book"), ("books", "list<Book>")]))
+            .expect("well named");
+        assert_eq!(
+            with_sources.source("current-book"),
+            Some(&FieldType::Object("Book".into()))
+        );
+        assert_eq!(with_sources.source("tasks"), None);
+        let refusals: Vec<String> = types
+            .with_sources(&named(&[
+                ("a", "Shelf"),
+                ("b", "string"),
+                ("c", "Book?"),
+                ("d", "list<list<Book>>"),
+                ("e", "map<Book>"),
+                ("f", "list<"),
+            ]))
+            .expect_err("refused")
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        let not_a_source = |place: &str, ty: &str| {
+            format!(
+                "`host:{place}`: `{ty}` isn't a source's type: a `host:` source given as objects is an object type or a list of one"
+            )
+        };
+        assert_eq!(
+            refusals,
+            [
+                "`host:a`: `Shelf` names no declared type".to_string(),
+                not_a_source("b", "string"),
+                not_a_source("c", "Book?"),
+                not_a_source("d", "list<list<Book>>"),
+                not_a_source("e", "map<Book>"),
+                not_a_source("f", "list<"),
             ]
         );
     }

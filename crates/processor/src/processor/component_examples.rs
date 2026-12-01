@@ -84,6 +84,7 @@ pub(super) fn of(
                                 files: Rc::clone(&store.files),
                                 packs: Rc::clone(&store.packs),
                                 props: Rc::clone(&store.props),
+                                object_types: store.object_types.clone(),
                             },
                             context.ambient.clone(),
                             context.policy.clone(),

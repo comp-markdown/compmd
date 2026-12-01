@@ -25,7 +25,7 @@ pub(crate) use uses::{code_blocks, invocations};
 
 use crate::analysis::ComponentProps;
 use crate::diagnostic::{Diagnostic, Location};
-use crate::host::{Files, NeededPack, Packs, Release};
+use crate::host::{Files, NeededPack, ObjectTypes, Packs, Release};
 use crate::line_index::LineIndex;
 use crate::lines::Lines;
 use crate::parse::{Parsed, Spliced};
@@ -398,6 +398,8 @@ pub(crate) struct Resolved {
     pub(crate) pending: Vec<PackName>,
     /// The library packs chosen for the document.
     pub(crate) libraries: Libraries,
+    /// The host's object types and its sources' types (spec §8.6), which checking types `md.data` by.
+    pub(crate) object_types: Option<Rc<ObjectTypes>>,
     /// The diagnostics of stage 2, and of stage 1 for the documents it imports.
     diagnostics: Found,
 }

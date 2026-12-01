@@ -18,13 +18,8 @@ use std::path::Path;
 const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
 
 /// Cases of the spec that this processor doesn't build yet, by folder: a host's objects in pure expressions
-/// (CMD-514), which CMD-519 builds; and `expand/host-objects-F024`, whose `book == "book-17"` the checker can't
-/// refuse while a `host:` source is `dyn` when expressions are checked (CMD-518, a question for the maintainer).
-const NOT_YET_BUILT: [&str; 3] = [
-    "pure/host-objects",
-    "pure/host-objects-unknown-field",
-    "expand/host-objects-F024",
-];
+/// (CMD-514), which CMD-519 builds.
+const NOT_YET_BUILT: [&str; 2] = ["pure/host-objects", "pure/host-objects-unknown-field"];
 
 /// Whether the case in `dir` is one this processor doesn't build yet.
 fn not_yet_built(dir: &Path) -> bool {

@@ -16,7 +16,7 @@ use crate::cel::{Key, OBJECT_KEY, ObjectReader, Value};
 use crate::context::RenderContext;
 use crate::diagnostic::{Code, Diagnostic, Location, Stage};
 use crate::expanded::Inputs;
-use crate::host::{CacheKey, Data, Fetch, Needed, Pending};
+use crate::host::{CacheKey, Data, Fetch, FieldType, Needed, Pending};
 use crate::resolve::{DocumentId, Origin, Resolved, Store};
 use crate::settings::DataImport;
 use crate::settings::DataSource;
@@ -167,10 +167,11 @@ pub(crate) fn load(
             pending: Pending::default(),
             data: HashMap::new(),
             examples: HashMap::new(),
-            objects: host
-                .data
-                .objects()
-                .map(|host| ObjectReader::new(host.types, host.objects)),
+            objects: resolved
+                .object_types
+                .clone()
+                .zip(host.data.objects())
+                .map(|(types, objects)| ObjectReader::new(types, objects)),
             objects_from: None,
         },
     };
@@ -205,6 +206,18 @@ fn imports<'r>(
     validated: &'r Validated,
 ) -> impl Iterator<Item = (DocumentId, usize, &'r DataImport)> {
     all_imports(resolved).filter(|(id, index, _)| !validated.refuses_data(*id, *index))
+}
+
+/// Whether `value`, a `host:` source's objects, is of the type the host named for the source: one object of its type,
+/// or a list of them.
+fn is_of(value: &Value, named: &FieldType) -> bool {
+    match (named, value) {
+        (FieldType::Object(id), Value::Object(object)) => object.ty().id() == id,
+        (FieldType::List(element), Value::List(items)) => {
+            items.iter().all(|item| is_of(item, element))
+        }
+        _ => false,
+    }
 }
 
 /// Every data import of every loaded document: its document, its place in `md.data`, and it.
@@ -286,10 +299,12 @@ impl Loader<'_, '_> {
             Err(why) => Err(Failure::new(why.clone())),
         };
         let host = matches!(target, Ok(Target::Host(_)));
+        let named = self.named_type(import).cloned();
+        let named = named.as_ref();
         let failure = match loaded {
             Ok(parsed) => match host.then(|| self.objects_in(&parsed.value)).flatten() {
-                None => return self.typed(id, import, parsed),
-                Some(Ok(objects)) => {
+                None if named.is_none() => return self.typed(id, import, parsed),
+                Some(Ok(objects)) if named.is_none_or(|ty| is_of(&objects, ty)) => {
                     let file = self.resolved.file(id);
                     self.loaded
                         .objects_from
@@ -297,6 +312,11 @@ impl Loader<'_, '_> {
                     return objects;
                 }
                 Some(Err(failure)) => failure,
+                None | Some(Ok(_)) => Failure::new(format!(
+                    "`{}` isn't a `{}`, the type the host named for it",
+                    import.from.value,
+                    named.map(ToString::to_string).unwrap_or_default()
+                )),
             },
             Err(failure) => failure,
         };
@@ -363,6 +383,12 @@ impl Loader<'_, '_> {
                 Ok(Parsed::value(value))
             }
         }
+    }
+
+    /// The type the host named for `import`'s `host:` source (spec §8.6), when it named one.
+    fn named_type(&self, import: &DataImport) -> Option<&FieldType> {
+        let name = import.source.host_name(&import.from.value)?;
+        self.resolved.object_types.as_ref()?.source(name)
     }
 
     /// The host's objects a `host:` source gives (spec §8.6): `None` when its data writes none, plain host data; the

@@ -120,20 +120,12 @@ pub trait Data {
         false
     }
 
-    /// The host's object types and its objects (spec §8.6), when it gives `host:` sources as objects: a source's
-    /// data is then `{"$object": "Book", "id": "book-17"}`, or a list of them. None by default.
-    fn objects(&self) -> Option<HostObjects> {
+    /// The host's objects (spec §8.6), when it gives `host:` sources as objects of the types it declared to the
+    /// processor (`Processor::declaring`): a source's data is then `{"$object": "Book", "id": "book-17"}`, or a list
+    /// of them, and their fields are read from these when an expression reads them. None by default.
+    fn objects(&self) -> Option<Rc<dyn Objects>> {
         None
     }
-}
-
-/// A host's object types and its objects, which its `host:` sources give (spec §8.6).
-#[derive(Clone)]
-pub struct HostObjects {
-    /// Its declarations, checked.
-    pub types: Rc<ObjectTypes>,
-    /// Its objects, whose fields are read when an expression reads them.
-    pub objects: Rc<dyn Objects>,
 }
 
 /// The time zones the host knows: the browser's `Intl`, an app's own zone data. The crate carries none.
@@ -388,7 +380,7 @@ impl<T: Data + ?Sized> Data for Rc<T> {
         (**self).pending(source)
     }
 
-    fn objects(&self) -> Option<HostObjects> {
+    fn objects(&self) -> Option<Rc<dyn Objects>> {
         (**self).objects()
     }
 }
@@ -450,7 +442,7 @@ impl<T: Data> Data for WithPending<T> {
         self.pending.contains(source)
     }
 
-    fn objects(&self) -> Option<HostObjects> {
+    fn objects(&self) -> Option<Rc<dyn Objects>> {
         self.held.objects()
     }
 }

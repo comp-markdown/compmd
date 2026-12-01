@@ -68,6 +68,17 @@ impl DataSource {
         let origin = &from[..host_end];
         (!origin.contains("{{")).then_some(origin)
     }
+
+    /// A `host:` source's name, what follows `host:` up to any `?`, which the host names its type by (spec §8.6),
+    /// when it is written as is; none for another kind.
+    pub(crate) fn host_name(self, from: &str) -> Option<&str> {
+        if self != Self::Host {
+            return None;
+        }
+        let rest = &from["host:".len()..];
+        let name = rest.split_once('?').map_or(rest, |(name, _)| name);
+        (!name.contains("{{")).then_some(name)
+    }
 }
 
 #[cfg(test)]
@@ -109,6 +120,17 @@ mod tests {
         assert_eq!(prefix("@acme/kit/{{a}}.json"), 10);
         assert_eq!(prefix("@acme"), 5);
         assert_eq!(prefix("{{a}}"), 5);
+    }
+
+    #[test]
+    fn a_host_source_is_named_up_to_its_query() {
+        fn name(from: &str) -> Option<&str> {
+            DataSource::of(from).host_name(from)
+        }
+        assert_eq!(name("host:current-book"), Some("current-book"));
+        assert_eq!(name("host:tasks?status=open&p={{a}}"), Some("tasks"));
+        assert_eq!(name("host:{{kind}}"), None, "interpolated");
+        assert_eq!(name("./books.json"), None);
     }
 
     #[test]

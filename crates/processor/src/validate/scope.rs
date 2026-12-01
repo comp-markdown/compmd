@@ -2,12 +2,14 @@
 //! `md.input` in document bodies, a definition's params and slots in its body, and `as` names and `md.loop` in a
 //! template. Interpolation paths are checked against it (F014), and expressions against its types.
 
-use crate::cel::{self, Type};
+use crate::cel::{self, ObjectRef, Type};
+use crate::host::{FieldType, ObjectTypes};
 use crate::resolve::{DocumentId, Resolved};
-use crate::settings::{Input, Settings};
+use crate::settings::{DataImport, Input, Settings};
 use crate::tree::{DeclaredType, Signature, TypeName};
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 /// The fields of `md.loop` (spec §8.3).
 const LOOP_FIELDS: [(&str, Type); 5] = [
@@ -31,6 +33,8 @@ pub(crate) struct Scope<'r> {
     bindings: Vec<(String, Type)>,
     /// Whether `md.loop` is bound.
     in_loop: bool,
+    /// The host's object types and its sources' types, in the processed document's body (spec §8.6).
+    object_types: Option<&'r Rc<ObjectTypes>>,
 }
 
 impl<'r> Scope<'r> {
@@ -39,20 +43,21 @@ impl<'r> Scope<'r> {
     pub(crate) fn body(resolved: &'r Resolved, id: DocumentId) -> Self {
         let settings = &resolved.document(id).settings;
         if id == resolved.main {
-            Self::document(settings)
+            Self::document(settings, resolved.object_types.as_ref())
         } else {
             Self::definition(settings, None)
         }
     }
 
-    /// The body of the processed document.
-    fn document(settings: &'r Settings) -> Self {
+    /// The body of the processed document, its `host:` sources typed by `object_types` when the host declared them.
+    fn document(settings: &'r Settings, object_types: Option<&'r Rc<ObjectTypes>>) -> Self {
         Self {
             settings,
             inputs: Some(&settings.inputs),
             definition: None,
             bindings: Vec::new(),
             in_loop: false,
+            object_types,
         }
     }
 
@@ -64,6 +69,7 @@ impl<'r> Scope<'r> {
             definition: signature,
             bindings: Vec::new(),
             in_loop: false,
+            object_types: None,
         }
     }
 
@@ -242,13 +248,17 @@ impl<'r> Scope<'r> {
         scope
     }
 
-    /// `md.data`: each data import, a list of records of its schema, or `dyn` without one.
+    /// `md.data`: each data import, the type the host named for its `host:` source, a list of records of its schema,
+    /// or `dyn` without either.
     fn data(&self) -> Type {
         let fields = self
             .settings
             .data
             .iter()
             .map(|data| {
+                if let Some(ty) = self.host_type(data) {
+                    return (data.name.clone(), ty);
+                }
                 let ty = data.schema.as_ref().map_or(Type::Dyn, |schema| {
                     let record = schema
                         .iter()
@@ -266,6 +276,17 @@ impl<'r> Scope<'r> {
             })
             .collect();
         Type::record(fields)
+    }
+
+    /// The type the host named for `data`'s `host:` source (spec §8.6): one of its objects, or a list of them.
+    fn host_type(&self, data: &DataImport) -> Option<Type> {
+        let types = self.object_types?;
+        let object = |id: &str| ObjectRef::new(types, id).map(Type::Object);
+        match types.source(data.source.host_name(&data.from.value)?)? {
+            FieldType::Object(id) => object(id),
+            FieldType::List(element) => object(element.object_type()?).map(Type::list),
+            _ => None,
+        }
     }
 }
 

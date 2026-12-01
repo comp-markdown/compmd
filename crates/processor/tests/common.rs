@@ -7,11 +7,11 @@
 #[path = "common/case_host.rs"]
 mod case_host;
 
-pub(crate) use case_host::CaseHost;
+pub(crate) use case_host::{CaseHost, case_types};
 use compmd::context::{RenderContext, parse_time};
 use compmd::diagnostic::Diagnostic;
 use compmd::expand::Options;
-use compmd::host::{Fetched, LoadedRelease, Time, WithPending};
+use compmd::host::{Fetched, LoadedRelease, ObjectTypes, Time, WithPending};
 use compmd::policy::Policy;
 use compmd::processor::Expanded;
 use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor};
@@ -191,6 +191,8 @@ pub(crate) struct Setup {
     render: RenderContext,
     remote: Rc<WithPending<HashMap<String, Fetched>>>,
     host: Rc<WithPending<CaseHost>>,
+    /// The host's object types and its sources' types, which the document is checked with.
+    types: Option<Rc<ObjectTypes>>,
     pub(crate) options: Options,
 }
 
@@ -253,6 +255,7 @@ impl Setup {
                 "host",
                 CaseHost::new(host(dir, &context), &context),
             ),
+            types: case_types(&context),
             options: Options {
                 origins: case["requires"]
                     .as_array()
@@ -268,8 +271,12 @@ impl Setup {
 
     /// `text`, as the document `path`, through stages 1 to 4b.
     pub(crate) fn process(&self, path: &str, text: &str) -> Processor<Expanded> {
-        Processor::new(path, text)
-            .parse(&ParseOptions::default())
+        let parsed = Processor::new(path, text).parse(&ParseOptions::default());
+        let parsed = match &self.types {
+            Some(types) => parsed.declaring(Rc::clone(types)),
+            None => parsed,
+        };
+        parsed
             .resolve_with(
                 Rc::clone(&self.files),
                 Rc::clone(&self.packs),

@@ -12,7 +12,7 @@ mod limits;
 mod objects;
 mod tree;
 
-use common::{CaseHost, place};
+use common::{CaseHost, case_types, place};
 use compmd::context::RenderContext;
 use compmd::expand;
 use compmd::host::{CacheKey, Fetched, LoadedRelease, Needed, Release};
@@ -97,8 +97,12 @@ fn render(input: &str, setup: Setup) -> Rendered {
         time: Rc::new(()),
         inputs: setup.inputs.as_object().cloned().unwrap_or_default(),
     };
-    let validated = Processor::new("input.comp.md", input)
-        .parse(&ParseOptions::default())
+    let parsed = Processor::new("input.comp.md", input).parse(&ParseOptions::default());
+    let parsed = match case_types(&setup.objects) {
+        Some(types) => parsed.declaring(types),
+        None => parsed,
+    };
+    let validated = parsed
         .resolve(files, packs, &Ambient::default())
         .validate(&allowed);
     let needed = validated.sources(&context);

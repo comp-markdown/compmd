@@ -1,31 +1,41 @@
 //! A case's `host:` data and its host's objects, as its `context.json` gives them (spec §13.2): `host`, each source to
-//! a JSON file of the case; `types`, the host's declarations; `objects`, each object's fields by type and id, an unset
-//! field left out and a field the host fails to read given as `{"$readError": "message"}`.
+//! a JSON file of the case; `types`, the host's declarations; `sources`, each `host:` source's type by name; `objects`,
+//! each object's fields by type and id, an unset field left out and a field the host fails to read given as
+//! `{"$readError": "message"}`.
 
-use compmd::host::{Data, HostObjects, ObjectTypes, Objects, ReadError, TypeDeclaration};
+use compmd::host::{Data, ObjectTypes, Objects, ReadError, TypeDeclaration};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 /// A case's host data, and its objects when it declares types.
 pub(crate) struct CaseHost {
     sources: HashMap<String, Value>,
-    objects: Option<HostObjects>,
+    objects: Option<Rc<dyn Objects>>,
 }
 
 impl CaseHost {
-    /// The host of a case: `sources`, and the objects `context` declares.
+    /// The host of a case: `sources`, and the objects `context` gives.
     pub(crate) fn new(sources: HashMap<String, Value>, context: &Value) -> Self {
-        let objects = context.get("types").map(|types| {
-            let declared: Vec<TypeDeclaration> =
-                serde_json::from_value(types.clone()).expect("a case's types");
-            HostObjects {
-                types: Rc::new(ObjectTypes::new(&declared).expect("a case's types, well declared")),
-                objects: Rc::new(CaseObjects(context["objects"].clone())),
-            }
-        });
+        let objects = context
+            .get("objects")
+            .map(|objects| Rc::new(CaseObjects(objects.clone())) as Rc<dyn Objects>);
         Self { sources, objects }
     }
+}
+
+/// The object types and sources' types `context` declares, which a case's document is checked with.
+pub(crate) fn case_types(context: &Value) -> Option<Rc<ObjectTypes>> {
+    let declared: Vec<TypeDeclaration> =
+        serde_json::from_value(context.get("types")?.clone()).expect("a case's types");
+    let sources: BTreeMap<String, String> = context
+        .get("sources")
+        .map(|sources| serde_json::from_value(sources.clone()).expect("a case's sources"))
+        .unwrap_or_default();
+    let types = ObjectTypes::new(&declared)
+        .and_then(|types| types.with_sources(&sources))
+        .expect("a case's types, well declared");
+    Some(Rc::new(types))
 }
 
 impl Data for CaseHost {
@@ -33,7 +43,7 @@ impl Data for CaseHost {
         self.sources.get(source).cloned()
     }
 
-    fn objects(&self) -> Option<HostObjects> {
+    fn objects(&self) -> Option<Rc<dyn Objects>> {
         self.objects.clone()
     }
 }

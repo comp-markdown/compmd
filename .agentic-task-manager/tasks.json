@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 524,
+    "next_number": 525,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24724,7 +24724,7 @@
         "npm-packages/wasm/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T20:07:52Z",
+      "updated_at": "2026-12-01T22:20:33Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24747,6 +24747,12 @@
           "kind": "note",
           "text": "From CMD-518: W128 stays in the developers guide (chapter 26) under *In the catalogue, not reported*, since its trigger goes through the WebAssembly request, which takes object types in this task. Move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:20:33Z",
+          "kind": "note",
+          "text": "From CMD-518: W128 is now under *Only in the Rust crate* in the developers guide, chapter 26 (the crate takes types with `Processor::declaring`). Once the WebAssembly request takes `types` and `sources`, move it to *Stage 4a, load* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24. The request gives `sources` beside `types` (spec §8.6, §13.2).",
+          "by": "claude:b9a31f8c"
         }
       ]
     },
@@ -24761,7 +24767,7 @@
       "description": "Agreed with the user in CR-263 (c4 to c6, 2026-12-01): every section that is read, Spec, the guides, the blog and Components, renders through one page, so its title, column and text sit at the same place to the eye.\n\n## What changes\n- **`website/src/ReadingPage.svelte`**: the header, a status bar, the text column, the side lists when a page has them, and the footer; its rules in one stylesheet. The spec page, the guides, the blog's layout and the Components page render through it, and lose their own rules for the frame.\n- **A status bar on every section**, one line saying what it is (Blog: what it is and its feed; Components: the pack index), so every title sits at the same height.\n- **One column, 48 rem, centred in the window.** On the spec and the chapters, the contents in the left margin and *On this page* in the right, beside the column; below 1200 px they fold as now.\n- **Cards in the column**: the guides' books and the packs, two a row.\n- **One body size**, `.spec`'s, the blog's included (15 px today).\n- **Left as they are**: the landing page and the playground.\n\n## Measured before (1440 px)\nTitle's top: Spec and guides 141 px, blog and Components 97 px. Column: chapters 370 px / 749 px, the shelf and Components 208 px / 1024 px, the blog 336 px / 768 px.\n\n## Checks\nA site check that these pages' title and text column start at the same place, at a desktop and a phone width; `cargo make site`; screenshots of each section.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e96cefc8f6"
       ],
@@ -24772,7 +24778,7 @@
         "website/scripts/check.ts"
       ],
       "created_at": "2026-12-01T20:02:34Z",
-      "updated_at": "2026-12-01T21:54:03Z",
+      "updated_at": "2026-12-01T22:28:19Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24784,7 +24790,44 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 520,
       "started_at": "2026-12-01T21:54:03Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d224225416ba55b77a5c0eb287346c54b9d4bd67",
+      "code_reviews": [
+        {
+          "id": "01a233ae-02ba-70f2-a771-87d0ed32be55",
+          "ref": "CR-271"
+        }
+      ],
+      "review_requested_at": "2026-12-01T22:16:11Z",
+      "notes": [
+        {
+          "at": "2026-12-01T22:16:11Z",
+          "kind": "review",
+          "text": "CR-271: Website: one reading page for every section",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:28:08Z",
+          "kind": "note",
+          "text": "Approved: in CR-271 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T22:28:19Z",
+          "kind": "outcome",
+          "text": "One ReadingPage for the spec, the guides, the blog and Components: a status bar each, one 48 rem column centred, the lists in its margins from 1200 px, cards two a row; the site check holds their places. Approved in CR-271.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T22:16:11Z",
+          "to": "2026-12-01T22:28:08Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T22:28:19Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23346-d78f-76f8-94ee-6bcc5e84bd2a",
@@ -24937,6 +24980,38 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 523
+    },
+    {
+      "id": "01a233ba-c1d8-74b9-80bb-09fecba4b849",
+      "name": "Website: the footer at the window's bottom on every page",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the maintainer (2026-12-01): the copyright notice, the site's footer, sits at the bottom of the window on every page, also when the page is shorter than the window (the Components page while the index loads, the guides' shelf, a short blog page). It stays after the content on a page longer than the window.\n\n## Change\n\n`website/src/base.css`: on screen, the page (`body`, or `#app` where the page mounts in one) is a column at least as tall as the window, and the footer goes to its end. Print and the PDFs are left as they are.\n\n## Checks\n\nA site check that the footer's bottom is the window's on a short page and after the content on a long one, at a desktop and a phone width; `cargo make site`; screenshots of the landing page, the shelf, Components and the playground.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/src/base.css",
+        "website/scripts/check.ts"
+      ],
+      "created_at": "2026-12-01T22:30:07Z",
+      "updated_at": "2026-12-01T22:30:12Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T22:30:07Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 524,
+      "started_at": "2026-12-01T22:30:12Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

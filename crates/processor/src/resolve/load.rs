@@ -145,6 +145,7 @@ impl<'h, 'p> Loader<'h, 'p> {
             missing: self.missing.into_iter().collect(),
             pending: self.pending.into_iter().collect(),
             libraries: chosen.libraries,
+            object_types: None,
             diagnostics: Found {
                 before: self.diagnostics,
                 ..Found::default()

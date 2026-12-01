@@ -49,7 +49,7 @@ use crate::analysis::ComponentProps;
 use crate::context::RenderContext;
 use crate::diagnostic::Diagnostic;
 use crate::expanded::{self, Inputs};
-use crate::host::{Data, Fetch, Files, Needed, Packs};
+use crate::host::{Data, Fetch, Files, Needed, ObjectTypes, Packs};
 use crate::load;
 use crate::parse::{self, ParseOptions};
 use crate::policy::Policy;
@@ -89,6 +89,9 @@ pub struct Parsed {
     example: bool,
     /// What reads host-language components' props for resolving: none, unless the host gave one.
     props: Rc<dyn ComponentProps>,
+    /// The host's object types and its sources' types, which checking types `md.data` by: none, unless the host
+    /// declared some.
+    object_types: Option<Rc<ObjectTypes>>,
 }
 
 /// After stage 2: the document, everything it imports, and what each name stands for.
@@ -102,11 +105,13 @@ pub struct Resolved {
     edit_context: EditContext,
 }
 
-/// The host's files and packs, which stages 2 and 4a read, and its component reader, which stage 2 asks.
+/// The host's files and packs, which stages 2 and 4a read, its component reader, which stage 2 asks, and its object
+/// types, which stages 3 and 4a type objects by.
 struct HostFiles {
     files: Rc<dyn Files>,
     packs: Rc<dyn Packs>,
     props: Rc<dyn ComponentProps>,
+    object_types: Option<Rc<ObjectTypes>>,
 }
 
 impl HostFiles {
@@ -298,6 +303,7 @@ impl Parsed {
             options,
             example: false,
             props: Rc::new(()),
+            object_types: None,
         }
     }
 }
@@ -343,6 +349,38 @@ impl Processor<Parsed> {
         self
     }
 
+    /// The host's object types, with the type of each `host:` source it gives as objects (spec §8.6): checking types
+    /// `md.data.<source>` by them, so a field the type lacks, or `==` with anything but an object of its type, is
+    /// F024 where it is written, and loading reads the objects of [`Data::objects`] as them.
+    ///
+    /// ```
+    /// use compmd::host::{ObjectTypes, TypeDeclaration};
+    /// use compmd::{Ambient, ParseOptions, Processor};
+    /// use serde_json::json;
+    /// use std::collections::BTreeMap;
+    /// use std::rc::Rc;
+    ///
+    /// let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
+    ///     { "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }
+    /// ]))?;
+    /// let sources = BTreeMap::from([("book".to_string(), "Book".to_string())]);
+    /// let types = ObjectTypes::new(&declared).and_then(|types| types.with_sources(&sources)).expect("well declared");
+    /// let text = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n:value[x]{of=(md.data.book == \"book-17\")}\n";
+    /// let validated = Processor::new("a.comp.md", text)
+    ///     .parse(&ParseOptions::default())
+    ///     .declaring(Rc::new(types))
+    ///     .resolve((), (), &Ambient::default())
+    ///     .validate(&[]);
+    /// let found: Vec<String> = validated.diagnostics().iter().map(|d| d.code.to_string()).collect();
+    /// assert_eq!(found, ["F024"]);
+    /// # Ok::<(), serde_json::Error>(())
+    /// ```
+    #[must_use]
+    pub fn declaring(mut self, types: Rc<ObjectTypes>) -> Self {
+        self.state.object_types = Some(types);
+        self
+    }
+
     /// Stage 2, resolving, with the host's `files` and `packs`, which loading reads data files from too, and the
     /// `ambient` packs: loads the document's imports and their imports, `@compmd/core` and the ambient packs, and
     /// binds every name. The processor keeps `files` and `packs`; a host that needs them too passes an `Rc` it keeps
@@ -371,6 +409,7 @@ impl Processor<Parsed> {
             files: Rc::new(files),
             packs: Rc::new(packs),
             props: Rc::clone(&self.state.props),
+            object_types: self.state.object_types.clone(),
         };
         self.resolve_in(
             store,
@@ -399,12 +438,13 @@ impl Processor<Parsed> {
                 options,
                 example,
                 props: _,
+                object_types: _,
             } = parsed;
             let host = resolve::Host {
                 ambient: &ambient,
                 policy: &policy,
             };
-            let resolved = match documented {
+            let mut resolved = match documented {
                 None => resolve::resolve(
                     &path,
                     text,
@@ -421,6 +461,7 @@ impl Processor<Parsed> {
                     documented,
                 ),
             };
+            resolved.object_types.clone_from(&store.object_types);
             let edit_context = EditContext {
                 path,
                 options,

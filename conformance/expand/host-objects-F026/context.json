@@ -1,0 +1,13 @@
+{
+  "host": { "book": "book.json", "books": "books.json" },
+  "types": [
+    { "id": "Book", "label": "Book", "fields": [
+      { "id": "title", "label": "Title", "type": "string" } ] }
+  ],
+  "sources": { "book": "Book", "books": "list<Book>" },
+  "objects": {
+    "Book": {
+      "book-17": { "title": "Dune" }
+    }
+  }
+}
