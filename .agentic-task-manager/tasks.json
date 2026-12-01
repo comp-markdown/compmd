@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 496,
+    "next_number": 497,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22690,6 +22690,49 @@
         "Spec wording: a pure expression may name an IANA zone, read from the processor’s own copy of the tzdb, its release stated beside md.version (a new md.tzdb in a render, and in the processor’s version info): same result for the same values and the same tzdb release. Go, or other wording?"
       ],
       "blocked_at": "2026-11-30T21:12:29Z"
+    },
+    {
+      "id": "01a22eee-441b-7709-b016-93e34620d7de",
+      "name": "Host styles in the Developer Tools' preview",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "devtools"
+      ],
+      "description": "The writer chooses the host's stylesheet the preview's page shows in, from the website's host styles, and sees each component as each host would show it. Settled with the user 2026-11-30.\n\n## Decisions\n1. **`@compmd/devtools` owns the host styles**, the eight the playground offers today in [`website/public/playground/frame.css`](website/public/playground/frame.css) (`reference`, `github`, `docs`, `fancy`, `terminal`, `magazine`, `sketch`, `unstyled`), a file each, exported from the package with their list (id and label). Colours by `light-dark()`, so the preview's colour scheme switch works with each; selectors that apply in a frame and in host mode's shadow root (`#page, .host-page`), not `:root:has(link…)`, which a shadow root's links don't reach. [`document.css`](npm-packages/devtools/src/document.css) becomes the reference style.\n2. **No second copy:** the website's `frame.css?host=<id>` (the playground and the framed examples on the site's pages) and the playground's list ([`styles.ts`](website/playground/src/styles.ts)) take them from `@compmd/devtools`.\n3. **`mountPreview` gets a host-style select** beside Colour scheme, which links the chosen style in the page (a frame's stylesheets, or host mode's shadow root). It is off when the page passes its own `stylesheets`. `compmd-pack dev` and the editors' preview turn it on.\n4. **The choice is remembered in a cookie:** the language server and `compmd-pack dev` start on a new port each time, and a cookie is per host, not per port, so the choice survives restarts. Reference where none is kept.\n5. **The playground shows exactly one host-style select**, its header's (it mounts `mountDevtools`, not the preview), with a test saying so.\n\n## Tests\nIn Chrome and WebKit: the preview's select in host mode and in frame mode switches the page's look, in light and dark; the choice is kept after a reload on another port; no select when the page passes its own stylesheets; the playground has one host-style select and its styles still apply; `compmd-pack dev`'s page offers the styles.\n\n## Docs\nThe devtools README, `npm-packages/pack/README.md`, [editor support](docs/editor-support.md) decision 8 (the page's stylesheet), and the playground's README.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/devtools/src/Preview.svelte",
+        "npm-packages/devtools/src/document.css",
+        "npm-packages/devtools/src/index.ts",
+        "npm-packages/devtools/scripts/build.ts",
+        "npm-packages/devtools/package.json",
+        "npm-packages/devtools/preview/src/main.ts",
+        "npm-packages/devtools/README.md",
+        "npm-packages/pack/src/dev.ts",
+        "npm-packages/pack/README.md",
+        "website/public/playground/frame.css",
+        "website/playground/src/styles.ts",
+        "website/playground/src/App.svelte",
+        "docs/editor-support.md"
+      ],
+      "created_at": "2026-12-01T00:08:16Z",
+      "updated_at": "2026-12-01T00:08:20Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T00:08:16Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 496,
+      "started_at": "2026-12-01T00:08:20Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

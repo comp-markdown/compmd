@@ -378,12 +378,13 @@ export type StyleRoot = Document | ShadowRoot;
 
 /**
  * The root `node` is styled in: the shadow root it is in, or its document. A node not yet in a document is styled in
- * its own document.
+ * its own document. It reads the node's own constants, not the global `Node`, which a page rendered outside a browser
+ * (a site's build, in happy-dom's `Window`) doesn't have.
  */
 export function styleRootOf(node: Node): StyleRoot {
   const root = node.getRootNode();
   const document = node.ownerDocument ?? (node as Document);
-  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && "host" in root ? (root as ShadowRoot) : document;
+  return root.nodeType === root.DOCUMENT_FRAGMENT_NODE && "host" in root ? (root as ShadowRoot) : document;
 }
 
 /**
