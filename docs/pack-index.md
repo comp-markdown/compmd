@@ -19,7 +19,7 @@ Developer Tools and any other application read it. It replaces the Components se
 
 ## Decisions
 
-Settled with the user on 2026-12-01: 1 to 7, 11, 13, 14, 15 and 17. Proposed here, for review: 8 to 10, 12 and 16.
+Settled with the user on 2026-12-01: 1 to 7, 10, 11, 13, 14, 15 and 17. Proposed here, for review: 8, 9, 12 and 16.
 
 1. **An index over npm, not a registry.** Packs are published to npm and fetched from it, as now; the index only
    describes them. CompMD stores and serves no one's code, runs no accounts, and the registry companion doesn't change
@@ -77,12 +77,25 @@ Settled with the user on 2026-12-01: 1 to 7, 11, 13, 14, 15 and 17. Proposed her
    - its demo and its picture, when it names them (decision 11);
    - `builtIn: true` for `@compmd/core` and `@compmd/basics`, which have no npm fields.
 
-10. **What a reviewer checks before listing a pack**: it is on npm with the `compmd` field and the `compmd-pack` keyword
-    (the registry companion); its newest version builds an entry with no error (its document processes without an F
-    diagnostic, as `compmd-pack build`'s check); its licence is an SPDX licence; its name and README don't pass it off
-    as another's pack; and nothing in it is plainly malicious. Listing says the pack is a pack and is described
-    truthfully; it says nothing of its code's quality, and grants no trust: a host runs it at the level its
-    configuration gives, strict by default.
+10. **A listing pull request is checked by the workflow first, then by the maintainer** (decided by the user,
+    2026-12-01: the maintainer reviews alone for now, so the workflow does what it can before they look). Listing says
+    the pack is a pack and is described truthfully; it says nothing of its code's quality, and grants no trust: a host
+    runs it at the level its configuration gives, strict by default.
+    - **The pull request's workflow checks**, and posts its findings as one comment on the pull request, updated at each
+      push, with a check that fails on any error:
+      - the change only adds or removes names in `listing.json`, in its format, keeping it sorted;
+      - each added pack is on npm, isn't listed already, and has the `compmd` field and the `compmd-pack` keyword (the
+        registry companion);
+      - its newest version builds an entry with no error, by the builder itself, run on that pack alone (decision 16):
+        its tarball matches its integrity and is within the size cap, and its document processes without an F
+        diagnostic. The comment shows what the entry would say: its components, their params, its category;
+      - its licence is an SPDX licence;
+      - its picture, when named, is an image within the limits (decision 11), and its demo, when named, processes
+        without an F diagnostic with the pack;
+      - its name isn't close to a listed pack's, by spelling (an edit distance of one or two) or by scope (`@comp-markdown`
+        and `@compmd` are CompMD's): such a name is flagged for the maintainer, not refused.
+    - **The maintainer then checks** what a workflow can't: that the README and the picture describe the pack truthfully
+      and don't pass it off as another's, and that nothing in it is plainly malicious; and merges, or asks for changes.
 
 11. **A pack names its demo** in the registry companion's `compmd` object, `"demo": "demo.comp.md"`. A demo is a
     CompMD document in the pack that shows its components off, each use with its source: what every pack of
@@ -191,7 +204,7 @@ What this design doesn't settle yet, for the review:
 - **G2. `compmd.demo` and `compmd.preview`:** settled, the fields (decision 11), changes to the registry companion as `compmd.category` was; their wording goes with the companion spec's task.
 - **G3. The builder's schedule:** settled, hourly and when the listing changes, in GitHub Actions (decision 14). A webhook from npm would need a server, which there isn't, so a new version shows up within the hour.
 - **G4. Pictures:** settled, a pack ships its own (`compmd.preview`, decision 11), which the list shows; a pack's page draws its demo live. The builder takes none itself, as that would run pack code (decision 5).
-- **G5. Moderation load:** who reviews listing pull requests besides the maintainer, and in what time.
+- **G5. Moderation load:** settled, the maintainer alone for now, with the pull request's workflow doing every check it can first (decision 10).
 
 ## Tasks it leads to
 
