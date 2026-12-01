@@ -24216,7 +24216,7 @@
       "description": "The spec part of [the approved design](docs/host-object-types.md) (CMD-490, CR-261), its decision 11:\n\n- §8.2: the type table gains a host's object type; the profile's exclusions say a host's object types are CEL's object types without protobuf's parts; pure expressions may type a variable by an object type; CEL's optional entries in map and list literals.\n- §8.1 and §8.4: showing an optional, by `{{…}}` and `:value`.\n- §8.6, *Host sources*: object types, `$object` reserved, and decisions 3 to 7 written as a processor's rules.\n- The diagnostics catalog: F024's messages for object types and failed reads; a new W code for values that don't fit their field.\n- `spec/CHANGELOG.md` under *Unreleased*, saying the optional display changes no document.\n- Conformance: `context.json` gains `types` and `objects` (failed reads marked); a pure case's `variables` may name an object type; a case for every row of the design's *Examples*. The test harnesses read the new keys once the processor tasks build them.\n\nSpec changes need the maintainer's go: the review of this task is that go. The processor and WebAssembly tasks that depend on this one follow it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a22d82-edf5-7483-8088-405ed3eeccf1"
       ],
@@ -24230,7 +24230,7 @@
         "npm-packages/wasm/"
       ],
       "created_at": "2026-12-01T08:28:01Z",
-      "updated_at": "2026-12-01T15:32:04Z",
+      "updated_at": "2026-12-01T15:42:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 514,
@@ -24242,7 +24242,24 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-12-01T15:32:04Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "f6acd4e54af21d4a6c4bb9e5609728a50377363c",
+      "code_reviews": [
+        {
+          "id": "01a23245-ea5d-7618-b42b-6db5df9616ad",
+          "ref": "CR-264"
+        }
+      ],
+      "review_requested_at": "2026-12-01T15:42:52Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-01T15:42:52Z",
+          "kind": "review",
+          "text": "CR-264: Host object types: the spec and conformance cases",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508d0a8ef3aa",

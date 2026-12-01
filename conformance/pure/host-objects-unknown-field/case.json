@@ -1,5 +1,5 @@
 {
-  "requires": ["processor", "host-objects"],
+  "requires": ["processor"],
   "expression": "row.autor",
   "variables": { "row": "Book" },
   "types": [

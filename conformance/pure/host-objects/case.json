@@ -1,5 +1,5 @@
 {
-  "requires": ["processor", "host-objects"],
+  "requires": ["processor"],
   "expression": "row.project.owner.name + ' ' + string(!has(row.due_date) || row.due_date.value() >= row.start)",
   "variables": { "row": "Task" },
   "types": [

@@ -1757,9 +1757,7 @@ Optional features are claimed separately, each with its own test cases:
 | ------------------ | ------------------------------------------------------------------------------- |
 | a host language    | running components defined in that language (`js`, `ts`, `jsx`, `tsx`, `svelte`), one per claim; a component that throws while rendering is W118 |
 | component analysis | checking each host-language component against its signature fence (W104, section 7.1) |
-| remote data        | loading `https://` data (section 8.6)                                           |
-| host objects       | a host's object types, in `host:` sources and pure expressions (section 8.6)    |
-| interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
+| remote data        | loading `https://` data (section 8.6)                                           || interactive inputs | readers change inputs, and the processor renders again (section 8.7)            |
 | origins            | `origin` on every expanded node, for editors (section 12.3)                     |
 
 A claim names the class and its features, for example "compmd/1 processor with jsx and remote data".

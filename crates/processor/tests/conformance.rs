@@ -17,6 +17,23 @@ use std::path::Path;
 /// The features this processor claims besides being one (spec §13.1): all but the host languages.
 const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
 
+/// Cases of the spec that this processor doesn't build yet, by folder: host object types (CMD-514), which CMD-518
+/// and CMD-519 build, each taking its cases off this list.
+const NOT_YET_BUILT: [&str; 6] = [
+    "expand/host-objects-reads",
+    "expand/host-objects-identity",
+    "expand/host-objects-F024",
+    "expand/host-objects-W128-F026",
+    "pure/host-objects",
+    "pure/host-objects-unknown-field",
+];
+
+/// Whether the case in `dir` is one this processor doesn't build yet.
+fn not_yet_built(dir: &Path) -> bool {
+    dir.strip_prefix(conformance())
+        .is_ok_and(|id| NOT_YET_BUILT.iter().any(|case| id == Path::new(case)))
+}
+
 /// The host languages, whose components a renderer runs: the crate expands their invocations to nodes.
 const HOST_LANGUAGES: [&str; 5] = ["jsx", "tsx", "svelte", "js", "ts"];
 
@@ -244,7 +261,7 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
     let mut ran = 0;
     for dir in &dirs {
         let case = read_json(&dir.join("case.json")).expect("case.json");
-        if !chosen(&case, dir) {
+        if !chosen(&case, dir) || not_yet_built(dir) {
             continue;
         }
         ran += 1;
@@ -323,16 +340,14 @@ fn run_pure(case: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Every pure expression's case (spec §13.2), under `pure/`, that needs no feature beyond the claimed ones.
+/// Every pure expression's case (spec §13.2), under `pure/`.
 #[test]
 fn pure_cases_pass() {
     let mut folders: Vec<_> = fs::read_dir(conformance().join("pure"))
         .expect("the pure cases")
         .flatten()
         .map(|entry| entry.path())
-        .filter(|folder| {
-            read_json(&folder.join("case.json")).is_some_and(|case| needs_only(&case, &FEATURES))
-        })
+        .filter(|folder| !not_yet_built(folder))
         .collect();
     folders.sort();
     let failures: Vec<String> = folders
