@@ -21,7 +21,8 @@ Each top-level folder holds one kind of thing.
 |---|---|
 | [compmd-spec-v1.md](spec/compmd-spec-v1.md) | The specification, version 1 (draft) |
 | [compmd-registry-v1.md](spec/compmd-registry-v1.md) | *CompMD packs on a registry*, the spec's companion for pack authors and hosts: what a pack on npm must be, how a host reads one, library packs |
-| [CHANGELOG.md](spec/CHANGELOG.md) | Every change to the spec and its companion, newest first |
+| [compmd-index-v1.md](spec/compmd-index-v1.md) | *The CompMD pack index*, the companion for tools that list packs and whoever runs an index: its files, an entry for each version, and what a client does with them; its JSON Schemas in [schemas/index-v1/](spec/schemas/index-v1/) |
+| [CHANGELOG.md](spec/CHANGELOG.md) | Every change to the spec and its companions, newest first |
 | [llms.txt](spec/llms.txt) | The AI authoring guide: what an AI agent reads before writing CompMD (measured below) |
 | [examples/complete/](spec/examples/complete/release.comp.md) | A complete document that uses every construct, with its data files |
 

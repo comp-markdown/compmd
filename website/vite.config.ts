@@ -15,11 +15,11 @@ import { PRINT, printJobs, printPdf } from "./build/print.ts";
 import { specPages } from "./build/versions.ts";
 import { prerendered, relocated, type Rendered } from "./build/prerender.ts";
 import { sectionsOf, sitePages } from "./build/search.ts";
-import { COMPANION, renderSpecPage, SPEC, SPEC_FOLDER } from "./build/companion.ts";
+import { COMPANIONS, renderSpecPage, SPEC, SPEC_FOLDER } from "./build/companion.ts";
 import { serveFolder } from "./build/static.ts";
 
 const REPO = join(import.meta.dirname, "..");
-const SPEC_FILES = [SPEC, COMPANION].map((file) => join(REPO, SPEC_FOLDER, file));
+const SPEC_FILES = [SPEC, ...COMPANIONS.map(({ file }) => file)].map((file) => join(REPO, SPEC_FOLDER, file));
 
 /**
  * In the dev server, what the spec's and the guides' pages link in their head: the stylesheets `src/spec.ts` imports,

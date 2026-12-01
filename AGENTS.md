@@ -4,7 +4,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 
 ## Where things are
 
-- `spec/`: the spec (`compmd-spec-v1.md`) and its companion (`compmd-registry-v1.md`). `spec/CHANGELOG.md` records every change to them, under `### Unreleased` until a revision is cut (`cargo make spec-revision`, [docs/releases.md](docs/releases.md)).
+- `spec/`: the spec (`compmd-spec-v1.md`) and its companions (`compmd-registry-v1.md`, `compmd-index-v1.md`, with its JSON Schemas in `schemas/index-v1/`). `spec/CHANGELOG.md` records every change to them, under `### Unreleased` until a revision is cut (`cargo make spec-revision`, [docs/releases.md](docs/releases.md)).
 - `docs/README.md`: the design documents, each leading with its status and decisions. Read the designs a change touches before changing code.
 - `docs/code/`: how code is written here: [Rust](docs/code/rust.md), [Svelte](docs/code/svelte.md), [Playwright](docs/code/playwright.md).
 - `conformance/`: the test cases any implementation runs (spec §13.2).

@@ -43,6 +43,8 @@ args = [
   "--remap", "^https://github\\.com/comp-markdown/compmd/(blob|tree)/main/ file://${CARGO_MAKE_WORKING_DIRECTORY}/",
   "--remap", "^https://compmd\\.dev/spec/#registry-(.*) file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-registry-v1.md#$1",
   "--remap", "^https://compmd\\.dev/spec/#registry$ file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-registry-v1.md",
+  "--remap", "^https://compmd\\.dev/spec/#index-(.*) file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-index-v1.md#$1",
+  "--remap", "^https://compmd\\.dev/spec/#index$ file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-index-v1.md",
   "--remap", "^https://compmd\\.dev/spec/ file://${CARGO_MAKE_WORKING_DIRECTORY}/spec/compmd-spec-v1.md",
   "--files-from", "lychee-inputs.txt",
 ]

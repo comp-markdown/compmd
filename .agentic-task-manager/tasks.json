@@ -1215,7 +1215,7 @@
         "website/build/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T06:27:23Z",
+      "updated_at": "2026-12-01T06:45:03Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1237,7 +1237,7 @@
       "with": "user",
       "number": 12,
       "sprint": "Packs 2: the basics, and data",
-      "commit": "3c64319fe8e513d4902267ebde6504863b670058",
+      "commit": "28b88c3791909b3a501174802ed315f2027987fc",
       "code_reviews": [
         {
           "id": "01a23009-4f1c-739c-ac51-2a8f98951f22",

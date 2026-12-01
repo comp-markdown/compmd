@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://compmd.dev/schemas/index-v1/entry.schema.json",
+  "title": "A CompMD pack index's entry",
+  "description": "What a pack index says of one version of one listed pack, generated from its files (The CompMD pack index, section 4).",
+  "type": "object",
+  "required": ["format", "name", "version", "components"],
+  "properties": {
+    "format": { "const": 1 },
+    "name": { "type": "string", "pattern": "^@[a-z0-9][a-z0-9._~-]*/[a-z0-9][a-z0-9._~-]*$" },
+    "version": { "type": "string" },
+    "builtIn": { "const": true },
+    "integrity": { "type": "string", "pattern": "^sha(256|384|512)-" },
+    "published": { "type": "string", "format": "date-time" },
+    "unpackedSize": { "type": "integer", "minimum": 0 },
+    "description": { "type": "string" },
+    "license": { "type": "string" },
+    "repository": { "type": "string" },
+    "homepage": { "type": "string" },
+    "keywords": { "type": "array", "items": { "type": "string" } },
+    "category": { "enum": ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] },
+    "languages": { "type": "array", "description": "The registry companion's compmd.languages." },
+    "peerDependencies": { "type": "object", "additionalProperties": { "type": "string" } },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind", "signature"],
+        "properties": {
+          "name": { "type": "string" },
+          "kind": { "enum": ["compmd", "code", "host"] },
+          "language": { "type": "string", "description": "A host-language component's language: jsx, svelte, ..." },
+          "signature": { "type": "object", "description": "As the parse tree writes it (spec section 12.1)." }
+        }
+      }
+    },
+    "fonts": { "type": "array", "items": { "type": "string" } },
+    "readme": { "type": "string" },
+    "demo": {
+      "type": "object",
+      "required": ["path", "files"],
+      "properties": {
+        "path": { "type": "string" },
+        "files": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "The demo's own first." }
+      }
+    },
+    "preview": { "type": "string" },
+    "withdrawn": {
+      "type": "object",
+      "required": ["reason", "at"],
+      "properties": { "reason": { "type": "string" }, "at": { "type": "string", "format": "date-time" } }
+    }
+  }
+}

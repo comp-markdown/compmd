@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://compmd.dev/schemas/index-v1/packs.schema.json",
+  "title": "A CompMD pack index's packs.json",
+  "description": "Every listed pack that isn't withdrawn, as a list shows it (The CompMD pack index, section 3).",
+  "type": "object",
+  "required": ["format", "generated", "packs"],
+  "properties": {
+    "format": { "const": 1 },
+    "generated": { "type": "string", "format": "date-time", "description": "When the builder wrote the file." },
+    "packs": {
+      "type": "array",
+      "description": "By name.",
+      "items": {
+        "type": "object",
+        "required": ["name", "summary", "components", "versions"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^@[a-z0-9][a-z0-9._~-]*/[a-z0-9][a-z0-9._~-]*$" },
+          "builtIn": { "const": true },
+          "category": { "enum": ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] },
+          "summary": { "type": "string" },
+          "components": { "type": "array", "items": { "type": "string" } },
+          "preview": { "type": "string", "description": "The newest version's picture, a path under the root." },
+          "versions": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Newest first." }
+        }
+      }
+    }
+  }
+}

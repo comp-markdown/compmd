@@ -30,6 +30,15 @@ const FILES: Record<string, string> = {
     "## 4. Who fetches",
     "",
     "### By default",
+    "",
+    "Packs are listed in [the pack index](compmd-index-v1.md#2-the-files).",
+  ].join("\n"),
+  "spec/compmd-index-v1.md": [
+    "# The CompMD pack index, version 1 (draft)",
+    "",
+    "For [registry packs](compmd-registry-v1.md) and [§6.4](compmd-spec-v1.md#64-packages-and-the-registry).",
+    "",
+    "## 2. The files",
   ].join("\n"),
 };
 
@@ -39,13 +48,15 @@ describe("betweenThem", () => {
     expect(betweenThem("./compmd-registry-v1.md#4-who-fetches")).toBe("#registry-4-who-fetches");
     expect(betweenThem("compmd-spec-v1.md")).toBe("#");
     expect(betweenThem("compmd-spec-v1.md#64-packages-and-the-registry")).toBe("#64-packages-and-the-registry");
+    expect(betweenThem("compmd-index-v1.md")).toBe("#index");
+    expect(betweenThem("compmd-index-v1.md#2-the-files")).toBe("#index-2-the-files");
     expect(betweenThem("CHANGELOG.md")).toBeUndefined();
     expect(betweenThem("https://www.npmjs.com/")).toBeUndefined();
   });
 });
 
 describe("renderSpecPage", () => {
-  it("puts the companion after the spec, a section of its own, its headings a level lower and its ids under the section's", async () => {
+  it("puts each companion after the spec, in order, a section of its own, its headings a level lower and its ids under the section's", async () => {
     const { html, toc } = await renderSpecPage((path) => FILES[path], BLOB);
     expect(toc.map(({ level, id }) => [level, id])).toEqual([
       [2, "1-introduction"],
@@ -54,7 +65,10 @@ describe("renderSpecPage", () => {
       [2, "registry"],
       [3, "registry-1-conventions"],
       [3, "registry-4-who-fetches"],
+      [2, "index"],
+      [3, "index-2-the-files"],
     ]);
+    expect(html).toContain('<section class="companion" aria-labelledby="index"><h2 id="index">The CompMD pack index, version 1 (draft)');
     expect(html).toContain('<section class="companion" aria-labelledby="registry"><h2 id="registry">CompMD packs on a registry, version 1 (draft)');
     expect(html).toContain('<h4 id="registry-by-default">');
     // Each of the companion's headings links to its own file.
@@ -69,6 +83,14 @@ describe("renderSpecPage", () => {
     expect(html).toContain('href="#">CompMD specification</a>');
     expect(html).toContain('href="#64-packages-and-the-registry">§6.4</a>');
     expect(html).toContain(`href="${BLOB}spec/CHANGELOG.md"`);
+    expect(html).toContain('href="#index-2-the-files">the pack index</a>');
+    expect(html).toContain('href="#registry">registry packs</a>');
+  });
+
+  it("leaves out a companion a version doesn't have", async () => {
+    const { toc } = await renderSpecPage((path) => (path === "spec/compmd-index-v1.md" ? undefined : FILES[path]), BLOB);
+    expect(toc.map(({ id }) => id)).not.toContain("index");
+    expect(toc.map(({ id }) => id)).toContain("registry");
   });
 
   it("says which draft the spec is, from its header, and none for a release or an unnumbered draft", async () => {
