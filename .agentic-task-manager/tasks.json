@@ -9649,7 +9649,7 @@
       "description": "Decision 6 of [the first components](docs/first-components.md): `tabs`, `details` and `steps` are a pack the sandbox ships, `@compmd/basics` (the reserved scope, never fetched from a registry), ambient in every document it renders, and trusted, since it is the host's own code: they run in the page, with no frame to load. The spec doesn't change; a processor without the pack shows their fallbacks.\n\n## Settle first, with the user\n- **Frame mode:** a page frame runs only strict components, so a trusted component there is `not-here` today. Do the basics run in the page frame (shipped in the frames, as the renderer is), or stay fallbacks in frame mode?\n- **How a host gets it:** given by the sandbox to the processor's request as an ambient pack (its files built into `@compmd/sandbox`), and how a host turns it off.\n\n## Do\nThe pack's folder (under `compmd-packs/` or `npm-packages/sandbox/`), its build into the sandbox, the request's `ambient` and `packs`, and a test that a document uses a basic without importing it, in both page modes. The three components are tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -9658,7 +9658,7 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-01T02:36:51Z",
+      "updated_at": "2026-12-01T02:58:19Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -9678,8 +9678,23 @@
           "kind": "note",
           "text": "Settled with the user 2026-12-01: in frame mode the basics run in the page frame, shipped with the frames as the renderer is, so a document reads the same in both modes. Delivery: on by default, opt out: @compmd/sandbox exports the pack and adds it to the request it renders; @compmd/vite and the other adapters include it unless the host sets `basics: false`.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T02:58:19Z",
+          "kind": "review",
+          "text": "CR-248: @compmd/basics: the sandbox built-in pack",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "commit": "1da67d2fc8dbf73c9d1050b6977404163a771361",
+      "code_reviews": [
+        {
+          "id": "01a22f89-f2fa-70d5-b941-1384ae273990",
+          "ref": "CR-248"
+        }
+      ],
+      "review_requested_at": "2026-12-01T02:58:19Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c5218b7632",

@@ -6,7 +6,7 @@ use crate::diagnostic::{Code, Location};
 use crate::host::NeededPack;
 use crate::resolve::libraries::Ask;
 use crate::resolve::source::PackSpec;
-use crate::resolve::{DocumentId, Origin, built_in};
+use crate::resolve::{DocumentId, Origin};
 use crate::settings::Import;
 use compmd_pack::{FilePath, Integrity, PackName, Place, ReleaseId};
 use semver::VersionReq;
@@ -21,13 +21,13 @@ impl Loader<'_, '_> {
         import: &Import,
     ) -> Result<DocumentId, Refusal> {
         let from = &import.from;
-        // A pack the processor builds in is the host's to give: only when it lists it as ambient (spec §6.4).
-        if built_in::is_built_in(&spec.name) && !self.ambient_names.contains(&spec.name) {
+        // A `@compmd/` pack is never fetched: the processor serves it only when its host lists it (spec §6.4).
+        if spec.name.is_reserved() && !self.ambient_names.contains(&spec.name) {
             return Err(Refusal::new(
                 Code::F026,
                 from.at,
                 format!(
-                    "`{}` is built into the processor, and this host doesn't give it; the import is dropped",
+                    "`@compmd/` is reserved: this host doesn't give `{}`, so the import is dropped",
                     spec.name
                 ),
             ));

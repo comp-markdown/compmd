@@ -183,6 +183,45 @@ fn a_component_the_host_implements_is_listed_with_its_packs_trust_and_no_code() 
 }
 
 #[test]
+fn a_basic_is_listed_trusted_with_no_code_when_the_host_lists_its_built_in_pack() {
+    let ambient = Ambient {
+        packs: vec![compmd::BASICS.parse().expect("a pack name")],
+        report: false,
+    };
+    // No policy names the pack: the processor builds it in, so it is the host's own code (spec §6.4).
+    let input = "::: foldable {summary=\"Tide tables\"}\nHigh water at 06:12.\n::: /foldable\n";
+    let expanded = Processor::new("input.comp.md", input)
+        .parse(&ParseOptions::default())
+        .resolve_with((), (), &ambient, &Policy::default())
+        .validate(&[])
+        .load(context(), (), ())
+        .expand(&expand::Options::default());
+    assert_eq!(expanded.diagnostics(), []);
+    assert_eq!(
+        serde_json::to_value(expanded.host_components()).expect("serializes"),
+        json!([{ "name": "foldable", "code": "", "trust": { "level": "trusted" }, "pack": "@compmd/basics" }])
+    );
+}
+
+#[test]
+fn a_basic_is_unknown_when_the_host_doesnt_list_its_pack() {
+    let input = "::: foldable {summary=\"Tide tables\"}\nHigh water at 06:12.\n::: /foldable\n";
+    let expanded = Processor::new("input.comp.md", input)
+        .parse(&ParseOptions::default())
+        .resolve((), (), &Ambient::default())
+        .validate(&[])
+        .load(context(), (), ())
+        .expand(&expand::Options::default());
+    let codes: Vec<String> = expanded
+        .diagnostics()
+        .iter()
+        .map(|diagnostic| diagnostic.code.to_string())
+        .collect();
+    assert_eq!(codes, ["F002"]);
+    assert_eq!(expanded.host_components(), []);
+}
+
+#[test]
 fn host_components_are_those_the_document_uses_in_any_branch() {
     let components = ["chart", "map", "rating", "stars", "unused"]
         .map(|name| format!("```js component={name}\nexport default () => {{}};\n```\n\n"))

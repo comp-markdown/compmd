@@ -40,8 +40,8 @@ pub(crate) enum Unloadable {
         "`{0}` isn't a relative path or a scoped pack (`@scope/name`); pack names are always scoped"
     )]
     Unscoped(String),
-    #[error("`@compmd/` is reserved: processors build `@compmd/core` in, and it is never imported")]
-    Reserved,
+    #[error("`@compmd/core` is built into every processor, and it is never imported")]
+    Core,
     #[error("{0}")]
     Name(compmd_pack::Invalid),
     #[error("`{0}` isn't a version or a version range")]
@@ -73,8 +73,8 @@ impl<'a> Source<'a> {
         if parts.len() != 2 || parts.iter().any(|part| part.is_empty()) {
             return Err(Unloadable::Unscoped(from.to_string()));
         }
-        if parts[0] == "compmd" {
-            return Err(Unloadable::Reserved);
+        if name == "compmd/core" {
+            return Err(Unloadable::Core);
         }
         let name = PackName::new(format!("@{name}")).map_err(Unloadable::Name)?;
         let (range, exact) = match version {
@@ -163,7 +163,7 @@ mod tests {
     }
 
     #[test]
-    fn unscoped_reserved_and_broken_sources_are_unloadable() {
+    fn unscoped_core_and_broken_sources_are_unloadable() {
         assert!(matches!(
             Source::parse("chartkit"),
             Err(Unloadable::Unscoped(_))
@@ -176,7 +176,11 @@ mod tests {
             Source::parse("@a/b/c"),
             Err(Unloadable::Unscoped(_))
         ));
-        assert_eq!(Source::parse("@compmd/extras"), Err(Unloadable::Reserved));
+        assert_eq!(Source::parse("@compmd/core@1"), Err(Unloadable::Core));
+        assert!(
+            pack("@compmd/basics").is_some(),
+            "another `@compmd/` pack is imported when its host gives it"
+        );
         let named = Source::parse("@Acme/Kit");
         assert!(matches!(named, Err(Unloadable::Name(_))));
         assert!(
@@ -190,6 +194,6 @@ mod tests {
             Source::parse("@a/b@soon"),
             Err(Unloadable::Version(_))
         ));
-        assert!(Unloadable::Reserved.to_string().contains("reserved"));
+        assert!(Unloadable::Core.to_string().contains("never imported"));
     }
 }
