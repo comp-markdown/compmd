@@ -22934,7 +22934,7 @@
       "description": "A host gives the sandbox one `host` API (`HostRuntimeOptions.host`, `createSandbox`'s `host`), and every permissive frame given `host` is served by that object with the call's arguments alone (`serveHost(port, api)`). The runtime knows the component each port is for, but the host never learns it, so it can't apply rules per pack (what a pack may read or change, a reader's answer remembered for that pack) or name the component when it shows the reader what an action will do (spec §15, *Acting*). A frame naming itself in its arguments is no answer: a pack could claim to be another. Asked 2026-12-01 (inbox IN-13), into this sprint.\n\n## Do\n- `host` may also be a function, `host: HostApi | ((caller: Caller) => HostApi)`, which the runtime calls when it serves a frame's port, with the component the port is for, returning the API for that frame. A plain object works as today.\n- `Caller`: the component's pack, version, name and level, from the runtime, never from the frame; and the use, so the host can show which use is acting: settled with the user, it is mostly for highlighting it in the page (a way to reach the use's box, such as its element or its source offset, as `View.reveal` takes).\n- Trusted components in the host's page get the same `caller` through their `host`, so a component is written the same way at either level.\n- Check whether spec §15 needs a sentence saying the host knows the calling component; if so, the wording goes to the maintainer first, with its changelog entry.\n\n## Tests\nIn Chrome and WebKit: two packs' permissive frames call one host function and each call arrives with its own caller; a frame can't pass itself off as another; a plain object still works; a trusted component gets its caller; the use given highlights the right box.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/host/runtime.ts",
@@ -22942,7 +22942,7 @@
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-01T01:09:13Z",
-      "updated_at": "2026-12-01T01:24:58Z",
+      "updated_at": "2026-12-01T01:39:16Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22964,8 +22964,23 @@
           "kind": "note",
           "text": "Design: host may be `(caller) => HostApi`. Caller = {component, pack?, version?, level, element}, from the runtime (the entry’s HostComponent, kept as trust is), never the frame; element = the use’s box, for highlighting. Called per served port (each frame load), and per mount for a trusted component, whose host is then its own client; events reach all. Spec sentence on the caller goes to the maintainer.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T01:39:16Z",
+          "kind": "review",
+          "text": "CR-247: host knows which component is calling",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "commit": "81796b1db3ed9188f0934047aa20634f76dfce6e",
+      "code_reviews": [
+        {
+          "id": "01a22f41-93e7-75aa-99aa-94255f5584af",
+          "ref": "CR-247"
+        }
+      ],
+      "review_requested_at": "2026-12-01T01:39:16Z",
+      "review_state": "waiting"
     }
   ]
 }
