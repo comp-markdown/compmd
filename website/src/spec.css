@@ -47,8 +47,10 @@
   text-decoration: none;
 }
 
-/* The page spans the window: the contents at its start, under the logo, the text in a column of readable width in the
-   room left, and from 1200px "On this page" at its end, with the subsections the contents then leave out. */
+/* The reading page (`ReadingPage.svelte`), the same for every section: the text in one column of readable width,
+   centred in the window, so every section's title and text start at the same place. From 1200px the contents are in
+   its left margin and "On this page" in its right, beside it, with the subsections the contents then leave out; below,
+   the contents keep a column of their own, and "On this page" is gone. */
 
 .status .wrap,
 .reading.wrap {
@@ -57,28 +59,57 @@
 
 .reading {
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 48rem);
+  justify-content: center;
   gap: clamp(24px, 4vw, 64px);
   padding-block: 40px 80px;
 }
 
 .reading .text {
-  justify-self: center;
   inline-size: 100%;
-  max-inline-size: 48rem;
 }
 
 .onpage {
   display: none;
 }
 
+@media (width >= 960px) and (width < 1200px) {
+  .reading:has(> .toc) {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .reading:has(> .toc) .text {
+    justify-self: center;
+    max-inline-size: 48rem;
+  }
+}
+
 @media (width >= 1200px) {
-  .reading:has(.onpage) {
-    grid-template-columns: 17rem minmax(0, 1fr) 14rem;
+  /* The margins are as wide as each other, whichever lists a page has, so the column stays centred. */
+  .reading {
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 48rem) minmax(13rem, 1fr);
+  }
+
+  .reading > * {
+    grid-row: 1;
+  }
+
+  .reading > .toc {
+    grid-column: 1;
+    justify-self: end;
+    inline-size: min(100%, 17rem);
+  }
+
+  .reading > .text {
+    grid-column: 2;
   }
 
   .onpage {
     display: block;
+    grid-column: 3;
+    justify-self: start;
+    inline-size: min(100%, 14rem);
     position: sticky;
     inset-block-start: calc(var(--header) + 16px);
     align-self: start;
@@ -144,18 +175,11 @@
   margin-block-start: 0.4em;
 }
 
-/* The guides' shelf: no contents beside it, its books as cards across the page. */
-.reading.shelf {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.reading.shelf .text {
-  max-inline-size: 64rem;
-}
-
+/* Cards in the column (the guides' shelf, the Components page's packs): two a row, one on a phone, each keeping its size
+   however few there are in a row. */
 .shelf .spec > ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 20px;
   margin-block: 2em;
   padding: 0;
@@ -174,11 +198,6 @@
 .shelf .spec > ul > li strong a {
   font-family: var(--serif);
   font-size: 1.3rem;
-}
-
-/* Cards with pictures keep their size however few there are in a row (the Components page's packs). */
-.shelf .spec > ul.pictured {
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
 }
 
 /* A card's picture, at 16:9, or, without one, words in its place. */

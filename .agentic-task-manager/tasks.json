@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 522,
+    "next_number": 524,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1203,7 +1203,7 @@
       "description": "I10 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 17: the website's Components page, rendered in the browser from the index. Asked by the user (2026-11-08); rewritten on 2026-12-01, when the user chose the pack index over listing `compmd-packs/` alone.\n\n- **One static page**, `compmd.dev/components/`, built with the site: the header (Spec · Guides · Components · Blog · Playground) and footer around an empty main.\n- **The list** (`/components/`): from `packs.json`, grouped by category in the companion's order, each card a pack's picture, name, summary, licence and category, with a filter.\n- **A pack's page** (`/components/?pack=@scope/name`, `&version=` for another): its entry's components with their params and docs, its README (rendered with the processor's `plainHtml`), how to import it, its demo drawn live in the strict sandbox with the pack fetched from npm, and Try it (CMD-509).\n- **Loading and failure:** says it is loading until the index answers; without the script, or when the index can't be reached, says so and links to `index.compmd.dev`.\n- **Checks:** the site's checks open it against an index served from the test (light and dark, desktop and phone); `cargo make site` after the work.\n- **What to remove:** the first design ([website/docs/components.md](website/docs/components.md), now superseded) and what CMD-12 wrote for it that the page doesn't use: `website/build/components.ts`, `component-pages.ts` and their test, uncommitted. The basics' demos go to the index (CMD-506).\n\nCommitted under CMD-12 and kept: the companion's `compmd.category`, each pack's category, `@compmd/registry`'s category helpers and the publish check.\n\nEach push needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
         "01a2302a-d2e2-77d5-b976-5e7d92c81078",
@@ -1216,7 +1216,7 @@
         "website/build/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T17:30:35Z",
+      "updated_at": "2026-12-01T21:54:02Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1291,6 +1291,18 @@
           "kind": "review",
           "text": "CR-263: round 2",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:53:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-263 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T21:54:02Z",
+          "kind": "outcome",
+          "text": "The Components page from the pack index, on the shelf layout with base.css and spec.css; approved in CR-263 round 2. The site-wide reading page is CMD-520.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -1303,6 +1315,11 @@
           "from": "2026-12-01T10:54:41Z",
           "to": "2026-12-01T17:26:56Z",
           "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-12-01T17:30:35Z",
+          "to": "2026-12-01T21:53:53Z",
+          "outcome": "approved"
         }
       ],
       "attempts": [
@@ -1315,7 +1332,8 @@
       "started_at": "2026-12-01T17:27:12Z",
       "started_by": "claude:b9a31f8c",
       "review_requested_at": "2026-12-01T17:30:35Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-01T21:54:02Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
@@ -24626,7 +24644,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 1, 4, 7 and 9, for a document:\n\n- `crates/processor/src/load/`: a `host:` source given as `{\"$object\": …}` (or a list of them) becomes objects; `$object` reserved in plain host data; a source with no record is the empty object;\n- the warning for values that don't fit their field (the W code from the spec);\n- `{{…}}` and `:value` show an optional's value or nothing (§8.1, §8.4), for every optional;\n- `each` binds its variable to an object; an object shown or passed to a param is F024;\n- the conformance harness reads `types` and `objects` from `context.json`; the spec's new cases pass;\n- the processor's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508f9f797d40"
       ],
@@ -24637,7 +24655,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T20:10:51Z",
+      "updated_at": "2026-12-01T22:05:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24660,16 +24678,31 @@
           "kind": "note",
           "text": "W128 is listed in the developers guide, chapter 26, under *In the catalogue, not reported*: move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:03:37Z",
+          "kind": "answer",
+          "text": "A document checks expressions before host data loads, so `md.data.book` is `dyn` then and `book == \"book-17\"` evaluates to false instead of F024 when checked. All other object rules hold, same F024 at the same column. A) make object vs non-object `==`/`in` an evaluation F024 (at the `==`), and say in §8.6 a document finds these when evaluated; or B) a new host API giving each `host:` source its type before checking. I recommend A. → B and C together (the maintainer, 2026-12-01). B: the host gives each host: source’s object type before checking, so md.data.<source> is typed and `book == \"book-17\"` is refused when checked, F024 where written. C: what still reaches == as dyn compares by CEL’s heterogeneous equality: an object against anything but an object of its type is false, no diagnostic. Spec change approved.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-01T20:01:07Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "13e61e7201517135f089ab815d5b4a324d29ec93",
-      "waiting_on": "user",
-      "questions": [
-        "A document checks expressions before host data loads, so `md.data.book` is `dyn` then and `book == \"book-17\"` evaluates to false instead of F024 when checked. All other object rules hold, same F024 at the same column. A) make object vs non-object `==`/`in` an evaluation F024 (at the `==`), and say in §8.6 a document finds these when evaluated; or B) a new host API giving each `host:` source its type before checking. I recommend A."
+      "blocks": [
+        {
+          "from": "2026-12-01T20:10:51Z",
+          "to": "2026-12-01T22:03:37Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-01T20:10:51Z"
+      "attempts": [
+        {
+          "from": "2026-12-01T20:01:07Z",
+          "to": "2026-12-01T20:10:51Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T22:05:04Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-509132e1c95e",
@@ -24728,7 +24761,7 @@
       "description": "Agreed with the user in CR-263 (c4 to c6, 2026-12-01): every section that is read, Spec, the guides, the blog and Components, renders through one page, so its title, column and text sit at the same place to the eye.\n\n## What changes\n- **`website/src/ReadingPage.svelte`**: the header, a status bar, the text column, the side lists when a page has them, and the footer; its rules in one stylesheet. The spec page, the guides, the blog's layout and the Components page render through it, and lose their own rules for the frame.\n- **A status bar on every section**, one line saying what it is (Blog: what it is and its feed; Components: the pack index), so every title sits at the same height.\n- **One column, 48 rem, centred in the window.** On the spec and the chapters, the contents in the left margin and *On this page* in the right, beside the column; below 1200 px they fold as now.\n- **Cards in the column**: the guides' books and the packs, two a row.\n- **One body size**, `.spec`'s, the blog's included (15 px today).\n- **Left as they are**: the landing page and the playground.\n\n## Measured before (1440 px)\nTitle's top: Spec and guides 141 px, blog and Components 97 px. Column: chapters 370 px / 749 px, the shelf and Components 208 px / 1024 px, the blog 336 px / 768 px.\n\n## Checks\nA site check that these pages' title and text column start at the same place, at a desktop and a phone width; `cargo make site`; screenshots of each section.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e96cefc8f6"
       ],
@@ -24739,7 +24772,7 @@
         "website/scripts/check.ts"
       ],
       "created_at": "2026-12-01T20:02:34Z",
-      "updated_at": "2026-12-01T20:02:34Z",
+      "updated_at": "2026-12-01T21:54:03Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24749,7 +24782,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 520
+      "number": 520,
+      "started_at": "2026-12-01T21:54:03Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23346-d78f-76f8-94ee-6bcc5e84bd2a",
@@ -24762,7 +24797,7 @@
       "description": "Decided by the user (2026-12-01), before the 0.15.0 release: CompMD's code moves from MIT to **Apache 2.0**. Releases already published stay MIT. The user is the code's only author (Dependabot's version bumps aside), so it relicenses cleanly.\n\n## What changes\n- **The licence files**: the root's code licence, and every crate's, package's and pack's `LICENSE`, as Apache 2.0's text; a `NOTICE` at the root.\n- **The fields**: each `Cargo.toml` `license` and each `package.json` `license`, `Apache-2.0`.\n- **Where it is said**: the READMEs (the root's, each package's and pack's), the website's footer and the spec page's, the docs that name the licence, the guides' example packs.\n- **`create-pack`'s template** writes `Apache-2.0` into new packs (the user's choice), with its tests.\n- **The tools** that write placeholders or check licences (`tools/packs`, `deny.toml`) follow.\n- **Kept as they are**: the spec under CC BY 4.0; code that isn't CompMD's own, under its own licence and notice (the `markdown-rs` fork, the grammars' third-party notices, test fixtures' fonts); the review and task history.\n- **The submodules** `compmd-grammars` and `compmd-index` (comp-markdown/index) change too, each in its own repository, pushed before this repository points to them.\n\n## Contributions: a CLA\nThe user chose a contributor licence agreement, so outside contributions can be relicensed or offered under commercial terms later.\n- `CLA.md`, an individual CLA modelled on Apache's ICLA, and `CONTRIBUTING.md` saying how to sign it.\n- Checking it on pull requests needs a bot (CLA Assistant, as a GitHub App or its GitHub Action): the user installs or approves it. The CLA's wording is the user's to confirm, ideally with a lawyer.\n\n## Checks\n`cargo make ci` (cargo-deny, the packages' tests), `cargo make site`, and a search that leaves MIT only where it is someone else's code.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "LICENSE",
@@ -24775,7 +24810,7 @@
         "README.md"
       ],
       "created_at": "2026-12-01T20:23:30Z",
-      "updated_at": "2026-12-01T21:35:15Z",
+      "updated_at": "2026-12-01T21:53:20Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24788,7 +24823,7 @@
       "number": 521,
       "started_at": "2026-12-01T20:23:34Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "d36fe08c912137b34806e1d27e77432f99923a63",
+      "commit": "c56e5efbad18c1401dbee6a8d81364d026622d30",
       "code_reviews": [
         {
           "id": "01a23366-ee13-729f-831a-0828b408765a",
@@ -24796,7 +24831,6 @@
         }
       ],
       "review_requested_at": "2026-12-01T20:58:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-01T20:58:33Z",
@@ -24809,8 +24843,100 @@
           "kind": "note",
           "text": "Round 2 of CR-270: the submodules under Apache 2.0, pushed. compmd-grammars 5ec9f36 (its LICENSEs, licence fields, READMEs and a NOTICE; 0.2.0 and earlier stay MIT; the tree-sitter-markdown notice and scanner headers stay) and compmd-index e267794 (LICENSE, README, NOTICE); the pointers in 6ad2fcb3.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:50:35Z",
+          "kind": "note",
+          "text": "The CLA bot’s setup (lawyer’s reading, gist, linking the organisation, required license/cla check, test) moved to CMD-522.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:53:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-270 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T21:53:20Z",
+          "kind": "outcome",
+          "text": "The code under Apache 2.0 in this repository, compmd-grammars and the pack index; CLA.md and CONTRIBUTING.md for the hosted CLA Assistant. The bot’s setup is CMD-522.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T20:58:33Z",
+          "to": "2026-12-01T21:53:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T21:53:20Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23396-6424-7161-aa4b-81fe47961436",
+      "name": "Contributor licence agreement: the hosted CLA Assistant bot on comp-markdown",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "licence"
+      ],
+      "description": "Contributions to CompMD's repositories are made under [the individual CLA](CLA.md), which lets the maintainer relicense them and assign the agreement (CMD-521 moved the code to the Apache License 2.0 and wrote the CLA). This task puts it in force with the hosted CLA Assistant (cla-assistant.io), set up once for the whole `comp-markdown` organisation, so it covers `compmd`, `compmd-grammars` and `index`.\n\n## Already done (CMD-521)\n\n- `CLA.md`: the agreement, modelled on Apache's ICLA. Its section 6 says how to sign with the hosted bot: a link in the bot's comment, sign in with GitHub, sign there; the `license/cla` check then passes, and a new version is signed on the next pull request.\n- `CONTRIBUTING.md`, and the READMEs of the root, `compmd-grammars` and `index`, point to it.\n\n## Steps (the maintainer's, on GitHub and cla-assistant.io)\n\n1. **A lawyer reads `CLA.md`.** Before linking it: the bot tracks the gist, and a change after linking asks every signer to sign again. Any change lands in `CLA.md` here first.\n2. **The gist.** At gist.github.com, a public gist `CompMD-CLA.md` with the text of `CLA.md` as it is in the repository.\n3. **Sign in at cla-assistant.io** with GitHub, granting it access to the `comp-markdown` organisation (or later, GitHub → Settings → Applications → Authorized OAuth Apps → CLA assistant → grant).\n4. **Link it.** *Configure CLA*: the organisation `comp-markdown` (not one repository), the gist's URL, *Link*.\n5. **The allowlist:** `dependabot[bot]`, `github-actions[bot]` and any other bot that opens pull requests.\n6. **Optional fields:** a `metadata` file in the gist asks for name, email or employer at signing (CLA Assistant's documentation has its format). The GitHub login is enough for an individual CLA.\n7. **Required check.** In each of the three repositories, the rule on `main` requires the status check `license/cla`; until then an unsigned pull request can be merged.\n8. **A test.** A small pull request: the bot comments with the link and the check is pending; the maintainer signs (once, as a contributor too) and it passes. A pull request from a second account shows what an outside contributor sees.\n\n## Afterwards\n\n- A change to the CLA is made in `CLA.md` and the gist together; the bot asks for the new version.\n- The signatures are kept by cla-assistant.io and can be exported from its dashboard.\n\n## Done when\n\nThe CLA is linked for the organisation, the check is required on `main` in all three repositories, and a test pull request showed the bot's link and a passing check after signing. If the lawyer's reading changes `CLA.md`, that change is committed here and the gist matches it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "CLA.md",
+        "CONTRIBUTING.md"
+      ],
+      "created_at": "2026-12-01T21:50:23Z",
+      "updated_at": "2026-12-01T21:50:23Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T21:50:23Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "with": "user",
+      "number": 522
+    },
+    {
+      "id": "01a233ac-f9b1-741a-beee-ac433e3c99b9",
+      "name": "Host object types: the language server",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel",
+        "lsp"
+      ],
+      "description": "[The design](docs/host-object-types.md), decision 2 (*The language server gets the same set*, Q3 settled with the maintainer on 2026-12-01): the editor checks a document with the host's object types, as processing does (CMD-518, `Processor::declaring`), so it refuses what processing refuses.\n\n## What changes\n\n- **The setting:** `objectTypes`, `{types, sources}` (the declarations and each `host:` source's type, as `context.json` gives them), through `initializationOptions` and `workspace/didChangeConfiguration` (`crates/lsp/src/settings.rs`), for an app that runs the server and sends a new set when its types change.\n- **The project file:** an `objectTypes` entry in `compmd.config.json` (`crates/project`) naming a JSON file of the same shape, which the app writes out, for an editor its user starts; the server reads it again when it changes.\n- **The setting wins** when both are given. Without either, the server checks as a host with no types does: `md.data.<source>` is `dyn`.\n- **Declarations the host got wrong** (`ObjectTypes::new` and `with_sources` refuse them) are shown once, as a message to the user, and the server checks as with none.\n- Completion and hover on `md.data.book.` list the type's fields with their labels and docs.\n\n## Tests\n\nThe server's tests: a document with `md.data.book.autor` and `md.data.book == \"book-17\"` shows F024 with the setting, with the file, and not with neither; a changed setting checks again; refused declarations. The project crate's tests for the entry. The editors' docs and the language server's README.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2323b-fe88-733d-93ed-509017ce7e2d"
+      ],
+      "files": [
+        "crates/lsp/src/",
+        "crates/project/src/",
+        "crates/lsp/README.md"
+      ],
+      "created_at": "2026-12-01T22:15:03Z",
+      "updated_at": "2026-12-01T22:15:03Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T22:15:03Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 523
     }
   ]
 }

@@ -13,11 +13,6 @@ body {
   font: 17px/1.55 var(--sans);
 }
 
-/* One column: the blog has no contents beside its text. */
-.reading.blog {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* A post's title in the list is a link, not a section: none of a section's rule and room above it. */
 .spec .post-list h2 {
   margin: 0 0 0.25rem;
@@ -44,13 +39,4 @@ body {
   border-radius: var(--radius);
   background: var(--sheet);
   box-shadow: var(--shadow);
-}
-
-/* Under every page: how the blog is made, quieter than the text. */
-.blog .colophon {
-  margin-block: 3rem 0;
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--rule);
-  color: var(--ink-secondary);
-  font-size: 0.9rem;
 }

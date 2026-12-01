@@ -11,10 +11,9 @@
 
 <script lang="ts">
   import type { Heading } from "../build/spec.ts";
-  import Footer from "./Footer.svelte";
   import FrontMatter from "./FrontMatter.svelte";
-  import Header from "./Header.svelte";
   import Meta from "./Meta.svelte";
+  import ReadingPage from "./ReadingPage.svelte";
   import { SITE, specPdf } from "./site.ts";
 
   interface Props {
@@ -63,10 +62,8 @@
   license={{ text: "The specification text is licensed under CC BY 4.0; its conformance set and any code, under the Apache 2.0 license. The terms:", url: "https://creativecommons.org/licenses/by/4.0/" }}
 />
 
-<Header {root} current="spec" />
-
-<div class={["status", version === undefined && "draft"]}>
-  <div class="wrap">
+<ReadingPage {root} current="spec" draft={version === undefined}>
+  {#snippet status()}
     <p>
       {#if version === undefined}
         <strong>Draft{draft === undefined ? "" : ` ${draft}`}.</strong> This is the editor's draft from <code>main</code>: it changes as the spec does, and a change can still break documents.
@@ -82,35 +79,32 @@
         {/each}
       </nav>
     {/if}
-  </div>
-</div>
-
-<div class="wrap reading">
-  <nav class="toc" aria-label="Contents">
-    <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list" hidden>Contents</button>
-    <ol id="toc-list">
-      {#each toc as heading (heading.id)}
-        <li class="level-{heading.level}"><a href="#{heading.id}">{heading.text}</a></li>
+  {/snippet}
+  {#snippet contents()}
+    <nav class="toc" aria-label="Contents">
+      <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list" hidden>Contents</button>
+      <ol id="toc-list">
+        {#each toc as heading (heading.id)}
+          <li class="level-{heading.level}"><a href="#{heading.id}">{heading.text}</a></li>
+        {/each}
+      </ol>
+    </nav>
+  {/snippet}
+  {#snippet onPage()}
+    <nav class="onpage" aria-label="On this page">
+      <p>On this page</p>
+      {#each sections as section, i (section.id)}
+        {#if section.subsections.length > 0}
+          <ol data-section={section.id} hidden={i !== 0}>
+            {#each section.subsections as heading (heading.id)}
+              <li><a href="#{heading.id}">{heading.text}</a></li>
+            {/each}
+          </ol>
+        {/if}
       {/each}
-    </ol>
-  </nav>
-  <div class="text">
-    <article class="spec">
-      {@html html}
-    </article>
-  </div>
-  <nav class="onpage" aria-label="On this page">
-    <p>On this page</p>
-    {#each sections as section, i (section.id)}
-      {#if section.subsections.length > 0}
-        <ol data-section={section.id} hidden={i !== 0}>
-          {#each section.subsections as heading (heading.id)}
-            <li><a href="#{heading.id}">{heading.text}</a></li>
-          {/each}
-        </ol>
-      {/if}
-    {/each}
-  </nav>
-</div>
-
-<Footer />
+    </nav>
+  {/snippet}
+  <article class="spec">
+    {@html html}
+  </article>
+</ReadingPage>

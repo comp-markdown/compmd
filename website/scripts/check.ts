@@ -14,6 +14,8 @@
 // - Every link within the site resolves.
 // - The spec: its contents and "On this page", the section and the subsection being read marked, the menu on a phone,
 //   and its companion, a section of the page, linked from the spec and back.
+// - The sections that are read (the spec, the guides, the blog, the Components page): their title, text column and text
+//   size in the same place, at a desktop's and a phone's width.
 // - Search finds sections of the spec and the guides, and opens them with the words found marked; on a phone, its
 //   dialog fits.
 // - The blog: every page names its feed, the feed and search have every post, the first post's book club picks the
@@ -342,6 +344,62 @@ async function spec(browser: Browser): Promise<void> {
   await phone.page.close();
 }
 
+/** A page of each section that is read (`ReadingPage.svelte`): the spec, the guides' shelf, a book and a chapter, the blog, a post and the Components page. */
+const READING_PAGES = ["spec/", "guides/", "guides/authors/", "guides/developers/quick-start/", "blog/", "blog/hello-world/", "components/"];
+
+/** Where a reading page's title and text column are, and its text's size. */
+interface Place {
+  title: number;
+  /** The title's top within the text column. */
+  inColumn: number;
+  left: number;
+  width: number;
+  size: string;
+}
+
+/**
+ * Every section that is read puts its title, its text column and its text's size in the same place, at a desktop's and
+ * a phone's width; on a phone, its title at the same place in its text column, which starts below the contents' menu
+ * on a page with contents.
+ */
+async function readingPlaces(browser: Browser): Promise<void> {
+  for (const view of VIEWS) {
+    const places: [string, Place][] = [];
+    for (const path of READING_PAGES) {
+      const page = await browser.newPage({ viewport: { width: view.width, height: view.height } });
+      // The Components page reads the pack index, which the check doesn't depend on: its title shows either way.
+      await page.route("https://index.compmd.dev/**", (route) => route.abort());
+      await page.goto(ROOT + path);
+      await page.locator("main.reading > .text h1").first().waitFor();
+      const place = await page.evaluate(() => {
+        const text = document.querySelector("main.reading > .text");
+        const title = text?.querySelector("h1");
+        const paragraph = text?.querySelector(".spec p:not([class])");
+        const column = text?.getBoundingClientRect();
+        const top = title?.getBoundingClientRect().top ?? 0;
+        return {
+          title: top + scrollY,
+          inColumn: top - (column?.top ?? 0),
+          left: column?.left ?? 0,
+          width: column?.width ?? 0,
+          size: paragraph ? getComputedStyle(paragraph).fontSize : "none",
+        };
+      });
+      places.push([path, place]);
+      await page.close();
+    }
+    const [first, at] = places[0] ?? ["", { title: 0, inColumn: 0, left: 0, width: 0, size: "" }];
+    for (const [path, place] of places) {
+      const where = `/${path} (${view.name})`;
+      check(Math.abs(place.left - at.left) <= 1 && Math.abs(place.width - at.width) <= 1, `${where}'s text column is at ${place.left.toFixed(0)} px, ${place.width.toFixed(0)} px wide; /${first}'s at ${at.left.toFixed(0)} px, ${at.width.toFixed(0)} px`);
+      // On a phone, a page with contents has their folded menu above its text, so its column starts lower.
+      if (view.name === "phone") check(Math.abs(place.inColumn - at.inColumn) <= 2, `${where}'s title is ${place.inColumn.toFixed(0)} px into its text column; /${first}'s ${at.inColumn.toFixed(0)} px`);
+      else check(Math.abs(place.title - at.title) <= 2, `${where}'s title is at ${place.title.toFixed(0)} px; /${first}'s at ${at.title.toFixed(0)} px`);
+      check(place.size === at.size, `${where}'s text is ${place.size}; /${first}'s ${at.size}`);
+    }
+  }
+}
+
 /** Search: `/` opens it on a guide's page, results come from the spec and the guides, Enter opens the first with its words marked for a moment; on a phone, the header's button opens it, within the window. */
 async function search(browser: Browser): Promise<void> {
   const { page, problems } = await open(browser, "guides/developers/quick-start/", VIEWS[0]);
@@ -479,6 +537,7 @@ try {
     ["the landing page", landingPage],
     ["the links", links],
     ["the spec", spec],
+    ["the reading pages' places", readingPlaces],
     ["search", search],
     ["the blog", blog],
     ["the playground", playground],

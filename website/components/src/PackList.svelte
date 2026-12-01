@@ -43,7 +43,7 @@
   <!-- Each category's cards are the text's own list, so they are the guides' shelf's cards. -->
   {#each groups as group (group.category)}
     <h2 id="category-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
-    <ul class="pictured">
+    <ul>
       {#each group.packs as pack (pack.name)}
         <li class="card">
           {#if pack.preview}

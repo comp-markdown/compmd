@@ -19,9 +19,8 @@
 <script lang="ts">
   import type { Part } from "../build/guide.ts";
   import type { Heading } from "../build/spec.ts";
-  import Footer from "./Footer.svelte";
-  import Header from "./Header.svelte";
   import Meta from "./Meta.svelte";
+  import ReadingPage from "./ReadingPage.svelte";
   import { guidePdf } from "./site.ts";
 
   interface Props {
@@ -62,21 +61,27 @@
 
 <Meta title={current === undefined || open === undefined ? title : `${title} · ${open.title}`} {description} />
 
-<Header {root} current="guides" />
-
-<div class="status">
-  <div class="wrap">
+<ReadingPage {root} current="guides" kind={book === undefined ? "shelf" : undefined} contents={book === undefined ? undefined : contents} onPage={sections.length > 0 ? onPage : undefined}>
+  {#snippet status()}
     <p>
       <strong>{open?.title ?? "The CompMD guides"}.</strong> Written for the <code>@compmd</code> packages at {version}, and following them as they change.
       {#if open}<a href="{guides}{open.name}/{guidePdf(open.name)}" download>Download the book as PDF</a>{/if}
     </p>
-  </div>
-</div>
+  {/snippet}
+  <article class="spec guide">
+    {@html html}
+  </article>
+  {#if previous || next}
+    <nav class="turn" aria-label="Chapters">
+      {#if previous}<a class="previous" href={previous.href}><span>Previous</span>{previous.title}</a>{/if}
+      {#if next}<a class="next" href={next.href}><span>Next</span>{next.title}</a>{/if}
+    </nav>
+  {/if}
+</ReadingPage>
 
-<div class={["wrap", "reading", book === undefined && "shelf"]}>
-  {#if book !== undefined}
-    <!-- The shelf has no list beside it: its books are the page. -->
-    <nav class="toc book" aria-label="The guides">
+<!-- The shelf has no list beside it: its books are the page. -->
+{#snippet contents()}
+  <nav class="toc book" aria-label="The guides">
     <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list" hidden>Contents</button>
     <ol id="toc-list">
       <li class="level-2"><a href={guides} aria-current={book === undefined ? "page" : undefined}>The guides</a></li>
@@ -108,28 +113,15 @@
       {/each}
     </ol>
   </nav>
-  {/if}
-  <div class="text">
-    <article class="spec guide">
-      {@html html}
-    </article>
-    {#if previous || next}
-      <nav class="turn" aria-label="Chapters">
-        {#if previous}<a class="previous" href={previous.href}><span>Previous</span>{previous.title}</a>{/if}
-        {#if next}<a class="next" href={next.href}><span>Next</span>{next.title}</a>{/if}
-      </nav>
-    {/if}
-  </div>
-  {#if sections.length > 0}
-    <nav class="onpage" aria-label="On this page">
-      <p>On this page</p>
-      <ol>
-        {#each sections as heading (heading.id)}
-          <li><a href="#{heading.id}">{heading.text}</a></li>
-        {/each}
-      </ol>
-    </nav>
-  {/if}
-</div>
+{/snippet}
 
-<Footer />
+{#snippet onPage()}
+  <nav class="onpage" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      {#each sections as heading (heading.id)}
+        <li><a href="#{heading.id}">{heading.text}</a></li>
+      {/each}
+    </ol>
+  </nav>
+{/snippet}

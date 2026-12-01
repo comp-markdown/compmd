@@ -2,8 +2,7 @@
      `/components/` lists the packs; `/components/?pack=@scope/name` (with `&version=`) is a pack's page. A query, not a
      path, since a static host serves only files: every address is this one page. -->
 <script lang="ts">
-  import Footer from "../../src/Footer.svelte";
-  import Header from "../../src/Header.svelte";
+  import ReadingPage from "../../src/ReadingPage.svelte";
   import { PACK_INDEX as INDEX, isListedName, isListedVersion } from "@compmd/registry";
   import PackList from "./PackList.svelte";
   import PackPage from "./PackPage.svelte";
@@ -15,19 +14,19 @@
   const pack = name !== null && isListedName(name) && (version === null || isListedVersion(version)) ? { name, version: version ?? undefined } : undefined;
 </script>
 
-<Header root="../" current="components" />
-
-<!-- The guides' shelf: a column of text, no contents beside it, its cards across it. -->
-<main class="wrap reading shelf">
-  <div class="text">
-    <article class="spec">
-      {#if pack}
-        <PackPage index={INDEX} name={pack.name} version={pack.version} />
-      {:else}
-        <PackList index={INDEX} />
-      {/if}
-    </article>
-  </div>
-</main>
-
-<Footer />
+<!-- The guides' shelf: the column of text, no contents beside it, its cards in the column. -->
+<ReadingPage root="../" current="components" kind="shelf">
+  {#snippet status()}
+    <p>
+      <strong>The pack index.</strong> Every pack a document can import, CompMD's own and anyone's, described from the pack itself and published on npm.
+      <a href={INDEX.replace(/v1\/$/, "")}>index.compmd.dev</a>
+    </p>
+  {/snippet}
+  <article class="spec">
+    {#if pack}
+      <PackPage index={INDEX} name={pack.name} version={pack.version} />
+    {:else}
+      <PackList index={INDEX} />
+    {/if}
+  </article>
+</ReadingPage>
