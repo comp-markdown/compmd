@@ -373,14 +373,15 @@ fn reads_the_scopes_the_editor_suggests() {
     assert_eq!(
         read(&json!({ "editor": { "suggest": ["@acme", "@kit"] } })).editor,
         Editor {
-            suggest: vec!["@acme".into(), "@kit".into()]
+            suggest: vec!["@acme".into(), "@kit".into()],
+            object_types: None,
         }
     );
     assert_eq!(read(&json!({ "editor": {} })).editor, Editor::default());
     assert_eq!(
         problems_of(&json!({ "editor": { "suggest": ["acme", "@ok"], "offer": true } })),
         [
-            "editor.offer: not a key of `editor`; it takes suggest",
+            "editor.offer: not a key of `editor`; it takes suggest, objectTypes",
             "editor.suggest: `acme` isn't a scope, such as `@acme`"
         ]
     );
@@ -392,6 +393,28 @@ fn reads_the_scopes_the_editor_suggests() {
         problems_of(&json!({ "editor": ["@acme"] })),
         ["editor: an object, such as `{ \"suggest\": [\"@acme\"] }`"]
     );
+}
+
+#[test]
+fn reads_the_file_of_the_hosts_object_types() {
+    assert_eq!(
+        read(&json!({ "editor": { "objectTypes": "./object-types.json" } }))
+            .editor
+            .object_types
+            .as_deref(),
+        Some("./object-types.json")
+    );
+    let wrong = "editor.objectTypes: the path of a JSON file from this folder, such as `\"./object-types.json\"`";
+    for path in [
+        json!("/etc/types.json"),
+        json!("./types.yaml"),
+        json!(["./a.json"]),
+    ] {
+        assert_eq!(
+            problems_of(&json!({ "editor": { "objectTypes": path } })),
+            [wrong]
+        );
+    }
 }
 
 #[test]

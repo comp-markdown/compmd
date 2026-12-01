@@ -33,7 +33,7 @@ const KEYS: [&str; 11] = [
 const PACK_KEYS: [&str; 5] = ["trust", "network", "host", "ambient", "version"];
 
 /// The editor's options.
-const EDITOR_KEYS: [&str; 1] = ["suggest"];
+const EDITOR_KEYS: [&str; 2] = ["suggest", "objectTypes"];
 
 /// The configuration, read and checked.
 #[derive(Clone, Debug, PartialEq)]
@@ -131,6 +131,9 @@ impl Default for Origins {
 pub struct Editor {
     /// The scopes whose packs completion and auto-import offer, besides CompMD's own, `@acme`.
     pub suggest: Vec<String>,
+    /// The JSON file of the host's object types (spec §8.6), `{types, sources}`, which an app writes out so the editor
+    /// checks its documents as the app does: a path from the configuration's folder, `./object-types.json`.
+    pub object_types: Option<String>,
 }
 
 /// Whether a pack key is a folder path, `./components`, rather than a pack name.
@@ -370,19 +373,49 @@ fn read_editor(editor: &Value, problems: &mut Vec<String>) -> Editor {
             EDITOR_KEYS.join(", ")
         ));
     }
-    let Some(suggest) = editor.get("suggest") else {
-        return Editor::default();
-    };
+    Editor {
+        suggest: editor
+            .get("suggest")
+            .map(|suggest| read_suggest(suggest, problems))
+            .unwrap_or_default(),
+        object_types: editor
+            .get("objectTypes")
+            .and_then(|path| read_object_types(path, problems)),
+    }
+}
+
+/// The scopes the editor suggests packs from, read, adding what's wrong with them to `problems`.
+fn read_suggest(suggest: &Value, problems: &mut Vec<String>) -> Vec<String> {
     let Some(scopes) = strings(suggest) else {
         problems.push("editor.suggest: a list of scopes, such as `[\"@acme\"]`".to_owned());
-        return Editor::default();
+        return Vec::new();
     };
     for scope in scopes.iter().filter(|scope| !is_scope(scope)) {
         problems.push(format!(
             "editor.suggest: `{scope}` isn't a scope, such as `@acme`"
         ));
     }
-    Editor { suggest: scopes }
+    scopes
+}
+
+/// The path of the host's object types file, read, adding what's wrong with it to `problems`: a relative path to a
+/// JSON file.
+fn read_object_types(path: &Value, problems: &mut Vec<String>) -> Option<String> {
+    let is_json = |path: &str| {
+        std::path::Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+    };
+    let path = path
+        .as_str()
+        .filter(|path| is_folder(path) && is_json(path));
+    if path.is_none() {
+        problems.push(
+            "editor.objectTypes: the path of a JSON file from this folder, such as `\"./object-types.json\"`"
+                .to_owned(),
+        );
+    }
+    path.map(str::to_owned)
 }
 
 /// The packs, read, adding what's wrong with them to `problems`.

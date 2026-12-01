@@ -86,6 +86,11 @@
           "description": "The scopes whose packs completion and auto-import offer, besides CompMD's own (@comp-markdown), such as @acme. They change no diagnostic: a pack the site can't load stays one it can't.",
           "type": "array",
           "items": { "type": "string", "pattern": "^@[a-z0-9~-][a-z0-9._~-]*$" }
+        },
+        "objectTypes": {
+          "description": "The JSON file of the host's object types (spec §8.6), {types, sources}, which an app writes out so the editor checks its documents as the app does: a path from this folder, such as ./object-types.json.",
+          "type": "string",
+          "pattern": "^\\.\\.?/.*\\.[jJ][sS][oO][nN]$"
         }
       }
     }

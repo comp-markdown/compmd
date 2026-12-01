@@ -68,7 +68,9 @@ The server's settings go where any server's do:
 vim.lsp.config('compmd', { settings = { compmd = { --[[ the server's settings ]] } } })
 ```
 
-and `vim.lsp.enable('compmd', false)` turns it off.
+and `vim.lsp.enable('compmd', false)` turns it off. The server's README lists them. A project whose documents read an
+app's objects (`host:` sources, spec §8.6) needs no setting here: the app writes its object types to a file, and
+`compmd.config.json`'s `editor.objectTypes` names it, so every editor checks the documents as the app does.
 
 ## Markdown files
 

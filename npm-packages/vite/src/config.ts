@@ -68,6 +68,11 @@ export interface Config {
 export interface EditorOptions {
   /** The scopes whose packs completion and auto-import offer, besides CompMD's own, such as `@acme`. */
   suggest?: string[];
+  /**
+   * The JSON file of the host's object types (spec §8.6), `{types, sources}`, which an app writes out so an editor
+   * checks its documents as the app does: a path from the configuration's folder, `./object-types.json`.
+   */
+  objectTypes?: string;
 }
 
 /** A pack's trust, as the processor takes it. */
@@ -96,8 +101,8 @@ export interface ReadConfig {
   fetch: "host" | "direct";
   /** The origins documents' data and images need no question for, normalized; or `"any"`; empty for none. */
   origins: string[] | "any";
-  /** What an editor offers: the scopes it suggests, empty for none. */
-  editor: { suggest: string[] };
+  /** What an editor offers: the scopes it suggests, empty for none, and the file of the host's object types. */
+  editor: { suggest: string[]; objectTypes?: string };
 }
 
 /** What is wrong with a configuration: every problem found, each with where it is. */

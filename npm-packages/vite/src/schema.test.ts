@@ -22,7 +22,7 @@ const EVERY_KEY = {
   libraries: ["d3", { name: "chart.js", imports: ["chart.js/auto"] }],
   registries: { "@kit": "https://npm.kit.example/", "*": "https://registry.npmjs.org/" },
   fetch: "direct",
-  editor: { suggest: ["@acme"] },
+  editor: { suggest: ["@acme"], objectTypes: "./object-types.json" },
 };
 
 describe("compmd.config.schema.json", () => {
@@ -51,6 +51,8 @@ describe("compmd.config.schema.json", () => {
       { editor: { suggest: ["acme"] } },
       { editor: { offer: [] } },
       { editor: ["@acme"] },
+      { editor: { objectTypes: "/etc/types.json" } },
+      { editor: { objectTypes: "./types.yaml" } },
     ]) {
       expect(() => readConfig(wrong), JSON.stringify(wrong)).toThrow();
       expect(validate(wrong), JSON.stringify(wrong)).toBe(false);

@@ -225,6 +225,7 @@ mod drawing;
 mod inlay_hints;
 mod links;
 mod markdown_files;
+mod object_types;
 mod own_packs;
 mod preview;
 mod registry;

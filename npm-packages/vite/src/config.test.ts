@@ -161,11 +161,16 @@ describe("readConfig", () => {
     expect(readConfig({ editor: { suggest: ["@acme", "@kit"] } }).editor).toEqual({ suggest: ["@acme", "@kit"] });
     expect(readConfig({ editor: {} }).editor).toEqual({ suggest: [] });
     expect(problemsOf({ editor: { suggest: ["acme", "@ok"], offer: true } })).toEqual([
-      "editor.offer: not a key of `editor`; it takes suggest",
+      "editor.offer: not a key of `editor`; it takes suggest, objectTypes",
       "editor.suggest: `acme` isn't a scope, such as `@acme`",
     ]);
     expect(problemsOf({ editor: { suggest: "@acme" } })).toEqual(['editor.suggest: a list of scopes, such as `["@acme"]`']);
     expect(problemsOf({ editor: ["@acme"] })).toEqual(['editor: an object, such as `{ "suggest": ["@acme"] }`']);
+  });
+
+  it("reads the file of the host's object types, for an editor", () => {
+    expect(readConfig({ editor: { objectTypes: "./object-types.json" } }).editor).toEqual({ suggest: [], objectTypes: "./object-types.json" });
+    expect(problemsOf({ editor: { objectTypes: "/etc/types.json" } })).toEqual(['editor.objectTypes: the path of a JSON file from this folder, such as `"./object-types.json"`']);
   });
 
   it("names where the configuration came from", () => {

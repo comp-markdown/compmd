@@ -51,7 +51,7 @@ export interface ProjectConfig {
   registries: Record<string, string>;
   fetch: "host" | "direct";
   origins: string[] | "any";
-  editor: { suggest: string[] };
+  editor: { suggest: string[]; objectTypes?: string };
 }
 
 /** What reading a configuration gave: it, or every problem it has, or why the project couldn't be read. */

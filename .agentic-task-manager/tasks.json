@@ -24749,7 +24749,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 1 and 8:\n\n- `compmd::cel::Pure`: a variable typed by an object type, its value an object, read through `Objects`; pure conformance cases with object variables;\n- `npm-packages/wasm/`: `Request.types`, a synchronous `objectField(type, id, field)` (returns JSON, `undefined` when unset, throws on a failed read), the same for `pure`;\n- the TypeScript types, tests, and the wasm package's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-509017ce7e2d"
       ],
@@ -24758,7 +24758,7 @@
         "npm-packages/wasm/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T23:02:17Z",
+      "updated_at": "2026-12-01T23:25:00Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24787,10 +24787,45 @@
           "kind": "note",
           "text": "From CMD-518: W128 is now under *Only in the Rust crate* in the developers guide, chapter 26 (the crate takes types with `Processor::declaring`). Once the WebAssembly request takes `types` and `sources`, move it to *Stage 4a, load* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24. The request gives `sources` beside `types` (spec §8.6, §13.2).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T23:20:15Z",
+          "kind": "review",
+          "text": "CR-274: Host object types: pure expressions and the WebAssembly build",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T23:24:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-274 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T23:25:00Z",
+          "kind": "outcome",
+          "text": "Host objects in pure expressions (a variable typed by an object type, read through an ObjectReader) and in @compmd/processor: Request.types and sources, objectField for process, OpenDocument and PureExpression; W128 at stage 4a in the guides. Approved in CR-274.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T23:02:17Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d4710939c550e4b65daa3f9c3b4bc93c5afc6830",
+      "code_reviews": [
+        {
+          "id": "01a233e8-a80e-77fa-a5c1-e399e0d20ae3",
+          "ref": "CR-274"
+        }
+      ],
+      "review_requested_at": "2026-12-01T23:20:15Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T23:20:15Z",
+          "to": "2026-12-01T23:24:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T23:25:00Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23333-ad42-7212-a82b-ff694634a984",
@@ -24995,7 +25030,7 @@
       "description": "[The design](docs/host-object-types.md), decision 2 (*The language server gets the same set*, Q3 settled with the maintainer on 2026-12-01): the editor checks a document with the host's object types, as processing does (CMD-518, `Processor::declaring`), so it refuses what processing refuses.\n\n## What changes\n\n- **The setting:** `objectTypes`, `{types, sources}` (the declarations and each `host:` source's type, as `context.json` gives them), through `initializationOptions` and `workspace/didChangeConfiguration` (`crates/lsp/src/settings.rs`), for an app that runs the server and sends a new set when its types change.\n- **The project file:** an `objectTypes` entry in `compmd.config.json` (`crates/project`) naming a JSON file of the same shape, which the app writes out, for an editor its user starts; the server reads it again when it changes.\n- **The setting wins** when both are given. Without either, the server checks as a host with no types does: `md.data.<source>` is `dyn`.\n- **Declarations the host got wrong** (`ObjectTypes::new` and `with_sources` refuse them) are shown once, as a message to the user, and the server checks as with none.\n- Completion and hover on `md.data.book.` list the type's fields with their labels and docs.\n\n## Tests\n\nThe server's tests: a document with `md.data.book.autor` and `md.data.book == \"book-17\"` shows F024 with the setting, with the file, and not with neither; a changed setting checks again; refused declarations. The project crate's tests for the entry. The editors' docs and the language server's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-509017ce7e2d"
       ],
@@ -25005,7 +25040,7 @@
         "crates/lsp/README.md"
       ],
       "created_at": "2026-12-01T22:15:03Z",
-      "updated_at": "2026-12-01T22:15:03Z",
+      "updated_at": "2026-12-01T23:20:19Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25015,7 +25050,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 523
+      "number": 523,
+      "started_at": "2026-12-01T23:20:19Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a233ba-c1d8-74b9-80bb-09fecba4b849",

@@ -83,7 +83,7 @@ impl Default for MarkdownSettings {
 
 /// The `compmd` settings, every default filled in; what isn't a setting is ignored.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub(crate) struct Settings {
     pub(crate) packs: PackSettings,
     pub(crate) preview: PreviewSettings,
@@ -92,6 +92,9 @@ pub(crate) struct Settings {
     pub(crate) markdown: MarkdownSettings,
     pub(crate) tables: TableSettings,
     pub(crate) links: LinkSettings,
+    /// The host's object types (`object_types::Declared`), as the client sends them: read on their own, so declarations
+    /// of the wrong shape are said and leave the other settings as they are.
+    pub(crate) object_types: Option<serde_json::Value>,
 }
 
 impl Settings {
@@ -174,6 +177,24 @@ mod tests {
         assert!(Settings::default().links.follows_wiki());
         let wiki = Settings::from_value(&json!({ "links": { "wiki": false } }));
         assert!(wiki.links.completes() && !wiki.links.follows_wiki());
+    }
+
+    #[test]
+    fn the_host_s_object_types_come_as_they_are_sent() {
+        assert_eq!(Settings::default().object_types, None);
+        let sent = json!({ "objectTypes": { "types": [], "sources": {} }, "trace": "messages" });
+        let settings = Settings::from_value(&sent);
+        assert_eq!(
+            settings.object_types,
+            Some(json!({ "types": [], "sources": {} }))
+        );
+        assert_eq!(settings.trace, Trace::Messages);
+        let wrong = Settings::from_value(&json!({ "objectTypes": 3, "trace": "messages" }));
+        assert_eq!(
+            (wrong.object_types, wrong.trace),
+            (Some(json!(3)), Trace::Messages),
+            "read on their own, the others kept"
+        );
     }
 
     #[test]

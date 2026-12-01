@@ -34,6 +34,7 @@ use crate::features::inlay_hints::{self, ValueLabel};
 use crate::features::{self, Asked, DocumentRequest};
 use crate::fetched_packs::FetchedPacks;
 use crate::files::{EditorFiles, OpenTexts};
+use crate::object_types::{self, Declared, SettingTypes};
 use crate::own_packs::Unregistered;
 use crate::pack_components::{PackComponent, pack_components};
 use crate::places::Places;
@@ -96,6 +97,8 @@ pub(crate) enum Output {
     },
     /// Something for the editor's log.
     Log(String),
+    /// Something the writer is told, once however often it is posted: the host's object types refused.
+    Message(String),
     /// The answer to a request.
     Response(Response),
     /// The document imports one of CompMD's own packs its site can't load: the writer is asked whether to add its
@@ -125,6 +128,8 @@ pub(crate) struct Document {
     pub(crate) text: String,
     /// The editor's version of the text.
     pub(crate) version: i32,
+    /// The host's object types the `objectTypes` setting gives, as the server holds them now.
+    pub(crate) setting_types: SettingTypes,
 }
 
 /// The time now, in nanoseconds since 1970, for `md.now()`.
@@ -163,17 +168,20 @@ struct Processed {
     suggest: Vec<String>,
     /// What the preview's page is given to process it the same.
     page: PageRequest,
+    /// Why the host's object types couldn't be had, or were refused, for the writer.
+    types_refused: Option<String>,
 }
 
 /// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
 /// from registries (CompMD's own from `own` when the configuration names no registry for them), its components
-/// analysed, a `.md` file with wiki links when `markdown_wiki_links`; or why the project can't be read.
+/// analysed, a `.md` file with wiki links when `markdown_wiki_links`, and checked with the host's object types, the
+/// setting's (`setting`) or the project's file's; or why the project can't be read.
 fn process(
     (path, root): (&Path, &Path),
     text: &str,
     open: &OpenTexts,
     (fetched, own): (&FetchedPacks, &str),
-    markdown_wiki_links: bool,
+    (markdown_wiki_links, setting): (bool, Option<Declared>),
 ) -> Result<Processed, String> {
     let Project {
         listed,
@@ -182,7 +190,9 @@ fn process(
         registries,
         site_fetches_own,
         suggest,
+        object_types,
     } = Project::read(root, own)?;
+    let (types, types_refused) = object_types::chosen(setting, object_types);
     translated.policy.refused.extend(fetched.refused().clone());
     let reads = Rc::new(RefCell::new(Reads::default()));
     let (allowed, allowed_origins) = match translated.allowed_origins {
@@ -214,9 +224,14 @@ fn process(
         Box::new(installed),
         fetched.source(),
     ]);
-    let processor = Processor::new(relative(path, root), text)
+    let parsed = Processor::new(relative(path, root), text)
         .parse(&parse_options(path, markdown_wiki_links))
-        .analysing(ComponentReader)
+        .analysing(ComponentReader);
+    let parsed = match types {
+        Some(types) => parsed.declaring(types),
+        None => parsed,
+    };
+    let processor = parsed
         .resolve_with(
             Recorded::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
             Recorded::new(packs, &reads),
@@ -237,6 +252,7 @@ fn process(
         site_fetches_own,
         suggest,
         page,
+        types_refused,
     })
 }
 
@@ -291,13 +307,14 @@ impl Worker {
             } = &self.document;
             let own = self.registry.own();
             let markdown_wiki_links = index.wiki_links().in_markdown_files;
+            let setting = self.document.setting_types.get();
             let processed = catch_unwind(AssertUnwindSafe(|| {
                 process(
                     (path, root),
                     text,
                     &self.open,
                     (&self.fetched, own),
-                    markdown_wiki_links,
+                    (markdown_wiki_links, setting),
                 )
             }));
             let Ok(Ok(Processed {
@@ -321,7 +338,11 @@ impl Worker {
                 site_fetches_own,
                 suggest,
                 page,
+                types_refused,
             })) => {
+                if let Some(why) = types_refused {
+                    let _ = self.output.send(Output::Message(why));
+                }
                 self.places = places;
                 self.preview.processed(page);
                 self.suggest(registries, &suggest);

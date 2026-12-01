@@ -22,6 +22,15 @@ fn project() -> PathBuf {
 
 /// A worker for `text`, the document `a.comp.md` in `root`: its job queue and what it posts.
 fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
+    worker_with(root, text, SettingTypes::default())
+}
+
+/// [`worker`], with the host's object types the setting gives, `setting_types`.
+fn worker_with(
+    root: &Path,
+    text: &str,
+    setting_types: SettingTypes,
+) -> (Sender<Job>, Receiver<Output>) {
     let path = root.join("a.comp.md");
     let uri: Uri = url::Url::from_file_path(&path)
         .expect("a file URL")
@@ -35,6 +44,7 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
         index: crate::project_index::ProjectIndex::new(root.to_path_buf()),
         text: text.to_owned(),
         version: 1,
+        setting_types,
     };
     let (jobs, received) = unbounded();
     let (output, posted) = unbounded();
@@ -83,6 +93,7 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
                 return (version, codes);
             }
             Output::Log(_)
+            | Output::Message(_)
             | Output::Response(_)
             | Output::Question { .. }
             | Output::Preview { .. }
@@ -90,6 +101,88 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
             | Output::ValuesChanged => {}
         }
     }
+}
+
+/// A document reading `md.data.book`, a `host:` source, with a field `Book` lacks and a comparison with a string.
+const BOOK_DOCUMENT: &str = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n:value[x]{of=(md.data.book.autor)}\n\n:value[y]{of=(md.data.book == \"book-17\" ? \"same\" : \"other\")}\n";
+
+/// The host's declarations of `Book`, with the source `book` of that type.
+fn book_types() -> crate::object_types::Declared {
+    crate::object_types::Declared::from_value(
+        &serde_json::json!({
+            "types": [{ "id": "Book", "label": "Book", "fields": [{ "id": "author", "label": "Author", "type": "string" }] }],
+            "sources": { "book": "Book" }
+        }),
+        "the test",
+    )
+    .expect("declarations")
+}
+
+#[test]
+fn a_document_is_checked_with_the_host_s_object_types_from_the_setting_or_the_file() {
+    // Neither: `md.data.book` is `dyn`, so nothing is refused when checked. The editor gives no host data, so the
+    // source is null (F026): reading `autor` of null fails when evaluated, and the comparison is false.
+    let root = project();
+    let f024s = |codes: &[String]| codes.iter().filter(|code| *code == "F024").count();
+    let (jobs, posted) = worker(&root, BOOK_DOCUMENT);
+    let (_, plain) = codes(&posted);
+    assert_eq!(f024s(&plain), 1, "{plain:?}");
+    let _ = jobs.send(Job::Close);
+
+    // The setting: both found when checked.
+    let setting = SettingTypes::default();
+    setting.set(Some(book_types()));
+    let (jobs, posted) = worker_with(&root, BOOK_DOCUMENT, setting.clone());
+    let (_, typed) = codes(&posted);
+    assert_eq!(f024s(&typed), 2, "{typed:?}");
+    // The setting changed: the document is checked again with what it is now.
+    setting.set(None);
+    let _ = jobs.send(Job::Reload);
+    let (_, again) = codes(&posted);
+    assert_eq!(f024s(&again), 1, "{again:?}");
+    let _ = jobs.send(Job::Close);
+
+    // The file the configuration names.
+    fs::write(
+        root.join("compmd.config.json"),
+        r#"{"editor": {"objectTypes": "./object-types.json"}}"#,
+    )
+    .expect("written");
+    fs::write(
+        root.join("object-types.json"),
+        r#"{"types": [{"id": "Book", "label": "Book", "fields": [{"id": "author", "label": "Author", "type": "string"}]}], "sources": {"book": "Book"}}"#,
+    )
+    .expect("written");
+    let (jobs, posted) = worker(&root, BOOK_DOCUMENT);
+    let (_, filed) = codes(&posted);
+    assert_eq!(f024s(&filed), 2, "{filed:?}");
+    let _ = jobs.send(Job::Close);
+}
+
+#[test]
+fn refused_declarations_are_said_and_the_document_checked_without_them() {
+    let root = project();
+    let setting = SettingTypes::default();
+    let mut refused = book_types();
+    refused.sources.insert("book".into(), "Shelf".into());
+    setting.set(Some(refused));
+    let (jobs, posted) = worker_with(&root, BOOK_DOCUMENT, setting);
+    let message = loop {
+        if let Output::Message(message) = posted.recv().expect("posted") {
+            break message;
+        }
+    };
+    assert!(
+        message.contains("`Shelf` names no declared type"),
+        "{message}"
+    );
+    let (_, codes) = codes(&posted);
+    assert_eq!(
+        codes.iter().filter(|code| *code == "F024").count(),
+        1,
+        "checked without them, as with none: {codes:?}"
+    );
+    let _ = jobs.send(Job::Close);
 }
 
 /// A change of the line `line` from `from` to `to` (UTF-16 columns) into `text`.

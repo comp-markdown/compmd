@@ -54,6 +54,7 @@ use crate::features::{
 };
 use crate::files::OpenTexts;
 use crate::links::wiki_links::WikiLinks;
+use crate::object_types::{Declared, SettingTypes};
 use crate::own_packs::NPM;
 use crate::pack_index::INDEX;
 use crate::plain_markdown_file::is_plain_markdown_file;
@@ -104,6 +105,10 @@ struct Server {
     refreshes_inlay_hints: bool,
     /// Each root's project index, made when its first document opens (decision 15).
     indexes: HashMap<PathBuf, Arc<ProjectIndex>>,
+    /// The host's object types the `objectTypes` setting gives, which every document's worker processes with.
+    setting_types: SettingTypes,
+    /// What the writer was told (`Output::Message`), each once.
+    told: HashSet<String>,
 }
 
 /// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
@@ -359,6 +364,9 @@ impl Server {
         }
         let wiki_links = WikiLinks::of(&settings);
         let wiki_switched = wiki_links != WikiLinks::of(&self.settings);
+        if settings.object_types != self.settings.object_types {
+            self.set_object_types(settings.object_types.as_ref());
+        }
         self.settings = settings;
         if markdown_switched {
             self.markdown_switched();
@@ -371,6 +379,29 @@ impl Server {
         }
         if values_switched && !self.documents.is_empty() {
             self.refresh_inlay_hints();
+        }
+    }
+
+    /// The `objectTypes` setting changed to `sent`: read, or the writer told why it can't be, and every document
+    /// processed again when what its workers check with changed.
+    fn set_object_types(&mut self, sent: Option<&Value>) {
+        let declared = sent.and_then(|sent| {
+            Declared::from_value(sent, "the objectTypes setting")
+                .map_err(|why| self.tell(why))
+                .ok()
+        });
+        if self.setting_types.set(declared) {
+            self.reload_all();
+        }
+    }
+
+    /// Tells the writer `message`, once.
+    fn tell(&mut self, message: String) {
+        if self.told.insert(message.clone()) {
+            self.notify::<ShowMessage>(ShowMessageParams {
+                typ: MessageType::WARNING,
+                message,
+            });
         }
     }
 
@@ -459,6 +490,7 @@ impl Server {
                 });
             }
             Output::Log(message) => self.log(message),
+            Output::Message(message) => self.tell(message),
             Output::Response(response) => self.respond(response),
             Output::Question { root, add } => self.ask_to_add(root, &add),
             Output::Preview { id, url } => self.open_preview(id, &url),
@@ -689,6 +721,7 @@ impl Server {
             index,
             text: text_document.text,
             version: text_document.version,
+            setting_types: self.setting_types.clone(),
         };
         let (jobs, received) = unbounded();
         let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
@@ -833,6 +866,8 @@ fn serve_with(
         }),
         refreshes_inlay_hints: inlay_hints::takes_refreshes(&initialize.capabilities),
         indexes: HashMap::new(),
+        setting_types: SettingTypes::default(),
+        told: HashSet::new(),
     };
     server.set_settings(settings);
     if registers_watched_files(&initialize.capabilities) {

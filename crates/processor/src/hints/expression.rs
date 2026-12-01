@@ -301,6 +301,7 @@ fn resolve(scope: &cel::Scope, segments: &[&str]) -> Option<Type> {
     for segment in rest {
         ty = match ty {
             Type::Record(fields) => fields.get(*segment)?.clone(),
+            Type::Object(object) => object.field(segment)?.1,
             Type::Map(_, value) => (*value).clone(),
             Type::Dyn => Type::Dyn,
             _ => return None,
@@ -309,19 +310,43 @@ fn resolve(scope: &cel::Scope, segments: &[&str]) -> Option<Type> {
     Some(ty)
 }
 
-/// The fields a value of type `ty` has, or the fields of each of its elements, as `name: type`.
+/// The fields a value of type `ty` has, or the fields of each of its elements, as `name: type`: a record's, or one of
+/// a host's objects' (spec §8.6), in declared order.
 fn fields(ty: &Type) -> Vec<(String, Type)> {
     match ty {
         Type::Record(fields) => fields
             .iter()
             .map(|(name, ty)| (name.clone(), ty.clone()))
             .collect(),
+        Type::Object(object) => object
+            .field_names()
+            .filter_map(|name| Some((name.to_string(), object.field(name)?.1)))
+            .collect(),
         Type::List(element) => match &**element {
-            Type::Record(_) => fields(element),
+            Type::Record(_) | Type::Object(_) => fields(element),
             _ => Vec::new(),
         },
         _ => Vec::new(),
     }
+}
+
+/// What a field `name` of one of a host's objects, of type `parent`, is, for its hover and completion: its label beside
+/// its identifier when they differ, its type's, and its `doc` (spec §8.6).
+fn object_field_about(parent: &Type, name: &str) -> Option<String> {
+    let Type::Object(object) = parent else {
+        return None;
+    };
+    let (field, _) = object.field(name)?;
+    let named = if field.label == field.id {
+        format!("`{}`", field.id)
+    } else {
+        format!("`{}` (`{}`)", field.label, field.id)
+    };
+    let about = format!("{named}, a field of `{object}`");
+    Some(match &field.doc {
+        Some(doc) => format!("{about}\n\n{doc}"),
+        None => about,
+    })
 }
 
 /// The hint on the path that ends at `end` of `text` and starts at `start`, whose caret is at `at`, with the names
@@ -349,9 +374,16 @@ fn path(
     }
     let named = &segments[..=step];
     let ty = resolve(&scope, named);
+    let parent = if step == 0 {
+        None
+    } else {
+        resolve(&scope, &segments[..step])
+    };
     let about = match ty {
         None => sees.scope.missing_space(&named.join(".")),
-        Some(_) => None,
+        Some(_) => parent
+            .as_ref()
+            .and_then(|parent| object_field_about(parent, segments[step])),
     }
     .or_else(|| about(place, sees, named, locals));
     let name = NameHint {
@@ -365,11 +397,6 @@ fn path(
             .into_iter()
             .map(|(name, ty)| format!("{name}: {ty}"))
             .collect(),
-    };
-    let parent = if step == 0 {
-        None
-    } else {
-        resolve(&scope, &segments[..step])
     };
     let siblings: Vec<(String, Type)> = match &parent {
         None if step == 0 => scope
@@ -386,7 +413,12 @@ fn path(
     };
     let mut completions: Vec<Completion> = siblings
         .iter()
-        .map(|(name, ty)| Completion::new(name, Some(ty.to_string())))
+        .map(|(name, ty)| Completion {
+            doc: parent
+                .as_ref()
+                .and_then(|parent| object_field_about(parent, name)),
+            ..Completion::new(name, Some(ty.to_string()))
+        })
         .collect();
     if segments[..step] == ["md"] {
         completions.extend(

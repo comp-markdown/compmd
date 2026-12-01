@@ -4,11 +4,13 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::path::Path;
 
 use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
 use compmd_project::{Config, DiskFiles, PackFolders, Translated, config_of, integrities};
 
+use crate::object_types::Declared;
 use crate::own_packs::{SCOPE, site_fetches};
 
 /// A project as its documents are processed in it.
@@ -26,6 +28,18 @@ pub(crate) struct Project {
     pub(crate) site_fetches_own: bool,
     /// The scopes its configuration suggests packs from (`editor.suggest`), besides CompMD's own.
     pub(crate) suggest: Vec<String>,
+    /// The host's object types from the file its configuration names (`editor.objectTypes`), or why it can't be read.
+    pub(crate) object_types: Option<Result<Declared, String>>,
+}
+
+/// The host's object types in the file `path` names, from `root`, or why they can't be read.
+fn object_types_file(root: &Path, path: &str) -> Result<Declared, String> {
+    let from = format!("{path} (editor.objectTypes in compmd.config.json)");
+    let text = fs::read_to_string(root.join(path))
+        .map_err(|error| format!("{from} can't be read: {error}"))?;
+    let value: serde_json::Value =
+        serde_json::from_str(&text).map_err(|error| format!("{from} isn't JSON: {error}"))?;
+    Declared::from_value(&value, &from)
 }
 
 /// The registry rules' options for `config` in the editor: its registries, with `own` for CompMD's own packs when it
@@ -77,6 +91,11 @@ impl Project {
             translated,
             registries: registry_options(&config, own),
             site_fetches_own: site_fetches(&config.registries),
+            object_types: config
+                .editor
+                .object_types
+                .as_deref()
+                .map(|path| object_types_file(root, path)),
             suggest: config.editor.suggest,
         })
     }
@@ -120,5 +139,29 @@ mod tests {
             !options.registries.contains_key(SCOPE),
             "the site's own registry for every scope"
         );
+    }
+
+    #[test]
+    fn the_object_types_file_is_read_or_says_why_not() {
+        let root =
+            std::env::temp_dir().join(format!("compmd-lsp-object-types-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).expect("a folder");
+        let write = |name: &str, text: &str| fs::write(root.join(name), text).expect("written");
+        write("types.json", r#"{"types": [], "sources": {}}"#);
+        write("broken.json", "{");
+        write("wrong.json", r#"{"type": []}"#);
+        assert_eq!(
+            object_types_file(&root, "./types.json"),
+            Ok(Declared::default())
+        );
+        let why = |path: &str| object_types_file(&root, path).expect_err("not read");
+        assert!(
+            why("./gone.json").starts_with(
+                "./gone.json (editor.objectTypes in compmd.config.json) can't be read"
+            )
+        );
+        assert!(why("./broken.json").contains("isn't JSON"));
+        assert!(why("./wrong.json").contains("isn't the host's object types"));
     }
 }

@@ -63,6 +63,9 @@ fn config_json(config: &Config) -> Value {
     if let Some(bytes) = config.max_pack_size {
         read["maxPackSize"] = json!(bytes);
     }
+    if let Some(path) = &config.editor.object_types {
+        read["editor"]["objectTypes"] = json!(path);
+    }
     read
 }
 
