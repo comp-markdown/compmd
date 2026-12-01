@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 520,
+    "next_number": 521,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24556,7 +24556,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 4 to 7, in `crates/processor/src/cel/`:\n\n- `Value::Object { ty, id }` and the empty object;\n- a field read through `Objects`, once per processing and kept (failures too), costing a step plus the size of the first answer;\n- an unset field: the empty object, none, the `default` or the zero value;\n- a value that doesn't fit its field reads as default/none, counted for one warning per type and field;\n- `has()`, `.?`, identity equality (the empty object equals nothing; different types are false through `dyn`), `in` by identity;\n- a failed read is an error with the host's message;\n- optional entries in literals evaluated.\n\nTests for the *Examples* rows that are expressions, and a cycle (`task.parent.parent.name`).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508e4b9763b1"
       ],
@@ -24564,7 +24564,7 @@
         "crates/processor/src/cel/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T19:04:42Z",
+      "updated_at": "2026-12-01T20:01:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24577,7 +24577,43 @@
       "number": 517,
       "started_at": "2026-12-01T19:00:59Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "a89a8fc574e3040f42f6a159f924f28fe221afd9"
+      "commit": "497392efa147da8ff2b19a6f05109b2eaaa4ae4e",
+      "code_reviews": [
+        {
+          "id": "01a2330d-339c-75b1-9689-f86822d38132",
+          "ref": "CR-269"
+        }
+      ],
+      "review_requested_at": "2026-12-01T19:20:33Z",
+      "notes": [
+        {
+          "at": "2026-12-01T19:20:33Z",
+          "kind": "review",
+          "text": "CR-269: Host object types: the evaluator and reads",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T20:00:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-269 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T20:01:05Z",
+          "kind": "outcome",
+          "text": "The evaluator reads host objects through a per-processing reader; approved in CR-269.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T19:20:33Z",
+          "to": "2026-12-01T20:00:55Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T20:01:05Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-509017ce7e2d",
@@ -24590,7 +24626,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 1, 4, 7 and 9, for a document:\n\n- `crates/processor/src/load/`: a `host:` source given as `{\"$object\": …}` (or a list of them) becomes objects; `$object` reserved in plain host data; a source with no record is the empty object;\n- the warning for values that don't fit their field (the W code from the spec);\n- `{{…}}` and `:value` show an optional's value or nothing (§8.1, §8.4), for every optional;\n- `each` binds its variable to an object; an object shown or passed to a param is F024;\n- the conformance harness reads `types` and `objects` from `context.json`; the spec's new cases pass;\n- the processor's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508f9f797d40"
       ],
@@ -24601,7 +24637,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T16:58:52Z",
+      "updated_at": "2026-12-01T20:01:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24625,7 +24661,9 @@
           "text": "W128 is listed in the developers guide, chapter 26, under *In the catalogue, not reported*: move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-01T20:01:07Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-509132e1c95e",
@@ -24647,7 +24685,7 @@
         "npm-packages/wasm/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T16:52:35Z",
+      "updated_at": "2026-12-01T20:07:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24664,8 +24702,48 @@
           "kind": "note",
           "text": "From CMD-515: `Pure` doesn’t take a host’s `ObjectTypes` and `Objects` yet. This task adds them to `Pure`, and the pure runner reads `types` and `objects` from `case.json`.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T20:07:52Z",
+          "kind": "note",
+          "text": "From CMD-518: W128 stays in the developers guide (chapter 26) under *In the catalogue, not reported*, since its trigger goes through the WebAssembly request, which takes object types in this task. Move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
+          "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a23333-ad42-7212-a82b-ff694634a984",
+      "name": "Website: one reading page for every section",
+      "type": "polish",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Agreed with the user in CR-263 (c4 to c6, 2026-12-01): every section that is read, Spec, the guides, the blog and Components, renders through one page, so its title, column and text sit at the same place to the eye.\n\n## What changes\n- **`website/src/ReadingPage.svelte`**: the header, a status bar, the text column, the side lists when a page has them, and the footer; its rules in one stylesheet. The spec page, the guides, the blog's layout and the Components page render through it, and lose their own rules for the frame.\n- **A status bar on every section**, one line saying what it is (Blog: what it is and its feed; Components: the pack index), so every title sits at the same height.\n- **One column, 48 rem, centred in the window.** On the spec and the chapters, the contents in the left margin and *On this page* in the right, beside the column; below 1200 px they fold as now.\n- **Cards in the column**: the guides' books and the packs, two a row.\n- **One body size**, `.spec`'s, the blog's included (15 px today).\n- **Left as they are**: the landing page and the playground.\n\n## Measured before (1440 px)\nTitle's top: Spec and guides 141 px, blog and Components 97 px. Column: chapters 370 px / 749 px, the shelf and Components 208 px / 1024 px, the blog 336 px / 768 px.\n\n## Checks\nA site check that these pages' title and text column start at the same place, at a desktop and a phone width; `cargo make site`; screenshots of each section.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e96cefc8f6"
+      ],
+      "files": [
+        "website/src/",
+        "website/components/",
+        "website/build/",
+        "website/scripts/check.ts"
+      ],
+      "created_at": "2026-12-01T20:02:34Z",
+      "updated_at": "2026-12-01T20:02:34Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T20:02:34Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 520
     }
   ]
 }

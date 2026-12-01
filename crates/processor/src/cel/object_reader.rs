@@ -9,7 +9,7 @@ use crate::host::{Field, FieldType, ObjectTypes, Objects, ReadError};
 use indexmap::IndexMap;
 use serde_json::Value as Json;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::rc::Rc;
 
@@ -28,8 +28,9 @@ pub struct ObjectReader {
     objects: Rc<dyn Objects>,
     /// Each field read, by type, id and field: the host's answer.
     kept: RefCell<HashMap<FieldKey, Answer>>,
-    /// How many values of each type's field didn't fit it.
-    misfits: RefCell<BTreeMap<(String, String), usize>>,
+    /// The records whose value for each type's field didn't fit it, by id: each value counted once, however often
+    /// it is read.
+    misfits: RefCell<BTreeMap<(String, String), BTreeSet<String>>>,
 }
 
 /// Values a host gave for a field that don't fit its type: one W128 (spec §8.6).
@@ -83,10 +84,10 @@ impl ObjectReader {
         self.misfits
             .borrow()
             .iter()
-            .map(|((ty, field), count)| Misfit {
+            .map(|((ty, field), ids)| Misfit {
                 ty: ty.clone(),
                 field: field.clone(),
-                count: *count,
+                count: ids.len(),
             })
             .collect()
     }
@@ -120,7 +121,7 @@ impl ObjectReader {
         };
         let (given, asked) = self.given(object, field);
         let value = given
-            .map(|given| self.read(object.ty(), declared, given.as_ref()))
+            .map(|given| self.read(object, declared, given.as_ref()))
             .map_err(|error| failed(object, field, &error));
         Read { value, asked }
     }
@@ -165,17 +166,17 @@ impl ObjectReader {
         (given, asked)
     }
 
-    /// What `given`, the host's value for `declared` of `ty` (`None` when unset), reads as: by the field's type, or
-    /// as unset when it doesn't fit, counted.
-    fn read(self: &Rc<Self>, ty: &ObjectRef, declared: &Field, given: Option<&Json>) -> Value {
+    /// What `given`, the host's value for `object`'s field `declared` (`None` when unset), reads as: by the field's
+    /// type, or as unset when it doesn't fit, the record counted for that field.
+    fn read(self: &Rc<Self>, object: &Object, declared: &Field, given: Option<&Json>) -> Value {
         let found = given.and_then(|given| {
             let value = self.typed(&declared.field_type, given);
             if value.is_none() {
-                *self
-                    .misfits
+                self.misfits
                     .borrow_mut()
-                    .entry((ty.id().to_string(), declared.id.clone()))
-                    .or_default() += 1;
+                    .entry((object.ty().id().to_string(), declared.id.clone()))
+                    .or_default()
+                    .insert(object.id().unwrap_or_default().to_string());
             }
             value
         });

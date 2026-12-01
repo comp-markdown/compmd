@@ -105,10 +105,11 @@ impl Processor<Expanded> {
         );
         // A block the edit didn't touch may hold an example whose number or place it changed: a document with
         // examples is loaded and expanded whole, as after a reload; so is one whose expansion lists the examples of
-        // the components it uses, which an edit anywhere may change.
+        // the components it uses, which an edit anywhere may change. So is one whose host gives objects: an edit
+        // processes again and reads them again (spec §8.6), and the values that don't fit are the whole document's.
         let lists_examples =
             options.component_examples && super::component_examples::any(&validated);
-        if reload || !validated.examples.is_empty() || lists_examples {
+        if reload || !validated.examples.is_empty() || lists_examples || data.objects.is_some() {
             let mut processor = Processor {
                 diagnostics,
                 state: validated,

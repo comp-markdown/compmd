@@ -201,7 +201,9 @@ impl<'r> Expander<'r> {
                         ..
                     }),
                 ) => Some(env.input(input)),
-                (_, Some(param)) => self.param_value(param, Some(declared), env),
+                (_, Some(param)) => self
+                    .param_value(param, Some(declared), env)
+                    .and_then(|value| self.passed(value, param, env)),
                 (_, None) => None,
             };
             let value = match (value, &declaration.default) {

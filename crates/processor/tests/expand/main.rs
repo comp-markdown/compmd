@@ -9,9 +9,10 @@ mod components;
 mod data;
 mod host_components;
 mod limits;
+mod objects;
 mod tree;
 
-use common::place;
+use common::{CaseHost, place};
 use compmd::context::RenderContext;
 use compmd::expand;
 use compmd::host::{CacheKey, Fetched, LoadedRelease, Needed, Release};
@@ -29,6 +30,8 @@ struct Setup {
     kit: Vec<(&'static str, &'static str)>,
     web: Vec<(&'static str, &'static str, Option<&'static str>)>,
     host: Value,
+    /// The host's objects, as a case's `context.json` writes them: `types` and `objects`.
+    objects: Value,
     inputs: Value,
     allowed: Vec<&'static str>,
     options: expand::Options,
@@ -78,10 +81,11 @@ fn render(input: &str, setup: Setup) -> Rendered {
             ((*url).to_string(), fetched)
         })
         .collect();
-    let host: HashMap<String, Value> = match setup.host {
+    let sources: HashMap<String, Value> = match setup.host {
         Value::Object(sources) => sources.into_iter().collect(),
         _ => HashMap::new(),
     };
+    let host = CaseHost::new(sources, &setup.objects);
     let allowed: Vec<String> = setup
         .allowed
         .iter()

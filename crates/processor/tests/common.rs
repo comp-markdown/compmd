@@ -4,6 +4,10 @@
     reason = "each test file uses some of the helpers, and this file's own build none"
 )]
 
+#[path = "common/case_host.rs"]
+mod case_host;
+
+pub(crate) use case_host::CaseHost;
 use compmd::context::{RenderContext, parse_time};
 use compmd::diagnostic::Diagnostic;
 use compmd::expand::Options;
@@ -186,7 +190,7 @@ pub(crate) struct Setup {
     allowed_origins: AllowedOrigins,
     render: RenderContext,
     remote: Rc<WithPending<HashMap<String, Fetched>>>,
-    host: Rc<WithPending<HashMap<String, Value>>>,
+    host: Rc<WithPending<CaseHost>>,
     pub(crate) options: Options,
 }
 
@@ -244,7 +248,11 @@ impl Setup {
                 inputs: context["inputs"].as_object().cloned().unwrap_or_default(),
             },
             remote: with_pending(&context, "remote", remote(dir, &context)),
-            host: with_pending(&context, "host", host(dir, &context)),
+            host: with_pending(
+                &context,
+                "host",
+                CaseHost::new(host(dir, &context), &context),
+            ),
             options: Options {
                 origins: case["requires"]
                     .as_array()

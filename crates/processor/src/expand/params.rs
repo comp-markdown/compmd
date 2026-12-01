@@ -58,6 +58,17 @@ impl<'r> Expander<'r> {
         Some(value)
     }
 
+    /// `value`, given to a component's param `param`: `None`, with F024, when it is or holds a host's object, which
+    /// a component doesn't take whole (spec §8.6): a component gets JSON, and an object has none of its own.
+    pub(super) fn passed(&mut self, value: Value, param: &Param, env: &Env<'r>) -> Option<Value> {
+        if !holds_object(&value) {
+            return Some(value);
+        }
+        let message = "an object can't be given whole; give its fields, such as with `map`";
+        self.report(Code::F024, env, value_at(param), message.to_string());
+        None
+    }
+
     /// The value of `param` as written: its text, or its expression's value.
     fn written_value(
         &mut self,
@@ -152,7 +163,10 @@ impl<'r> Expander<'r> {
                 });
                 continue;
             }
-            let Some(value) = self.param_value(param, declared, env) else {
+            let Some(value) = self
+                .param_value(param, declared, env)
+                .and_then(|value| self.passed(value, param, env))
+            else {
                 continue;
             };
             let mut previous = value.to_json();
@@ -189,6 +203,17 @@ impl<'r> Expander<'r> {
         }
         out.retain(|out| !matches!(out.value, Value::Null));
         out
+    }
+}
+
+/// Whether `value` is a host's object, or holds one in a list, a map or an optional.
+fn holds_object(value: &Value) -> bool {
+    match value {
+        Value::Object(_) => true,
+        Value::List(items) => items.iter().any(holds_object),
+        Value::Map(entries) => entries.values().any(holds_object),
+        Value::Optional(Some(inner)) => holds_object(inner),
+        _ => false,
     }
 }
 

@@ -186,7 +186,9 @@ pub(super) fn finished(
     language: (Option<String>, Option<String>),
     replaced: Option<Replaced>,
 ) -> Expanded {
-    let diagnostics = diagnostics(&blocks);
+    // The values of a host's objects that didn't fit their fields are known once the blocks have read them.
+    let mut diagnostics = diagnostics(&blocks);
+    diagnostics.extend(loaded.misfits());
     let evaluations = evaluations(&blocks);
     let joined = joins(&children, &blocks);
     if joined {

@@ -314,19 +314,18 @@ fn a_value_that_doesnt_fit_reads_as_unset_and_is_counted_once_per_field() {
         Ok(json!(101))
     );
     assert_eq!(
+        processing.run("size(misfit.counts) + size(atlas.counts)"),
+        Ok(json!(0))
+    );
+    // Each record's value once, however often it is read: two records' counts, one record's pages and rating.
+    let misfit = |field: &str, count| Misfit {
+        ty: "Book".into(),
+        field: field.into(),
+        count,
+    };
+    assert_eq!(
         processing.reader.misfits(),
-        [
-            Misfit {
-                ty: "Book".into(),
-                field: "pages".into(),
-                count: 2
-            },
-            Misfit {
-                ty: "Book".into(),
-                field: "rating".into(),
-                count: 2
-            },
-        ]
+        [misfit("counts", 2), misfit("pages", 1), misfit("rating", 1)]
     );
 }
 

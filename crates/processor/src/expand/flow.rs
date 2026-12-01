@@ -49,7 +49,8 @@ impl<'r> Expander<'r> {
         }
     }
 
-    /// `value`: its `of` as text, in a paragraph of its own unless it is inline.
+    /// `value`: its `of` as text, in a paragraph of its own unless it is inline; an optional's value, or nothing when
+    /// it is none (spec §8.4).
     pub(super) fn value(
         &mut self,
         invocation: &Invocation<'r>,
@@ -59,7 +60,10 @@ impl<'r> Expander<'r> {
     ) {
         let text = self
             .given(given, "of", &named(TypeName::String), env)
-            .and_then(|value| value.written().ok().flatten());
+            .and_then(|value| match value {
+                Value::Optional(None) => Some(String::new()),
+                value => value.written().ok().flatten(),
+            });
         let Some(text) = text else {
             return self.fallback(invocation, env, out);
         };

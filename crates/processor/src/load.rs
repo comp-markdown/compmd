@@ -12,7 +12,7 @@ mod inputs;
 mod schema;
 
 use crate::AllowedOrigins;
-use crate::cel::{Key, Value};
+use crate::cel::{Key, OBJECT_KEY, ObjectReader, Value};
 use crate::context::RenderContext;
 use crate::diagnostic::{Code, Diagnostic, Location, Stage};
 use crate::expanded::Inputs;
@@ -40,6 +40,11 @@ pub(crate) struct Loaded {
     /// The expanded roots of the processed document's examples (spec §7.8), by where each one's fence starts, in code
     /// points: the processor expands them before the document, which places each at its block.
     pub(crate) examples: HashMap<usize, crate::expanded::Root>,
+    /// The reader of the host's objects for this render (spec §8.6), when the host gives any: what it keeps lasts as
+    /// long as the render, and it counts the values that didn't fit their fields.
+    pub(crate) objects: Option<Rc<ObjectReader>>,
+    /// The `from` of the first `host:` source that gave objects, and its file: where W128 is reported.
+    objects_from: Option<(Option<String>, Location)>,
 }
 
 impl Loaded {
@@ -49,6 +54,28 @@ impl Loaded {
             .get(&id)
             .cloned()
             .unwrap_or_else(|| Value::Map(Rc::default()))
+    }
+
+    /// W128 for each type and field whose values the host gave didn't fit it, so far (spec §8.6): at the `from` of
+    /// the first `host:` source that gave objects.
+    pub(crate) fn misfits(&self) -> Vec<Diagnostic> {
+        let (Some(reader), Some((file, at))) = (&self.objects, &self.objects_from) else {
+            return Vec::new();
+        };
+        reader
+            .misfits()
+            .into_iter()
+            .map(|misfit| {
+                let values = if misfit.count == 1 { "value" } else { "values" };
+                let message = format!(
+                    "{} {values} of `{}.{}` don't fit its type; they read as unset",
+                    misfit.count, misfit.ty, misfit.field
+                );
+                Diagnostic::new(Code::W128, *at, message)
+                    .in_file(file.clone())
+                    .in_stage(Stage::Load)
+            })
+            .collect()
     }
 }
 
@@ -140,6 +167,11 @@ pub(crate) fn load(
             pending: Pending::default(),
             data: HashMap::new(),
             examples: HashMap::new(),
+            objects: host
+                .data
+                .objects()
+                .map(|host| ObjectReader::new(host.types, host.objects)),
+            objects_from: None,
         },
     };
     let input = loader.loaded.inputs.value();
@@ -253,8 +285,19 @@ impl Loader<'_, '_> {
             Ok(target) => self.target(import, target),
             Err(why) => Err(Failure::new(why.clone())),
         };
+        let host = matches!(target, Ok(Target::Host(_)));
         let failure = match loaded {
-            Ok(parsed) => return self.typed(id, import, parsed),
+            Ok(parsed) => match host.then(|| self.objects_in(&parsed.value)).flatten() {
+                None => return self.typed(id, import, parsed),
+                Some(Ok(objects)) => {
+                    let file = self.resolved.file(id);
+                    self.loaded
+                        .objects_from
+                        .get_or_insert((file, import.from.at));
+                    return objects;
+                }
+                Some(Err(failure)) => failure,
+            },
             Err(failure) => failure,
         };
         let fallback = self.fallback(id, import);
@@ -320,6 +363,30 @@ impl Loader<'_, '_> {
                 Ok(Parsed::value(value))
             }
         }
+    }
+
+    /// The host's objects a `host:` source gives (spec §8.6): `None` when its data writes none, plain host data; the
+    /// objects, read through this load's reader; or why they can't be, a type the host doesn't declare or a host that
+    /// declares none, since `$object` is reserved.
+    fn objects_in(&self, json: &serde_json::Value) -> Option<Result<Value, Failure>> {
+        let object = |json: &serde_json::Value| json.get(OBJECT_KEY).is_some();
+        let written = match json {
+            serde_json::Value::Array(items) => items.iter().any(object),
+            other => object(other),
+        };
+        if !written {
+            return None;
+        }
+        let read = self
+            .loaded
+            .objects
+            .as_ref()
+            .and_then(|reader| reader.value(json));
+        Some(read.ok_or_else(|| {
+            Failure::new(format!(
+                "the host gave `{OBJECT_KEY}` values that aren't objects of a type it declares"
+            ))
+        }))
     }
 
     /// A data file of the root folder or of a pack, by its extension.

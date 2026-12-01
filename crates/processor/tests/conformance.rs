@@ -17,15 +17,13 @@ use std::path::Path;
 /// The features this processor claims besides being one (spec §13.1): all but the host languages.
 const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
 
-/// Cases of the spec that this processor doesn't build yet, by folder: host object types (CMD-514), which CMD-518
-/// and CMD-519 build, each taking its cases off this list.
-const NOT_YET_BUILT: [&str; 6] = [
-    "expand/host-objects-reads",
-    "expand/host-objects-identity",
-    "expand/host-objects-F024",
-    "expand/host-objects-W128-F026",
+/// Cases of the spec that this processor doesn't build yet, by folder: a host's objects in pure expressions
+/// (CMD-514), which CMD-519 builds; and `expand/host-objects-F024`, whose `book == "book-17"` the checker can't
+/// refuse while a `host:` source is `dyn` when expressions are checked (CMD-518, a question for the maintainer).
+const NOT_YET_BUILT: [&str; 3] = [
     "pure/host-objects",
     "pure/host-objects-unknown-field",
+    "expand/host-objects-F024",
 ];
 
 /// Whether the case in `dir` is one this processor doesn't build yet.

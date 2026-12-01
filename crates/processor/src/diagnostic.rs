@@ -142,6 +142,8 @@ named! {
         /// A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of
         /// strings; the key is ignored.
         W127 = "W127",
+        /// Values a host gave for a field of its object type that don't fit the field's type; they read as unset.
+        W128 = "W128",
     }
 }
 

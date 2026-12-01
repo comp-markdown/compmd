@@ -119,6 +119,21 @@ pub trait Data {
     fn pending(&self, _source: &str) -> bool {
         false
     }
+
+    /// The host's object types and its objects (spec §8.6), when it gives `host:` sources as objects: a source's
+    /// data is then `{"$object": "Book", "id": "book-17"}`, or a list of them. None by default.
+    fn objects(&self) -> Option<HostObjects> {
+        None
+    }
+}
+
+/// A host's object types and its objects, which its `host:` sources give (spec §8.6).
+#[derive(Clone)]
+pub struct HostObjects {
+    /// Its declarations, checked.
+    pub types: Rc<ObjectTypes>,
+    /// Its objects, whose fields are read when an expression reads them.
+    pub objects: Rc<dyn Objects>,
 }
 
 /// The time zones the host knows: the browser's `Intl`, an app's own zone data. The crate carries none.
@@ -372,6 +387,10 @@ impl<T: Data + ?Sized> Data for Rc<T> {
     fn pending(&self, source: &str) -> bool {
         (**self).pending(source)
     }
+
+    fn objects(&self) -> Option<HostObjects> {
+        (**self).objects()
+    }
 }
 
 /// A host's packs, remote data or host data, `held`, with the sources it is still getting, `pending` (spec §6.4,
@@ -429,6 +448,10 @@ impl<T: Data> Data for WithPending<T> {
 
     fn pending(&self, source: &str) -> bool {
         self.pending.contains(source)
+    }
+
+    fn objects(&self) -> Option<HostObjects> {
+        self.held.objects()
     }
 }
 

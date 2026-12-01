@@ -266,7 +266,7 @@ impl<'r> Checker<'r, '_> {
             let at = value_at(param);
             match &param.value {
                 ParamValue::Expr(source) => {
-                    self.expression(source, at, scope, None, "");
+                    self.expression(source, at, scope, None, "", false);
                 }
                 ParamValue::String(parts) => self.string_paths(parts, at, scope),
                 _ => {}
@@ -381,8 +381,10 @@ impl<'r> Checker<'r, '_> {
                 &format!("`{key}` binds an input by its name, not an expression"),
             ),
             (ParamValue::Expr(source), declared_type) => {
-                match self.expression(source, at, scope, Some(&Type::declared(declared_type)), key)
-                {
+                // `:value` shows an optional's value, or nothing when it is none (spec §8.4).
+                let or_optional = target.is(Keyword::Value) && key == "of";
+                let expected = Type::declared(declared_type);
+                match self.expression(source, at, scope, Some(&expected), key, or_optional) {
                     Some(ty) => Verdict::Declared(Some(ty)),
                     None => Verdict::Refused,
                 }
@@ -534,7 +536,7 @@ impl<'r> Checker<'r, '_> {
         let value = &param.value;
         if let ParamValue::Expr(source) = value {
             return self
-                .expression(source, at, scope, Some(&Type::String), key)
+                .expression(source, at, scope, Some(&Type::String), key, false)
                 .is_some();
         }
         if let ParamValue::String(parts) = value {
@@ -551,8 +553,9 @@ impl<'r> Checker<'r, '_> {
         universal != Universal::GridArea || self.names_area(param)
     }
 
-    /// Type-checks an expression written at `at` (its `(`), against what `key` takes: F024 at the column inside
-    /// it. Gives its type.
+    /// Type-checks an expression written at `at` (its `(`), against what `key` takes, or an optional of it when
+    /// `or_optional`, a value shown that may be none (`:value`'s `of`, spec §8.4): F024 at the column inside it.
+    /// Gives its type.
     pub(super) fn expression(
         &mut self,
         source: &str,
@@ -560,6 +563,7 @@ impl<'r> Checker<'r, '_> {
         scope: &Scope,
         expected: Option<&Type>,
         key: &str,
+        or_optional: bool,
     ) -> Option<Type> {
         let inside = Location::new(at.line, at.column + 1);
         let checked = self
@@ -573,7 +577,10 @@ impl<'r> Checker<'r, '_> {
             }
             Ok(ty) => {
                 let fits = expected.is_none_or(|expected| {
-                    ty.fits(expected) || (*expected == Type::Double && ty.is_numeric())
+                    ty.fits(expected)
+                        || (*expected == Type::Double && ty.is_numeric())
+                        || (or_optional
+                            && matches!(&ty, Type::Optional(value) if value.cel().fits(expected)))
                 });
                 if fits {
                     return Some(ty);
