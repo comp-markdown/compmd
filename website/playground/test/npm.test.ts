@@ -136,6 +136,46 @@ describe("the document of data from the web", () => {
   });
 });
 
+describe("a listed pack's demo, `?pack=`", () => {
+  const INDEX = "https://index.compmd.dev/v1/";
+
+  it("is read from the pack index, its pack fetched from npm, and drawn; the menu has it first", async () => {
+    const page = await browser.newPage();
+    const { version } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string };
+    // The index, from the test: the Mermaid pack's entry, with a demo of two diagrams, the second's code in a file the
+    // demo reads. Nothing reaches the network.
+    const demo = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n  data:\n    - from: ./data/talk.yaml\n      as: talk\n---\n\n```mermaid {alt="Draft, then review, then published"}\ngraph LR\n  Draft --> Review --> Published\n```\n\n:: mermaid[The reader asks the host for a page, and the host answers] {code=(md.data.talk.code)}\n';
+    const files: Record<string, string> = {
+      "packs.json": JSON.stringify({ format: 1, packs: [{ name: NAME, versions: [version] }] }),
+      [`packs/${NAME}/${version}.json`]: JSON.stringify({ format: 1, name: NAME, version, demo: { path: "demo.comp.md", files: ["demo.comp.md", "data/talk.yaml"] } }),
+      [`packs/${NAME}/${version}/demo.comp.md`]: demo,
+      [`packs/${NAME}/${version}/data/talk.yaml`]: "code: |\n  sequenceDiagram\n    Reader->>Host: a page\n    Host-->>Reader: the page\n",
+    };
+    const asked: string[] = [];
+    await page.route(`${INDEX}**`, async (route) => {
+      const path = route.request().url().slice(INDEX.length);
+      asked.push(path);
+      const body = files[path];
+      await route.fulfill(body === undefined ? { status: 404 } : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
+    });
+    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?pack=${NAME}`);
+    const frame = await frameWith(page, drawing("Draft, then review, then published"));
+    await expect.poll(() => frame.locator(drawing("The reader asks the host for a page, and the host answers")).count(), { timeout: 10_000 }).toBe(1);
+    expect(asked).toEqual(["packs.json", `packs/${NAME}/${version}.json`, `packs/${NAME}/${version}/demo.comp.md`, `packs/${NAME}/${version}/data/talk.yaml`]);
+    await expect.poll(() => page.locator(".diagnostics li").count(), { timeout: 10_000 }).toBe(0);
+    expect(await page.locator(".document select option").first().textContent()).toBe(`${NAME} ${version}: its demo`);
+    await page.close();
+  });
+
+  it("that the index doesn't list opens a page saying so", async () => {
+    const page = await browser.newPage();
+    await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));
+    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?pack=@kit/maps`);
+    await frameWith(page, "text=the pack index doesn't list @kit/maps");
+    await page.close();
+  });
+});
+
 describe.each(["light", "dark"] as const)("the document of a pack from npm, %s", (scheme) => {
   it("fetches the pack, checks it, and draws its diagrams in the page, with no diagnostics", async () => {
     const page = await browser.newPage({ colorScheme: scheme });

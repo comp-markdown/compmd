@@ -1,6 +1,6 @@
 # The CompMD Playground
 
-A text area on the left, the rendered page on the right, updated as you type, with tabs on what the processor and the sandbox make of it. It opens the documents in its menu, from a tutorial to the spec's complete example, with everything they need bundled: their files, the packs of its configuration, remote and host data. Once loaded it makes no requests, but for a pack a document imports that its configuration doesn't have, which it fetches from npm (below, *Packs*).
+A text area on the left, the rendered page on the right, updated as you type, with tabs on what the processor and the sandbox make of it. It opens the documents in its menu, from a tutorial to the spec's complete example, with everything they need bundled: their files, the packs of its configuration, remote and host data. Once loaded it makes no requests, but for a pack a document imports that its configuration doesn't have, which it fetches from npm (below, *Packs*), and a listed pack's demo, which `?pack=` reads from the pack index.
 
 **Website:** it is the playground at [compmd.dev/playground/](https://compmd.dev/playground/), on the [CompMD website](https://compmd.dev/) with the spec.
 
@@ -11,6 +11,7 @@ A text area on the left, the rendered page on the right, updated as you type, wi
 The playground is a page of the website (`website/playground/`) that embeds the [Developer Tools](../../npm-packages/devtools/README.md) (`@compmd/devtools`): the text, the page, the hint line, the diagnostics, the inputs and the tabs are theirs, and their README says how each works. The playground keeps what is the site's (`src/App.svelte`):
 
 - **The menu of documents** (`src/documents.ts`), each opened in the tools with the files it reads, which show as tabs over the text. `?doc=` opens one, and `?select=` a passage of it: the tools' "Copy link to selection" makes such a link.
+- **A listed pack's demo** (`src/listed-pack.ts`): `?pack=@scope/name`, with `&version=` for a version other than the newest, opens the demo of a pack the [pack index](../../docs/pack-index.md) lists, first in the menu. It is read from `index.compmd.dev`, its entry and the files its demo reads, as the registry companion's section 6 says; the demo imports its pack by name, so the tools fetch the pack from npm, as for any document. Until it is read, the page says so; a pack the index doesn't list, or a demo it can't serve, opens a page saying why. It is what the Components page's **Try it** opens.
 - **The host's stylesheet:** a page's look is its host's, not the document's, so a select in the header, beside the document's, tries eight: the reference look, GitHub-like, Documentation (a serif reading column), Fancy (an aurora behind frosted glass, headings in a moving sheen), Terminal (green phosphor, scanlines and a blinking cursor, dark in either scheme), Magazine (display headlines, a drop cap, pull quotes), Hand-drawn (a notebook page in marker and highlighter, a chalkboard in the dark) and Unstyled (the browser's defaults). Each sets the renderer's tokens, so boxes follow it, and the charts' ink and surface; their series keep their colors, checked for color vision deficiencies. Moving parts stay still for a reader who asks for less motion. They are the Developer Tools' [host styles](../../npm-packages/devtools/README.md#host-styles), a file each, which the site serves beside the playground (`host-styles/`, by `@compmd/devtools/vite`) and the page's frame links: a switch changes the link, reloads no page, and components keep their state. This menu is the playground's only one: the tools' editor has none of its own (the preview's, in the editors and `compmd-pack dev`, is the preview's). The site's framed examples show in the reference one.
 - **The sandbox:** the page renders in [`@compmd/sandbox`](../../npm-packages/sandbox/README.md)'s strict frame (frame mode), one per document, with no network (spec §15): the sandbox's frame documents, which [`@compmd/vite`](../../npm-packages/vite/README.md) builds and serves under `compmd/`, carry its content security policy, so the playground works on any static host and writes no policy itself. **Math** is typeset as MathML by [Temml](https://temml.org), loaded the first time a page has math, in the sandbox's frame runtime.
 - **About:** two short sentences on the first visit say what the playground is for and that the CompMD Inspector tab shows what happens behind the scenes; closed, it comes back from the "i" beside the name. The header has the [CompMD logo](../../branding/README.md) beside the name, and the browser's tab its icon, light or dark as the reader's system is; it also links to the website, the spec and the repository.
@@ -45,6 +46,8 @@ Each document in the menu shows one side of CompMD. The files it reads (its fold
 | `notes` | A long document: field notes, a 52 KB body with 20 charts | `../../npm-packages/wasm/bench/fixtures/notes/`, with the charts of `examples/charts/` |
 | `guides/<book>/<example>` | Each document of the guides' examples, which their **Try it** links open: `guides/developers/quick-start` | `../../guides/<book>/examples/` |
 
+A listed pack's demo isn't in this table: `?pack=` reads it from the pack index (above).
+
 ### Packs
 
 The playground's packs come from its configuration, [`compmd.config.json`](compmd.config.json), which `@compmd/vite` reads at the site's build, as a web app's would: every document gets them, through `virtual:compmd` (`src/documents.ts`), and the site serves their files.
@@ -62,7 +65,7 @@ The playground is a page of the website's build, not a package of its own: the s
 pnpm dev     # the minimermaid pack's module, then the site's dev server, the playground at /playground/
 pnpm build   # the minimermaid pack's module, then the site, the playground at dist/playground/
 pnpm lint    # eslint, tsc, and svelte-check, for the playground's files too
-pnpm test    # with the site's: the documents, every document's page after the tools' splices against processing from scratch, and the document of a pack from npm in Chrome, light and dark, against a local registry (the Mermaid pack built first)
+pnpm test    # with the site's: the documents, every document's page after the tools' splices against processing from scratch, and the document of a pack from npm in Chrome, light and dark, against a local registry (the Mermaid pack built first), with a listed pack's demo read from an index the test serves
 pnpm bench   # the playground's budgets, in Chrome, on the site's build
 ```
 

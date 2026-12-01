@@ -6,14 +6,28 @@
   import { NpmRegistry } from "@compmd/registry";
   import { untrack } from "svelte";
   import { registry, sandbox } from "virtual:compmd";
-  import { EXAMPLES, exampleIndex } from "./documents.ts";
+  import { EXAMPLES, exampleIndex, type Example } from "./documents.ts";
+  import { INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
   import { keep, recall } from "./stored.ts";
   // The site's own header and footer, so the playground is one of its pages.
   import Footer from "../../src/Footer.svelte";
   import Header from "../../src/Header.svelte";
 
-  let chosen = $state(exampleIndex(new URLSearchParams(location.search).get("doc")));
-  const example = $derived(EXAMPLES[chosen]);
+  /** The listed pack whose demo `?pack=` opens, read from the pack index: the Components page's Try it. */
+  const listed = listedPackOf(location.search);
+  /** The menu: that demo first, when the address names one, then the playground's documents. Raw: the tools send them to their worker. */
+  const menu: Example[] = listed ? [openingDemo(listed), ...EXAMPLES] : EXAMPLES;
+  let documents: Example[] = $state.raw(menu);
+  let chosen = $state(exampleIndex(new URLSearchParams(location.search).get("doc"), menu));
+  const example = $derived(documents[chosen]);
+
+  /** Reads the listed pack's demo, or why it can't be had, into the menu's first place, and opens it there if it is chosen. */
+  async function openListed(): Promise<void> {
+    if (!listed) return;
+    const demo = await listedDemo(listed, INDEX, (url) => fetch(url)).catch((error: unknown) => unopenedDemo(listed, error instanceof Error ? error.message : String(error)));
+    documents = [demo, ...documents.slice(1)];
+    if (chosen === 0) tools?.open(demo);
+  }
 
   /**
    * The host's stylesheet the page shows in, remembered between visits: one of the Developer Tools' host styles, which
@@ -34,7 +48,7 @@
   /** The tools, in their element, with the document `?doc=` names and the passage `?select=` names. */
   let tools: DevtoolsHandle | undefined;
   function attach(element: HTMLElement): () => void {
-    const first = EXAMPLES[chosen];
+    const first = documents[chosen];
     if (!first) return () => undefined;
     const select = /[?&]select=([^&]*)/.exec(location.search)?.[1];
     tools = mountDevtools(element, {
@@ -43,27 +57,31 @@
       ...(registries ? { registries } : {}),
       stylesheets: stylesheetOf(hostStyle),
       ...(select === undefined ? {} : { select }),
-      shareLink: (passage) => `${location.origin}${location.pathname}?doc=${example?.id ?? ""}&select=${passage}`,
+      shareLink: (passage) => `${location.origin}${location.pathname}${addressOf(example)}&select=${passage}`,
     });
     // For the bench, which reads the editor's timings.
     (window as { compmdEditor?: DevtoolsHandle }).compmdEditor = tools;
+    void openListed();
     return () => {
       tools?.destroy();
       tools = undefined;
     };
   }
 
-  /** The page's address for the chosen document, `?doc=<id>`, so the address bar holds a link to it. */
+  /** The page's address for `document`: `?doc=<id>`, or a listed pack's demo's `?pack=`. */
+  const addressOf = (document: Example | undefined): string => document?.address ?? `?doc=${document?.id ?? ""}`;
+
+  /** The page's address for the chosen document, so the address bar holds a link to it. */
   function showChosen(): void {
     if (!example) return;
     const url = new URL(location.href);
-    url.search = `?doc=${example.id}`;
+    url.search = addressOf(example);
     history.pushState(null, "", url);
   }
 
   /** Back and forward reopen the document the address names. */
   function openFromAddress(): void {
-    chosen = exampleIndex(new URLSearchParams(location.search).get("doc"));
+    chosen = exampleIndex(new URLSearchParams(location.search).get("doc"), documents);
     if (example) tools?.open(example);
   }
 
@@ -94,7 +112,7 @@
         showChosen();
       }}
     >
-      {#each EXAMPLES as each, i (each.name)}
+      {#each documents as each, i (each.id)}
         <option value={i}>{each.name}</option>
       {/each}
     </select>

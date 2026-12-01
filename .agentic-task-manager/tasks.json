@@ -23558,7 +23558,7 @@
       "description": "I3 of [the pack index](docs/pack-index.md#tasks-it-leads-to): each pack of `compmd-packs/` gives `compmd.demo` (its `demo.comp.md`) and `compmd.preview`, a `preview.png` of its demo, taken once by a script in this repository (the playground, light, 16:9, within 200 KB), and published with each pack's next release.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a23049-2687-7292-98a3-193b47fdb3ff"
       ],
@@ -23567,7 +23567,7 @@
         "tools/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T07:08:04Z",
+      "updated_at": "2026-12-01T07:22:22Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 502,
@@ -23579,7 +23579,24 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-12-01T07:08:04Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "116bdc3b18e578e0293b9a23fd355f8c7488b3d5",
+      "code_reviews": [
+        {
+          "id": "01a2307b-b024-76bd-81ae-a1f736139628",
+          "ref": "CR-258"
+        }
+      ],
+      "review_requested_at": "2026-12-01T07:22:22Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-01T07:22:22Z",
+          "kind": "review",
+          "text": "CR-258: Our packs name their demo and picture",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-193e1a75e461",
@@ -23846,7 +23863,7 @@
       "description": "I11 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `/playground/?pack=@scope/name` opens the pack's demo from its entry, with its files, the pack fetched from npm, as the Components page's Try it needs.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-193c49ad2e3a"
       ],
@@ -23854,7 +23871,7 @@
         "website/playground/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-01T07:22:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 509,
@@ -23864,7 +23881,9 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T07:22:26Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-194504a86f51",

@@ -11,6 +11,8 @@ import { request as configured } from "virtual:compmd";
 export interface Example extends DevtoolsDocument {
   /** What `?doc=` names it by. */
   id: string;
+  /** The playground's address for it, when it isn't `?doc=<id>`: a listed pack's demo's `?pack=`. */
+  address?: string;
   name: string;
   files: SupportingFile[];
 }
@@ -144,7 +146,7 @@ export function supportingFiles(request: Request): SupportingFile[] {
  * An example of `request`, with the playground's packs, policy and ambient packs from its configuration; its own packs,
  * such as the complete example's, over them. Its supporting files show its own packs and the configured ones it names.
  */
-function example(id: string, name: string, request: Request, shows: readonly string[] = []): Example {
+export function example(id: string, name: string, request: Request, shows: readonly string[] = []): Example {
   const shown = Object.fromEntries(Object.entries(configured.packs).filter(([pack]) => shows.includes(pack)));
   return {
     id,
@@ -200,9 +202,9 @@ const guideExamples: Example[] = Object.entries(bundled.guides ?? {}).map(([path
 });
 EXAMPLES.push(...guideExamples);
 
-/** The example `?doc=` names, or the first. */
-export function exampleIndex(id: string | null): number {
-  return Math.max(0, EXAMPLES.findIndex((example) => example.id === id));
+/** The example of `menu` (the playground's own by default) that `?doc=` names, or the first. */
+export function exampleIndex(id: string | null, menu: readonly Example[] = EXAMPLES): number {
+  return Math.max(0, menu.findIndex((example) => example.id === id));
 }
 
 /** The text of an example's document. */
