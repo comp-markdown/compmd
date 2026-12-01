@@ -40,7 +40,11 @@ fn worker(root: &Path, text: &str) -> (Sender<Job>, Receiver<Output>) {
     let (output, posted) = unbounded();
     let (sender, registry) = (
         jobs.clone(),
-        RegistryPacks::start(root.join("cache"), "http://127.0.0.1:9/"),
+        RegistryPacks::start(
+            root.join("cache"),
+            "http://127.0.0.1:9/",
+            "http://127.0.0.1:9/v1/",
+        ),
     );
     thread::spawn(move || {
         let queue = Queue {

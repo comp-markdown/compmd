@@ -50,10 +50,11 @@
 
 7. **What the editor offers beyond the document's configuration: the known packs, set by the writer.** Completion and auto-import can offer a pack the document doesn't import yet, for a component's name or a code block's language (the code renderer a known pack exports that renders it, spec §7.7), from a list of **known packs**:
    - the installed and folder packs (no network);
-   - the packs of the **suggested scopes**: `@comp-markdown` by default, CompMD's own packs, with others the writer adds. The server lists a scope's packs from its registry's search (npm's `/-/v1/search`, by the scope and the keyword `compmd-pack`, which only packs use, [packs from a registry](packs-from-a-registry.md) R6; a registry without search offers only what is installed or cached), fetches each listed pack's latest release, and reads the names and signatures its document exports. A scope is searched once a session, however many documents suggest it; a scope the configuration names no registry for is searched on npm;
-   - a writer turns this off (`compmd.packs.network: false`), and the server then suggests only what is on the machine.
+   - the packs a **pack index** lists ([the pack index](pack-index.md), decision 7; changed 2026-12-01, CMD-510): CompMD's, `https://index.compmd.dev/v1/`, unless the `compmd.packs.index` setting names another (`""` for none). The server reads its `packs.json`, then each listed pack's newest entry, and offers the components each entry describes, with their signatures, as the parse tree writes them (`Signature::from_json`), and the pack's description; the built-ins aren't offered, since the processor has them. It reads the index once for the server, again after an hour, and keeps its files in the user's cache: `packs.json` used as it was when the index can't be reached, an entry for good, since an entry never changes. What it couldn't read is in the editor's log. An index's packs come after the others, and a pack the project or a suggested scope already offers isn't offered again. Choosing one imports it, and the pack is then fetched from its registry as any is (decision 6): the index only suggests;
+   - the packs of the **suggested scopes**, a team's own or private ones, which the project and the writer add (before 2026-12-01, `@comp-markdown` by default, whose packs the index now lists). The server lists a scope's packs from its registry's search (npm's `/-/v1/search`, by the scope and the keyword `compmd-pack`, which only packs use, [packs from a registry](packs-from-a-registry.md) R6; a registry without search offers only what is installed or cached), fetches each listed pack's latest release, and reads the names and signatures its document exports. A scope is searched once a session, however many documents suggest it; a scope the configuration names no registry for is searched on npm;
+   - a writer turns this off (`compmd.packs.network: false`), and the server then suggests only what is on the machine, the index's files it kept included.
 
-   The writer adds scopes in the editor's settings (decision 12), and a project adds its own for everyone who opens it, in `compmd.config.json`'s `editor.suggest` (Q2): what is offered is CompMD's, then the project's, then the writer's. Choosing a known pack from a registry doesn't make the site able to load it: auto-import adds the import and, when the site couldn't load the pack, asks to add its registry to `compmd.config.json` (Q4). For a pack outside `@comp-markdown`, the import's F026 says what the configuration needs, with the same fixes (Q4).
+   The writer adds scopes in the editor's settings (decision 12), and a project adds its own for everyone who opens it, in `compmd.config.json`'s `editor.suggest` (Q2): what is offered is the project's scopes', then the writer's, then the index's. Choosing a known pack from a registry doesn't make the site able to load it: auto-import adds the import and, when the site couldn't load the pack, asks to add its registry to `compmd.config.json` (Q4). For a pack outside `@comp-markdown`, the import's F026 says what the configuration needs, with the same fixes (Q4).
 
 8. **One processor per open document, edited as the writer types.** A document's worker keeps its expanded processor, applies each change as a `TextEdit` (the processor's incremental processing, [incremental.md](../crates/processor/docs/incremental.md)), and publishes the diagnostics after each. A change to a file the document imports, to the configuration or to `node_modules` reloads the documents that use it (`workspace/didChangeWatchedFiles`, which the server registers for). Hints, completions and hovers are lookups in the processor's state ([positional hints](../crates/processor/docs/positional-hints.md)), never another run.
 
@@ -63,7 +64,7 @@
 
 11. **A host-language component's signature is written from its code by a component reader in Rust.** Generating or updating a `signature` block (IN-1) reads a component's props: `.jsx`, `.tsx`, `.js` and `.ts` with `oxc` (a Rust parser for JavaScript and TypeScript), a `.svelte` file's `<script>` with the same parser (Svelte 5's `let { … }: Props = $props()`). It reads what the source states, as `@compmd/vite`'s analysis does (W104): a prop's name, a TypeScript type it can map, its default. A prop it can't read is left for the writer, with a comment, never guessed. The reader is a crate of its own, `compmd-components`, which also gives the processor W104 for a document's own components and replaces `@compmd/vite`'s analysis (Q5).
 
-12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
+12. **Settings come from the editor, in one namespace, `compmd`** (`workspace/configuration`, with `initializationOptions` for editors that only send those): the suggested scopes, the pack index and the network switch (decision 7), the preview's browser (decision 13), the formatting's options, the trace level. Everything about how a document renders comes from its `compmd.config.json`, never from settings.
 
 13. **The preview is the server's, as `editor-support.md` decision 8 says**, on `127.0.0.1` with a token: `compmd.preview` opens it, and an editor package's *toggle* (IN-1) opens it or brings its tab forward. Closing a browser tab is the browser's, so *toggle* in an editor without a browser of its own opens or focuses, and VS Code's webview closes it.
 
@@ -75,7 +76,7 @@
 
 - **Root:** the folder a document's relative paths resolve in, and whose configuration it has (decision 3).
 - **Known packs:** the packs completion and auto-import offer, beyond what the document imports (decision 7).
-- **Suggested scopes:** the scopes whose packs are known packs, `@comp-markdown` by default.
+- **Suggested scopes:** the scopes whose packs are known packs, the project's and the writer's; CompMD's own packs come from the pack index.
 - **Worker:** the thread that owns one open document's processor (decision 2).
 
 ## The executable: Rust, Node or both
@@ -171,7 +172,7 @@ Decision 15, in both kinds of file, as Marksman and VS Code's Markdown service h
 | organize imports | `source.organizeImports` |
 | organize the frontmatter, and add common properties | `source.organizeFrontmatter.compmd`; which keys are common is Q7 |
 | frontmatter to and from YAML and TOML | `refactor.rewrite` |
-| auto-import a known pack (all of `comp-markdown`) | completion's auto-import, from the known packs; `@comp-markdown` a suggested scope by default (decision 7) |
+| auto-import a known pack (all of `comp-markdown`) | completion's auto-import, from the known packs; CompMD's from the pack index (decision 7) |
 | completion of CEL, with documentation | completion from the function catalog and the per-type listing (CMD-408, CMD-409) |
 | extract an inline component from a selection | `refactor.extract` |
 | extract an external component from a selection or an inline component | `refactor.extract`, into a file of its own, imported |

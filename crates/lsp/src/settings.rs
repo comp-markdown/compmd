@@ -36,8 +36,11 @@ pub(crate) enum Trace {
 pub(crate) struct PackSettings {
     /// The writer's own suggested scopes, besides CompMD's and the project's.
     pub(crate) suggest: Vec<String>,
-    /// Whether the server may reach registries at all.
+    /// Whether the server may reach registries, and the pack index, at all.
     pub(crate) network: bool,
+    /// The root of the pack index the known packs come from (`https://index.compmd.dev/v1/`, CompMD's, when absent);
+    /// an empty one for none.
+    pub(crate) index: Option<String>,
 }
 
 impl Default for PackSettings {
@@ -45,6 +48,7 @@ impl Default for PackSettings {
         Self {
             suggest: Vec::new(),
             network: true,
+            index: None,
         }
     }
 }
@@ -110,14 +114,20 @@ mod tests {
     fn settings_have_defaults_and_come_under_compmd_or_alone() {
         assert_eq!(Settings::from_value(&json!(null)), Settings::default());
         assert!(Settings::default().packs.network);
-        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false }, "preview": { "browser": "firefox" }, "trace": "verbose", "other": 1 } });
+        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false, "index": "" }, "preview": { "browser": "firefox" }, "trace": "verbose", "other": 1 } });
         let settings = Settings::from_value(&given);
         assert_eq!(
             settings.packs,
             PackSettings {
                 suggest: vec!["@acme".into()],
-                network: false
+                network: false,
+                index: Some(String::new()),
             }
+        );
+        assert_eq!(
+            Settings::default().packs.index,
+            None,
+            "CompMD's, by default"
         );
         assert_eq!(settings.preview.browser.as_deref(), Some("firefox"));
         assert_eq!(settings.trace, Trace::Verbose);

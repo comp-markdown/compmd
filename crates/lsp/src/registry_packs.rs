@@ -10,12 +10,14 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use compmd_host::pack::PackName;
 use compmd_host::registry::{Client, FolderCache, Needed, Options, Resolved, resolve};
 use crossbeam_channel::{Sender, unbounded};
 
+use crate::pack_components::PackComponent;
+use crate::pack_index::{FRESH, IndexCache, IndexClient, Indexed, indexed};
 use crate::worker::Job;
 
 /// How long one request to a registry may take, its body read whole.
@@ -38,6 +40,33 @@ enum Asked {
         scopes: Vec<String>,
         reply: Sender<Job>,
     },
+    /// The packs the pack index at `root` lists.
+    Index { root: String, reply: Sender<Job> },
+}
+
+/// What the thread read of each pack index this session, by its root, and when: read again once it is older than
+/// [`FRESH`], so an index is read once however many documents ask.
+type IndexesRead = HashMap<String, (Instant, Arc<Vec<PackComponent>>)>;
+
+/// The components the index at `root` lists: as read this session when that was within [`FRESH`]; read otherwise,
+/// with `client` (none when the network is off) and its files kept in `cache`. Gives why some of it couldn't be read.
+fn index_read(
+    root: &str,
+    read: &mut IndexesRead,
+    client: Option<&IndexClient>,
+    cache: &std::path::Path,
+) -> (Arc<Vec<PackComponent>>, Vec<String>) {
+    if let Some((at, components)) = read.get(root)
+        && at.elapsed() < FRESH
+    {
+        return (Arc::clone(components), Vec::new());
+    }
+    let Indexed { components, unread } = indexed(root, client, &IndexCache::new(cache, root));
+    let components = Arc::new(components);
+    if unread.is_empty() {
+        read.insert(root.to_owned(), (Instant::now(), Arc::clone(&components)));
+    }
+    (components, unread)
 }
 
 /// The fetch thread, as the server and its workers reach it.
@@ -51,6 +80,10 @@ pub(crate) struct RegistryPacks {
     /// The registry of CompMD's own packs when a configuration names none for them, and of a suggested scope it names
     /// none for: npm's.
     own: Arc<str>,
+    /// The pack index's root when the `compmd.packs.index` setting names none: CompMD's.
+    default_index: Arc<str>,
+    /// The pack index's root the known packs come from, from the `compmd.packs.index` setting; empty for none.
+    index: Arc<Mutex<String>>,
 }
 
 /// The user's cache folder for packs: `compmd/packs` in the platform's cache directory, from its environment
@@ -121,18 +154,23 @@ fn suggested(
 
 impl RegistryPacks {
     /// Starts the thread, its cache in `cache`, CompMD's own packs from `own` when a configuration names no registry
-    /// for them.
-    pub(crate) fn start(cache: PathBuf, own: &str) -> Self {
+    /// for them, and the known packs from the pack index at `index` when the settings name none. It reads no index
+    /// until the settings say which ([`RegistryPacks::set_index`]).
+    pub(crate) fn start(cache: PathBuf, own: &str, index: &str) -> Self {
         let (asked, received) = unbounded::<Asked>();
         let network = Arc::new(AtomicBool::new(true));
         let online = Arc::clone(&network);
         let npm: Arc<str> = own.into();
         let registry = Arc::clone(&npm);
+        let index_cache = cache.with_file_name("index");
         thread::spawn(move || {
             let (client, cache) = (Client::new(TIMEOUT), FolderCache::new(cache));
+            let index_client = IndexClient::new(TIMEOUT);
             let mut searched = Searched::new();
+            let mut indexes = IndexesRead::new();
             for asked in received {
-                let reachable = online.load(Ordering::Relaxed).then_some(&client);
+                let online_now = online.load(Ordering::Relaxed);
+                let reachable = online_now.then_some(&client);
                 match asked {
                     Asked::Packs {
                         options,
@@ -166,6 +204,15 @@ impl RegistryPacks {
                             unsearched,
                         });
                     }
+                    Asked::Index { root, reply } => {
+                        let (components, unread) = index_read(
+                            &root,
+                            &mut indexes,
+                            online_now.then_some(&index_client),
+                            &index_cache,
+                        );
+                        let _ = reply.send(Job::Indexed { components, unread });
+                    }
                 }
             }
         });
@@ -174,7 +221,32 @@ impl RegistryPacks {
             network,
             suggest: Arc::default(),
             own: npm,
+            default_index: index.into(),
+            index: Arc::default(),
         }
+    }
+
+    /// Asks for the packs the pack index lists; what was got comes to `reply` as [`Job::Indexed`]. Nothing is asked
+    /// while the settings name no index.
+    pub(crate) fn index(&self, reply: Sender<Job>) {
+        let root = self
+            .index
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if !root.is_empty() {
+            let _ = self.asked.send(Asked::Index { root, reply });
+        }
+    }
+
+    /// The pack index the `compmd.packs.index` setting names, in place of the one before: its default when it names
+    /// none, none when it is empty. Gives whether it changed.
+    pub(crate) fn set_index(&self, setting: Option<String>) -> bool {
+        let root = setting.unwrap_or_else(|| self.default_index.to_string());
+        let mut held = self.index.lock().unwrap_or_else(PoisonError::into_inner);
+        let changed = *held != root;
+        *held = root;
+        changed
     }
 
     /// The registry of CompMD's own packs when a configuration names none for them.
@@ -237,6 +309,7 @@ mod tests {
         let registry = RegistryPacks::start(
             std::env::temp_dir().join("compmd-lsp-scopes-cache"),
             "http://127.0.0.1:9/",
+            "http://127.0.0.1:9/v1/",
         );
         assert_eq!(registry.writer_scopes(), Vec::<String>::new());
         assert!(registry.set_writer_scopes(vec!["@acme".into()]));

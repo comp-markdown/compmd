@@ -23685,7 +23685,7 @@
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T08:07:28Z",
+      "updated_at": "2026-12-01T08:29:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 503,
@@ -23705,7 +23705,8 @@
         }
       ],
       "started_at": "2026-12-01T08:07:28Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "a85b02675d5b00b9d6b0d4d7de3e723dfe9d7db0"
     },
     {
       "id": "01a23049-2687-7292-98a3-193f8293706d",
@@ -24003,7 +24004,7 @@
       "description": "I12 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 7: a Rust client on `ureq` with a cache; `Packs::known` from `packs.json` and `names.json`; completion, auto-import and quick fixes for names nothing gives; hover docs from the imported version's entry; the `compmd.packs.index` setting, off with `compmd.packs.network: false`; `@comp-markdown` no longer a default suggested scope; [the language server's design](docs/language-server.md), decision 7, updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-193c49ad2e3a"
       ],
@@ -24013,7 +24014,7 @@
         "docs/language-server.md"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-01T09:13:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 510,
@@ -24023,7 +24024,9 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T09:13:56Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-19464d2a6eed",

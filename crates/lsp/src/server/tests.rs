@@ -72,7 +72,13 @@ impl Client {
                     .push((url.to_owned(), browser.map(str::to_owned)));
                 Ok(())
             });
-            serve_with(&server_side, cache, &own, open, previews)
+            serve_with(
+                &server_side,
+                cache,
+                (&own, "http://127.0.0.1:9/v1/"),
+                open,
+                previews,
+            )
         });
         let client = Self {
             connection,

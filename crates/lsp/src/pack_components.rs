@@ -5,6 +5,7 @@
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::rc::Rc;
 
@@ -32,6 +33,13 @@ pub(crate) struct PackComponent {
 }
 
 impl PackComponent {
+    /// Its pack's name, `@kit/notes`, from what an import writes to take it.
+    pub(crate) fn pack(&self) -> &str {
+        self.from
+            .rsplit_once('@')
+            .map_or(self.from.as_str(), |(pack, _)| pack)
+    }
+
     /// The languages whose code blocks it renders (spec §7.7): none when it is no code renderer.
     pub(crate) fn languages(&self) -> &[String] {
         self.signature
@@ -42,8 +50,13 @@ impl PackComponent {
 }
 
 /// The components the packs of the project at `root` export, then those of `suggested`, the packs suggested from
-/// registries, which the project's hide; none when the project can't be read.
-pub(crate) fn pack_components(root: &Path, suggested: Box<dyn Packs>) -> Vec<PackComponent> {
+/// registries, which the project's hide, then those of `indexed`, the pack index's, of the packs none of those have;
+/// none when the project can't be read.
+pub(crate) fn pack_components(
+    root: &Path,
+    suggested: Box<dyn Packs>,
+    indexed: &[PackComponent],
+) -> Vec<PackComponent> {
     let Ok(Project {
         listed, installed, ..
     }) = Project::read(root, NPM)
@@ -55,16 +68,27 @@ pub(crate) fn pack_components(root: &Path, suggested: Box<dyn Packs>) -> Vec<Pac
         Box::new(installed),
         suggested,
     ]));
-    packs
-        .known()
+    let known = packs.known();
+    let mut components: Vec<PackComponent> = known
         .iter()
         .flat_map(|known| exported(known, &packs))
-        .collect()
+        .collect();
+    let held: HashSet<String> = known
+        .iter()
+        .map(|known| known.release.pack.as_str().to_owned())
+        .collect();
+    components.extend(
+        indexed
+            .iter()
+            .filter(|component| !held.contains(component.pack()))
+            .cloned(),
+    );
+    components
 }
 
 /// What an import writes to take `release`: its major version, or its minor one below 1.0.0, as the spec's imports
 /// write them.
-fn from_of(release: &ReleaseId) -> String {
+pub(crate) fn from_of(release: &ReleaseId) -> String {
     let version = &release.version;
     if version.major == 0 {
         format!("{}@0.{}", release.pack, version.minor)

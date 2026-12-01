@@ -21,6 +21,7 @@ mod json_object;
 mod links;
 mod own_packs;
 mod pack_components;
+mod pack_index;
 mod places;
 mod plain_markdown_file;
 mod preview;

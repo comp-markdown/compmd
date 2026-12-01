@@ -35,14 +35,18 @@ fn known(suggested: &SuggestedPacks) -> Vec<String> {
 }
 
 #[test]
-fn the_scopes_are_compmds_then_the_projects_then_the_writers_each_once() {
+fn the_scopes_are_the_projects_then_the_writers_each_once_and_not_compmds() {
     let project = ["@acme".to_owned(), "@comp-markdown".to_owned()];
     let writer = ["@zine".to_owned(), "@acme".to_owned()];
     assert_eq!(
         scopes_of(&project, &writer),
-        ["@comp-markdown", "@acme", "@zine"]
+        ["@acme", "@comp-markdown", "@zine"]
     );
-    assert_eq!(scopes_of(&[], &[]), ["@comp-markdown"]);
+    assert_eq!(
+        scopes_of(&[], &[]),
+        Vec::<String>::new(),
+        "the pack index lists CompMD's"
+    );
 }
 
 #[test]

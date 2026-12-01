@@ -45,7 +45,7 @@ fn suggested() -> Box<dyn Packs> {
 #[test]
 fn a_packs_components_are_found_with_what_an_import_writes() {
     let root = project_with_notes("found", "1.2.0");
-    let [note] = pack_components(&root, Box::new(()))
+    let [note] = pack_components(&root, Box::new(()), &[])
         .try_into()
         .expect("one");
     assert_eq!(
@@ -58,12 +58,12 @@ fn a_packs_components_are_found_with_what_an_import_writes() {
     );
     let before_one = project_with_notes("zero", "0.3.1");
     assert_eq!(
-        pack_components(&before_one, Box::new(()))[0].from,
+        pack_components(&before_one, Box::new(()), &[])[0].from,
         "@site/components@0.3"
     );
     fs::write(root.join("compmd.config.json"), r#"{"fetch": "proxy"}"#).expect("written");
     assert_eq!(
-        pack_components(&root, suggested()),
+        pack_components(&root, suggested(), &[]),
         [],
         "a project that can't be read"
     );
@@ -72,7 +72,7 @@ fn a_packs_components_are_found_with_what_an_import_writes() {
 #[test]
 fn the_suggested_packs_components_come_after_the_projects_with_their_signatures() {
     let root = project_with_notes("suggested", "1.2.0");
-    let found = pack_components(&root, suggested());
+    let found = pack_components(&root, suggested(), &[]);
     let names: Vec<(&str, &str)> = found
         .iter()
         .map(|component| (component.name.as_str(), component.from.as_str()))
@@ -87,4 +87,33 @@ fn the_suggested_packs_components_come_after_the_projects_with_their_signatures(
     let signature = found[1].signature.as_ref().expect("a signature");
     assert_eq!(signature.params[0].name, "label");
     assert_eq!(found[1].description.as_deref(), Some("Badges."));
+}
+
+#[test]
+fn the_pack_indexs_components_come_last_but_for_the_packs_held_already() {
+    let root = project_with_notes("indexed", "1.2.0");
+    let listed = |name: &str, from: &str| PackComponent {
+        name: name.into(),
+        from: from.into(),
+        ..PackComponent::default()
+    };
+    let indexed = [
+        listed("badge", "@comp-markdown/badge@0.3"),
+        listed("chart", "@comp-markdown/chart@0.1"),
+        listed("note", "@site/components@1"),
+    ];
+    let found = pack_components(&root, suggested(), &indexed);
+    let names: Vec<(&str, &str)> = found
+        .iter()
+        .map(|component| (component.name.as_str(), component.from.as_str()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("note", "@site/components@1"),
+            ("badge", "@comp-markdown/badge@1"),
+            ("chart", "@comp-markdown/chart@0.1")
+        ]
+    );
+    assert_eq!(indexed[1].pack(), "@comp-markdown/chart");
 }

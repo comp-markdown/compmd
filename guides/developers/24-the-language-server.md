@@ -20,8 +20,9 @@ The settings are the editor's, under `compmd`, sent as the protocol's `workspace
 
 | Setting | Default | What it is |
 | --- | --- | --- |
-| `packs.suggest` | `[]` | your own scopes to suggest packs from, besides CompMD's and the project's |
-| `packs.network` | `true` | whether the server may reach registries at all |
+| `packs.suggest` | `[]` | your own scopes to suggest packs from, besides the project's: a team's own or private packs |
+| `packs.index` | CompMD's | the pack index whose packs completion and auto-import offer, its root (`https://index.compmd.dev/v1/`); `""` for none |
+| `packs.network` | `true` | whether the server may reach registries and the pack index at all |
 | `preview.browser` | the system's | the command the preview opens the page with |
 | `render.enabled` | `true` | the drawing at all |
 | `render.heading`, `code`, `table`, `list`, `checkbox`, `quote`, `callout`, `rule`, `container`, `component`, `param`, `frontmatter` | `true` | each element drawn: `true`, `false` or its options (`heading.marker`, `heading.fill`, `code.language`, `code.fence`, `table.borders`, `container.gutter`, `frontmatter.rules`, `frontmatter.dim`) |

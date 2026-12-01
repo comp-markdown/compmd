@@ -7,6 +7,7 @@ mod components;
 mod definitions;
 mod print;
 mod shift;
+mod signature_json;
 
 pub use components::{Container, Interpolation, Leaf, Param, ParamValue, Slot, StringPart};
 pub use definitions::{

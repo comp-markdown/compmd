@@ -55,6 +55,7 @@ use crate::features::{
 use crate::files::OpenTexts;
 use crate::links::wiki_links::WikiLinks;
 use crate::own_packs::NPM;
+use crate::pack_index::INDEX;
 use crate::plain_markdown_file::is_plain_markdown_file;
 use crate::preview::PreviewFiles;
 use crate::project_index::ProjectIndex;
@@ -339,9 +340,11 @@ impl Server {
         let markdown_switched = settings.markdown.enabled != self.settings.markdown.enabled;
         let warnings_switched = settings.links.warns() != self.settings.links.warns();
         self.registry.set_network(settings.packs.network);
+        let index_switched = self.registry.set_index(settings.packs.index.clone());
         if self
             .registry
             .set_writer_scopes(settings.packs.suggest.clone())
+            || index_switched
         {
             self.reload_all();
         }
@@ -759,18 +762,19 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
     serve_with(
         connection,
         user_cache(),
-        NPM,
+        (NPM, INDEX),
         Box::new(open_in_browser),
         PreviewFiles::embedded,
     )
 }
 
 /// [`serve`], registry packs kept in `cache`, CompMD's own packs from `own` when a configuration names no registry for
-/// them, pages opened with `open_page`, and previews' pages from `previews`.
+/// them and the known packs from the pack index at `index` when the settings name none, pages opened with
+/// `open_page`, and previews' pages from `previews`.
 fn serve_with(
     connection: &Connection,
     cache: PathBuf,
-    own: &str,
+    (own, index): (&str, &str),
     open_page: Opener,
     previews: PreviewSource,
 ) -> Result<(), ServerError> {
@@ -814,7 +818,7 @@ fn serve_with(
         open: OpenTexts::default(),
         documents: HashMap::new(),
         output,
-        registry: RegistryPacks::start(cache, own),
+        registry: RegistryPacks::start(cache, own, index),
         questioned: HashSet::new(),
         questions: HashMap::new(),
         open_page,

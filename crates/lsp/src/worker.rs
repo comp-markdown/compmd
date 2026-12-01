@@ -73,6 +73,12 @@ pub(crate) enum Job {
         resolved: Resolved,
         unsearched: Vec<String>,
     },
+    /// The fetch thread read the pack index: the components it lists, which completion and auto-import offer, and why
+    /// some of it couldn't be read.
+    Indexed {
+        components: Arc<Vec<PackComponent>>,
+        unread: Vec<String>,
+    },
     /// The writer asks for the document's preview (`compmd.preview`), as its request `id`: it opens if it isn't.
     Preview { id: RequestId },
     /// The document closed.
@@ -250,6 +256,8 @@ struct Worker {
     fetched: FetchedPacks,
     /// The packs the suggested scopes list, which completion and auto-import offer.
     suggested: SuggestedPacks,
+    /// The components the pack index lists, which they offer after those.
+    indexed: Arc<Vec<PackComponent>>,
     /// How the editor resolves the document's project's packs from registries, as it was last read.
     registries: Option<Options>,
     /// The document's imports of CompMD's own packs its site can't load, when its configuration names no registry
@@ -351,6 +359,17 @@ impl Worker {
             let _ = self.output.send(Output::Log(message));
         }
         self.suggested.add(resolved);
+        self.pack_components = None;
+    }
+
+    /// What the fetch thread read of the pack index: held for completion, and why some of it couldn't be read, logged.
+    fn pack_index_read(&mut self, components: Arc<Vec<PackComponent>>, unread: Vec<String>) {
+        for message in unread {
+            let _ = self
+                .output
+                .send(Output::Log(format!("The pack index: {message}")));
+        }
+        self.indexed = components;
         self.pack_components = None;
     }
 
@@ -611,6 +630,7 @@ pub(crate) fn run(
         pack_components: None,
         fetched: FetchedPacks::default(),
         suggested: SuggestedPacks::default(),
+        indexed: Arc::default(),
         registries: None,
         unregistered: None,
         questioned: false,
@@ -621,6 +641,7 @@ pub(crate) fn run(
         values: Vec::new(),
     };
     worker.process_whole();
+    worker.registry.index(worker.jobs.clone());
     worker.indexed();
     worker.layout = worker.current_layout();
     worker.values = worker.current_values();
@@ -631,6 +652,7 @@ pub(crate) fn run(
                 worker.fetched.ask_again();
                 worker.suggested.ask_again();
                 worker.process_whole();
+                worker.registry.index(worker.jobs.clone());
                 worker.relaid();
             }
             Job::Fetched { packs, resolved } => worker.fetched(&packs, resolved),
@@ -638,6 +660,7 @@ pub(crate) fn run(
                 resolved,
                 unsearched,
             } => worker.suggested(resolved, unsearched),
+            Job::Indexed { components, unread } => worker.pack_index_read(components, unread),
             Job::Preview { id } => worker.open_preview(id),
             Job::Request { id, request, links } => {
                 if matches!(
@@ -648,6 +671,7 @@ pub(crate) fn run(
                     worker.pack_components = Some(pack_components(
                         &worker.document.root,
                         worker.suggested.source(),
+                        &worker.indexed,
                     ));
                 }
                 let asked = Asked {

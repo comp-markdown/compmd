@@ -1,6 +1,6 @@
 //! The packs the editor suggests from registries ([the language server], decision 7, Q2): the latest release of each
-//! pack its suggested scopes list, CompMD's own first, then the project's (`editor.suggest`), then the writer's (the
-//! `compmd.packs.suggest` setting). They only suggest: completion and auto-import offer them, and nothing the
+//! pack its suggested scopes list, the project's (`editor.suggest`), then the writer's (the `compmd.packs.suggest`
+//! setting), for a team's own or private packs; listed packs come from the pack index (`pack_index`). They only suggest: completion and auto-import offer them, and nothing the
 //! document is processed with comes from them.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
@@ -13,7 +13,6 @@ use compmd_host::pack::{PackName, Place};
 use compmd_host::registry::Resolved;
 
 use crate::fetched_packs::loaded;
-use crate::own_packs::SCOPE;
 
 /// The releases fetched for suggesting, by pack.
 type Held = HashMap<String, Vec<LoadedRelease>>;
@@ -54,9 +53,12 @@ impl Packs for InScopeOrder {
 }
 
 /// The scopes suggested for a project whose configuration suggests `project`'s and whose writer suggests `writer`'s:
-/// CompMD's own, then the project's, then the writer's, each once.
+/// the project's, then the writer's, each once. CompMD's own packs aren't a suggested scope: the pack index lists
+/// them ([the pack index], decision 7).
+///
+/// [the pack index]: https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md
 pub(crate) fn scopes_of(project: &[String], writer: &[String]) -> Vec<String> {
-    let mut scopes = vec![SCOPE.to_owned()];
+    let mut scopes = Vec::new();
     for scope in project.iter().chain(writer) {
         if !scopes.contains(scope) {
             scopes.push(scope.clone());
