@@ -4,3 +4,6 @@
 [submodule "grammars/compmd-grammars"]
 	path = grammars/compmd-grammars
 	url = https://github.com/comp-markdown/compmd-grammars.git
+[submodule "compmd-index"]
+	path = compmd-index
+	url = https://github.com/comp-markdown/index.git

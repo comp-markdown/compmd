@@ -12,6 +12,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 - `crates/`: the Rust crates; `npm-packages/`: the npm packages (`wasm/` and `host-js/` are a crate as well); `compmd-packs/`: CompMD's own packs; `tools/`: the repository's own tools.
 - `crates/markdown-rs/`: a git submodule, the fork `comp-markdown/markdown-rs` (branch `compmd`), the processor's parser.
 - `grammars/compmd-grammars/`: a git submodule, `comp-markdown/compmd-grammars`: the editors' tree-sitter and TextMate grammars and what they share. Push it before a commit here that points to it.
+- `compmd-index/`: a git submodule, `comp-markdown/index`: the pack index's listing and builder ([docs/pack-index.md](docs/pack-index.md)). Push it before a commit here that points to it.
 - `.agentic-task-manager/`: the task list and the code reviews (atm). It is public, like the rest of the repository.
 
 ## The spec comes first

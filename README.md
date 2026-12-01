@@ -48,6 +48,10 @@ A git submodule, a repository of its own (clone with `--recurse-submodules`), as
 |---|---|
 | [compmd-grammars/](https://github.com/comp-markdown/compmd-grammars) | `tree-sitter-compmd`, the tree-sitter grammar for Neovim, Helix, Zed and Emacs; `@compmd/textmate`, the TextMate grammar for VS Code and Shiki; `@compmd/lezer`, the Lezer grammar for CodeMirror, an app or a page that edits CompMD; and the syntax and tests they share |
 
+### `compmd-index/`: the pack index
+
+A git submodule, the repository [`comp-markdown/index`](https://github.com/comp-markdown/index) (clone with `--recurse-submodules`): the listing of packs, added by pull request, and the builder that writes [index.compmd.dev](https://index.compmd.dev/) from npm, run by GitHub Actions ([the pack index](docs/pack-index.md)). Its format is the spec's companion [*The CompMD pack index*](spec/compmd-index-v1.md).
+
 ### `npm-packages/`: the npm packages
 
 `wasm/` and `host-js/` are a Rust crate and an npm package both: each compiles a crate of `crates/` to WebAssembly and publishes it with its JavaScript.
