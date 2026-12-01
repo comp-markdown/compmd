@@ -3,7 +3,8 @@
 //! reuse an implementation, such as a pack store or a time zone database, in another host. `()` implements each as
 //! "none", and maps implement the data traits for what a host holds in memory: `HashMap<String, String>` for files,
 //! `HashMap<String, Vec<LoadedRelease>>` for packs, `HashMap<String, Fetched>` for remote data by URL and
-//! `HashMap<String, Json>` for host data by source.
+//! `HashMap<String, Json>` for host data by source. A host's object types ([`ObjectTypes`]) and its objects
+//! ([`Objects`]) are its graph of linked records (spec §8.6).
 //!
 //! ```
 //! use compmd::host::{Packs, Release};
@@ -25,6 +26,16 @@
 //!     }
 //! }
 //! ```
+
+mod declaration_error;
+mod field_type;
+mod object_types;
+mod objects;
+
+pub use declaration_error::DeclarationError;
+pub use field_type::{FieldType, WrittenType};
+pub use object_types::{Field, FieldDeclaration, ObjectType, ObjectTypes, TypeDeclaration};
+pub use objects::{Objects, ReadError};
 
 use compmd_pack::{Integrity, PackName, Place, ReleaseId};
 use semver::Version;
