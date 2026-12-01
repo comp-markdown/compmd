@@ -17,7 +17,7 @@
     "directory": "npm-packages/blog"
   },
   "author": "Hakan Serce",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "cblo": "./dist/cli.js",

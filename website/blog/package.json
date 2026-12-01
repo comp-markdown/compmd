@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The CompMD website's blog: its posts, built by @compmd/blog in the site's layout. An app of its own, for the libraries and packs its posts use: CompMD's own packs from the workspace, as they are before a release.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "dependencies": {
     "@comp-markdown/badge": "workspace:*",

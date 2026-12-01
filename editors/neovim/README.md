@@ -183,4 +183,4 @@ containers example in a temporary folder. Then `:Inspect` shows a span's capture
 
 ## License
 
-[MIT](LICENSE).
+[Apache 2.0](LICENSE).

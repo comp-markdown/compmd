@@ -54,7 +54,7 @@ pnpm --dir compmd-packs/chart lint    # eslint and the type check
 
 ## Licence
 
-MIT. Observable Plot and d3 are ISC; their licences are in `dist/LICENSES.md`.
+Apache 2.0. Observable Plot and d3 are ISC; their licences are in `dist/LICENSES.md`.
 
 ## Releases
 

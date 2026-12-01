@@ -17,7 +17,7 @@
     "directory": "npm-packages/create-blog"
   },
   "author": "Hakan Serce",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "create-blog": "./dist/cli.js"

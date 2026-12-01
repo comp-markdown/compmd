@@ -5,7 +5,7 @@
 ;; Author: The CompMD authors
 ;; Assisted-by: Claude:claude-opus-5-5
 ;; URL: https://github.com/comp-markdown/compmd-ts-mode
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: Apache-2.0
 
 ;; This file is not part of GNU Emacs.
 

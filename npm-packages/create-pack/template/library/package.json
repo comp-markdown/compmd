@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "A CompMD library pack: __library__, as one module that packs share.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": { "library": "dist/index.js" },
   "exports": { ".": "./dist/index.js" },

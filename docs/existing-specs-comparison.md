@@ -48,7 +48,7 @@ What no source settles is marked *not documented*.
 
 | Format | Owner | Version (2026-10) | License | Adoption |
 |---|---|---|---|---|
-| **CompMD** | This repository | v1 draft | Text CC BY 4.0, tests MIT | Not yet published |
+| **CompMD** | This repository | v1 draft | Text CC BY 4.0, tests and code Apache 2.0 | Not yet published |
 | **MDX** | mdx-js (main maintainer Titus Wormer; © Compositor and Vercel) | 3.1.1 (major 3 since 2023-10) | MIT | About 19.8k stars, about 7.3M npm downloads a week; Next.js, Astro, Docusaurus and others |
 | **Markdoc** | Stripe | 0.5.10 (2026-09) | MIT | About 8.5k stars, about 427k downloads a week; Stripe's docs |
 | **Nuxt MDC / Comark** | NuxtLabs; Comark maintained by Vercel (per comark.dev) | `@nuxtjs/mdc` 0.23.2 (being deprecated for Comark); `comark` 0.8.1 | MIT | MDC about 150k downloads a week (Nuxt Content); Comark about 1.1k stars, about 64k a week |

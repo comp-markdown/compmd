@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "The CompMD website: the landing page, with the playground and the spec, assembled into one static site.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "packs": "pnpm --dir playground/packs/minimermaid build",

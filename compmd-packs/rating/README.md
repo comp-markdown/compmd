@@ -36,7 +36,7 @@ pnpm --dir compmd-packs/rating lint    # the type check
 
 ## Licence
 
-MIT.
+Apache 2.0.
 
 ## Releases
 

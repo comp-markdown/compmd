@@ -126,4 +126,4 @@ a document of its own, whose inputs the reader can change.
 
 ## Licence
 
-MIT.
+Apache 2.0.

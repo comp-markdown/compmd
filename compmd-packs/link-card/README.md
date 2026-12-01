@@ -35,7 +35,7 @@ pnpm --dir compmd-packs/link-card lint    # the type check of the tests
 
 ## Licence
 
-MIT.
+Apache 2.0.
 
 ## Releases
 

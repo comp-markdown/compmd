@@ -77,7 +77,7 @@ One column of sections, each a single idea with something to look at; nothing hi
 ├──────────────────────────────────────────────────────────────┤
 │ Where next: Spec · Playground · Conformance · GitHub · npm   │  the portal, as cards
 ├──────────────────────────────────────────────────────────────┤
-│ MIT / CC BY 4.0 · Copyright © 2026 Hakan Serce               │  footer
+│ Apache 2.0 / CC BY 4.0 · Copyright © 2026 Hakan Serce        │  footer
 └──────────────────────────────────────────────────────────────┘
 ```
 

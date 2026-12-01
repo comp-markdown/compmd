@@ -11,7 +11,7 @@
     "directory": "compmd-packs/gallery"
   },
   "author": "Hakan Serce",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
   "files": ["index.comp.md", "README.md", "images", "demo.comp.md", "walks.yaml", "photos.yaml", "shapes.yaml", "preview.png"],

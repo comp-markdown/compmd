@@ -4,7 +4,7 @@
   "private": true,
   "description": "A CompMD pack of the library qrcode 1.5.4, as `npm create @compmd/pack qr-svg -- --from qrcode` would write it and its author would finish it (docs/wrapping-an-npm-package.md). Written by hand: the command doesn't exist yet.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": "./index.comp.md",
   "files": ["dist", "index.comp.md", "README.md"],

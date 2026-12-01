@@ -188,4 +188,4 @@ On the dev server it opens the [Developer Tools' inspector](https://github.com/c
 
 ## License
 
-MIT.
+Apache 2.0.

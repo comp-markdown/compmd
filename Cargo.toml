@@ -24,7 +24,7 @@ codegen-units = 1
 
 [workspace.package]
 edition = "2024"
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/comp-markdown/compmd"
 # The oldest Rust the crates build with: the pinned toolchain's (`rust-toolchain.toml`), the only one they are tested on.
 rust-version = "1.99"

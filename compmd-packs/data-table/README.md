@@ -43,7 +43,7 @@ pnpm --dir compmd-packs/data-table lint    # eslint and the type check
 
 ## Licence
 
-MIT. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`.
+Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`.
 
 ## Releases
 

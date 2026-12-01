@@ -150,4 +150,4 @@ The build is rolldown's, not Vite's: Vite's library build marks a worker's URL t
 
 ## License
 
-[MIT](https://github.com/comp-markdown/compmd/blob/main/npm-packages/devtools/LICENSE). Copyright © 2026 Hakan Serce.
+[Apache 2.0](https://github.com/comp-markdown/compmd/blob/main/npm-packages/devtools/LICENSE). Copyright © 2026 Hakan Serce.

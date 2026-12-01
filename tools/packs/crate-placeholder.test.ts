@@ -4,7 +4,7 @@ import { crateDirectory, crateFiles, crateIndexUrl, hasCrate, isCrateName } from
 import type { Fetch } from "./registry.ts";
 
 describe("a crate's placeholder", () => {
-  const files = crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, "MIT License\n");
+  const files = crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, "Apache License\n");
 
   it("is 0.0.0 of the crate, with an empty library", () => {
     assert.deepEqual(Object.keys(files).sort(), ["Cargo.toml", "LICENSE", "README.md", "src/lib.rs"]);
@@ -12,9 +12,9 @@ describe("a crate's placeholder", () => {
     assert.match(files["src/lib.rs"] ?? "", /^\/\/! A placeholder with no code/);
   });
 
-  it("is MIT, names the repository, and points to the crate's folder", () => {
-    assert.match(files["Cargo.toml"] ?? "", /\nlicense = "MIT"\nrepository = "https:\/\/github.com\/comp-markdown\/compmd"\n/);
-    assert.equal(files.LICENSE, "MIT License\n");
+  it("is Apache 2.0, names the repository, and points to the crate's folder", () => {
+    assert.match(files["Cargo.toml"] ?? "", /\nlicense = "Apache-2\.0"\nrepository = "https:\/\/github.com\/comp-markdown\/compmd"\n/);
+    assert.equal(files.LICENSE, "Apache License\n");
     assert.match(files["README.md"] ?? "", /\[its folder in comp-markdown\/compmd\]\(https:\/\/github.com\/comp-markdown\/compmd\/tree\/main\/crates\/lsp\)/);
   });
 

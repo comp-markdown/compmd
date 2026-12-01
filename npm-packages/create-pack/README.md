@@ -91,4 +91,4 @@ The template is in [`template/`](https://github.com/comp-markdown/compmd/tree/ma
 
 ## License
 
-MIT.
+Apache 2.0. A pack it creates says `Apache-2.0` in its `package.json`, which its author may change.

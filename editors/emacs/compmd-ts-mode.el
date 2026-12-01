@@ -8,7 +8,7 @@
 ;; Version: 0.11.0
 ;; Package-Requires: ((emacs "30.1"))
 ;; Keywords: languages, text
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: Apache-2.0
 
 ;; This file is not part of GNU Emacs.
 

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 521,
+    "next_number": 522,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24626,7 +24626,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 1, 4, 7 and 9, for a document:\n\n- `crates/processor/src/load/`: a `host:` source given as `{\"$object\": …}` (or a list of them) becomes objects; `$object` reserved in plain host data; a source with no record is the empty object;\n- the warning for values that don't fit their field (the W code from the spec);\n- `{{…}}` and `:value` show an optional's value or nothing (§8.1, §8.4), for every optional;\n- `each` binds its variable to an object; an object shown or passed to a param is F024;\n- the conformance harness reads `types` and `objects` from `context.json`; the spec's new cases pass;\n- the processor's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508f9f797d40"
       ],
@@ -24637,7 +24637,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T20:01:07Z",
+      "updated_at": "2026-12-01T20:10:51Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24663,7 +24663,13 @@
         }
       ],
       "started_at": "2026-12-01T20:01:07Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "13e61e7201517135f089ab815d5b4a324d29ec93",
+      "waiting_on": "user",
+      "questions": [
+        "A document checks expressions before host data loads, so `md.data.book` is `dyn` then and `book == \"book-17\"` evaluates to false instead of F024 when checked. All other object rules hold, same F024 at the same column. A) make object vs non-object `==`/`in` an evaluation F024 (at the `==`), and say in §8.6 a document finds these when evaluated; or B) a new host API giving each `host:` source its type before checking. I recommend A."
+      ],
+      "blocked_at": "2026-12-01T20:10:51Z"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-509132e1c95e",
@@ -24744,6 +24750,44 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "number": 520
+    },
+    {
+      "id": "01a23346-d78f-76f8-94ee-6bcc5e84bd2a",
+      "name": "Licence: Apache 2.0 for the code, and a CLA for contributions",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "license"
+      ],
+      "description": "Decided by the user (2026-12-01), before the 0.15.0 release: CompMD's code moves from MIT to **Apache 2.0**. Releases already published stay MIT. The user is the code's only author (Dependabot's version bumps aside), so it relicenses cleanly.\n\n## What changes\n- **The licence files**: the root's code licence, and every crate's, package's and pack's `LICENSE`, as Apache 2.0's text; a `NOTICE` at the root.\n- **The fields**: each `Cargo.toml` `license` and each `package.json` `license`, `Apache-2.0`.\n- **Where it is said**: the READMEs (the root's, each package's and pack's), the website's footer and the spec page's, the docs that name the licence, the guides' example packs.\n- **`create-pack`'s template** writes `Apache-2.0` into new packs (the user's choice), with its tests.\n- **The tools** that write placeholders or check licences (`tools/packs`, `deny.toml`) follow.\n- **Kept as they are**: the spec under CC BY 4.0; code that isn't CompMD's own, under its own licence and notice (the `markdown-rs` fork, the grammars' third-party notices, test fixtures' fonts); the review and task history.\n- **The submodules** `compmd-grammars` and `compmd-index` (comp-markdown/index) change too, each in its own repository, pushed before this repository points to them.\n\n## Contributions: a CLA\nThe user chose a contributor licence agreement, so outside contributions can be relicensed or offered under commercial terms later.\n- `CLA.md`, an individual CLA modelled on Apache's ICLA, and `CONTRIBUTING.md` saying how to sign it.\n- Checking it on pull requests needs a bot (CLA Assistant, as a GitHub App or its GitHub Action): the user installs or approves it. The CLA's wording is the user's to confirm, ideally with a lawyer.\n\n## Checks\n`cargo make ci` (cargo-deny, the packages' tests), `cargo make site`, and a search that leaves MIT only where it is someone else's code.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "LICENSE",
+        "LICENSE-CODE",
+        "NOTICE",
+        "CLA.md",
+        "CONTRIBUTING.md",
+        "Cargo.toml",
+        "deny.toml",
+        "README.md"
+      ],
+      "created_at": "2026-12-01T20:23:30Z",
+      "updated_at": "2026-12-01T20:23:34Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T20:23:30Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 521,
+      "started_at": "2026-12-01T20:23:34Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

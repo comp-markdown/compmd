@@ -54,7 +54,7 @@ The build makes one module for each `./dist/<name>.js` the document imports, `di
   "version": "0.1.0",
   "description": "A CompMD pack: a rating the reader sets, and lanes of records grouped by a field.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": "./index.comp.md",
   "files": ["dist", "index.comp.md", "README.md"],

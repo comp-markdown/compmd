@@ -1,0 +1,9 @@
+CompMD
+Copyright 2026 Hakan Serce
+
+This product includes software developed as part of the CompMD project (https://compmd.dev/).
+
+The CompMD specification text is licensed under the Creative Commons Attribution 4.0 International License (LICENSE);
+the conformance set and the code are licensed under the Apache License, Version 2.0 (LICENSE-CODE). Code by others that
+this repository includes keeps its own licence and notice: the fork of markdown-rs (crates/markdown-rs, MIT), and the
+third-party parts the grammars, the packs and the test fixtures name beside them.

@@ -44,7 +44,7 @@ export function writePlatforms(binaries: string, out: string, launcher: string):
       description: `The CompMD language server's binary for ${platform.os} on ${platform.cpu}, which @compmd/lsp runs.`,
       homepage: "https://compmd.dev/",
       repository: { type: "git", url: "git+https://github.com/comp-markdown/compmd.git", directory: "npm-packages/lsp" },
-      license: "MIT",
+      license: "Apache-2.0",
       os: [platform.os],
       cpu: [platform.cpu],
       files: ["bin"],

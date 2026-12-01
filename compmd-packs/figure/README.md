@@ -33,7 +33,7 @@ pnpm --dir compmd-packs/figure lint    # the type check of the tests
 
 ## Licence
 
-MIT.
+Apache 2.0.
 
 ## Releases
 

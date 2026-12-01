@@ -96,4 +96,4 @@ The text area's input latency is 32 ms (p95) at every edit point, against a budg
 
 ## License
 
-[MIT](../../LICENSE-CODE). Copyright © 2026 Hakan Serce.
+[Apache 2.0](../../LICENSE-CODE). Copyright © 2026 Hakan Serce.

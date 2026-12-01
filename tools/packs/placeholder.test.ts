@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { isPackName, packageOf, packPlaceholder, placeholderFiles } from "./placeholder.ts";
 
 describe("a pack's placeholder", () => {
-  const files = placeholderFiles(packPlaceholder("card"), "MIT License\n");
+  const files = placeholderFiles(packPlaceholder("card"), "Apache License\n");
   const manifest = JSON.parse(files["package.json"] ?? "") as Record<string, unknown>;
 
   it("is 0.0.0 of the pack's package, with no code", () => {
@@ -18,9 +18,9 @@ describe("a pack's placeholder", () => {
     assert.deepEqual(manifest.repository, { type: "git", url: "git+https://github.com/comp-markdown/compmd.git", directory: "compmd-packs/card" });
   });
 
-  it("is MIT, with the licence it is given, and says it is a placeholder", () => {
-    assert.equal(manifest.license, "MIT");
-    assert.equal(files.LICENSE, "MIT License\n");
+  it("is Apache 2.0, with the licence it is given, and says it is a placeholder", () => {
+    assert.equal(manifest.license, "Apache-2.0");
+    assert.equal(files.LICENSE, "Apache License\n");
     assert.match(String(manifest.description), /placeholder with no code/);
     assert.match(files["README.md"] ?? "", /^# @comp-markdown\/card\n/);
     assert.match(files["README.md"] ?? "", /compmd-packs\/card\)/);

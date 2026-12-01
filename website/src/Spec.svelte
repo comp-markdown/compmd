@@ -60,7 +60,7 @@
   subtitle="Markdown with components, data, inputs and layout, readable as text in any Markdown renderer."
   edition={version === undefined ? `The editor's draft${draft === undefined ? "" : `, ${draft},`} of ${month}, which changes as the spec does.` : `Version ${version}, released and never changed after.`}
   online="{SITE}spec/"
-  license={{ text: "The specification text is licensed under CC BY 4.0; its conformance set and any code, under the MIT license. The terms:", url: "https://creativecommons.org/licenses/by/4.0/" }}
+  license={{ text: "The specification text is licensed under CC BY 4.0; its conformance set and any code, under the Apache 2.0 license. The terms:", url: "https://creativecommons.org/licenses/by/4.0/" }}
 />
 
 <Header {root} current="spec" />

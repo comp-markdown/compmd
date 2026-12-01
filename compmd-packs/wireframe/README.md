@@ -49,7 +49,7 @@ library.
 
 ## Licences
 
-The pack is MIT. It bundles nothing of anyone else's.
+The pack is Apache 2.0. It bundles nothing of anyone else's.
 
 The language is based on [Wireloom](https://github.com/StardockCorp/Wireloom)'s syntax as its examples showed it on
 2026-11-17 (MIT, Stardock); its grammar, its parser and its HTML and CSS drawing are this pack's own.

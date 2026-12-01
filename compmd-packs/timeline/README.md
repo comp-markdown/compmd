@@ -43,7 +43,7 @@ pnpm --dir compmd-packs/timeline lint    # the type check of the tests
 
 ## Licence
 
-MIT.
+Apache 2.0.
 
 ## Releases
 

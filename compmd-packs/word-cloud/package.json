@@ -11,7 +11,7 @@
     "directory": "compmd-packs/word-cloud"
   },
   "author": "Hakan Serce",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],

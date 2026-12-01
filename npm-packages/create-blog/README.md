@@ -28,4 +28,4 @@ this package's version, as the two are released together.
 
 ## Licence
 
-MIT.
+Apache 2.0.

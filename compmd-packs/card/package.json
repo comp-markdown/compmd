@@ -11,7 +11,7 @@
     "directory": "compmd-packs/card"
   },
   "author": "Hakan Serce",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
   "files": ["index.comp.md", "README.md", "harbour.svg", "demo.comp.md", "preview.png"],

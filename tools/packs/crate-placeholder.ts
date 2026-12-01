@@ -40,7 +40,7 @@ export const crateDirectory = (name: string): string => `crates/${name === "comp
 
 /**
  * The placeholder crate's files, by path: a `Cargo.toml` that says what it is, an empty `src/lib.rs`, a README pointing
- * to the real versions, and `license`, the MIT licence the crate's code is under.
+ * to the real versions, and `license`, the Apache 2.0 licence the crate's code is under.
  *
  * @example
  * crateFiles({ name: "compmd-lsp", repository: "comp-markdown/compmd", directory: "crates/lsp" }, mit)["Cargo.toml"];
@@ -53,7 +53,7 @@ name = "${name}"
 version = "0.0.0"
 edition = "2024"
 description = "A placeholder with no code, which created ${name} on crates.io: use a later version."
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/${repository}"
 homepage = "https://compmd.dev/"
 readme = "README.md"

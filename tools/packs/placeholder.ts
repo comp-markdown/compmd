@@ -33,7 +33,7 @@ export const packPlaceholder = (pack: string): PlaceholderOf => ({
 
 /**
  * The placeholder's files, by name: a `package.json` that says what it is, a README pointing to the real versions,
- * and `license`, the MIT licence the package's code is under.
+ * and `license`, the Apache 2.0 licence the package's code is under.
  *
  * @example
  * placeholderFiles(packPlaceholder("card"), mit)["package.json"]; // {"name": "@comp-markdown/card", "version": "0.0.0", …}
@@ -48,7 +48,7 @@ export function placeholderFiles({ name, repository, directory, keywords }: Plac
     keywords,
     homepage: "https://compmd.dev/",
     repository: { type: "git", url: `git+https://github.com/${repository}.git`, directory },
-    license: "MIT",
+    license: "Apache-2.0",
     files: ["README.md", "LICENSE"],
   };
   const readme = `# ${name}

@@ -42,7 +42,7 @@ pnpm --dir compmd-packs/calendar lint    # eslint and the type check
 
 ## Licence
 
-MIT.
+Apache 2.0.
 
 ## Releases
 

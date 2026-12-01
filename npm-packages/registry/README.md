@@ -108,4 +108,4 @@ The browser tests drive the installed Chrome and Playwright's WebKit (`pnpm exec
 
 ## License
 
-[MIT](https://github.com/comp-markdown/compmd/blob/main/LICENSE-CODE). Copyright © 2026 Hakan Serce.
+[Apache 2.0](https://github.com/comp-markdown/compmd/blob/main/LICENSE-CODE). Copyright © 2026 Hakan Serce.

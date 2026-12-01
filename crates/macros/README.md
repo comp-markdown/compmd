@@ -28,4 +28,4 @@ A function without a description, an example or an overload doesn't compile, and
 
 ## Licence
 
-MIT.
+Apache 2.0.

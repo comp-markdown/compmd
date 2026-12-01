@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A CompMD pack: __component__.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": { "document": "./index.comp.md", "demo": "./demo.comp.md" },
   "files": ["dist", "index.comp.md", "demo.comp.md", "README.md"],

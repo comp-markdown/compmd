@@ -111,7 +111,7 @@ The spec is a document format of its own and doesn't depend on any application.
 | 6 | Plain renderers: every case degrades cleanly in a CommonMark and a GFM renderer | Done (the prototype's degradation report: 174/174 each) |
 | 7 | The AI authoring guide, `llms.txt`, measured with an AI writing documents | Done (see below) |
 | 8 | A review of the whole spec, start to end, with its editor | To do |
-| 9 | License files: [`LICENSE`](LICENSE) (CC BY 4.0) for the text, [`LICENSE-CODE`](LICENSE-CODE) (MIT) for the conformance set and code | Done |
+| 9 | License files: [`LICENSE`](LICENSE) (CC BY 4.0) for the text, [`LICENSE-CODE`](LICENSE-CODE) (Apache 2.0, MIT before 0.15.0) for the conformance set and code | Done |
 | 10 | The media type `text/markdown; variant=compmd` submitted to IANA's Markdown Variants registry (RFC 7764) | To do, at publication |
 | 11 | The spec, conformance set and examples in `comp-markdown/compmd`, tagged `spec-v1.0` ([releases](docs/releases.md)); applications that implement it use it pinned (for example, as a git submodule) | Partly: the repository exists as a public draft; tagged `spec-v1.0` at publication |
 
@@ -165,4 +165,6 @@ Some failures show only on CI's Linux runner, such as a page laid out a pixel wi
 Copyright © 2026 Hakan Serce.
 
 - The specification text: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), in [`LICENSE`](LICENSE).
-- The conformance set and any code: [MIT](https://opensource.org/license/mit), in [`LICENSE-CODE`](LICENSE-CODE).
+- The conformance set and any code: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), in [`LICENSE-CODE`](LICENSE-CODE), with [`NOTICE`](NOTICE). Versions released before 0.15.0 are under MIT, as they were published.
+
+Contributions are welcome under the [contributor licence agreement](CLA.md): [`CONTRIBUTING.md`](CONTRIBUTING.md) says how.

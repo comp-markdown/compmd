@@ -36,7 +36,7 @@ pnpm --dir compmd-packs/sticky-note lint    # the type check of the tests
 
 ## Licence
 
-MIT.
+Apache 2.0.
 
 ## Releases
 

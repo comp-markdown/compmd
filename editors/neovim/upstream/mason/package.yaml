@@ -5,7 +5,7 @@ name: compmd-lsp
 description: The CompMD language server, for CompMD documents (.comp.md).
 homepage: https://compmd.dev/
 licenses:
-  - MIT
+  - Apache-2.0
 languages:
   - CompMD
 categories:

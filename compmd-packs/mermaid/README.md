@@ -32,7 +32,7 @@ graph LR
 
 ## Licences
 
-The pack is MIT. `dist/LICENSES.md` lists what its module bundles, each with its licence: Mermaid (MIT) and the libraries it uses.
+The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles, each with its licence: Mermaid (MIT) and the libraries it uses.
 
 ## Try it
 

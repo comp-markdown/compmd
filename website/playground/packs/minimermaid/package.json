@@ -4,7 +4,7 @@
   "private": true,
   "description": "The playground's pack of Mermaid's simplest flowcharts, drawn by hand: one built module, made with @compmd/create-pack, built with @compmd/pack.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": "./index.comp.md",
   "files": ["dist", "index.comp.md", "README.md"],

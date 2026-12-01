@@ -46,7 +46,7 @@ There is no build configuration, no test page and no publish check in it. Those 
   "version": "0.1.0",
   "description": "A CompMD pack: hello.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": "./index.comp.md",
   "files": ["dist", "index.comp.md", "README.md"],

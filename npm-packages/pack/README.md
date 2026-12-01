@@ -149,4 +149,4 @@ The test page and the command run end to end in [`@compmd/create-pack`'s tests](
 
 ## License
 
-MIT.
+Apache 2.0.

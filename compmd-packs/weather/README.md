@@ -65,7 +65,7 @@ pnpm --dir compmd-packs/weather lint    # eslint and the type check
 
 ## Licence
 
-MIT. The Meteocons icons are MIT, by Bas Milius; their licence is in `dist/LICENSES.md`.
+Apache 2.0. The Meteocons icons are MIT, by Bas Milius; their licence is in `dist/LICENSES.md`.
 
 ## Releases
 

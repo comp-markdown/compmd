@@ -48,7 +48,7 @@ The rest of the pack is the template's:
   "version": "0.1.0",
   "description": "A CompMD pack: draws ```csv blocks as tables.",
   "keywords": ["compmd", "compmd-pack"],
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "compmd": "./index.comp.md",
   "files": ["dist", "index.comp.md", "README.md"],

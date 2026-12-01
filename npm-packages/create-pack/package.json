@@ -18,7 +18,7 @@
     "directory": "npm-packages/create-pack"
   },
   "author": "Hakan Serce",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
     "create-pack": "./dist/cli.js"

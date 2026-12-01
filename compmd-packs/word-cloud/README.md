@@ -40,7 +40,7 @@ pnpm --dir compmd-packs/word-cloud lint    # eslint and the type check
 
 ## Licence
 
-MIT. d3-cloud is BSD-3-Clause, by Jason Davies; its licence is in `dist/LICENSES.md`.
+Apache 2.0. d3-cloud is BSD-3-Clause, by Jason Davies; its licence is in `dist/LICENSES.md`.
 
 ## Releases
 

@@ -21,4 +21,4 @@ In development, released with CompMD's packages at the same version.
 
 ## License
 
-MIT
+Apache 2.0
