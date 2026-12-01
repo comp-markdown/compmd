@@ -3,7 +3,7 @@
      so it is rendered as the processor renders Markdown (`plainHtml`), raw HTML as the spec treats it. -->
 <script lang="ts">
   import { init, plainHtml } from "@compmd/processor";
-  import { importOf, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "../../src/pack-index.ts";
+  import { importYaml, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "@compmd/registry";
   import { drawDemo, type DrawnDemo } from "./demo.ts";
 
   interface Props {
@@ -70,7 +70,11 @@
 
   /** The frontmatter that imports every component of `shown`. */
   const importText = (shown: Entry): string =>
-    `md:\n  import:\n    - from: "${importOf(shown.name, shown.version)}"\n      names: [${shown.components.map((component) => component.name).join(", ")}]`;
+    importYaml(
+      shown.name,
+      shown.version,
+      shown.components.map((component) => component.name),
+    );
 </script>
 
 <p class="back"><a href="./">All components</a></p>

@@ -15,6 +15,8 @@
   import { Editor, type EditorState, type Replaced } from "./editor.ts";
   import { directiveFor, findPassage, fragmentOf, isOwnPassage, parseFragment, type Passage } from "./fragment.ts";
   import { lineOf } from "./hint.ts";
+  import type { PackIndex } from "./pack-index.ts";
+  import PacksView from "./PacksView.svelte";
   import Panes from "./Panes.svelte";
   import type { Registries, RegistryConfig } from "./protocol.ts";
   import { onceAFrame } from "./schedule.ts";
@@ -27,9 +29,10 @@
     stylesheets?: readonly string[];
     select?: string;
     shareLink?: (select: string) => string;
+    packIndex?: PackIndex;
   }
 
-  let { sandbox: sandboxOptions, document: first, registries, stylesheets: firstStylesheets = [], select: firstSelect, shareLink }: Props = $props();
+  let { sandbox: sandboxOptions, document: first, registries, stylesheets: firstStylesheets = [], select: firstSelect, shareLink, packIndex }: Props = $props();
 
   /** The document open, and how many have been: a new one opens a new page. */
   let opened = $state.raw(untrack(() => first));
@@ -354,11 +357,18 @@
     {entries}
     onselect={(range) => void select(range)}
     page={pageFrame}
+    packs={packIndex && packList}
     {status}
     {text}
     inputs={shown?.inputs}
     onset={(name, value) => editor?.setInput(name, value)}
   />
+{/snippet}
+
+{#snippet packList()}
+  {#if packIndex}
+    <PacksView root={packIndex.root} openDemo={packIndex.openDemo} />
+  {/if}
 {/snippet}
 
 {#snippet pageFrame()}

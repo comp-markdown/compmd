@@ -7,7 +7,7 @@
   import { untrack } from "svelte";
   import { registry, sandbox } from "virtual:compmd";
   import { EXAMPLES, exampleIndex, type Example } from "./documents.ts";
-  import { INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
+  import { addressOf as packAddressOf, INDEX, listedDemo, listedPackOf, openingDemo, unopenedDemo } from "./listed-pack.ts";
   import { keep, recall } from "./stored.ts";
   // The site's own header and footer, so the playground is one of its pages.
   import Footer from "../../src/Footer.svelte";
@@ -58,6 +58,8 @@
       stylesheets: stylesheetOf(hostStyle),
       ...(select === undefined ? {} : { select }),
       shareLink: (passage) => `${location.origin}${location.pathname}${addressOf(example)}&select=${passage}`,
+      // The tools' Packs tab: a pack's demo opens as the Components page's Try it does, at its `?pack=`.
+      packIndex: { root: INDEX, openDemo: (name) => location.assign(packAddressOf({ name })) },
     });
     // For the bench, which reads the editor's timings.
     (window as { compmdEditor?: DevtoolsHandle }).compmdEditor = tools;

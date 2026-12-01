@@ -12,6 +12,7 @@ import css from "./devtools.css?inline";
 import type { DevtoolsDocument } from "./document.ts";
 import type { EditorState } from "./editor.ts";
 import Inspector from "./Inspector.svelte";
+import type { PackIndex } from "./pack-index.ts";
 import Preview from "./Preview.svelte";
 import type { Registries } from "./protocol.ts";
 
@@ -19,6 +20,7 @@ export type { DevtoolsDocument, SupportingFile } from "./document.ts";
 export type { EditorState } from "./editor.ts";
 export type { WriterChange } from "./follow.ts";
 export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
+export type { PackIndex } from "./pack-index.ts";
 export type { Registries } from "./protocol.ts";
 export type { Timings } from "./timings.ts";
 
@@ -45,6 +47,11 @@ export interface EditorOptions {
    * offer to copy a link to the selected text.
    */
   shareLink?: (select: string) => string;
+  /**
+   * A pack index to list in a third tab, Packs, beside the page and the CompMD Inspector: its packs by category, each
+   * with its demo to open (`openDemo`) and its import to copy. Without it, there is no such tab.
+   */
+  packIndex?: PackIndex;
 }
 
 /** The inspector: attached to a sandbox view a host app already renders, with the document it renders. */

@@ -16,7 +16,7 @@ npm install @compmd/registry @compmd/processor
 It implements version **1.0-draft.25** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
-- **0.15.0:** a pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none. Nothing else changed.
+- **0.15.0:** a pack's category (the registry companion, *A registry pack*): `PACK_CATEGORIES`, the eight a pack's `compmd` object may give, in the order a list shows them (`PackCategory`); `isPackCategory(value)`; and `categoryOf(manifest)`, the category a `package.json` gives, `other` for a value the companion doesn't name, `undefined` for none; `PACK_CATEGORY_LABELS`, each one's heading. A pack index read (the companion, section 6): `PACK_INDEX`, CompMD's; `readLists`, `newestVersion`, `readEntry` and `readDemo`; `groupListed(packs, filter)`, the packs a filter keeps by category; `importYaml(name, version, components)`, the frontmatter that imports them; and the checks a client makes before putting an entry's names and paths in a URL (*A pack index*, below).
 - **0.14.0:** the release's version; nothing else changed.
 - **0.13.0:** the release's version; nothing else changed.
 - **0.12.0:** the rules are `compmd-host`'s, as WebAssembly from `@compmd/host` (a new dependency): choosing a version, the policy before any download, a tarball's checks and its reading, and npm's metadata, one implementation for every host ([the registry rules](https://github.com/comp-markdown/compmd/blob/main/docs/registry-rules.md)). The API is the same; `resolvePacks` loads the module by itself, in Node and in a page.
@@ -44,6 +44,22 @@ const { expanded, diagnostics } = process(ready);
 - **The policy, before any download:** a pack the policy refuses, or isn't allowed to import, is never asked for. A denied version is added with no files, and the processor gives F026 with the host's reason. A version over the size cap (`maxPackSize`, 10 MB when the host sets none), or whose metadata doesn't say its unpacked size, isn't fetched.
 - **Every tarball is checked** against `dist.integrity` (SHA-512), and against the import's pinned `integrity`. One that doesn't match is added as `broken`, and the processor gives F035. `package.json` is the tarball's, never the metadata's. A release keeps the tarball's text files under `package/`; links, binary files and paths that would leave the package are dropped.
 - **Every tarball is bounded:** fetched only from its registry's origin, downloaded and gunzipped up to the size cap, and read as a tar whose entries' sizes are whole numbers and whose files take no more than the unpacked size its registry declares. One that isn't is in `problems`, with what refused it, and the processor gives F026.
+
+## A pack index
+
+A pack index ([the companion, section 6](https://compmd.dev/spec/#registry); [the design](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md)) describes listed packs as JSON files under one root, `PACK_INDEX` for CompMD's own. Each function takes the root and a `fetch`, so a page reads it from the reader's browser:
+
+```ts
+import { groupListed, importYaml, PACK_INDEX, readDemo, readEntry, readLists } from "@compmd/registry";
+
+const packs = await readLists(PACK_INDEX, fetch);                    // packs.json
+const groups = groupListed(packs, "chart");                         // by category, filtered
+const entry = await readEntry(PACK_INDEX, "@comp-markdown/chart", packs[0].versions[0], fetch);
+const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, files }, the demo's own first
+importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
+```
+
+`isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
 
 ## Registries
 

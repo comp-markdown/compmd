@@ -4,7 +4,7 @@
 <script lang="ts">
   import Footer from "../../src/Footer.svelte";
   import Header from "../../src/Header.svelte";
-  import { INDEX, isListedName, isListedVersion } from "../../src/pack-index.ts";
+  import { PACK_INDEX as INDEX, isListedName, isListedVersion } from "@compmd/registry";
   import PackList from "./PackList.svelte";
   import PackPage from "./PackPage.svelte";
 

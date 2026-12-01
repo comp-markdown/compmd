@@ -713,7 +713,8 @@ textarea::selection {
   backdrop-filter: blur(4px);
 }
 
-.tree-tools button {
+.tree-tools button,
+.pack-actions button {
   padding: 3px 10px;
   border: 1px solid var(--rule);
   border-radius: 999px;
@@ -722,7 +723,8 @@ textarea::selection {
   cursor: pointer;
 }
 
-.tree-tools button:hover {
+.tree-tools button:hover,
+.pack-actions button:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
   color: var(--ink);
 }
@@ -997,6 +999,85 @@ textarea::selection {
   color: var(--ink-secondary);
   font: 12.5px var(--mono);
   overflow-wrap: anywhere;
+}
+
+/* The Packs tab: an index's packs, by category, each a card with its picture and what it can do. */
+
+.packs-view {
+  overflow: auto;
+}
+
+.pack-filter {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.pack-filter input {
+  flex: 1;
+  max-width: 22em;
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pack-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.pack-card img,
+.pack-card .no-picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--rule);
+  border-radius: calc(var(--radius) - 2px);
+  object-fit: cover;
+  object-position: top;
+}
+
+.pack-card .no-picture {
+  display: grid;
+  place-items: center;
+  background: var(--desk);
+  color: var(--ink-secondary);
+  font: 12px var(--mono);
+}
+
+.pack-card strong {
+  overflow-wrap: anywhere;
+}
+
+.pack-card .summary,
+.pack-card small {
+  color: var(--ink-secondary);
+}
+
+.pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 /* The console: what went wrong, newest last, each line marked on its start edge by how serious it is. */

@@ -24324,7 +24324,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 2 and 7, in `crates/processor/src/host.rs` (a module each):\n\n- the declarations' types: a type's `id`, `label` and `fields`; a field's `id`, `label`, `type` (§7.3 types, `list<T>`, `map<T>`, an object type, `T?`), `doc` and `default`;\n- their check when given: an unknown type, an identifier that isn't one, a duplicate, a type named as a CEL type, a `default` of the wrong type, `list<number?>`, a field with no zero value that is neither optional nor given a `default`;\n- the `Objects` trait and `ReadError`;\n- a `Request` (and a pure expression) carries the declarations and an `Objects`.\n\nUnit tests for every refusal.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a230b7-cdc1-7631-8377-f9b88604eed7"
       ],
@@ -24333,7 +24333,7 @@
         "crates/processor/src/host/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T16:52:36Z",
+      "updated_at": "2026-12-01T17:04:10Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24346,7 +24346,23 @@
       "number": 515,
       "started_at": "2026-12-01T16:48:46Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "5c67304999a659c85adbae5ba0986b6cf87f0a94"
+      "commit": "c9e2b5ef35d227b4ca5878b932c846ee670f8f7a",
+      "code_reviews": [
+        {
+          "id": "01a23290-5a83-7609-86c4-4347bf209b02",
+          "ref": "CR-265"
+        }
+      ],
+      "review_requested_at": "2026-12-01T17:04:10Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-01T17:04:10Z",
+          "kind": "review",
+          "text": "CR-265: Host object types: the declarations and Objects",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2323b-fe88-733d-93ed-508e4b9763b1",
@@ -24432,7 +24448,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T16:52:35Z",
+      "updated_at": "2026-12-01T16:58:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24448,6 +24464,12 @@
           "at": "2026-12-01T16:52:35Z",
           "kind": "note",
           "text": "From CMD-515: the processor doesn’t take a host’s `ObjectTypes` and `Objects` yet. This task carries them through `Processor::load` (beside `Data`), and the conformance runner reads `types` and `objects` from `context.json`, with `{\"$readError\": …}` as a failed read.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T16:58:52Z",
+          "kind": "note",
+          "text": "W128 is listed in the developers guide, chapter 26, under *In the catalogue, not reported*: move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
           "by": "claude:b9a31f8c"
         }
       ]

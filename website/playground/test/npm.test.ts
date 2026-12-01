@@ -187,6 +187,20 @@ describe("a listed pack's demo, `?pack=`", () => {
     await page.close();
   });
 
+  it("opens from the tools' Packs tab, which lists the index's packs", async () => {
+    const page = await browser.newPage();
+    const listed = { name: NAME, category: "diagrams", summary: "Diagrams from text", components: ["mermaid"], versions: ["0.3.0"] };
+    await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [listed] }) }));
+    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/`);
+    await page.getByRole("tab", { name: "Packs" }).click();
+    const card = page.locator(".pack-card", { hasText: NAME });
+    await expect.poll(() => card.count(), { timeout: 10_000 }).toBe(1);
+    expect(await page.locator(".packs h2").allTextContents()).toEqual(["Diagrams"]);
+    await card.getByRole("button", { name: "Open demo" }).click();
+    await expect.poll(() => new URL(page.url()).search, { timeout: 10_000 }).toBe(`?pack=${NAME}`);
+    await page.close();
+  });
+
   it("that the index doesn't list opens a page saying so", async () => {
     const page = await browser.newPage();
     await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));

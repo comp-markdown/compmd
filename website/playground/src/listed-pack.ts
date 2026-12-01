@@ -1,8 +1,8 @@
 // A listed pack's demo, which `?pack=@scope/name` opens (docs/pack-index.md, I11; the Components page's Try it): read
-// from the pack index (`src/pack-index.ts`), its entry and the files its demo reads, as the document's own. The demo
-// imports its pack by name, so the tools fetch the pack from npm, as for any document.
+// from the pack index (`@compmd/registry`'s reader), its entry and the files its demo reads, as the document's own. The
+// demo imports its pack by name, so the tools fetch the pack from npm, as for any document.
 
-import { INDEX, isListedName, isListedVersion, newestVersion, readDemo, readEntry, type FetchText } from "../../src/pack-index.ts";
+import { isListedName, isListedVersion, newestVersion, PACK_INDEX as INDEX, readDemo, readEntry, type FetchText } from "@compmd/registry";
 import { example, type Example } from "./documents.ts";
 
 export { INDEX, type FetchText };

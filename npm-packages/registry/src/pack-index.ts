@@ -1,9 +1,11 @@
-// The pack index as the site reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
-// entry, and the files of a version's demo. The Components page and the playground's `?pack=` read it in the reader's
-// browser, from `index.compmd.dev`.
+// A pack index, as a client reads it (the registry companion, section 6; docs/pack-index.md): its list of packs, an
+// entry, and the files of a version's demo. The website's Components page, the playground's `?pack=` and the Developer
+// Tools' Packs read it in the reader's browser.
+
+import { isPackCategory, PACK_CATEGORIES, type PackCategory } from "./category.ts";
 
 /** CompMD's pack index, its root (the registry companion, section 6.1). */
-export const INDEX = "https://index.compmd.dev/v1/";
+export const PACK_INDEX = "https://index.compmd.dev/v1/";
 
 /** How the index's files are fetched: the page's `fetch`, or a test's. */
 export type FetchText = (url: string) => Promise<Response>;
@@ -113,4 +115,37 @@ export async function readDemo(index: string, entry: Entry, fetchText: FetchText
 export function importOf(name: string, version: string): string {
   const [major = "0", minor = "0"] = version.split(".");
   return major === "0" ? `${name}@0.${minor}` : `${name}@${major}`;
+}
+
+/**
+ * The frontmatter's `md` key that imports `components` of `name` at `version`, for a writer to copy.
+ *
+ * @example
+ * importYaml("@comp-markdown/chart", "1.2.0", ["chart"]);
+ * // 'md:\n  import:\n    - from: "@comp-markdown/chart@1"\n      names: [chart]'
+ */
+export function importYaml(name: string, version: string, components: readonly string[]): string {
+  return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
+}
+
+/** The category a list shows `listed` under: its own, or `other` for another value or none (the companion). */
+export const listedCategory = (listed: Listed): PackCategory => (isPackCategory(listed.category) ? listed.category : "other");
+
+/** A category's packs, as a list shows them. */
+export interface ListedGroup {
+  category: PackCategory;
+  packs: Listed[];
+}
+
+/**
+ * The packs a filter keeps, by category in the companion's order, a category with none left out. A pack is kept
+ * when each of `filter`'s words is in its name, summary, components or category, ignoring case.
+ */
+export function groupListed(packs: readonly Listed[], filter: string): ListedGroup[] {
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const kept = packs.filter((pack) => {
+    const text = [pack.name, pack.summary ?? "", listedCategory(pack), ...pack.components].join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+  return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) })).filter((group) => group.packs.length > 0);
 }

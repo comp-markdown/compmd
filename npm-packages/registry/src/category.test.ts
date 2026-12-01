@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryOf, isPackCategory, PACK_CATEGORIES } from "./category.ts";
+import { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS } from "./category.ts";
 
 describe("a pack's category", () => {
   it("is one of the companion's eight, in the order a list shows them", () => {
@@ -7,6 +7,7 @@ describe("a pack's category", () => {
     expect(isPackCategory("data")).toBe(true);
     expect(isPackCategory("Data")).toBe(false);
     expect(isPackCategory(3)).toBe(false);
+    expect(PACK_CATEGORIES.map((category) => PACK_CATEGORY_LABELS[category])).toEqual(["Text", "Layout", "Media", "Data", "Diagrams", "Music", "Embeds", "Other"]);
   });
 
   it("is read from the `compmd` object, `other` for a value it doesn't name, and none when not given", () => {

@@ -6,6 +6,18 @@ export const PACK_CATEGORIES = ["text", "layout", "media", "data", "diagrams", "
 /** One of {@link PACK_CATEGORIES}. */
 export type PackCategory = (typeof PACK_CATEGORIES)[number];
 
+/** Each category's name as a list's heading writes it. */
+export const PACK_CATEGORY_LABELS: Readonly<Record<PackCategory, string>> = {
+  text: "Text",
+  layout: "Layout",
+  media: "Media",
+  data: "Data",
+  diagrams: "Diagrams",
+  music: "Music",
+  embeds: "Embeds",
+  other: "Other",
+};
+
 /** Whether `value` is one of {@link PACK_CATEGORIES}. */
 export const isPackCategory = (value: unknown): value is PackCategory => (PACK_CATEGORIES as readonly unknown[]).includes(value);
 

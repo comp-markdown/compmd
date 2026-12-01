@@ -1,4 +1,5 @@
-// The tools' tabs: with a page, the page and the CompMD Inspector, which holds the views as tabs of its own; without one,
+// The tools' tabs: with a page, the page and the CompMD Inspector, which holds the views as tabs of its own, and Packs
+// when the host gives a pack index; without one,
 // as the inspector alone is, the Inspector's tabs only. Under the Inspector's views, the drawer: the Console, and the
 // document's inputs when the tools can set them.
 
@@ -17,19 +18,21 @@ const INSPECTOR = ["Parse tree", "Expanded tree", "Data", "Components", "Sandbox
 
 interface Options {
   withPage?: boolean;
+  withPacks?: boolean;
   text?: string;
   inputs?: Record<string, { type: string; value: unknown }>;
   onset?: (name: string, value: unknown) => void;
 }
 
 /**
- * The tools' panes, with a page when `withPage`, the document `text` when given, and `inputs` with `onset` when given.
- * No view is asked for: the views' worker isn't there.
+ * The tools' panes, with a page when `withPage`, packs when `withPacks`, the document `text` when given, and `inputs`
+ * with `onset` when given. No view is asked for: the views' worker isn't there.
  */
-function panes(withPage: boolean, { text, inputs, onset }: Omit<Options, "withPage"> = {}): HTMLElement {
+function panes(withPage: boolean, { withPacks, text, inputs, onset }: Omit<Options, "withPage"> = {}): HTMLElement {
   const target = document.body.appendChild(document.createElement("div"));
   targets.push(target);
   const page = createRawSnippet(() => ({ render: () => '<p class="the-page">The page</p>' }));
+  const packs = createRawSnippet(() => ({ render: () => '<p class="the-packs">The packs</p>' }));
   const props = {
     document: undefined,
     revision: 0,
@@ -37,6 +40,7 @@ function panes(withPage: boolean, { text, inputs, onset }: Omit<Options, "withPa
     dropped: {},
     entries: [],
     ...(withPage ? { page } : {}),
+    ...(withPacks ? { packs } : {}),
     ...(text === undefined ? {} : { text }),
     ...(inputs ? { inputs, onset: onset ?? (() => undefined) } : {}),
   };
@@ -74,6 +78,19 @@ describe("the tools' tabs", () => {
     target.querySelector<HTMLButtonElement>("#tab-sandbox")?.click();
     flushSync();
     expect(selected(target)).toEqual(["Sandbox", "Console"]);
+  });
+
+  it("have a third, Packs, when the host gives a pack index, the page kept mounted under it", () => {
+    const target = panes(true, { withPacks: true });
+    expect(tabs(target, "The page and the CompMD Inspector")).toEqual(["Page", "CompMD Inspector", "Packs"]);
+    expect(target.querySelector(".the-packs")).toBeNull();
+    click(target, "#tab-packs");
+    expect(selected(target)).toEqual(["Packs"]);
+    expect(target.querySelector("#view-packs .the-packs")).not.toBeNull();
+    expect(target.querySelector<HTMLElement>("#view-page")?.hidden).toBe(true);
+    expect(target.querySelector(".the-page")).not.toBeNull();
+    click(target, "#tab-page");
+    expect(target.querySelector(".the-packs")).toBeNull();
   });
 
   it("show the document's text as written in Plain Text", () => {

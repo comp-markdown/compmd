@@ -1,5 +1,6 @@
 <!-- The tools' tabs and what each shows, for the editor and the inspector alike. With a page (the editor's), two tabs:
-     the page, and the CompMD Inspector; the inspector alone shows the Inspector's own. The Inspector's tabs: what a
+     the page, and the CompMD Inspector, and a third, Packs, when the host gives a pack index; the inspector alone shows
+     the Inspector's own. The Inspector's tabs: what a
      plain Markdown renderer shows, the trees, the data, the components, the sandbox's frames and the messages; under
      them, the Console, in a drawer that hides and resizes. The views' worker makes the document's views, from the document as it is now, while their tab is open,
      and evaluates the Console's expressions in it; the observer's tabs read what the sandbox's observer kept. -->
@@ -34,6 +35,8 @@
     ondiagnostics?: (diagnostics: Diagnostic[]) => void;
     /** The page tab's content; given, the tabs are the page and the CompMD Inspector. */
     page?: Snippet;
+    /** The Packs tab's content, beside the page's: the packs of an index. */
+    packs?: Snippet | undefined;
     /** Beside the tabs: how fast the last change reached the page. */
     status?: Snippet;
     /** The document's text as written, for Plain Text. */
@@ -43,7 +46,7 @@
     onset?: ((name: string, value: unknown) => void) | undefined;
   }
 
-  let { document, revision, observed, dropped, entries, onselect, ondiagnostics, page, status, text, inputs, onset }: Props = $props();
+  let { document, revision, observed, dropped, entries, onselect, ondiagnostics, page, packs, status, text, inputs, onset }: Props = $props();
 
   /** The drawer's tab: the Console, or the document's inputs when the tools can set any. */
   let drawerTab = $state<"console" | "inputs">("console");
@@ -156,6 +159,9 @@
       <div class="tabs" role="tablist" aria-label="The page and the CompMD Inspector">
         <button type="button" role="tab" id="tab-page" aria-selected={section === "page"} aria-controls="view-page" onclick={() => (section = "page")}>Page</button>
         <button type="button" role="tab" id="tab-inspector" aria-selected={section === "inspector"} aria-controls="view-inspector" onclick={() => (section = "inspector")}>CompMD Inspector</button>
+        {#if packs}
+          <button type="button" role="tab" id="tab-packs" aria-selected={section === "packs"} aria-controls="view-packs" onclick={() => (section = "packs")}>Packs</button>
+        {/if}
       </div>
       {@render status?.()}
     </div>
@@ -163,6 +169,11 @@
     <div class="view page-view" id="view-page" role="tabpanel" aria-labelledby="tab-page" hidden={section !== "page"}>
       {@render page()}
     </div>
+    {#if packs && section === "packs"}
+      <div class="view packs-view" id="view-packs" role="tabpanel" aria-labelledby="tab-packs">
+        {@render packs()}
+      </div>
+    {/if}
   {/if}
   {#if section === "inspector"}
     <!-- Esc shows or hides the Console, as in a browser's developer tools. -->
