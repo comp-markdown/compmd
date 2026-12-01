@@ -9,6 +9,7 @@ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vi
 import { documentFindings } from "./document-check.ts";
 import { languageProblems, renderedLanguages } from "./languages.ts";
 import type { Pack } from "./pack.ts";
+import { demoOf, showcaseProblems } from "./showcase.ts";
 
 /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
 async function everyFile(dir: string): Promise<string[]> {
@@ -90,6 +91,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
       else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
     }
     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
+    problems.push(...showcaseProblems(dir, manifest, published));
     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
     if (category !== undefined && !isPackCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give one of ${PACK_CATEGORIES.join(", ")}`);
     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;
@@ -116,5 +118,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
   // Then what the document and its definitions' examples report, processed as a host processes it (spec §7.3): a
   // pack with the problems above can't be processed so.
   if (problems.length === 0) problems.push(...(await documentFindings(pack)).errors);
+  // Then its demo, as a site or the pack index shows it: processed with the pack.
+  const demo = pack.kind === "components" ? demoOf(manifest) : undefined;
+  if (problems.length === 0 && demo !== undefined) problems.push(...(await documentFindings(pack, demo)).errors);
   return problems;
 }

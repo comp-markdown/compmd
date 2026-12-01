@@ -26,6 +26,8 @@ describe("createPack", () => {
     expect(document).toContain("```compmd component=badge signature {width=12rem max-width=100%}\ndoc: |\n  What `badge` shows");
     expect(document).toContain("params:\n  value:\n    type: string\n    doc: What it shows.\nexamples:\n  - |\n    :: badge[What a reader without it sees] {value=\"Hello\"}\n```");
     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('- from: "@kit/badge@0"');
+    // Its demo named and published, for sites and the pack index (the registry companion).
+    expect(JSON.parse(await readFile(join(folder, "package.json"), "utf8"))).toMatchObject({ compmd: { document: "./index.comp.md", demo: "./demo.comp.md" }, files: expect.arrayContaining(["demo.comp.md"]) as string[] });
     expect(await readFile(join(folder, "tsconfig.json"), "utf8")).toContain('"extends": "@compmd/pack/tsconfig.json"');
     const all = await Promise.all(written.map((path) => readFile(join(folder, path), "utf8")));
     expect(all.join("\n")).not.toMatch(/__(pack|component|language|version:[^_]*)__/);

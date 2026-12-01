@@ -14,8 +14,11 @@ export { PackError };
 export interface Manifest {
   name: string;
   version: string;
-  /** The pack's document, or an object: its `document`, `languages` and `category`, or a library pack's `library` (spec §6.4). */
-  compmd?: string | { document?: string; languages?: unknown; category?: unknown; library?: string };
+  /**
+   * The pack's document, or an object: its `document`, `languages`, `category`, `demo` and `preview`, or a library
+   * pack's `library` (spec §6.4, the registry companion).
+   */
+  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; library?: string };
   files?: string[];
   peerDependencies?: Record<string, string>;
 }

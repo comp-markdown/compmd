@@ -137,6 +137,18 @@ describe("a pack's examples", () => {
     expect(warnings.some((warning) => /^index\.comp\.md:\d+:5: W101 /.test(warning)), warnings.join("\n")).toBe(true);
   });
 
+  it("processes the demo the pack names, with the pack, an error in it failing the check at its place", async () => {
+    const demo = (use: string) => `---\nmd:\n  import:\n    - from: "@kit/charts@0"\n      names: [note]\n---\n\n${use}\n`;
+    await write(dir, {
+      "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files: [...PACK["package.json"].files, "demo.comp.md"] },
+      "index.comp.md": withExamples("  - |\n    :: note[A note]\n"),
+      "demo.comp.md": demo(":: note[A note]"),
+    });
+    expect(await problems()).toEqual([]);
+    await write(dir, { "demo.comp.md": demo(":: note[A note] {size=2}") });
+    expect(await problems()).toEqual(["demo.comp.md:8:18: F008 `note` has no param `size`, so it is ignored"]);
+  });
+
   it("finds a pack the host can't load as one problem", async () => {
     await write(dir, { "index.comp.md": documentOf(["dist/line.js"]).replace("@kit/charts", "@kit/other") });
     const found = await problems();

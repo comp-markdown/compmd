@@ -1466,26 +1466,29 @@
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ecc9cfcfc3",
-      "name": "Blog: Where CompMD is, and its roadmap",
+      "name": "Blog: More CompMD packs, and Component Index",
       "type": "docs",
       "priority": "P2",
       "labels": [
-        "website"
+        "website",
+        "index"
       ],
-      "description": "A post on where CompMD stands (the spec, the processor, the renderer, the sandbox, the editor, packs) and what comes next. Written as a CompMD document, drafted and reviewed with the user; what comes next is settled with the user, not assumed.\n\nPublishing (the push) needs the user's go.",
+      "description": "A post titled **More CompMD packs, and Component Index** (renamed by the user on 2026-12-01, from \"Where CompMD is, and its roadmap\"). It covers the packs CompMD has now (the basics, which every document gets, and the packs of `compmd-packs/`), and the pack index, which lists them and anyone's: how to find a component on [the Components page](https://compmd.dev/components/), and how to list your own pack ([the pack index](docs/pack-index.md)).\n\nWritten as a CompMD document, drafted and reviewed with the user; what it says beyond what is built is settled with the user, not assumed. It waits for the index to be live (CMD-507) and the Components page (CMD-12), which it links to.\n\nPublishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ea9d5906c3"
+        "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
+        "01a23049-2687-7292-98a3-19426d740ffe",
+        "01a1ebb5-4120-7007-85a3-68e96cefc8f6"
       ],
       "files": [
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:03Z",
+      "updated_at": "2026-12-01T06:29:27Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Rendering optimizations",
@@ -23374,15 +23377,15 @@
       "description": "Asked by the user (2026-12-01): a CompMD pack index, so the built-ins, CompMD's own packs and other people's all show up in one place, with metadata, documentation and examples generated from each pack, for the website, the editors (the language server) and other applications. It replaces CMD-12's design, which listed only `compmd-packs/`.\n\n## Settled with the user (2026-12-01)\n- **An index over npm**: packs stay published to npm, as the registry companion says; the index keeps only what it generates from each version (metadata, signatures, docs, examples, demo, integrity). We store and serve no one's code.\n- **Registration by pull request** to a list of pack names in a git repository, reviewed; a scheduled job builds each listed pack's entries from npm, new versions included.\n- **Its JSON format is a companion spec**, so other tools and indexes can implement it; ours is built by CI and served as static files from compmd.dev.\n- **Every version's entry**, built once and never changed; tools pick the version a document's import names.\n- **No pack code runs** in the builder: it processes documents only. Clients draw examples in their own strict sandbox.\n- **Built-ins listed**: `@compmd/core` and `@compmd/basics`, marked built in.\n- **Editors suggest, never import alone**: completion and a quick fix offer listed packs that give a name, with docs on hover; the index is fetched over HTTPS and cached.\n\n## Do\nThe design (`docs/pack-index.md`), decisions first: the entry's fields, the files' layout, the registration process, moderation and removal, the builder, the clients (website, language server, Developer Tools), and the companion spec's draft. Reviewed with the user; then the tasks to build it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/pack-index.md"
       ],
       "created_at": "2026-12-01T05:54:02Z",
-      "updated_at": "2026-12-01T06:26:25Z",
+      "updated_at": "2026-12-01T06:27:24Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 2: the basics, and data",
@@ -23394,7 +23397,7 @@
       "number": 499,
       "started_at": "2026-12-01T05:54:08Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "70b2763378cd665b5b5ce1d31d95f5de873213bb",
+      "commit": "4ab3261efde7da1fc8d089258c4c5db9a180605b",
       "code_reviews": [
         {
           "id": "01a2302c-3de1-7438-90a9-590620b14970",
@@ -23402,7 +23405,6 @@
         }
       ],
       "review_requested_at": "2026-12-01T05:55:35Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-01T05:55:35Z",
@@ -23415,9 +23417,23 @@
           "kind": "note",
           "text": "Approved: in CR-254 (round 7)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T06:27:24Z",
+          "kind": "outcome",
+          "text": "Approved in CR-254: the pack index, an index over npm in comp-markdown/index at index.compmd.dev, built by GitHub Actions, no backend; tasks CMD-500 to CMD-511, and CMD-12 rewritten as the Components page on it.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "reviewed_at": "2026-12-01T06:26:25Z"
+      "reviews": [
+        {
+          "from": "2026-12-01T05:55:35Z",
+          "to": "2026-12-01T06:26:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T06:27:24Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-193b47fdb3ff",
@@ -23432,7 +23448,7 @@
       "description": "I1 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 11: the registry companion's `compmd.demo` (a CompMD document of the pack that shows its components off, with the files it reads beside it) and `compmd.preview` (an image of the pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9), with the changelog.\n\n- `compmd-pack build`'s publish check validates both (the demo is a document of the pack and processes without an F diagnostic; the picture is an image within the limits).\n- `create-pack` writes `demo` for a new pack.\n\nThe wording needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -23441,10 +23457,27 @@
         "npm-packages/create-pack/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:36:27Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 500
+      "number": 500,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T06:30:00Z",
+      "started_by": "claude:b9a31f8c",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:27Z",
+          "kind": "note",
+          "text": "User gave the go on 2026-12-01 for the wording shown in the batch Q&A: demo and preview as optional keys of the compmd object.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-193c49ad2e3a",
@@ -23466,10 +23499,25 @@
         "website/build/companion.ts"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:36:27Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 501
+      "number": 501,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:27Z",
+          "kind": "note",
+          "text": "User decided on 2026-12-01: write the spec from the accepted design, commit it and open a review; the approved review is the go.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-193dab80f32f",
@@ -23492,10 +23540,17 @@
         "tools/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 502
+      "number": 502,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-193e1a75e461",
@@ -23517,20 +23572,32 @@
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:36:50Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "with": "user",
-      "number": 503
+      "number": 503,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:28Z",
+          "kind": "note",
+          "text": "User decided on 2026-12-01: prepare the release of the packs and packages as docs/releases.md says, up to publishing, then block for the user’s go to publish.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-193f8293706d",
       "name": "The repository comp-markdown/index",
       "type": "infra",
       "priority": "P1",
-      "labels": [
-        "index"
-      ],
+      "labels": [],
       "description": "I5 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 13 and 15: a new repository, which the maintainer creates, with its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (a DNS record in Route 53 beside the site's, the maintainer's), and the root page.",
       "requirements": [],
       "use_cases": [],
@@ -23538,11 +23605,25 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:36:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "with": "user",
-      "number": 504
+      "number": 504,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:28Z",
+          "kind": "note",
+          "text": "User decided on 2026-12-01: I create comp-markdown/index with gh, public, MIT, and push to it freely; it is a git submodule of this repository at compmd-index. The DNS record for index.compmd.dev stays the user’s.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-1940b05f78fe",
@@ -23563,10 +23644,17 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 505
+      "number": 505,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-1941f790637d",
@@ -23585,10 +23673,17 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 506
+      "number": 506,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-19426d740ffe",
@@ -23607,10 +23702,17 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 507
+      "number": 507,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-194388b85d62",
@@ -23629,10 +23731,17 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 508
+      "number": 508,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-1944b7221ccc",
@@ -23654,10 +23763,17 @@
         "website/playground/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 509
+      "number": 509,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-194504a86f51",
@@ -23681,10 +23797,17 @@
         "docs/language-server.md"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 510
+      "number": 510,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     },
     {
       "id": "01a23049-2687-7292-98a3-19464d2a6eed",
@@ -23707,10 +23830,17 @@
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T06:29:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 511
+      "number": 511,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data"
     }
   ]
 }
