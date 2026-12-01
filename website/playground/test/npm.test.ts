@@ -167,6 +167,26 @@ describe("a listed pack's demo, `?pack=`", () => {
     await page.close();
   });
 
+  it("draws the pack's components in the demo's rendered examples, each an example of its own", async () => {
+    const page = await browser.newPage();
+    const { version } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string };
+    const files: Record<string, string> = {
+      [`packs/${NAME}/${version}.json`]: JSON.stringify({ format: 1, name: NAME, version, demo: { path: "demo.comp.md", files: ["demo.comp.md"] } }),
+      [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
+    };
+    await page.route(`${INDEX}**`, async (route) => {
+      const body = files[route.request().url().slice(INDEX.length)];
+      await route.fulfill(body === undefined ? { status: 404 } : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body });
+    });
+    await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?pack=${NAME}&version=${version}`);
+    const frame = await frameWith(page, `.compmd-example ${drawing("Draft, then review, then published")}`);
+    // The sequence diagram too: each example's Mermaid is the document's one module, so their diagrams' ids don't collide.
+    await expect.poll(() => frame.locator(`.compmd-example ${drawing("The reader asks the host for a page, and the host answers")}`).count(), { timeout: 10_000 }).toBe(1);
+    // The one problem is the demo's own: its diagram with a mistake.
+    await expect.poll(() => page.locator(".diagnostics li").allTextContents(), { timeout: 10_000 }).toEqual([expect.stringContaining("Parse error")]);
+    await page.close();
+  });
+
   it("that the index doesn't list opens a page saying so", async () => {
     const page = await browser.newPage();
     await page.route(`${INDEX}**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ format: 1, packs: [] }) }));
@@ -182,8 +202,7 @@ describe.each(["light", "dark"] as const)("the document of a pack from npm, %s",
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`http://localhost:${String(PLAYGROUND_PORT)}/?doc=npm`);
-    const frame = await frameWith(page, drawing("An idea becomes a draft, is reviewed, then published"));
-    expect(await frame.locator(drawing("The steps: Idea, Draft, Review and Published")).innerHTML()).toContain("Published");
+    const frame = await frameWith(page, drawing("An idea becomes a draft, is reviewed, then published"));    expect(await frame.locator(drawing("The steps: Idea, Draft, Review and Published")).innerHTML()).toContain("Published");
     expect(await frame.locator(drawing("The reader asks the playground for the pack; the playground asks npm, checks it, and draws")).innerHTML()).toContain("Open the document");
     expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(scheme);
     // The diagnostics the page lists, once it opened again with the pack: none.

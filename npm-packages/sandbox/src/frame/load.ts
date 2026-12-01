@@ -84,12 +84,33 @@ function cssOf(component: Runnable, module: Module): { css?: string } {
 }
 
 /**
+ * The modules given as code with their place in a pack, imported once per place and kept for the frame's life: one
+ * instance, as a module loaded by its URL is, so an example's uses share it with the document's. Two instances would
+ * each count from the same start, as Mermaid does its diagrams' ids, which then collide in the page.
+ */
+const placedModules = new Map<string, Promise<Module>>();
+
+/** Loads the code of `component`, given as text or a `Blob`: once per place in a pack when it has one. */
+function codeModule(component: Extract<Runnable, { code: unknown }>): Promise<Module> {
+  if (!("place" in component)) return importedWith(component.code, component.libraries);
+  const libraries = Object.entries(component.libraries ?? {}).map(([name, library]) => `${name}=${library.place}`);
+  const key = `${component.place}\n${libraries.sort().join(",")}`;
+  let module = placedModules.get(key);
+  if (!module) {
+    module = importedWith(component.code, component.libraries);
+    placedModules.set(key, module);
+    module.catch(() => placedModules.delete(key));
+  }
+  return module;
+}
+
+/**
  * `component`'s code loaded and bound.
  *
  * @throws Error when it doesn't load, or its module has no default export to mount.
  */
 export async function load(component: Runnable): Promise<Loaded> {
-  const module = "module" in component ? await checked(component.module) : await importedWith(component.code, component.libraries);
+  const module = "module" in component ? await checked(component.module) : await codeModule(component);
   const exported = module.default;
   if (typeof exported !== "function") throw new Error(`\`${component.name}\`'s module has no default export to mount`);
   // A built module is a plain mount; one compiled ahead mounts through its binding, its styles in its `css` export.

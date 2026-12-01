@@ -98,6 +98,15 @@ describe("an example", () => {
     expect(drawn).toEqual(["the document's", "the example's", "Hi"]);
   });
 
+  it("runs its components whose mounts came after it was drawn, as a pack fetched later gives them", () => {
+    const examples: Record<number, Record<string, Mount>> = {};
+    const shown = page({ examples });
+    shown.render({ type: "root", children: [example(1, [paragraph(text("A rating:"))])] });
+    examples[1] = { hello: writes("the example's") };
+    shown.render({ type: "root", children: [example(1, [paragraph(text("A rating:")), leaf("hello", [], [text("Hi")])])] });
+    expect(area.querySelector(".compmd-example .compmd-component")?.textContent).toBe("the example's");
+  });
+
   it("sets its own inputs, not the document's", () => {
     const onSet = vi.fn();
     const onSetExample = vi.fn();

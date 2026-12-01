@@ -10,11 +10,16 @@ import { CodeBlockView } from "./markdown-views.ts";
 import { shapeOf, type Pass, type Surface, type View } from "./render.ts";
 import type { ExpandedCode, ExpandedNode, ExpandedRoot, MarkdownNode } from "./tree.ts";
 
-/** The surface an example's content renders on: its own components and inputs, the rest the page's. */
+/**
+ * The surface an example's content renders on: its own components and inputs, the rest the page's. Its components are
+ * read at each mount: a host may give an example's mounts only after it is drawn, once a pack it imports is fetched.
+ */
 function exampleSurface(surface: Surface, example: number): Surface {
   return {
     ...surface,
-    components: surface.examples[example] ?? {},
+    get components() {
+      return surface.examples[example] ?? {};
+    },
     examples: {},
     onSet: (input, value) => {
       surface.onSetExample(example, input, value);
