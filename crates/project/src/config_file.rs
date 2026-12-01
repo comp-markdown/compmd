@@ -1,5 +1,6 @@
 //! Where a folder's configuration is: `compmd.config.json`, or `package.json`'s `compmd` object ([the Vite plugin],
-//! decision 1). A pack's `package.json` names its document in `compmd` (spec §6.4): a string there isn't one.
+//! decision 1). A pack's `package.json` describes the pack in `compmd` (spec §6.4, the registry companion): a string
+//! there, or an object with any of a pack's keys, is a pack's, not a configuration.
 //!
 //! [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
 
@@ -32,11 +33,27 @@ fn json_at(path: &Path, files: &impl ProjectFiles) -> Result<Option<Value>, Proj
         .transpose()
 }
 
-/// The configuration `package.json`'s `compmd` key holds: an object, not a pack's document.
+/// The keys a pack's `compmd` object may have (spec §6.4, the registry companion), none of them a configuration's.
+const PACK_KEYS: [&str; 7] = [
+    "document",
+    "languages",
+    "library",
+    "single",
+    "category",
+    "demo",
+    "preview",
+];
+
+/// The configuration `package.json`'s `compmd` key holds: an object without a pack's keys, not a pack's document or
+/// description.
 fn manifest_config(manifest: Option<Value>) -> Option<Value> {
     manifest?
         .get("compmd")
-        .filter(|compmd| compmd.is_object())
+        .filter(|compmd| {
+            compmd
+                .as_object()
+                .is_some_and(|object| !PACK_KEYS.iter().any(|key| object.contains_key(*key)))
+        })
         .cloned()
 }
 
@@ -84,6 +101,14 @@ mod tests {
                 "/pack/package.json",
                 r#"{"name": "@acme/kit", "compmd": "./index.comp.md"}"#,
             ),
+            (
+                "/described/package.json",
+                r#"{"name": "@acme/charts", "compmd": {"document": "./index.comp.md", "category": "data"}}"#,
+            ),
+            (
+                "/library/package.json",
+                r#"{"name": "@kit/three", "compmd": {"library": "dist/index.js", "single": true}}"#,
+            ),
             ("/broken/package.json", "{"),
         ]);
         assert!(holds_config(Path::new("/site"), &files));
@@ -91,6 +116,14 @@ mod tests {
         assert!(
             !holds_config(Path::new("/pack"), &files),
             "a pack's document"
+        );
+        assert!(
+            !holds_config(Path::new("/described"), &files),
+            "a pack's description, its document and category"
+        );
+        assert!(
+            !holds_config(Path::new("/library"), &files),
+            "a library pack"
         );
         assert!(!holds_config(Path::new("/broken"), &files));
         assert!(!holds_config(Path::new("/none"), &files));

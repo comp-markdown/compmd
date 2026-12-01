@@ -23448,7 +23448,7 @@
       "description": "I1 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 11: the registry companion's `compmd.demo` (a CompMD document of the pack that shows its components off, with the files it reads beside it) and `compmd.preview` (an image of the pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9), with the changelog.\n\n- `compmd-pack build`'s publish check validates both (the demo is a document of the pack and processes without an F diagnostic; the picture is an image within the limits).\n- `create-pack` writes `demo` for a new pack.\n\nThe wording needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -23457,7 +23457,7 @@
         "npm-packages/create-pack/src/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:36:27Z",
+      "updated_at": "2026-12-01T06:41:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 500,
@@ -23476,8 +23476,23 @@
           "kind": "note",
           "text": "User gave the go on 2026-12-01 for the wording shown in the batch Q&A: demo and preview as optional keys of the compmd object.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:41:01Z",
+          "kind": "review",
+          "text": "CR-255: Registry companion: compmd.demo and compmd.preview",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "commit": "a615ec0960201a0a8eda2ec743bb71fe1bf2e2f5",
+      "code_reviews": [
+        {
+          "id": "01a23055-d42e-7778-90e8-1f80bb5ae729",
+          "ref": "CR-255"
+        }
+      ],
+      "review_requested_at": "2026-12-01T06:41:01Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a23049-2687-7292-98a3-193c49ad2e3a",
@@ -23491,7 +23506,7 @@
       "description": "I2 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `spec/compmd-index-v1.md`, the index's format, so any tool can read an index and anyone can run one.\n\n- The files (decision 8): `packs.json`, `names.json`, each entry, the demos' files and pictures.\n- The entry (decision 9), with a JSON Schema for each file.\n- Entries never change but to add `withdrawn` (decision 12); what a client may and may not do with an entry (suggest, never import alone; no trust from listing).\n- The changelog; the website's spec page shows it as it shows the registry companion.\n\nThe wording needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-index-v1.md",
@@ -23499,7 +23514,7 @@
         "website/build/companion.ts"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:36:27Z",
+      "updated_at": "2026-12-01T06:41:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 501,
@@ -23517,7 +23532,9 @@
           "text": "User decided on 2026-12-01: write the spec from the accepted design, commit it and open a review; the approved review is the go.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-01T06:41:06Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-193dab80f32f",
