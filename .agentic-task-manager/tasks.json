@@ -10586,7 +10586,7 @@
       "description": "Item 12 of [the first list](docs/first-components.md#weather): a forecast, a leaf over a data import the document makes from Open-Meteo (no key; the reader allows the origin once, decision 5), with Meteocons icons (MIT) in the pack, strict. Credits Open-Meteo (CC BY 4.0); its free use is non-commercial (G8), which the README says.\n\n## Do\nSignature, fallback, a demo with an example import, tests with fixed data in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a22e1d-dbd2-7684-a68f-f86c42c46024"
@@ -10595,7 +10595,7 @@
         "compmd-packs/weather/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T23:38:44Z",
+      "updated_at": "2026-11-30T23:59:06Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 323,
@@ -10608,7 +10608,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-11-30T23:38:44Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "f4ded278c4e6b9de329a223392eda937eb71eeb3",
+      "commit": "5d309ec2c729834ee55a755c345248186f4f80ee",
       "code_reviews": [
         {
           "id": "01a22d8d-cdcc-7170-93ca-0008a0bf3aba",
@@ -10639,6 +10639,24 @@
           "kind": "note",
           "text": "Decided on CR-235 (2026-11-30): one component with `view`: now (small), today (large: animated icon, now and feels-like, wind, humidity, chance of rain, sunrise and sunset), daily (default), hourly (`hours`, 12). All sources give them (Open-Meteo current/hourly, NWS hourly and latest observation, Bright Sky current_weather and hours, rows by field). Plus examples: a select input of places, a trip date in the frontmatter (c14). Look from the host’s theme tokens.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T23:55:24Z",
+          "kind": "review",
+          "text": "CR-235: round 3",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T23:58:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-235 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T23:59:06Z",
+          "kind": "outcome",
+          "text": "Approved on CR-235: one weather component with views now, today, daily and hourly; rows, Open-Meteo, NWS and Bright Sky; examples with a place select and a trip date; example inputs in the Developer Tools and host-mode replace fixed on the way.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -10646,8 +10664,16 @@
           "from": "2026-11-30T17:43:17Z",
           "to": "2026-11-30T18:37:09Z",
           "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-11-30T23:55:24Z",
+          "to": "2026-11-30T23:58:33Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-11-30T23:55:24Z",
+      "completed_at": "2026-11-30T23:59:06Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d3471661ac",
@@ -11714,7 +11740,7 @@
       "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name and its fallback, as for any leaf: the author writes what it says (\"Word cloud\", or the words that matter). Decided 2026-11-30: no list of the words as fallback; take that out of the first list's row.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -11724,9 +11750,9 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T19:03:19Z",
-      "updated_at": "2026-11-30T23:20:20Z",
+      "updated_at": "2026-11-30T23:55:25Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 2: the basics, and data",
@@ -11769,7 +11795,7 @@
           "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-11-30T20:59:37Z",
+      "started_at": "2026-11-30T23:55:25Z",
       "started_by": "claude:b9a31f8c",
       "commit": "c9b7b2e7d95c2de1b1112e7c992d06f6d149469d",
       "code_reviews": [
@@ -11778,9 +11804,13 @@
           "ref": "CR-241"
         }
       ],
-      "review_requested_at": "2026-11-30T21:06:51Z",
-      "review_state": "changes_requested",
-      "reviewed_at": "2026-11-30T23:20:20Z"
+      "reviews": [
+        {
+          "from": "2026-11-30T21:06:51Z",
+          "to": "2026-11-30T23:20:20Z",
+          "outcome": "changes_requested"
+        }
+      ]
     },
     {
       "id": "01a1fa61-91aa-7105-88cd-9b174f39bb18",
@@ -22457,7 +22487,7 @@
       "description": "The language server's preview page (`npm-packages/devtools/preview/src/main.ts`) mounts the preview on `document.body`, which `mountPreview` gives a shadow root. The sandbox asks the reader about a data origin with a `<dialog>` it appends to `document.body` (`askWithDialog`, `npm-packages/sandbox/src/origins.ts`). A light-DOM child of a host with a shadow root and no slot isn't rendered, so the question never shows and remote data never loads. Found in CMD-491, whose pack test page mounts the preview in an element of its own.\n\n## Change\n- The preview page mounts the preview in an element of its own (`<div id=\"preview\">`, full height), as `compmd-pack dev` does.\n- `mountPreview`'s and `mountDevtools`' docs say not to mount on `document.body` when the page asks about origins.\n\n## Tests\nThe preview's page test (`npm-packages/devtools/preview/test/preview.test.ts`), in Chrome and WebKit: a document importing data from an origin not allowed shows the dialog; Allow loads it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/devtools/preview/src/main.ts",
@@ -22466,7 +22496,7 @@
         "npm-packages/devtools/src/index.ts"
       ],
       "created_at": "2026-11-30T20:40:43Z",
-      "updated_at": "2026-11-30T20:56:14Z",
+      "updated_at": "2026-11-30T23:59:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22487,15 +22517,35 @@
         }
       ],
       "review_requested_at": "2026-11-30T20:56:14Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-11-30T20:56:14Z",
           "kind": "review",
           "text": "CR-239: The editors preview shows the origin dialog",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T23:58:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-239 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T23:59:15Z",
+          "kind": "outcome",
+          "text": "Approved on CR-239: the editors preview mounts in its own element, so the origin dialog shows and allowed data loads.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-30T20:56:14Z",
+          "to": "2026-11-30T23:58:51Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T23:59:15Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22e36-eeab-757d-b82c-cb7db5ce91ee",

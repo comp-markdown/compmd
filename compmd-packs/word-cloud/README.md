@@ -20,8 +20,10 @@ md:
 
 - **`rows`** are the words, a row each. **`text`** and **`size`** name the fields of a word and its weight; each is its own name by default (`text`, `size`). A weight is a number, or a number written as text, as a CSV file's are; a word of weight 0 is left out.
 - **A word's area grows with its weight**, the heaviest placed first, nearest the middle. The same words give the same cloud each time.
+- **`turns`**: `some`, the default, about a third of the words upright, read bottom to top; `none`, all level; `any`, at any angle of a quarter turn either way, in eighths. The heaviest word is always level. (`rotate`, a common param, turns the whole box.)
+- **Its look is the host's theme:** the heaviest words in the accent (`--compmd-accent`, the spec's default where the host sets none), the rest in the text's colour, fainter as they are lighter, in the host's font.
 - **The text in `[…]`** names the drawing for a screen reader, and is what a reader without the component sees: write what the cloud says, or just "Word cloud".
-- **The words stay text**, in the page's colour, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
+- **The words stay text**, the heavier ones bolder: the cloud reads in light and dark, and prints as drawn.
 - **Its box** is the column's width unless a use says otherwise (`width`, `height`, `aspect-ratio`); `object-fit` says how the cloud sits in a box of another shape.
 - **A weight that isn't a number**, or is below 0, fails the use with which row, and the text in `[…]` shows.
 

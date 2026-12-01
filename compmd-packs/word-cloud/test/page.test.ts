@@ -83,7 +83,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     // Each word inside the drawing: d3-cloud packs the glyphs' shapes, so their line boxes may overlap, not their ink.
     const drawing = await frame.locator(cloud(QUESTIONS)).evaluate((svg) => svg.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
     const outside = words.filter(({ box }) => box.x < drawing.x - 1 || box.y < drawing.y - 1 || box.x + box.width > drawing.x + drawing.width + 1 || box.y + box.height > drawing.y + drawing.height + 1);
-    expect(outside).toEqual([]);    await frameWith(page, FEW);
+    expect(outside).toEqual([]);
+    // About a third stand upright, the heaviest always level.
+    const turns = await frame.locator(`${cloud(QUESTIONS)} text`).evaluateAll((all) => all.map((text) => text.getAttribute("transform")));
+    expect(turns[0]).toBeNull();
+    expect(turns.filter((turn) => turn?.startsWith("rotate(-90 ")).length).toBeGreaterThan(2);
+    await frameWith(page, FEW);
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
   }, 60_000);
@@ -96,14 +101,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(half).toBeLessThan(whole * 0.6);
   }, 60_000);
 
-  it("draws in the page's colour, in dark too", async () => {
+  it("draws the heaviest words in the theme's accent and the rest in the page's colour, in dark too", async () => {
     const dark = await browser.newPage({ colorScheme: "dark" });
     try {
       await dark.goto(`http://localhost:${String(PORT)}/`);
       const frame = await frameWith(dark, FEW);
-      const fill = await frame.locator(`${cloud(FEW)} text`).first().evaluate((text) => getComputedStyle(text).fill);
+      const fills = await frame.locator(`${cloud(FEW)} text`).evaluateAll((all) => all.map((text) => getComputedStyle(text).fill));
       const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
-      expect(fill).toBe(ink);
+      // The spec's default accent: the test page's theme sets none.
+      expect(fills[0]).toBe("rgb(9, 105, 218)");
+      expect(fills.at(-1)).toBe(ink);
       expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
     } finally {
       await dark.close();
