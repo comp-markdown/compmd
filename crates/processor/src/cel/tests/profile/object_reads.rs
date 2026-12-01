@@ -19,7 +19,8 @@ fn declarations() -> Rc<ObjectTypes> {
             { "id": "author", "label": "Author", "type": "Author" },
             { "id": "rating", "label": "Rating", "type": "number?" },
             { "id": "pages", "label": "Pages", "type": "number", "default": 100 },
-            { "id": "tags", "label": "Tags", "type": "list<string>" } ] },
+            { "id": "tags", "label": "Tags", "type": "list<string>" },
+            { "id": "counts", "label": "Counts", "type": "map<number>" } ] },
         { "id": "Author", "label": "Author", "fields": [
             { "id": "name", "label": "Name", "type": "string" },
             { "id": "country", "label": "Country", "type": "Country" },
@@ -57,10 +58,11 @@ fn library() -> Rc<Library> {
     let task = |id: &str| json!({ "$object": "Task", "id": id });
     let records = serde_json::from_value(json!({
         "Book": {
-            "b1": { "title": "Dune", "author": author("a3"), "rating": 4.5, "tags": ["sand"] },
+            "b1": { "title": "Dune", "author": author("a3"), "rating": 4.5, "tags": ["sand"], "counts": { "loans": 3 } },
             "b2": { "title": "Children of Dune", "author": author("a3") },
             "b3": { "title": "Anonymous verses" },
-            "b4": { "title": "The Dispossessed", "author": author("a5"), "rating": "great", "pages": "many" },
+            "b4": { "title": "The Dispossessed", "author": author("a5"), "rating": "great", "pages": "many", "tags": "sf", "counts": [] },
+            "b5": { "title": "Atlas", "author": { "$object": "Country", "id": "usa" }, "counts": { "loans": "many" } },
             "b9": { "title": "Lost" }
         },
         "Author": {
@@ -100,6 +102,7 @@ impl Processing {
             ("nameless", "Book", json!({ "$object": "Book", "id": "b3" })),
             ("misfit", "Book", json!({ "$object": "Book", "id": "b4" })),
             ("broken", "Book", json!({ "$object": "Book", "id": "b9" })),
+            ("atlas", "Book", json!({ "$object": "Book", "id": "b5" })),
             ("task", "Task", json!({ "$object": "Task", "id": "t1" })),
             ("none", "Task", json!({ "$object": "Task" })),
         ];
@@ -200,6 +203,15 @@ fn an_unset_field_reads_as_its_default_zero_or_none() {
         ("nameless.?rating.hasValue()", json!(false)),
         ("book.?title", json!("Dune")),
         ("nameless.?author.hasValue()", json!(false)),
+        ("book.?author.?name", json!("Frank")),
+        ("book.counts.loans", json!(3)),
+        ("nameless.counts", json!({})),
+        // A value of another shape, or a link to another type, doesn't fit: it reads as unset.
+        (
+            "[misfit.tags, misfit.counts, atlas.counts]",
+            json!([[], {}, {}]),
+        ),
+        ("[atlas.author.name, has(atlas.author)]", json!(["", false])),
         // The empty object, a source with no record: every field unset.
         (
             "[none.name, has(none.name), has(none.parent), none.parent.parent.name]",
@@ -251,6 +263,16 @@ fn a_failed_read_is_an_error_where_the_field_is_written_every_time() {
     );
     assert_eq!(processing.run("broken.?author"), Err((9, message)));
     assert_eq!(processing.run("broken.title"), Ok(json!("Lost")));
+    // A field the type lacks, reached through `dyn`, where the checker couldn't tell.
+    let no_title = "`Task` has no field `title`".to_string();
+    assert_eq!(
+        processing.run("[book, task][1].title"),
+        Err((17, no_title.clone()))
+    );
+    assert_eq!(
+        processing.run("has([book, task][1].title)"),
+        Err((21, no_title))
+    );
     let asked = processing.library.asked.borrow();
     assert_eq!(
         asked
@@ -326,6 +348,12 @@ fn an_object_is_written_as_the_host_gives_it_and_never_as_text() {
     );
     assert_eq!(book.kind(), "object");
     assert_eq!(book.text(), r#"{"$object":"Book","id":"b1"}"#);
+    assert_eq!(format!("{book:?}"), "Object(Book(b1))");
+    let none = reader
+        .value(&json!({ "$object": "Task" }))
+        .expect("the empty object");
+    assert_eq!(format!("{none:?}"), "Object(Task(empty))");
+    assert!(format!("{reader:?}").starts_with("ObjectReader"));
     for not_one in [
         json!({ "$object": "Shelf", "id": "s1" }),
         json!({ "$object": "Book", "id": 7 }),
