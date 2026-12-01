@@ -302,7 +302,7 @@ fn lists_every_problem_at_once() {
             "libraries": ["D3!", { "name": "d3" }]
         })),
         [
-            "pack: not a key of the configuration; it takes $schema, packs, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
+            "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
             "packs[\"acme-maps\"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)",
             "packs[\"acme-maps\"].trsut: not an option; a pack takes trust, network, host, ambient, version",
             "packs[\"acme-maps\"].ambient: true or false",

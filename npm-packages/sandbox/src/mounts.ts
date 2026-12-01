@@ -3,6 +3,7 @@
 // trust (docs/running-components-in-the-sandbox.md, decisions 1 and 4, Q2).
 
 import { rendersSlots, type ExpandedInput, type ExpandedUse, type Mount, type NodesMounted } from "@compmd/render";
+import { basicOf } from "./basics/index.ts";
 import { MountSet } from "./mount-set.ts";
 import type { Observer } from "./observer.ts";
 import { hasCode, type ComponentCode, type ErrorReason, type Level, type Scheme } from "./protocol/messages.ts";
@@ -150,6 +151,9 @@ export class Mounts {
 
   #mountOf(component: ComponentCode): Mount | undefined {
     const { here, inline, observer } = this.#options;
+    // The sandbox's own components run wherever a use of them is: their code is the host's, shipped with every frame.
+    const basic = basicOf(component.pack, component.name);
+    if (basic) return basic;
     const rank = RANK[component.level];
     // Another permissive pack's component in a permissive frame comes without its code: it is never run here (Q2).
     if (here === "permissive" && component.level === "permissive" && !hasCode(component)) return this.#notHere(component);

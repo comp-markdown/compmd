@@ -27,8 +27,12 @@ pages have, and what CompMD covers already, with the list, each component's pack
      own origin, with no network at all (spec §15, rule 2): music plays this way.
 6. **The basics are built in, not in the spec:** `tabs`, `details` and `steps` are a pack the sandbox ships,
    `@compmd/basics` (the reserved scope, never fetched from a registry), ambient in every document it renders, and
-   trusted, since it is the host's own code shipped with it: they run in the page, with no frame to load. The spec
-   doesn't change; a processor without the pack shows their fallbacks.
+   trusted, since it is the host's own code shipped with it: they run in the page, with no frame to load. A
+   processor without the pack shows their fallbacks. *Settled with the user (CMD-309, 2026-12-01):*
+   the processor builds the pack's signatures in, as it builds in `@compmd/core`, and serves it when the host lists it
+   as ambient, which spec §6.4 now says of the `@compmd/` packs a processor builds in; the adapters list it unless the
+   configuration says `"basics": false`; and in frame mode the basics run in the page's frame, shipped with the frames
+   as the renderer is, so a document reads the same in both modes.
 7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `series` over
    `md.data` rows, drawn by Observable Plot. The series param is `series`, not `color` (decided 2026-11-30, CMD-321):
    `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013).

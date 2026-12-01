@@ -106,9 +106,12 @@ pub struct Policy {
 }
 
 impl Policy {
-    /// How far the code of `pack` is trusted.
+    /// How far the code of `pack` is trusted: a pack the processor builds in is the host's own code (spec §6.4).
     #[must_use]
     pub fn trust(&self, pack: &PackName) -> Trust {
+        if crate::resolve::built_in::is_built_in(pack) {
+            return Trust::Trusted;
+        }
         self.packs.get(pack).cloned().unwrap_or_default()
     }
 

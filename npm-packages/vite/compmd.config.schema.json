@@ -13,6 +13,10 @@
       "propertyNames": { "pattern": "^(\\.\\.?/.*|@[a-z0-9][a-z0-9._~-]*/[a-z0-9][a-z0-9._~-]*)$" },
       "additionalProperties": { "$ref": "#/$defs/pack" }
     },
+    "basics": {
+      "description": "Whether every document gets @compmd/basics, the components the sandbox ships (a foldable section, then tabs and steps), without importing it: true (the default), or false to leave them out, so their uses show their fallbacks.",
+      "type": "boolean"
+    },
     "imports": {
       "description": "any (the default): a document may import any installed pack; listed: only the packs listed here.",
       "enum": ["any", "listed"]

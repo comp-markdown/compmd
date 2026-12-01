@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, isFolder, policyOf, readConfig } from "./config.ts";
+import { BASICS, ConfigError, isFolder, policyOf, readConfig } from "./config.ts";
 
 /** The problems `value` has, as `readConfig` lists them. */
 function problemsOf(value: unknown): readonly string[] {
@@ -15,7 +15,7 @@ function problemsOf(value: unknown): readonly string[] {
 describe("readConfig", () => {
   it("fills in every default", () => {
     const config = readConfig({});
-    expect(config).toEqual({ packs: new Map(), imports: "any", deny: [], libraries: [], registries: {}, fetch: "host", origins: [], editor: { suggest: [] } });
+    expect(config).toEqual({ packs: new Map(), basics: true, imports: "any", deny: [], libraries: [], registries: {}, fetch: "host", origins: [], editor: { suggest: [] } });
   });
 
   it("reads the origins documents may reach without a question: a list of https origins, or every origin", () => {
@@ -122,7 +122,7 @@ describe("readConfig", () => {
         libraries: ["D3!", { name: "d3" }],
       }),
     ).toEqual([
-      "pack: not a key of the configuration; it takes $schema, packs, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
+      "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
       'packs["acme-maps"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)',
       'packs["acme-maps"].trsut: not an option; a pack takes trust, network, host, ambient, version',
       'packs["acme-maps"].ambient: true or false',
@@ -194,8 +194,14 @@ describe("policyOf", () => {
       deny: [{ pack: "@bad/pack", reason: "misuse" }],
       refused: { "@huge/pack": "larger than 5 MB" },
     });
-    expect(ambient).toEqual(["@acme/app"]);
+    expect(ambient).toEqual(["@acme/app", "@compmd/basics"]);
     expect(policyOf(readConfig({}), (key) => key).policy).toEqual({ packs: {}, imports: "any", deny: [] });
+  });
+
+  it("gives every document the basics, the components the sandbox ships, unless turned off", () => {
+    expect(policyOf(readConfig({}), (key) => key).ambient).toEqual([BASICS]);
+    expect(policyOf(readConfig({ basics: false }), (key) => key).ambient).toEqual([]);
+    expect(() => readConfig({ basics: "no" })).toThrow("basics: true or false");
   });
 
   it("gives the processor the origins remote data may come from", () => {

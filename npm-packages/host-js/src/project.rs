@@ -42,6 +42,7 @@ fn config_json(config: &Config) -> Value {
         .collect();
     let mut read = json!({
         "packs": packs,
+        "basics": config.basics,
         "imports": match config.imports {
             compmd::policy::Imports::Any => "any",
             compmd::policy::Imports::Listed => "listed",

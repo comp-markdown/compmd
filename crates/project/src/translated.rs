@@ -53,6 +53,12 @@ impl Config {
             }
             packs.insert(name, pack.trust.clone());
         }
+        // The components the sandbox ships, which the processor builds in: every document's unless turned off.
+        if self.basics
+            && let Ok(basics) = compmd::BASICS.parse()
+        {
+            ambient.push(basics);
+        }
         Translated {
             policy: Policy {
                 packs,
@@ -123,7 +129,10 @@ mod tests {
         assert_eq!(translated.policy.imports, Imports::Any);
         assert_eq!(translated.policy.deny, config.deny);
         assert_eq!(translated.policy.refused, refused);
-        assert_eq!(translated.ambient, [name("@acme/app")]);
+        assert_eq!(
+            translated.ambient,
+            [name("@acme/app"), name("@compmd/basics")]
+        );
         assert_eq!(
             Config::default()
                 .translated(|key| key.parse().ok(), &BTreeMap::new())
@@ -141,7 +150,22 @@ mod tests {
         .expect("a configuration");
         let translated = config.translated(|_| None, &BTreeMap::new());
         assert_eq!(translated.policy.packs, BTreeMap::new());
-        assert_eq!(translated.ambient, Vec::<PackName>::new());
+        assert_eq!(translated.ambient, [name("@compmd/basics")]);
+    }
+
+    #[test]
+    fn gives_every_document_the_basics_unless_turned_off() {
+        let ambient = |value| {
+            read_config(&value, "compmd.config.json")
+                .expect("a configuration")
+                .translated(|key| key.parse().ok(), &BTreeMap::new())
+                .ambient
+        };
+        assert_eq!(ambient(json!({})), [name("@compmd/basics")]);
+        assert_eq!(ambient(json!({ "basics": false })), Vec::<PackName>::new());
+        let wrong = read_config(&json!({ "basics": "no" }), "compmd.config.json")
+            .expect_err("not a boolean");
+        assert_eq!(wrong.problems, ["basics: true or false"]);
     }
 
     #[test]

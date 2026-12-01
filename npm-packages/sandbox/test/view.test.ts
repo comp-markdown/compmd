@@ -281,6 +281,58 @@ ${typed.code}`,
   });
 });
 
+describe("the basics, the components the sandbox ships (`@compmd/basics`)", () => {
+  /** `foldable` as the processor gives it: a component the host implements, of the built-in pack, trusted. */
+  const foldable: HostComponent = { name: "foldable", code: "", trust: { level: "trusted" }, pack: "@compmd/basics" };
+  /** A strict component that says where it is: the summary and the state of the fold around it, in its document. */
+  const where: HostComponent = {
+    name: "label",
+    language: "js",
+    code: probeCode(`async (target) => {
+      const fold = target.closest("details");
+      return { summary: fold?.querySelector("summary")?.textContent ?? null, open: fold?.open ?? null };
+    }`),
+    trust: { level: "strict" },
+  };
+  /** A fold summarised `summary`, holding `children`. */
+  const fold = (summary: string, children: ExpandedRoot["children"]): ExpandedRoot => ({
+    type: "root",
+    children: [
+      {
+        type: "componentContainer",
+        name: "foldable",
+        params: [
+          { key: "summary", breakpoint: null, value: summary },
+          { key: "open", breakpoint: null, value: true },
+        ],
+        children,
+        slots: [],
+      },
+    ],
+    inputs: RESULT,
+  });
+
+  it("runs a basic in the host's page, with no frame of its own (host mode)", async () => {
+    const { area, view, until, events } = open("host", [foldable]);
+    view.render(fold("Tide tables", [{ type: "paragraph", children: [{ type: "text", value: "High water at 06:12." }] }]));
+    await until(() => events.rendered.length > 0);
+    const details = area.querySelector("details");
+    expect(details?.querySelector("summary")?.textContent).toBe("Tide tables");
+    expect(details?.open).toBe(true);
+    expect(details?.textContent).toContain("High water at 06:12.");
+    expect(area.querySelector("iframe")).toBeNull();
+    expect(events.error).toEqual([]);
+  });
+
+  it("runs a basic in the page's frame, as in the host's page (frame mode)", async () => {
+    const { view, until, values, events } = open("frame", [foldable, where]);
+    view.render(fold("Tide tables", [use("inside")]));
+    await until(() => values().length > 0);
+    expect(values()[0]).toEqual({ summary: "Tide tables", open: true });
+    expect(events.error).toEqual([]);
+  });
+});
+
 describe("a component's box's language", () => {
   /** `label`, but setting its `context.lang` and the language its frame's text is in, on each update. */
   const languaged: HostComponent = {

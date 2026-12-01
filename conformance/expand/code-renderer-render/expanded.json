@@ -13,6 +13,11 @@
             "key": "code",
             "breakpoint": null,
             "value": "graph LR; A --> B"
+          },
+          {
+            "key": "theme",
+            "breakpoint": null,
+            "value": "default"
           }
         ]
       },
@@ -31,6 +36,11 @@
             "key": "code",
             "breakpoint": null,
             "value": "graph LR; A --> B"
+          },
+          {
+            "key": "theme",
+            "breakpoint": null,
+            "value": "default"
           }
         ]
       },

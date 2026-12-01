@@ -4,6 +4,7 @@
 //! The processor does no I/O: imported documents and component files come from the host's [`Files`], packs from its
 //! [`Packs`]. A host loads what they serve before it resolves, so resolving needs no waiting.
 
+pub(crate) mod built_in;
 mod fonts;
 mod language;
 mod libraries;
@@ -72,16 +73,16 @@ impl Store<'_> {
         match origin {
             Origin::File(path) => self.files.file(path.as_str()),
             _ if origin.is_core() => Some(CORE_TEXT.to_string()),
-            Origin::Pack(place) if place.release.pack.is_reserved() => None,
+            Origin::Pack(place) if place.release.pack.is_reserved() => built_in::file(place),
             Origin::Pack(place) => self.packs.pack_file(place),
             Origin::Unplaced(_) => None,
         }
     }
 
-    /// Every release of the host's `pack`; none of `@compmd/`.
+    /// Every release of the host's `pack`; of `@compmd/`, only the processor's own, of a pack it builds in.
     pub(crate) fn releases(&self, pack: &PackName) -> Vec<Release> {
         if pack.is_reserved() {
-            Vec::new()
+            built_in::releases(pack)
         } else {
             self.packs.releases(pack)
         }

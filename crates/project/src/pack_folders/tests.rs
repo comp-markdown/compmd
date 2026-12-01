@@ -265,7 +265,10 @@ fn reads_the_vite_plugins_example_app_as_the_plugin_does() {
         |key| listed.name_of(key).or_else(|| key.parse().ok()),
         &BTreeMap::new(),
     );
-    assert_eq!(translated.ambient, [name("@example/app")]);
+    assert_eq!(
+        translated.ambient,
+        [name("@example/app"), name("@compmd/basics")]
+    );
     assert_eq!(
         translated.policy.trust(&name("@example/app")),
         compmd::policy::Trust::Trusted

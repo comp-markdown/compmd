@@ -1,0 +1,18 @@
+---
+md:
+  export:
+    pack: "@compmd/basics"
+    version: "1.0.0"
+    names: "*"
+---
+
+The components a sandbox ships with the processor, for every document its host renders: their code is the host's own,
+so each is a component the host implements (spec §7.1), served when the host lists this pack as ambient.
+
+```compmd component=foldable signature
+doc: A section the reader folds and unfolds, its content under its summary.
+params:
+  summary: string
+  open: boolean = false
+slots: [default]
+```

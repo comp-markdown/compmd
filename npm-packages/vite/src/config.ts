@@ -9,6 +9,9 @@ import type { Policy } from "@compmd/processor";
 
 export { cspFor, type Csp } from "./csp.ts";
 
+/** `@compmd/basics`, the components the sandbox ships, which the processor builds in (spec §6.4). */
+export const BASICS = "@compmd/basics";
+
 /** How far a pack's code is trusted, as the configuration writes it. */
 export type TrustLevel = "strict" | "permissive" | "trusted";
 
@@ -37,6 +40,8 @@ export interface Config {
   $schema?: string;
   /** By pack name (`@acme/maps`) or folder path (`./components`). */
   packs?: Record<string, PackOptions>;
+  /** Whether every document gets `@compmd/basics`, the components the sandbox ships: `true` (the default) or `false`. */
+  basics?: boolean;
   /** `any` (the default): a document may import any installed pack; `listed`: only those listed here. */
   imports?: "any" | "listed";
   /** Packs denied, all versions or those in `version`, with the reason readers see. */
@@ -79,6 +84,8 @@ export interface ReadPack {
 export interface ReadConfig {
   /** By pack name or folder path, as written. */
   packs: Map<string, ReadPack>;
+  /** Whether every document gets `@compmd/basics`. */
+  basics: boolean;
   imports: "any" | "listed";
   deny: { pack: string; version?: string; reason: string }[];
   /** In bytes; absent for no limit. */
@@ -157,6 +164,8 @@ export function policyOf(config: ReadConfig, nameOf: (key: string) => string, re
     packs[name] = pack.trust;
     if (pack.ambient) ambient.push(name);
   }
+  // The components the sandbox ships, which the processor builds in: every document's unless turned off.
+  if (config.basics) ambient.push(BASICS);
   const policy: Policy = { packs, imports: config.imports, deny: config.deny };
   if (Object.keys(refused).length > 0) policy.refused = { ...refused };
   return { policy, ambient, allowedOrigins: config.origins === "any" ? "any" : [...config.origins] };

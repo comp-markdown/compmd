@@ -167,7 +167,7 @@ describe("loadApp", () => {
   it("gives the processor every pack, with the policy and the ambient packs", async () => {
     const app = await loadApp(root);
     expect(Object.keys(app.request.packs).sort()).toEqual(["@acme/app", "@acme/charts", "@acme/maps"]);
-    expect(app.request.ambient).toEqual(["@acme/app"]);
+    expect(app.request.ambient).toEqual(["@acme/app", "@compmd/basics"]);
     expect(app.request.policy.packs).toEqual({
       "@acme/app": { level: "trusted" },
       "@acme/maps": { level: "permissive", network: ["https://tiles.example.com"], host: false },

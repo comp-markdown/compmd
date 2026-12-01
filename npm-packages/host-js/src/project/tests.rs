@@ -71,6 +71,7 @@ fn a_configuration_is_written_as_the_plugin_reads_it() {
                 ["./components", { "trust": { "level": "trusted" }, "ambient": true }],
                 ["@kit/mermaid", { "trust": { "level": "strict" }, "ambient": false, "version": "^1" }],
             ],
+            "basics": true,
             "imports": "any",
             "deny": [{ "pack": "@kit/old", "version": "<2", "reason": "old" }],
             "maxPackSize": 5_000_000.0,

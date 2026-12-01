@@ -310,7 +310,11 @@ impl<'r> Expander<'r> {
         let fence = self.fence(component, &fence_env);
         let signature = component.signature.as_ref();
         let mut caller = self.evaluated(given, signature, env);
-        if component.body.is_host() {
+        // A host-language component gets the defaults of the params not given (spec §7.4), and so does one the host
+        // implements; `@compmd/core`'s own components keep only what their uses give.
+        let host_implemented = matches!(component.body, Body::Processor)
+            && !self.resolved.document(component.document).origin.is_core();
+        if component.body.is_host() || host_implemented {
             let defaults = self.defaults(signature, &caller, &fence_env);
             caller.extend(defaults);
         }

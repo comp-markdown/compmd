@@ -116,7 +116,7 @@ describe("buildBundle", () => {
       { pack: "@acme/app", version: "1.0.0", trust: "trusted", modules: {} },
     ]);
     expect(libraries).toEqual([]);
-    expect(ambient).toEqual(["@acme/app"]);
+    expect(ambient).toEqual(["@acme/app", "@compmd/basics"]);
     expect(policy.deny).toEqual([{ pack: "@acme/old", reason: "it is old" }]);
     expect(policy.runtimes?.map(({ name }) => name)).toEqual(["react", "react-dom", "svelte"]);
     expect(built.manifest.registries).toBeUndefined();

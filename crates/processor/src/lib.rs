@@ -61,6 +61,14 @@ pub mod values;
 mod written_expressions;
 
 /// The names packs and their files are known by: `PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`.
+/// `@compmd/basics`, the pack of the components a sandbox ships, which the processor builds in and serves when the
+/// host lists it as ambient (spec §6.4): a host's configuration lists it unless it turns it off.
+///
+/// ```
+/// assert_eq!(compmd::BASICS, "@compmd/basics");
+/// ```
+pub const BASICS: &str = "@compmd/basics";
+
 pub use allowed_origins::AllowedOrigins;
 pub use cel::zones::tzdb_version;
 pub use compmd_pack as pack;

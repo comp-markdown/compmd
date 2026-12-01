@@ -15,9 +15,10 @@ use crate::origin::{origin_of, registry_url_of};
 use crate::size::bytes_of;
 
 /// The configuration's keys, in the order its schema lists them.
-const KEYS: [&str; 10] = [
+const KEYS: [&str; 11] = [
     "$schema",
     "packs",
+    "basics",
     "imports",
     "deny",
     "maxPackSize",
@@ -35,10 +36,13 @@ const PACK_KEYS: [&str; 5] = ["trust", "network", "host", "ambient", "version"];
 const EDITOR_KEYS: [&str; 1] = ["suggest"];
 
 /// The configuration, read and checked.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     /// The packs it lists, by pack name (`@acme/maps`) or folder path (`./components`), in the order it writes them.
     pub packs: Vec<(String, ListedPack)>,
+    /// Whether every document gets `@compmd/basics`, the components the sandbox ships (spec §6.4): yes unless the
+    /// configuration says `"basics": false`.
+    pub basics: bool,
     /// Which packs a document may import: any installed one (the default), or only those listed.
     pub imports: Imports,
     /// The packs denied, all versions or those in a range, with the reason readers see.
@@ -57,6 +61,24 @@ pub struct Config {
     ///
     /// [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
     pub editor: Editor,
+}
+
+/// A configuration that writes nothing: every default, `@compmd/basics` among them.
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            packs: Vec::new(),
+            basics: true,
+            imports: Imports::default(),
+            deny: Vec::new(),
+            max_pack_size: None,
+            libraries: Vec::new(),
+            registries: BTreeMap::new(),
+            fetch: Fetch::default(),
+            origins: Origins::default(),
+            editor: Editor::default(),
+        }
+    }
 }
 
 /// A pack the configuration lists.
@@ -424,6 +446,12 @@ pub fn read_config(value: &Value, source: &str) -> Result<Config, ConfigError> {
         ));
     }
     let packs = read_key(object, "packs", Vec::new(), &mut problems, read_packs);
+    let basics = read_key(object, "basics", true, &mut problems, |basics, problems| {
+        basics.as_bool().unwrap_or_else(|| {
+            problems.push("basics: true or false".to_owned());
+            true
+        })
+    });
     let imports = match object.get("imports").map_or(Some("any"), Value::as_str) {
         Some("listed") => Imports::Listed,
         Some("any") => Imports::Any,
@@ -481,6 +509,7 @@ pub fn read_config(value: &Value, source: &str) -> Result<Config, ConfigError> {
     }
     Ok(Config {
         packs,
+        basics,
         imports,
         deny,
         max_pack_size: max_pack_size.flatten(),

@@ -1,0 +1,33 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "foldable",
+      "params": [
+        {
+          "key": "summary",
+          "breakpoint": null,
+          "value": "Tide tables"
+        },
+        {
+          "key": "open",
+          "breakpoint": null,
+          "value": false
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "High water at 06:12."
+            }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

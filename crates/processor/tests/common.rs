@@ -97,7 +97,7 @@ pub(crate) fn files_of(dir: &Path) -> HashMap<String, String> {
 }
 
 /// The packs of a case's `context.json`: `registry` (pack to releases, each a folder of the case) and `ambient` (pack
-/// to a folder, whose `package.json` gives the version).
+/// to a folder, whose `package.json` gives the version, or to `null` for a pack the processor builds in).
 fn packs(dir: &Path, context: &Value) -> HashMap<String, Vec<LoadedRelease>> {
     let loaded = |release: &Value, folder: &Path| LoadedRelease {
         release: serde_json::from_value(release.clone()).expect("a release"),
@@ -114,7 +114,10 @@ fn packs(dir: &Path, context: &Value) -> HashMap<String, Vec<LoadedRelease>> {
         packs.insert(pack.clone(), releases.collect());
     }
     for (pack, folder) in context["ambient"].as_object().into_iter().flatten() {
-        let folder = dir.join(folder.as_str().expect("a folder"));
+        let Some(folder) = folder.as_str() else {
+            continue;
+        };
+        let folder = dir.join(folder);
         let manifest = read_json(&folder.join("package.json")).expect("package.json");
         packs.insert(pack.clone(), vec![loaded(&manifest, &folder)]);
     }

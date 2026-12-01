@@ -42,6 +42,8 @@ export type ProjectTrust = { level: "strict" } | { level: "permissive"; network:
 /** A configuration, read and checked, every default filled in; its packs in the order written. */
 export interface ProjectConfig {
   packs: [string, { trust: ProjectTrust; ambient: boolean; version?: string }][];
+  /** Whether every document gets `@compmd/basics`, the components the sandbox ships: `true` unless turned off. */
+  basics: boolean;
   imports: "any" | "listed";
   deny: { pack: string; version?: string; reason: string }[];
   maxPackSize?: number;

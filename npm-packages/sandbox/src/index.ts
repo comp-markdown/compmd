@@ -8,6 +8,7 @@ export type { RefusedStyle } from "./refused-styles.ts";
 export type { BundleModuleSource } from "./found.ts";
 export { frameUse, type UseFrame, type UseFrameOptions } from "./use.ts";
 export { hostClient, localHost, serveHost, type Caller, type HostApi, type HostClient, type HostSource } from "./host-api.ts";
+export { BASICS, basics } from "./basics/index.ts";
 export { networkPolicy } from "./frame/narrow.ts";
 export { shikiHighlight, type ShikiOptions } from "./highlight/highlight.ts";
 export {
