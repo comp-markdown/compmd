@@ -208,6 +208,24 @@ What this design doesn't settle yet, for the review:
 
 ## Tasks it leads to
 
-The companion spec (with `compmd.demo` and `compmd.preview`); the `comp-markdown/index` repository, its builder script
-and workflow, and the built-ins' entries; the language server's client; the Components page on the index (CMD-12);
-and the Developer Tools' list. Each is a task once this design is accepted.
+Each becomes a task once this design is accepted, in the order the dependencies allow. A task in another repository
+says so; the spec tasks need the maintainer's go on their wording, and the new repository and its DNS record are the
+maintainer's to create.
+
+| # | Task | Where | Needs |
+|---|---|---|---|
+| I1 | **The registry companion's `compmd.demo` and `compmd.preview`** (decision 11): the fields, their rules (a document of the pack; an image within the limits), the changelog; `compmd-pack build`'s check validates them; `create-pack` writes `demo` for a new pack | this repository | — |
+| I2 | **The companion spec *The CompMD pack index*** (`spec/compmd-index-v1.md`): the files (decision 8), the entry (decision 9) with a JSON Schema for each file, that entries never change but to add `withdrawn` (decision 12), and what a client may do with them; the changelog; the website's spec page shows it as it shows the registry companion | this repository | — |
+| I3 | **Our packs name their demo and picture**: each pack of `compmd-packs/` gives `compmd.demo`, and a `preview.png` of its demo, taken once by a script in this repository (the playground, light, at 16:9), and published with its next release | this repository | I1 |
+| I4 | **What the index needs on npm**: that `@compmd/processor`, `@compmd/registry` and each pack of `compmd-packs/` are published at a version with I1 and I3, released as the repository releases them | this repository | I3 |
+| I5 | **The repository `comp-markdown/index`**: its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (the DNS record in Route 53, beside the site's), and the root page | new repository; the maintainer creates it and the record | — |
+| I6 | **The builder script** (decisions 9 and 16): reads the listing, npm and each new version's tarball, writes the entries, the demos' files and pictures, `packs.json`, `names.json` and the report; tested against a registry served from the test, as `@compmd/registry`'s tests serve one | `comp-markdown/index` | I2, I4, I5 |
+| I7 | **The built-ins' entries** (decision 6): `@compmd/core`'s and `@compmd/basics`' from the processor the script depends on, written when its version is new | `comp-markdown/index` | I6 |
+| I8 | **The publishing workflow** (decision 14): hourly, when the listing changes, and by hand; runs the builder and publishes to Pages; the report as the run's summary | `comp-markdown/index` | I6 |
+| I9 | **The pull request's checks** (decision 10): the listing's format, each added pack on npm and not listed, its entry built by the builder and shown in the comment, its licence, picture and demo, names close to listed ones flagged; one comment, updated at each push | `comp-markdown/index` | I6 |
+| I10 | **The Components page on the index** (decision 17; CMD-12, rewritten): one static page, the list from `packs.json` with its pictures and a filter, a pack's page from its entry with its params, docs, README and import, its demo drawn live in the strict sandbox with the pack from npm, Try it; checked against an index served from the test. Replaces the first design ([website/docs/components.md](../website/docs/components.md)), and what CMD-12 wrote for it that the page doesn't use | this repository | I2 (the format); live once I8 runs |
+| I11 | **The playground opens a listed pack's demo** (`?pack=@scope/name`): the entry's demo and files, the pack fetched from npm, as Try it needs | this repository | I2 |
+| I12 | **The language server's known packs from the index** (decision 7): a Rust client on `ureq` with a cache, `Packs::known` from `packs.json` and `names.json`, completion, auto-import and quick fixes from it, hover docs from the imported version's entry, the `compmd.packs.index` setting, off with `compmd.packs.network: false`; `@comp-markdown` no longer a default suggested scope; [the language server's design](language-server.md), decision 7, says so | this repository | I2 |
+| I13 | **The Developer Tools' list of packs**: browse the index, open a pack's demo, copy its import | this repository | I2, I11 |
+
+I10 to I13 can be built against a copy of the index made by I6 before I8 publishes the real one.
