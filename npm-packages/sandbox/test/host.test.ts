@@ -6,7 +6,7 @@ import type { HostComponent } from "@compmd/processor";
 import type { ExpandedCode, ExpandedComponent, Mount } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Compiled, CompiledCache } from "../src/compiled-cache.ts";
-import type { HostClient } from "../src/host-api.ts";
+import type { Caller, HostApi, HostClient } from "../src/host-api.ts";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
 import { LOAD_MS } from "../src/protocol/parent-end.ts";
 import { allowed, frames, leaf, missing, probeCode, refused } from "./harness.ts";
@@ -132,6 +132,62 @@ export default function Chart({ compmd }) {
     expect(await heard).toEqual([{ product: "p-1", stars: 5 }, { product: "p-1", stars: 5 }]);
     // Those without `host` heard nothing: each set its input once.
     expect(sets.filter(([input]) => input === "map" || input === "chart")).toHaveLength(2);
+  });
+
+  it("gives each caller its own `host` when the host gives a function: the component, pack, version and use the runtime knows, whatever the frame claims", async () => {
+    const callers: Caller[] = [];
+    const host = (caller: Caller): HostApi => {
+      callers.push(caller);
+      return { whoami: (claimed) => ({ claimed, component: caller.component, pack: caller.pack ?? null, version: caller.version ?? null, level: caller.level }) };
+    };
+    const stars: Mount = (target, { host: client, set }) => {
+      void (client as HostClient).call("whoami", "@kit/a").then((answer) => {
+        set("result", JSON.stringify(answer));
+      });
+    };
+    const { runtime, area, next } = setup({ trusted: { stars }, host });
+    // Each permissive component claims to be `@kit/a`'s: the host hears its own pack from the runtime.
+    const body = `async (target, { host }) => await host.call("whoami", "@kit/a")`;
+    await runtime.set([
+      { name: "stars", language: "js", code: "", trust: { level: "trusted" }, pack: "@kit/stars", module: { pack: "@kit/stars", version: "1.2.0", path: "stars.js" } },
+      { ...plain("summary", { level: "permissive", network: [], host: true }, body), pack: "@kit/a" },
+      { ...plain("totals", { level: "permissive", network: [], host: true }, body), pack: "@kit/b" },
+    ]);
+    const names = ["stars", "summary", "totals"];
+    const inputs = Object.fromEntries(names.map((name) => [name, { type: "string", value: "" }]));
+    const results = Promise.all(names.map((name) => next(name)));
+    const boxes = names.map((name) => {
+      const box = area.appendChild(document.createElement("div"));
+      runtime.mountUse(box, use(name), inputs);
+      return box;
+    });
+    expect(await results).toEqual([
+      { claimed: "@kit/a", component: "stars", pack: "@kit/stars", version: "1.2.0", level: "trusted" },
+      { claimed: "@kit/a", component: "summary", pack: "@kit/a", version: null, level: "permissive" },
+      { claimed: "@kit/a", component: "totals", pack: "@kit/b", version: null, level: "permissive" },
+    ]);
+    // Each caller's element is its use's box, in the host's page, for the host to highlight.
+    for (const [i, name] of names.entries()) {
+      const caller = callers.find((each) => each.component === name);
+      expect(caller && boxes[i]?.contains(caller.element), name).toBe(true);
+    }
+  });
+
+  it("sends the host's events to each trusted use's own `host`, when the host gives a function", async () => {
+    const heard: unknown[] = [];
+    const stars: Mount = (target, { host: client, set }) => {
+      (client as HostClient).on("changed", (data) => {
+        heard.push(data);
+        set("result", JSON.stringify(data));
+      });
+    };
+    const { runtime, area, next } = setup({ trusted: { stars }, host: (caller: Caller): HostApi => ({ name: () => caller.component }) });
+    await runtime.set([{ name: "stars", language: "js", code: "", trust: { level: "trusted" } }]);
+    runtime.mountUse(area.appendChild(document.createElement("div")), use("stars"), { stars: { type: "string", value: "" } });
+    const result = next("stars");
+    runtime.emit("changed", 5);
+    expect(await result).toBe(5);
+    expect(heard).toEqual([5]);
   });
 
   it("shows the fallback of a permissive or trusted use inside a strict container, and says why (Q2)", async () => {

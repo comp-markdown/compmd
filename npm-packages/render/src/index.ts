@@ -3,7 +3,7 @@ export { createPage, type Page, type PageOptions } from "./page.ts";
 export { applySplices } from "./apply-splices.ts";
 export { createRegion, type Region, type RegionContext, type RegionOptions, type SurfaceOptions } from "./region.ts";
 export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
-export { rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";
+export { nodesMountOf, rendersSlots, type NodesContext, type NodesMount, type NodesMounted } from "./nodes.ts";
 export { BOX_PARAMS, styleRootOf, Stylesheet, type StyleRoot } from "./styles.ts";
 export { isRtl } from "./fit.ts";
 export { sameType, typeStyleOf } from "./type-style.ts";

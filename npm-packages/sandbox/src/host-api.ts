@@ -15,6 +15,37 @@ export interface HostClient {
 /** The host's side: its functions by name, and its events, which it sends with `emit`. */
 export type HostApi = Readonly<Record<string, (...args: unknown[]) => unknown>>;
 
+/**
+ * The component a `host` is for, as the runtime knows it, never as the component says: a host may apply its own rules
+ * per pack, and name the component and show its use when it asks the reader about an action (spec §15).
+ */
+export interface Caller {
+  /** The component's name, as the document uses it. */
+  component: string;
+  /** Its pack, and the pack's version where the runtime has it; absent for a component the document defines itself. */
+  pack?: string;
+  version?: string;
+  /** Its trust level: a permissive frame's, or the host's own page. */
+  level: "permissive" | "trusted";
+  /** The use's box, in the host's page: to highlight the use that acts, or scroll to it. */
+  element: Element;
+}
+
+/**
+ * What a host gives the sandbox as `host`: one API for every caller, or a function that gives the API for each one,
+ * which the runtime calls with the component it serves (a permissive frame's, each time the frame loads, and a trusted
+ * use's, when it mounts).
+ *
+ * @example
+ * const host: HostSource = (caller) => ({
+ *   send: (to, file) => confirmSend(`${caller.pack ?? caller.component} sends ${file} to ${to}`, caller.element),
+ * });
+ */
+export type HostSource = HostApi | ((caller: Caller) => HostApi);
+
+/** The API `source` gives `caller`. */
+export const apiFor = (source: HostSource, caller: Caller): HostApi => (typeof source === "function" ? source(caller) : source);
+
 type Call = { id: number; name: string; args: unknown[] };
 type Answer = { id: number; result: unknown } | { id: number; error: string };
 type Event = { event: string; data: unknown };

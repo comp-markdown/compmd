@@ -39,7 +39,10 @@ export function rendersSlots(mount: NodesMount): Mount {
   return Object.assign(marked, { [NODES]: mount });
 }
 
-/** The mount `rendersSlots` made `mount` from, if it did. */
+/**
+ * The mount `rendersSlots` made `mount` from, if it did: for a wrapper of mounts, which wraps that one and marks the
+ * wrapper again.
+ */
 export function nodesMountOf(mount: Mount | undefined): NodesMount | undefined {
   return (mount as { [NODES]?: NodesMount } | undefined)?.[NODES];
 }

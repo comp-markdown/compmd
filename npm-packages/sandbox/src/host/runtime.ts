@@ -11,7 +11,8 @@ import { frameUrl } from "../frame-url.ts";
 import { packFileOf } from "../found.ts";
 import { oneBlockATask, type FrameHighlight } from "../frames-highlight.ts";
 import { framesHighlight } from "../from-frames.ts";
-import { localHost, serveHost, type HostApi, type HostClient } from "../host-api.ts";
+import { apiFor, localHost, serveHost, type Caller, type HostApi, type HostClient, type HostSource } from "../host-api.ts";
+import { withUseHost, type UseHost } from "./use-host.ts";
 import { ImageGate, type ImageGateOptions } from "../image-gate.ts";
 import { messageOf } from "../message-of.ts";
 import { MountSet } from "../mount-set.ts";
@@ -42,8 +43,12 @@ export interface HostRuntimeOptions {
   base: string;
   /** The host's own components, which run in its page: those the processor marks trusted. */
   trusted?: Readonly<Record<string, Mount>>;
-  /** What trusted components, and permissive components of packs given `host`, can call (spec §7.4). */
-  host?: HostApi;
+  /**
+   * What trusted components, and permissive components of packs given `host`, can call (spec §7.4): one API for all,
+   * or a function that gives the API for each caller, the component the runtime serves and its use's box (`Caller`),
+   * called when a permissive frame loads and when a trusted use mounts.
+   */
+  host?: HostSource;
   /** Where each built module is served, or its file; without it, a built module's uses show their fallbacks. */
   modules?: ModuleSource;
   /** The host's stylesheets, which every frame loads; served from the frames' origin. */
@@ -135,6 +140,12 @@ const withIdentity = (code: ComponentCode | undefined, component: HostComponent)
     ...(component.example === undefined ? {} : { example: component.example }),
   };
 
+/** A component's pack, and the version its module or source file names. */
+const identityOf = ({ pack, module, place }: HostComponent): Pick<Caller, "pack" | "version"> => {
+  const version = module?.version ?? place?.version;
+  return { ...(pack === undefined ? {} : { pack }), ...(version === undefined ? {} : { version }) };
+};
+
 /** A level as a frame has it; a trusted component never runs in one. */
 const levelOf = (trust: Trust): Level | "trusted" => trust.level;
 
@@ -156,10 +167,15 @@ export class HostRuntime {
   #styles: readonly string[];
   /** Where compiled code is kept; `null` when nothing is. */
   readonly #compiled: CompiledCache | null;
-  /** `host` for the trusted components in the host's page, when the host gives one. */
+  /** `host` for the trusted components in the host's page, when the host gives one API for all. */
   readonly #local: ReturnType<typeof localHost> | undefined;
-  /** What sends an event to each permissive frame given `host`, while it is on the page. */
+  /**
+   * What sends an event to each permissive frame given `host`, and to each trusted use's own `host`, while it is on
+   * the page.
+   */
   readonly #frameEvents = new Set<(event: string, data: unknown) => void>();
+  /** Each component's pack and version, by entry, which its caller names. */
+  #identity = new Map<string, Pick<Caller, "pack" | "version">>();
   /** The host's own URL schemes, checked. */
   readonly schemes: readonly string[];
   /** The components whose uses print their fallback, as `set` last gave them. */
@@ -181,10 +197,12 @@ export class HostRuntime {
     this.framesHighlight = oneBlockATask(this.highlight);
     this.#styles = options.stylesheets ?? [];
     this.#compiled = options.compiled === undefined ? cacheStorage() : options.compiled;
-    this.#local = options.host ? localHost(options.host) : undefined;
+    const source = options.host;
+    this.#local = source && typeof source !== "function" ? localHost(source) : undefined;
+    const trusted = typeof source === "function" ? this.#withCallers(options.trusted ?? {}, source) : (options.trusted ?? {});
     this.#mounts = new Mounts({
       here: "host",
-      inline: MountSet.of(watched(options.trusted ?? {}, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
+      inline: MountSet.of(watched(trusted, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
       frame: (target, node, inputs, component, fallback) => this.#frame(target, node, inputs, component, fallback),
       report: (component, reason, message) => {
         this.#fallback(component, reason, message);
@@ -227,6 +245,7 @@ export class HostRuntime {
     // Trust by entry, as the code is: a document's `chart` and an example's are two components, each of its own trust
     // (B7). Print stays by name, as the renderer asks it; one printed as its fallback in error is only on paper.
     this.#trust = new Map(components.map((component) => [entryOf(component), component.trust]));
+    this.#identity = new Map(components.map((component) => [entryOf(component), identityOf(component)]));
     this.#printing = new Set(components.filter((component) => component.print === "fallback").map((component) => component.name));
     const code = await Promise.all(components.map(async (component) => withIdentity(await this.#codeOf(component), component)));
     // A component whose code didn't compile or has no URL is left out: its uses show their fallbacks, as missing.
@@ -307,6 +326,26 @@ export class HostRuntime {
     this.#compiler?.frame.remove();
     if (this.#compiler?.id !== undefined) this.#options.observer?.gone(this.#compiler.id, why);
     this.#compiler = undefined;
+  }
+
+  /** The caller of the component `name` at `entry`, at `level`, whose use's box is `element`: as the runtime knows it. */
+  #callerOf(entry: string, name: string, level: Caller["level"], element: Element): Caller {
+    return { component: name, ...this.#identity.get(entry), level, element };
+  }
+
+  /** The trusted components, each use with a `host` of its own, from what `source` gives its caller. */
+  #withCallers(trusted: Readonly<Record<string, Mount>>, source: (caller: Caller) => HostApi): Record<string, Mount> {
+    const useHost = (name: string, box: Element): UseHost => {
+      const { client, emit } = localHost(source(this.#callerOf(name, name, "trusted", box)));
+      this.#frameEvents.add(emit);
+      return {
+        client,
+        release: () => {
+          this.#frameEvents.delete(emit);
+        },
+      };
+    };
+    return Object.fromEntries(Object.entries(trusted).map(([name, mount]) => [name, withUseHost(mount, (box) => useHost(name, box))]));
   }
 
   /** A component shows its fallback in the host's page, or none of its uses can: its code failed. */
@@ -425,7 +464,7 @@ export class HostRuntime {
     const level = component.level === "permissive" ? "permissive" : "strict";
     const trust = this.#trust.get(entryOf(component));
     const permissive = trust?.level === "permissive" ? trust : undefined;
-    const api = this.#options.host;
+    const source = this.#options.host;
     /** The port this frame's `host` is served on, and what sends it the host's events: one at a time, its last load's. */
     let served: { port: MessagePort; send: (event: string, data: unknown) => void } | undefined;
     const unserve = () => {
@@ -445,11 +484,13 @@ export class HostRuntime {
       fallback,
       ...(component.example === undefined ? {} : { example: component.example }),
       ...(permissive ? { network: permissive.network } : {}),
-      ...(permissive?.host && api
+      ...(permissive?.host && source
         ? {
             host: () => {
               unserve();
               const { port1, port2 } = new MessageChannel();
+              // The caller is the runtime's: the component this frame is for, never what its code says it is.
+              const api = apiFor(source, this.#callerOf(entryOf(component), component.name, "permissive", target));
               served = { port: port1, send: serveHost(port1, api) };
               this.#frameEvents.add(served.send);
               return port2;
