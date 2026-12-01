@@ -111,9 +111,15 @@ function markFollowed(document: Document): void {
   markSection(document, decodeURIComponent(url.hash.slice(1)), followed.terms);
 }
 
-/** Whether a key press is typing, in a field, so `/` is a character there. */
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+/**
+ * Whether a key press is typing, in a field, so `/` is a character there. The field is where the key was pressed, the
+ * first of the event's path: one in a shadow root (the playground's editor, in the Developer Tools') reaches this
+ * page's listener as its shadow root's host, which isn't a field.
+ */
+export const typing = (event: Event) => {
+  const [target] = event.composedPath();
+  return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+};
 
 /** The search dialog, made the first time it opens. */
 function searchDialog(document: Document, root: string): HTMLDialogElement {
@@ -236,7 +242,7 @@ export function attachSearch(document: Document): void {
   };
   button.addEventListener("click", open);
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || typing(event)) return;
     event.preventDefault();
     open();
   });

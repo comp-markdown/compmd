@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { snippet } from "./search.ts";
+import { snippet, typing } from "./search.ts";
+
+describe("typing, which keeps `/` a character where the reader writes", () => {
+  /** Whether a `/` pressed on `target` is typing, as the page's own listener sees it. */
+  const seen = (target: Element) => {
+    let found: boolean | undefined;
+    const listen = (event: Event) => (found = typing(event));
+    document.addEventListener("keydown", listen);
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true, composed: true }));
+    document.removeEventListener("keydown", listen);
+    return found;
+  };
+
+  it("is typing in a field, and not elsewhere in the page", () => {
+    const input = document.body.appendChild(document.createElement("input"));
+    const paragraph = document.body.appendChild(document.createElement("p"));
+    expect(seen(input)).toBe(true);
+    expect(seen(paragraph)).toBe(false);
+    input.remove();
+    paragraph.remove();
+  });
+  // A field in a shadow root, as the playground's editor is, is in playground/test/search-key.test.ts: happy-dom
+  // doesn't retarget an event from a shadow root, so only a browser shows it.
+});
 
 describe("snippet", () => {
   it("shows the text around the first word found, each word found marked", () => {
