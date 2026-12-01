@@ -82,6 +82,16 @@ A semver range the installed version must satisfy. Default: none, any version.
 
 Checked when the app builds: a pack at a version outside it stops the build. It says nothing about which version a document gets; the document's import does.
 
+### `basics`
+
+`true` or `false`: whether every document gets `@compmd/basics`, the components the sandbox ships (`foldable`, then `tabs` and `steps`), without importing it. Default: `true`.
+
+```json
+{ "basics": false }
+```
+
+The processor builds the pack in, so it is never installed or fetched, and its components are the host's own, at the trusted level, in either page mode. Like any ambient pack, a document may import it by name to choose its names over another pack's. With `false`, the uses show their fallbacks, and an import of it is F026. Adds `@compmd/basics` to the request's `ambient`.
+
 ### `imports`
 
 `"any"` or `"listed"`. Default: `"any"`.

@@ -83,7 +83,7 @@ describe("the app's own components", () => {
       ["stars", "react"],
       ["spoiler", "svelte"],
     ]);
-    expect(app.request.ambient).toEqual(["@you/app"]);
+    expect(app.request.ambient).toEqual(["@you/app", "@compmd/basics"]);
     expect(app.request.policy.packs).toEqual({ "@you/app": { level: "trusted" }, "@you/reviews": { level: "permissive", network: [], host: true } });
   });
 
