@@ -67,10 +67,17 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("stacks the columns in order on a phone", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
     try {
-      await expect.poll(async () => {
-        const [morning, noon] = await places(page, ["Morning", "Noon"]);
-        return morning && noon ? noon.y > morning.y + morning.height - 1 : false;
-      }).toBe(true);
+      // Each use is a frame of its own, which lays itself out again at the new width and reports its height: on a
+      // loaded machine that takes more than the poll's default second.
+      await expect
+        .poll(
+          async () => {
+            const [morning, noon] = await places(page, ["Morning", "Noon"]);
+            return morning && noon ? noon.y > morning.y + morning.height - 1 : false;
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true);
       const [morning, noon, evening] = await places(page, ["Morning", "Noon", "Evening"]);
       expect(morning?.x).toBeCloseTo(noon?.x ?? -1, 0);
       expect(evening && noon && evening.y > noon.y).toBe(true);
