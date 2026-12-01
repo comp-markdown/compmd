@@ -80,12 +80,6 @@ main {
   height: 100%;
 }
 
-/* The footer, thin under the tools. */
-footer.site {
-  padding-block: 8px 10px;
-  font-size: 12px;
-}
-
 /* A narrow screen: the toolbar's parts wrap. */
 
 @media (max-width: 800px) {

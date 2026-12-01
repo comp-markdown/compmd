@@ -1,6 +1,6 @@
 <!-- The page every section that is read renders through (the spec, the guides, the blog and the Components page): the
-     site's header, a status bar saying what the section is, the text in one column centred in the window, the lists beside
-     it when the page has them, and the footer. Its rules are in `spec.css`, so every section's title and text sit at the
+     site's header, the text in one column centred in the window, the lists beside it when the page has them, and the
+     pinned footer with the section's status on its left. Its rules are in `spec.css`, so every section's title and text sit at the
      same place. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -12,9 +12,9 @@
     root: string;
     /** The section the page is in, marked in the header. */
     current: "spec" | "guides" | "components" | "blog";
-    /** The status bar's line: what the section is, and its links. */
+    /** The section's status, on the footer's left: what it is, and its links. */
     status: Snippet;
-    /** Whether the status bar is marked as a draft's. */
+    /** Whether the status is marked as a draft's. */
     draft?: boolean;
     /** The contents, in the column's left margin. */
     contents?: Snippet | undefined;
@@ -31,12 +31,6 @@
 
 <Header {root} {current} />
 
-<div class={["status", draft && "draft"]}>
-  <div class="wrap">
-    {@render status()}
-  </div>
-</div>
-
 <main class={["wrap", "reading", kind]}>
   {@render contents?.()}
   <div class="text">
@@ -45,4 +39,4 @@
   {@render onPage?.()}
 </main>
 
-<Footer />
+<Footer {status} {draft} />

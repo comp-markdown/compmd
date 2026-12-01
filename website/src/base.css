@@ -20,6 +20,8 @@
   --radius: 6px;
   --gutter: clamp(16px, 4vw, 40px);
   --header: 3.5rem;
+  /* The pinned footer's height, one line of it, which sticky lists and anchors keep clear of (`footer.site`). */
+  --footer: 2.5rem;
   --compmd-accent: var(--accent);
 }
 
@@ -454,13 +456,92 @@ dialog.search input:focus-visible {
   }
 }
 
+/* The footer: thin, and on screen pinned to the window's bottom as the header is to its top, on every page. The page
+   is a column at least as tall as the window, so on a short page the footer is at its end too: the page's own body,
+   or the element it mounts in. */
 footer.site {
-  padding-block: 28px 40px;
+  padding-block: 8px 10px;
   border-block-start: 1px solid var(--rule);
   color: var(--ink-secondary);
-  font-size: 0.9rem;
+  font-size: 12px;
+}
+
+@media screen {
+  html {
+    scroll-padding-bottom: var(--footer);
+  }
+
+  body:has(> footer.site),
+  body:has(> #app > footer.site),
+  body > #app:has(> footer.site) {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+
+  body > #app:has(> footer.site) {
+    flex: 1 0 auto;
+  }
+
+  footer.site {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    margin-block-start: auto;
+    background: color-mix(in srgb, var(--desk) 88%, transparent);
+    backdrop-filter: blur(8px);
+  }
 }
 
 footer.site p {
   margin: 0;
+}
+
+/* One line: a section's status on the left, when the page has one, and the copyright on the right. The status's text
+   ends in an ellipsis where it doesn't fit; its links stay whole. On a narrow screen the copyright leaves its licenses
+   out, so the status keeps room. */
+footer.site .wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  white-space: nowrap;
+}
+
+footer.site .status {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+footer.site .status > p {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+footer.site .copyright {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+@media (width < 60rem) {
+  footer.site:has(.status) .licenses {
+    display: none;
+  }
+}
+
+/* On a phone, beside a status, "© 2026 Hakan Serce."; alone, the whole line, ending in an ellipsis where it doesn't fit. */
+@media (width < 30rem) {
+  footer.site:has(.status) .word {
+    display: none;
+  }
+
+  footer.site:not(:has(.status)) .copyright {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

@@ -20,8 +20,8 @@
   {#snippet status()}
     <p>
       <strong>The CompMD blog.</strong> Every post is a CompMD document, built with <a href="{REPOSITORY}/tree/main/npm-packages/blog">@compmd/blog</a>.
-      <a href="{ROOT}blog/feed.xml">Follow it by its feed</a>
     </p>
+    <a href="{ROOT}blog/feed.xml">Follow it by its feed</a>
   {/snippet}
   <div class="spec">
     {@html content}

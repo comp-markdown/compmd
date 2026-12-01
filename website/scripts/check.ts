@@ -2,7 +2,7 @@
 // after `pnpm build`. It fails on the first problem it finds, saying what it was.
 //
 // - Every page, light and dark, at a desktop's and a phone's width: no page errors, no failed requests, nothing wider
-//   than the window; and each painted styled before any script runs.
+//   than the window, its footer pinned to the window's bottom; and each painted styled before any script runs.
 // - The PDFs: each book's has every chapter in its outline, in order, and in its text, its title page no number, and
 //   its contents each chapter's page, the one it opens on, and a picture for each example; each spec page's, its
 //   sections.
@@ -84,6 +84,20 @@ async function open(browser: Browser, path: string, options: { width: number; he
   return { page, problems };
 }
 
+/**
+ * How far from the window's bottom the page's footer ends, as the page opens: 0 when it is pinned there, one line tall;
+ * a footer that wraps is as far off as its lines past the first.
+ */
+function footerGap(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const footer = document.querySelector("footer.site");
+    const line = footer?.querySelector(".copyright");
+    if (!footer || !line) return 0;
+    const wrapped = footer.querySelector(".wrap")?.getBoundingClientRect().height ?? 0;
+    return Math.abs(innerHeight - footer.getBoundingClientRect().bottom) + Math.max(0, wrapped - line.getBoundingClientRect().height);
+  });
+}
+
 async function everyPage(browser: Browser): Promise<void> {
   for (const path of PAGES) {
     for (const view of VIEWS) {
@@ -93,6 +107,8 @@ async function everyPage(browser: Browser): Promise<void> {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         check(problems.length === 0, `/${path} (${view.name}, ${scheme}): ${problems.join("; ")}`);
         check(overflow <= 0, `/${path} (${view.name}, ${scheme}) is ${String(overflow)}px wider than the window`);
+        const footer = await footerGap(page);
+        check(footer <= 1, `/${path} (${view.name}, ${scheme})'s footer ends ${footer.toFixed(0)} px from the window's bottom`);
         await page.close();
       }
     }
@@ -386,6 +402,8 @@ async function readingPlaces(browser: Browser): Promise<void> {
         };
       });
       places.push([path, place]);
+      const footer = await footerGap(page);
+      check(footer <= 1, `/${path} (${view.name})'s footer ends ${footer.toFixed(0)} px from the window's bottom`);
       await page.close();
     }
     const [first, at] = places[0] ?? ["", { title: 0, inColumn: 0, left: 0, width: 0, size: "" }];

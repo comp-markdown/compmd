@@ -65,8 +65,8 @@
   {#snippet status()}
     <p>
       <strong>{open?.title ?? "The CompMD guides"}.</strong> Written for the <code>@compmd</code> packages at {version}, and following them as they change.
-      {#if open}<a href="{guides}{open.name}/{guidePdf(open.name)}" download>Download the book as PDF</a>{/if}
     </p>
+    {#if open}<a href="{guides}{open.name}/{guidePdf(open.name)}" download>Download the book as PDF</a>{/if}
   {/snippet}
   <article class="spec guide">
     {@html html}

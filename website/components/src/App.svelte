@@ -19,8 +19,8 @@
   {#snippet status()}
     <p>
       <strong>The pack index.</strong> Every pack a document can import, CompMD's own and anyone's, described from the pack itself and published on npm.
-      <a href={INDEX.replace(/v1\/$/, "")}>index.compmd.dev</a>
     </p>
+    <a href={INDEX.replace(/v1\/$/, "")}>index.compmd.dev</a>
   {/snippet}
   <article class="spec">
     {#if pack}

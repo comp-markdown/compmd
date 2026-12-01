@@ -2,38 +2,15 @@
    contents beside it, the requirement words and the tables set to be scanned, code highlighted in the page's light and
    dark. */
 
-/* The status line: draft or released, and the other versions. */
+/* The section's status, on the footer's left: draft or released and the other versions, a PDF, a feed. */
 
-.status {
-  border-block-end: 1px solid var(--rule);
-  background: var(--sheet);
-  font-size: 0.92rem;
+footer.site.draft {
+  background: color-mix(in srgb, var(--accent-wash) 92%, transparent);
 }
 
-.status.draft {
-  background: var(--accent-wash);
-}
-
-.status .wrap {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 24px;
-  padding-block: 10px;
-}
-
-.status p {
-  margin: 0;
-  color: var(--ink-secondary);
-}
-
+/* Its text, its links and the other versions on one line (`base.css` lays it out). */
 .status strong {
   color: var(--ink);
-}
-
-.status p a {
-  margin-inline-start: 0.4em;
 }
 
 .status nav {
@@ -52,7 +29,6 @@
    its left margin and "On this page" in its right, beside it, with the subsections the contents then leave out; below,
    the contents keep a column of their own, and "On this page" is gone. */
 
-.status .wrap,
 .reading.wrap {
   max-inline-size: none;
 }
@@ -132,7 +108,7 @@
 }
 
 .onpage ol {
-  max-block-size: calc(100vh - var(--header) - 80px);
+  max-block-size: calc(100vh - var(--header) - var(--footer) - 80px);
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -243,7 +219,7 @@
 }
 
 .toc ol {
-  max-block-size: calc(100vh - var(--header) - 48px);
+  max-block-size: calc(100vh - var(--header) - var(--footer) - 48px);
   margin: 0;
   padding: 0 8px 0 0;
   overflow-y: auto;

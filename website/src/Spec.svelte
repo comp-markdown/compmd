@@ -70,8 +70,8 @@
       {:else}
         <strong>Version {version}.</strong> Released, and never changed after.
       {/if}
-      <a href={specPdf(version)} download>Download as PDF</a>
     </p>
+    <a href={specPdf(version)} download>Download as PDF</a>
     {#if versions.length > 1}
       <nav aria-label="Versions of the spec">
         {#each versions as link (link.href)}

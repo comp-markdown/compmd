@@ -24644,7 +24644,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 1, 4, 7 and 9, for a document:\n\n- `crates/processor/src/load/`: a `host:` source given as `{\"$object\": …}` (or a list of them) becomes objects; `$object` reserved in plain host data; a source with no record is the empty object;\n- the warning for values that don't fit their field (the W code from the spec);\n- `{{…}}` and `:value` show an optional's value or nothing (§8.1, §8.4), for every optional;\n- `each` binds its variable to an object; an object shown or passed to a param is F024;\n- the conformance harness reads `types` and `objects` from `context.json`; the spec's new cases pass;\n- the processor's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-508f9f797d40"
       ],
@@ -24655,7 +24655,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T22:05:04Z",
+      "updated_at": "2026-12-01T22:36:16Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24684,9 +24684,27 @@
           "kind": "answer",
           "text": "A document checks expressions before host data loads, so `md.data.book` is `dyn` then and `book == \"book-17\"` evaluates to false instead of F024 when checked. All other object rules hold, same F024 at the same column. A) make object vs non-object `==`/`in` an evaluation F024 (at the `==`), and say in §8.6 a document finds these when evaluated; or B) a new host API giving each `host:` source its type before checking. I recommend A. → B and C together (the maintainer, 2026-12-01). B: the host gives each host: source’s object type before checking, so md.data.<source> is typed and `book == \"book-17\"` is refused when checked, F024 where written. C: what still reaches == as dyn compares by CEL’s heterogeneous equality: an object against anything but an object of its type is false, no diagnostic. Spec change approved.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:32:04Z",
+          "kind": "review",
+          "text": "CR-272: Host object types: documents, with the sources typed before checking (B) and heterogeneous equality (C)",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:36:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-272 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T22:36:16Z",
+          "kind": "outcome",
+          "text": "Host objects in documents, with each host: source typed before checking (Processor::declaring, ObjectTypes::with_sources) and heterogeneous equality through dyn; §8.6 says what a host without types finds. The language server is CMD-523. Approved in CR-272.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "13e61e7201517135f089ab815d5b4a324d29ec93",
+      "commit": "048bbbdc462fd02798fc10923601200038c3e150",
       "blocks": [
         {
           "from": "2026-12-01T20:10:51Z",
@@ -24702,7 +24720,23 @@
         }
       ],
       "started_at": "2026-12-01T22:05:04Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a233bc-8a68-7494-87d9-2e06d6dc8295",
+          "ref": "CR-272"
+        }
+      ],
+      "review_requested_at": "2026-12-01T22:32:04Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T22:32:04Z",
+          "to": "2026-12-01T22:36:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T22:36:16Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2323b-fe88-733d-93ed-509132e1c95e",
@@ -24989,17 +25023,21 @@
       "labels": [
         "website"
       ],
-      "description": "Asked by the maintainer (2026-12-01): the copyright notice, the site's footer, sits at the bottom of the window on every page, also when the page is shorter than the window (the Components page while the index loads, the guides' shelf, a short blog page). It stays after the content on a page longer than the window.\n\n## Change\n\n`website/src/base.css`: on screen, the page (`body`, or `#app` where the page mounts in one) is a column at least as tall as the window, and the footer goes to its end. Print and the PDFs are left as they are.\n\n## Checks\n\nA site check that the footer's bottom is the window's on a short page and after the content on a long one, at a desktop and a phone width; `cargo make site`; screenshots of the landing page, the shelf, Components and the playground.",
+      "description": "Asked by the maintainer (2026-12-01): the site's footer is pinned to the bottom of the window on every page, thin as the playground's, on one line that never wraps: the section's status on its left (the spec's draft and PDF, a guide's PDF, the blog's feed, the pack index), moved from the status bar under the header, and the copyright on its right.\n\n## Change\n\n- `website/src/base.css`: the thin footer for every page (the playground's own rule goes), sticky at the window's bottom on screen, the page a column at least as tall as the window; one line, the status's text ending in an ellipsis and its links whole, the copyright shorter on narrow screens. `--footer` is its height, which `scroll-padding-bottom` and the spec's sticky lists (`spec.css`) keep clear of.\n- `Footer.svelte` takes the status; `ReadingPage.svelte` passes it instead of drawing a status bar; the four statuses put their links after their text.\n- Print and the PDFs are left as they are.\n\n## Checks\n\nThe site check: every page's footer ends at the window's bottom as it opens, one line tall, at a desktop and a phone width, the Components page's too; `cargo make site`; screenshots.\n",
       "requirements": [],
       "use_cases": [],
       "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/src/base.css",
-        "website/scripts/check.ts"
+        "website/scripts/check.ts",
+        "website/src/spec.css",
+        "website/playground/src/editor.css",
+        "website/src/Footer.svelte",
+        "website/src/ReadingPage.svelte"
       ],
       "created_at": "2026-12-01T22:30:07Z",
-      "updated_at": "2026-12-01T22:30:12Z",
+      "updated_at": "2026-12-01T22:57:22Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
