@@ -108,6 +108,15 @@ fn optional_none_takes_its_type_from_the_other_branch_or_element() {
     // On its own, an optional of no type yet fits any optional.
     assert!(typed("optional.none()").fits(&optional_double));
     assert_eq!(typed("optional.none()").to_string(), "optional(dyn)");
+    // So the mistake is reported where its value is used as a number, as conformance's `pure/optional-none-joined`.
+    let error = refused(
+        "(text == '' ? optional.none() : optional.of(text)).value() * 2.0",
+        &text(),
+    );
+    assert_eq!(
+        (error.at(), error.message()),
+        (1, "'*' can't be applied to string and double")
+    );
 }
 
 #[test]
