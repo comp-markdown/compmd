@@ -4,7 +4,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
-### Unreleased
+### 1.0-draft.25, 2026-12-01
 
 - **The pack index (companion §6, new; §1).** A new section of the companion says what a pack index is: JSON files under one root that describe registry packs, an entry for each version generated from its files (its `package.json`, its document's components and signatures, its README, demo and picture), never changed after but to mark it withdrawn, with `packs.json` and `names.json` for tools that list packs or look a component's name up, and a JSON Schema for each file. A builder SHOULD run no pack code; listing grants no trust; a client suggests a pack for a name nothing gives and never imports it without the writer. Before, a tool had nothing to list packs from but a registry's search. Not breaking: no document or host changes.
 
