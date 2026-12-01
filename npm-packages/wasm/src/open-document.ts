@@ -3,6 +3,7 @@
 
 import type { ExpandedInput, ExpandedRoot, Origin, Splice } from "@compmd/render";
 import { Document as Kept } from "../pkg/compmd_wasm.js";
+import { objectFieldJson } from "./object-field-json.ts";
 import { readerJson } from "./reader-json.ts";
 import type { CacheKey, Changes, ChangesJson, Diagnostic, Evaluated, FetchedData, HostComponent, KeyRename, Needed, PathReferences, Pending, PositionalHint, ProcessOptions, Request } from "./index.ts";
 
@@ -51,9 +52,12 @@ function move(holders: readonly Holder[], lines: number, offset: number): void {
 export class OpenDocumentJson {
   readonly #kept: Kept;
 
-  /** `options.componentReader` analyses its components (W104), at each edit too. */
-  constructor(request: Request, { componentReader }: ProcessOptions = {}) {
-    this.#kept = new Kept(JSON.stringify(request), readerJson(componentReader));
+  /**
+   * `options.componentReader` analyses its components (W104), at each edit too; `options.objectField` gives the host's
+   * objects (spec §8.6), read again at each edit and reload.
+   */
+  constructor(request: Request, { componentReader, objectField }: ProcessOptions = {}) {
+    this.#kept = new Kept(JSON.stringify(request), readerJson(componentReader), objectFieldJson(objectField));
   }
 
   /** What the last change gave; after opening, the whole tree as one splice, and every component. */
@@ -146,7 +150,7 @@ export class OpenDocument {
   #diagnostics: Diagnostic[] = [];
   #components: HostComponent[] = [];
 
-  /** `options.componentReader` analyses its components (W104), at each edit too. */
+  /** `options` as {@link OpenDocumentJson}'s: the component reader and the host's objects. */
   constructor(request: Request, options: ProcessOptions = {}) {
     this.#json = new OpenDocumentJson(request, options);
     this.#origins = request.origins ?? false;

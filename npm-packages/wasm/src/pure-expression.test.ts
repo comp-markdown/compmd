@@ -51,6 +51,33 @@ describe("PureExpression", () => {
   });
 
   it("refuses a variable's type that isn't one", () => {
-    expect(() => new PureExpression("value", { value: "decimal" as "number" })).toThrow("`decimal` isn't a type of spec §7.3");
+    expect(() => new PureExpression("value", { value: "decimal" })).toThrow("`decimal` isn't a type of spec §7.3");
+  });
+
+  it("takes a variable that is one of the host's objects, its fields read as the expression reads them", () => {
+    const types = [
+      { id: "Task", label: "Task", fields: [
+        { id: "name", label: "Name", type: "string" },
+        { id: "project", label: "Project", type: "Project" },
+      ] },
+      { id: "Project", label: "Project", fields: [{ id: "owner", label: "Owner", type: "string" }] },
+    ];
+    const asked: string[] = [];
+    const objectField = (type: string, id: string, field: string): unknown => {
+      asked.push(`${type}.${field} of ${id}`);
+      if (id === "t2") throw new Error("the list is offline");
+      if (type === "Task" && field === "project") return { $object: "Project", id: "p1" };
+      if (type === "Project" && field === "owner") return "Ana";
+      return undefined;
+    };
+    const owner = new PureExpression("row.project.owner + ' / ' + row.name", { row: "Task" }, { types, objectField });
+    expect(owner.resultType).toBe("string");
+    expect(owner.evaluate({ row: { $object: "Task", id: "t1" } })).toEqual({ value: "Ana / " });
+    expect(asked).toEqual(["Task.project of t1", "Project.owner of p1", "Task.name of t1"]);
+    const failed = owner.evaluate({ row: { $object: "Task", id: "t2" } });
+    expect("error" in failed && failed.error.message).toContain("the list is offline");
+    owner.free();
+    expect(() => new PureExpression("row.autor", { row: "Task" }, { types, objectField })).toThrow(PureExpressionError);
+    expect(() => new PureExpression("1", {}, { types: [{ id: "map", label: "Map", fields: [] }], objectField })).toThrow("the host's object types are refused");
   });
 });

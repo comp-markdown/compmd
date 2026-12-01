@@ -103,8 +103,9 @@ The inputs' values and the data.
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | F027 | error | a data record that violates its `schema`, or a CSV row with the wrong number of cells; the record is dropped | writer | the data, or the schema |
+| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none | host | the host's data, or its declaration |
 
-F026 for data is found here too: a file that is missing or unparseable, a `host:` source the host doesn't give, a CSV header with an empty or repeated name.
+F026 for data is found here too: a file that is missing or unparseable, a `host:` source the host doesn't give or that isn't the object type it named for it, a CSV header with an empty or repeated name.
 
 ## Stage 4b, `evaluate`
 
@@ -144,9 +145,8 @@ W121 at rendering is the same code as above: the sandbox reports a module that c
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | W115 | warning | the host gave metadata for a document that has its own frontmatter, which wins; at line 1, in parsing | host | giving metadata only for documents without frontmatter |
-| W128 | warning | values a host gave for a field of its object type that don't fit the field's type, once for each type and field, with their count; they read as the field's default, or none; in loading | host | the host's data, or its declaration |
 
-The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115. Nor does it take a host's object types (spec §8.6) yet, which only the crate does (`Processor::declaring`), so W128 comes only from the crate.
+The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115.
 
 ## In the catalogue, not reported
 

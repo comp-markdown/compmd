@@ -73,6 +73,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a 
 | `F028` | data from an address the app isn't set up to fetch from; the data is its `fallback`, or empty | ask the app's owner to allow that address, or give the entry a `fallback`. An app that asks its readers shows the data once the reader allows it |
 | `F031` | a `from` fills in something it may not: anything but `md.input` and `md.doc`, a value in the address's `https://` and host, or an input a component in code can change | fill in only the path or query of the address, from inputs and the frontmatter |
 | `F030` | an input component's `bind` names an input that isn't declared under `md.inputs`, or one of a type it can't edit, such as a `number-input` bound to a choice of words | declare the input, correct its name, or use the input component for its type (chapter 7) |
+| `W128` | the app gave records whose values don't fit a field of their type, such as `many` where the app says `pages` is a number; the message counts them. They read as if the field were empty: its default, or nothing | nothing in the document: the app's data, or how it declares the field, needs fixing; tell its owner |
 
 ## Definitions and components of your own
 

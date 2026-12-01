@@ -4,28 +4,20 @@
 
 mod common;
 
-use common::{Setup, cases, conformance, read_json, without_positions};
-use compmd::cel::{Pure, Scope, Type, Values};
+use common::{Setup, case_reader, case_types, cases, conformance, read_json, without_positions};
+use compmd::cel::{ObjectReader, ObjectRef, Pure, Scope, Type, Values};
 use compmd::diagnostic::Diagnostic;
+use compmd::host::ObjectTypes;
 use compmd::tree::{DeclaredType, TypeName};
 use compmd::{ParseOptions, Processor};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
+use std::rc::Rc;
 
 /// The features this processor claims besides being one (spec §13.1): all but the host languages.
 const FEATURES: [&str; 3] = ["processor", "remote-data", "origins"];
-
-/// Cases of the spec that this processor doesn't build yet, by folder: a host's objects in pure expressions
-/// (CMD-514), which CMD-519 builds.
-const NOT_YET_BUILT: [&str; 2] = ["pure/host-objects", "pure/host-objects-unknown-field"];
-
-/// Whether the case in `dir` is one this processor doesn't build yet.
-fn not_yet_built(dir: &Path) -> bool {
-    dir.strip_prefix(conformance())
-        .is_ok_and(|id| NOT_YET_BUILT.iter().any(|case| id == Path::new(case)))
-}
 
 /// The host languages, whose components a renderer runs: the crate expands their invocations to nodes.
 const HOST_LANGUAGES: [&str; 5] = ["jsx", "tsx", "svelte", "js", "ts"];
@@ -254,7 +246,7 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
     let mut ran = 0;
     for dir in &dirs {
         let case = read_json(&dir.join("case.json")).expect("case.json");
-        if !chosen(&case, dir) || not_yet_built(dir) {
+        if !chosen(&case, dir) {
             continue;
         }
         ran += 1;
@@ -278,27 +270,37 @@ fn run_cases(chosen: impl Fn(&Value, &Path) -> bool) -> usize {
     ran
 }
 
-/// The variables of a pure expression's case, each a type of spec §7.3 by its name.
-fn scope_of(variables: &Value) -> Scope {
+/// The variables of a pure expression's case, each a type of spec §7.3 by its name, or an object type of the case's
+/// `types`.
+fn scope_of(variables: &Value, types: Option<&Rc<ObjectTypes>>) -> Scope {
     let variables = variables.as_object().cloned().unwrap_or_default();
     variables
         .iter()
         .fold(Scope::default(), |scope, (name, type_name)| {
-            let declared = type_name
-                .as_str()
-                .and_then(TypeName::from_name)
-                .unwrap_or_else(|| panic!("{name}: {type_name} isn't a type"));
-            scope.with(name, Type::declared(&DeclaredType::Name(declared)))
+            let type_name = type_name.as_str().unwrap_or_default();
+            let object = types.and_then(|types| ObjectRef::new(types, type_name));
+            let ty = object.map_or_else(
+                || {
+                    let declared = TypeName::from_name(type_name)
+                        .unwrap_or_else(|| panic!("{name}: {type_name} isn't a type"));
+                    Type::declared(&DeclaredType::Name(declared))
+                },
+                Type::Object,
+            );
+            scope.with(name, ty)
         })
 }
 
-/// The values of one evaluation, from JSON.
-fn values_of(values: &Value) -> Values {
+/// The values of one evaluation, from JSON: an object, `{"$object": …}`, read by `reader`.
+fn values_of(values: &Value, reader: Option<&Rc<ObjectReader>>) -> Values {
     let values = values.as_object().cloned().unwrap_or_default();
     values
         .iter()
         .fold(Values::default(), |values, (name, value)| {
-            values.with(name, compmd::cel::Value::from_json(value))
+            let value = reader
+                .and_then(|reader| reader.value(value))
+                .unwrap_or_else(|| compmd::cel::Value::from_json(value));
+            values.with(name, value)
         })
 }
 
@@ -307,7 +309,11 @@ fn values_of(values: &Value) -> Values {
 fn run_pure(case: &Value) -> Vec<String> {
     let source = case["expression"].as_str().expect("an expression");
     let reported = |error: compmd::cel::Error| conformance_form(&error.diagnostic(source));
-    let compiled = Pure::compile(source, &scope_of(&case["variables"]));
+    let compiled = Pure::compile(
+        source,
+        &scope_of(&case["variables"], case_types(case).as_ref()),
+    );
+    let reader = case_reader(case);
     let pure = match (compiled, case.get("refused")) {
         (Err(error), Some(refused)) => {
             let found = reported(error);
@@ -324,7 +330,7 @@ fn run_pure(case: &Value) -> Vec<String> {
         .iter()
         .enumerate()
         .filter_map(|(i, evaluation)| {
-            let found = match pure.evaluate(&values_of(&evaluation["values"])) {
+            let found = match pure.evaluate(&values_of(&evaluation["values"], reader.as_ref())) {
                 Ok(value) => json!({ "values": evaluation["values"], "result": value.to_json() }),
                 Err(error) => json!({ "values": evaluation["values"], "error": reported(error) }),
             };
@@ -340,7 +346,6 @@ fn pure_cases_pass() {
         .expect("the pure cases")
         .flatten()
         .map(|entry| entry.path())
-        .filter(|folder| !not_yet_built(folder))
         .collect();
     folders.sort();
     let failures: Vec<String> = folders

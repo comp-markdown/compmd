@@ -3,6 +3,7 @@
 //! each object's fields by type and id, an unset field left out and a field the host fails to read given as
 //! `{"$readError": "message"}`.
 
+use compmd::cel::ObjectReader;
 use compmd::host::{Data, ObjectTypes, Objects, ReadError, TypeDeclaration};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
@@ -36,6 +37,13 @@ pub(crate) fn case_types(context: &Value) -> Option<Rc<ObjectTypes>> {
         .and_then(|types| types.with_sources(&sources))
         .expect("a case's types, well declared");
     Some(Rc::new(types))
+}
+
+/// The reader of the objects `case` declares and gives, for a pure expression's case: its `types` and its `objects`.
+pub(crate) fn case_reader(case: &Value) -> Option<Rc<ObjectReader>> {
+    let types = case_types(case)?;
+    let objects = case.get("objects").cloned().unwrap_or(Value::Null);
+    Some(ObjectReader::new(types, Rc::new(CaseObjects(objects))))
 }
 
 impl Data for CaseHost {

@@ -262,6 +262,32 @@ describe("a request's options, each as a host gives it", () => {
     expect(processed.expanded.children[0]).toMatchObject({ children: [{ value: "remote and 3" }] });
   });
 
+  it("types, sources and objectField: a host source given as objects, its fields read as expressions read them", () => {
+    const text = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.author.name}}, rated {{md.data.book.rating}}\n";
+    const types = [
+      { id: "Book", label: "Book", fields: [
+        { id: "author", label: "Author", type: "Author" },
+        { id: "rating", label: "Rating", type: "number?" },
+      ] },
+      { id: "Author", label: "Author", fields: [{ id: "name", label: "Name", type: "string" }] },
+    ];
+    const fields: Record<string, unknown> = { "b1.author": { $object: "Author", id: "a1" }, "a1.name": "Frank" };
+    const objectField = (_type: string, id: string, field: string): unknown => fields[`${id}.${field}`];
+    const request = document(text, { host: { book: { $object: "Book", id: "b1" } }, types, sources: { book: "Book" } });
+    const processed = process(request, { objectField });
+    expect(processed.diagnostics).toEqual([]);
+    expect(processed.expanded.children[0]).toMatchObject({ children: [{ value: "Frank, rated " }] });
+    // Checked with the source's type: an expression reading a field the type lacks is refused.
+    const typo = process({ ...request, files: { "a.comp.md": `${text}\n:value[x]{of=(md.data.book.autor)}\n` } }, { objectField });
+    expect(typo.diagnostics.map((diagnostic) => diagnostic.code)).toEqual(["F024"]);
+    // A read the host fails is F024 with its message; an open document reads them too.
+    const failing = () => {
+      throw new Error("the library is offline");
+    };
+    expect(new OpenDocument(request, { objectField: failing }).diagnostics[0]?.message).toContain("the library is offline");
+    expect(() => process(document(text, { types, sources: { book: "Shelf" } }))).toThrow("`host:book`: `Shelf` names no declared type");
+  });
+
   it("tz: the time zone md.today() is in", () => {
     // At 20:30 UTC it is already the next day in Tokyo.
     const text = "Today: :value[the date]{of=(string(md.today()))}\n";

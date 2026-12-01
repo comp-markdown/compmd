@@ -2,7 +2,16 @@
 // evaluated for each value, with nothing of a render.
 
 import { PureExpression as Kept } from "../pkg/compmd_wasm.js";
-import type { Diagnostic, Evaluated } from "./index.ts";
+import type { Diagnostic, Evaluated, ObjectField, TypeDeclaration } from "./index.ts";
+import { objectFieldJson } from "./object-field-json.ts";
+
+/** The host's objects a pure expression's variables may be (spec §8.6). */
+export interface PureObjects {
+  /** The host's object types: a variable whose type is one of their identifiers is an object of it. */
+  types: TypeDeclaration[];
+  /** How the host gives an object's field, as for a document. */
+  objectField: ObjectField;
+}
 
 /** A type of spec §7.3, which a pure expression's variable has, typed as a param of it is (a `number` is a `double`). */
 export type TypeName =
@@ -47,15 +56,24 @@ export class PureExpressionError extends Error {
  * show.resultType;              // "string"
  * show.evaluate({ value: 65 }); // { value: "1:05" }
  *
- * @throws PureExpressionError when it isn't pure, or isn't an expression; Error when a variable's type isn't one.
+ * @example
+ * // A variable that is one of the host's objects, its fields read as the expression reads them.
+ * const owner = new PureExpression("row.project.owner.name", { row: "Task" }, { types, objectField });
+ * owner.evaluate({ row: { $object: "Task", id: "t1" } }); // { value: "Ana" }
+ *
+ * @throws PureExpressionError when it isn't pure, or isn't an expression; Error when a variable's type isn't one, or
+ * the object types are refused.
  */
 export class PureExpression {
   readonly #kept: Kept;
+  readonly #objectField: ObjectField | undefined;
   /** The type it gives, as the checker writes it: `string`, `optional(double)`. */
   readonly resultType: string;
 
-  constructor(source: string, variables: Record<string, TypeName>) {
-    this.#kept = new Kept(source, JSON.stringify(variables));
+  /** `variables` name a type of spec §7.3 each ({@link TypeName}), or an object type of `objects.types`. */
+  constructor(source: string, variables: Record<string, string>, objects?: PureObjects) {
+    this.#kept = new Kept(source, JSON.stringify(variables), objects && JSON.stringify(objects.types));
+    this.#objectField = objects?.objectField;
     const diagnostic = this.#kept.diagnostic();
     if (diagnostic !== undefined) {
       this.#kept.free();
@@ -65,12 +83,13 @@ export class PureExpression {
   }
 
   /**
-   * What it gives for `values`, one for each variable, as JSON gives them: `{value}`, as JSON gives it, an optional
-   * none as `null`; or `{error}`, its F024 at its line and column in the expression (a division by zero, a time zone
-   * that isn't an offset, too much work).
+   * What it gives for `values`, one for each variable, as JSON gives them, an object as `{ $object, id }`: `{value}`,
+   * as JSON gives it, an optional none as `null`; or `{error}`, its F024 at its line and column in the expression (a
+   * division by zero, a time zone that isn't an offset, a field the host couldn't read, too much work). Each call
+   * reads the objects' fields afresh.
    */
   evaluate(values: Record<string, unknown>): Evaluated {
-    return JSON.parse(this.#kept.evaluate(JSON.stringify(values))) as Evaluated;
+    return JSON.parse(this.#kept.evaluate(JSON.stringify(values), objectFieldJson(this.#objectField))) as Evaluated;
   }
 
   /** Releases the module's memory for the expression. */

@@ -3,10 +3,11 @@
 //! diagnostic, and the host-language components when they changed: three pieces, so a host can pass the splice on
 //! as text without reading it.
 
+use crate::host_data::HostData;
 use crate::request::{self, Error};
 use crate::text::Text;
 use compmd::analysis::ComponentProps;
-use compmd::host::{Fetched, Time, WithPending};
+use compmd::host::{Fetched, Objects, Time, WithPending};
 use compmd::processor::{Expanded, HostComponent};
 use compmd::{Processor, TextEdit, context::RenderContext, expanded};
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,8 @@ pub(crate) struct Document {
     components_changed: bool,
     /// The last change's edit, in code points; none after opening or a reload.
     edit: Option<TextEdit>,
+    /// The host's objects (spec §8.6), which a reload reads again.
+    objects: Option<Rc<dyn Objects>>,
 }
 
 /// The processed document's top-level expanded nodes `from..to` became `nodes`; every node after them moved by
@@ -88,15 +91,18 @@ impl Data {
 }
 
 impl Document {
-    /// The request in `json`, processed, its components analysed by `reader`.
+    /// The request in `json`, processed, its components analysed by `reader` and the host's objects read from
+    /// `objects`.
     pub(crate) fn open(
         json: &str,
         time: Rc<dyn Time>,
         reader: Rc<dyn ComponentProps>,
+        objects: Option<Rc<dyn Objects>>,
     ) -> Result<Self, Error> {
-        let mut prepared = request::prepare(json, time, reader)?;
+        let mut prepared = request::prepare(json, time, reader, objects)?;
         let text = Text::new(std::mem::take(&mut prepared.text));
         let context = prepared.context.clone();
+        let objects = prepared.host.objects.clone();
         let processor = prepared.expand();
         Ok(Self {
             text,
@@ -105,6 +111,7 @@ impl Document {
             processor,
             context,
             edit: None,
+            objects,
         })
     }
 
@@ -248,9 +255,12 @@ impl Document {
             held: remote,
             pending: pending.remote,
         };
-        let host = WithPending {
-            held: host,
-            pending: pending.host,
+        let host = HostData {
+            data: WithPending {
+                held: host,
+                pending: pending.host,
+            },
+            objects: self.objects.clone(),
         };
         let processor = self.processor.reload(self.context.clone(), remote, host);
         Self {
@@ -275,7 +285,7 @@ mod tests {
             "now": "2026-10-22T09:00:00Z",
             "origins": true
         });
-        Document::open(&request.to_string(), Rc::new(()), Rc::new(())).expect("opened")
+        Document::open(&request.to_string(), Rc::new(()), Rc::new(()), None).expect("opened")
     }
 
     /// The last change's three pieces, `components` null when they didn't change.
@@ -298,7 +308,7 @@ mod tests {
         assert_eq!(changes["diagnostics"], json!([]));
         assert!(splice.get("inputs").is_none());
         assert!(splice.get("edit").is_none(), "opening isn't an edit");
-        assert!(Document::open("{}", Rc::new(()), Rc::new(())).is_err());
+        assert!(Document::open("{}", Rc::new(()), Rc::new(()), None).is_err());
         let with_inputs = open("---\nmd:\n  inputs:\n    n: number = 1\n---\n");
         assert_eq!(
             self::changes(&with_inputs)["splice"]["inputs"]["n"]["value"],
@@ -435,7 +445,7 @@ mod tests {
             "now": "2026-10-22T09:00:00Z"
         });
         let document =
-            Document::open(&request.to_string(), Rc::new(()), Rc::new(())).expect("opened");
+            Document::open(&request.to_string(), Rc::new(()), Rc::new(()), None).expect("opened");
         assert_eq!(
             changes(&document)["components"],
             json!([{

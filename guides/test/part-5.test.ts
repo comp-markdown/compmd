@@ -9,7 +9,7 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { execPath } from "node:process";
-import { initSync, process as processDocument, type PackRelease, type Policy, type Request } from "@compmd/processor";
+import { initSync, process as processDocument, type ObjectField, type PackRelease, type Policy, type Request } from "@compmd/processor";
 import { CONTRACT_HEADERS } from "@compmd/sandbox/check";
 import { ConfigError, readConfig } from "@compmd/vite/config";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
@@ -205,8 +205,8 @@ const fence = (name: string, body = "N.") => `\`\`\`compmd component=${name}\n--
 const importing = (from: string, names: string) => `---\nmd:\n  import:\n    - from: ${from}\n      names: ${names}\n---\n\n`;
 const numbers = `[${Array.from({ length: 400 }, (_, i) => String(i)).join(", ")}]`;
 
-/** For each code the processor reports, a request that makes it: the document's text, and what else it needs. */
-type Trigger = Omit<Request, "path" | "now" | "files"> & { text: string; files?: Record<string, string> };
+/** For each code the processor reports, a request that makes it: the document's text, what else it needs, and the host's objects. */
+type Trigger = Omit<Request, "path" | "now" | "files"> & { text: string; files?: Record<string, string>; objectField?: ObjectField };
 const TRIGGERS: Record<string, Trigger> = {
   F001: { text: "---\nmd:\n  version: 2\n---\n\nText.\n" },
   F002: { text: ":: nope[N]\n" },
@@ -274,6 +274,13 @@ const TRIGGERS: Record<string, Trigger> = {
   W122: { text: "```compmd component=note\nprint: sideways\n---\nN.\n```\n" },
   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
   W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
+  W128: {
+    text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
+    host: { book: { $object: "Book", id: "b1" } },
+    types: [{ id: "Book", label: "Book", fields: [{ id: "pages", label: "Pages", type: "number" }] }],
+    sources: { book: "Book" },
+    objectField: () => "many",
+  },
 };
 
 describe("chapter 26, the diagnostics", () => {
@@ -296,8 +303,8 @@ describe("chapter 26, the diagnostics", () => {
   it.each(listed.filter(({ stage }) => stage !== undefined))("$code: the processor reports it at stage $stage", ({ code, stage }) => {
     const trigger = TRIGGERS[code];
     expect(trigger, `a document that makes ${code}`).toBeDefined();
-    const { text: document, files = {}, ...rest } = trigger ?? { text: "" };
-    const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" });
+    const { text: document, files = {}, objectField, ...rest } = trigger ?? { text: "" };
+    const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" }, { objectField });
     const found = diagnostics.find((diagnostic) => diagnostic.code === code);
     expect(found, diagnostics.map(({ code, message }) => `${code} ${message}`).join("\n")).toBeDefined();
     expect(found?.stage).toBe(stage);

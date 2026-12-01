@@ -24749,7 +24749,7 @@
       "description": "[The design](docs/host-object-types.md), decisions 1 and 8:\n\n- `compmd::cel::Pure`: a variable typed by an object type, its value an object, read through `Objects`; pure conformance cases with object variables;\n- `npm-packages/wasm/`: `Request.types`, a synchronous `objectField(type, id, field)` (returns JSON, `undefined` when unset, throws on a failed read), the same for `pure`;\n- the TypeScript types, tests, and the wasm package's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2323b-fe88-733d-93ed-509017ce7e2d"
       ],
@@ -24758,7 +24758,7 @@
         "npm-packages/wasm/"
       ],
       "created_at": "2026-12-01T15:32:02Z",
-      "updated_at": "2026-12-01T22:20:33Z",
+      "updated_at": "2026-12-01T23:02:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24788,7 +24788,9 @@
           "text": "From CMD-518: W128 is now under *Only in the Rust crate* in the developers guide, chapter 26 (the crate takes types with `Processor::declaring`). Once the WebAssembly request takes `types` and `sources`, move it to *Stage 4a, load* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24. The request gives `sources` beside `types` (spec §8.6, §13.2).",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-01T23:02:17Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23333-ad42-7212-a82b-ff694634a984",
@@ -25026,7 +25028,7 @@
       "description": "Asked by the maintainer (2026-12-01): the site's footer is pinned to the bottom of the window on every page, thin as the playground's, on one line that never wraps: the section's status on its left (the spec's draft and PDF, a guide's PDF, the blog's feed, the pack index), moved from the status bar under the header, and the copyright on its right.\n\n## Change\n\n- `website/src/base.css`: the thin footer for every page (the playground's own rule goes), sticky at the window's bottom on screen, the page a column at least as tall as the window; one line, the status's text ending in an ellipsis and its links whole, the copyright shorter on narrow screens. `--footer` is its height, which `scroll-padding-bottom` and the spec's sticky lists (`spec.css`) keep clear of.\n- `Footer.svelte` takes the status; `ReadingPage.svelte` passes it instead of drawing a status bar; the four statuses put their links after their text.\n- Print and the PDFs are left as they are.\n\n## Checks\n\nThe site check: every page's footer ends at the window's bottom as it opens, one line tall, at a desktop and a phone width, the Components page's too; `cargo make site`; screenshots.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/src/base.css",
@@ -25037,7 +25039,7 @@
         "website/src/ReadingPage.svelte"
       ],
       "created_at": "2026-12-01T22:30:07Z",
-      "updated_at": "2026-12-01T22:57:22Z",
+      "updated_at": "2026-12-01T23:06:38Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25049,7 +25051,44 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 524,
       "started_at": "2026-12-01T22:30:12Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "788ca528770744a3012d354d77a9884d19b72032",
+      "code_reviews": [
+        {
+          "id": "01a233d8-22b0-731e-b0a2-7ec05a99592b",
+          "ref": "CR-273"
+        }
+      ],
+      "review_requested_at": "2026-12-01T23:02:12Z",
+      "notes": [
+        {
+          "at": "2026-12-01T23:02:12Z",
+          "kind": "review",
+          "text": "CR-273: Website: the footer pinned, thin and on one line, with the section status on its left",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T23:06:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-273 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T23:06:38Z",
+          "kind": "outcome",
+          "text": "The footer pinned to the window on every page, thin, one line: the section status on the left (moved from the bar under the header, its text ending in an ellipsis, its links whole), the copyright on the right. Approved in CR-273.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T23:02:12Z",
+          "to": "2026-12-01T23:06:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T23:06:38Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

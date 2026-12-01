@@ -24,6 +24,34 @@ use functions::{PureRender, PureSignatures};
 /// let error = Pure::compile("md.today()", &Scope::default()).expect_err("not pure");
 /// assert_eq!(error.message(), "a pure expression can't call md.today(), which reads the render or its locale");
 /// ```
+///
+/// A variable may be one of a host's objects (spec §8.6): typed by its object type, and its value read through an
+/// [`ObjectReader`](super::ObjectReader), made for each evaluation's run.
+///
+/// ```
+/// use compmd::cel::{ObjectReader, ObjectRef, Pure, Scope, Type, Values};
+/// use compmd::host::{ObjectTypes, Objects, ReadError, TypeDeclaration};
+/// use serde_json::{Value, json};
+/// use std::rc::Rc;
+///
+/// struct Library;
+/// impl Objects for Library {
+///     fn field(&self, _ty: &str, id: &str, field: &str) -> Result<Option<Value>, ReadError> {
+///         Ok((id == "t1" && field == "name").then(|| json!("Paint")))
+///     }
+/// }
+///
+/// let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
+///     { "id": "Task", "label": "Task", "fields": [{ "id": "name", "label": "Name", "type": "string" }] }
+/// ]))?;
+/// let types = Rc::new(ObjectTypes::new(&declared).expect("well declared"));
+/// let task = ObjectRef::new(&types, "Task").expect("declared");
+/// let pure = Pure::compile("row.name.upperAscii()", &Scope::default().with("row", Type::Object(task))).expect("pure");
+/// let reader = ObjectReader::new(types, Rc::new(Library));
+/// let row = reader.value(&json!({ "$object": "Task", "id": "t1" })).expect("an object");
+/// assert_eq!(pure.evaluate(&Values::default().with("row", row)).expect("read").to_json(), "PAINT");
+/// # Ok::<(), serde_json::Error>(())
+/// ```
 #[derive(Clone, Debug)]
 pub struct Pure {
     program: Program,

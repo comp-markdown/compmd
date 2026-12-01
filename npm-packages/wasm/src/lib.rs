@@ -4,13 +4,16 @@
 //! types.
 
 mod document;
+mod host_data;
+mod objects;
 mod pure;
 mod reader;
 mod request;
 mod text;
 
 use compmd::analysis::ComponentProps;
-use compmd::host::Time;
+use compmd::host::{Objects, Time};
+use objects::{HostObjects, ObjectFieldJson};
 use reader::{ReadProps, Reader};
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -45,15 +48,30 @@ impl Time for Intl {
     }
 }
 
+/// The host's objects for the processor (spec §8.6): none when it gave no `objectField`.
+fn host_objects(object_field: Option<ObjectFieldJson>) -> Option<Rc<dyn Objects>> {
+    object_field.map(|field| Rc::new(HostObjects(field)) as Rc<dyn Objects>)
+}
+
 /// Runs stages 1 to 4b on `request`: `{parse, expanded, diagnostics, failed, cacheKeys, pending}`; with `reader`,
-/// each host-language component with a signature fence is analysed (W104).
+/// each host-language component with a signature fence is analysed (W104); with `object_field`, the host's objects
+/// that its `host:` sources give are read from it (spec §8.6).
 ///
 /// # Errors
 ///
-/// A request that isn't one, or whose document isn't one of its files.
+/// A request that isn't one, whose document isn't one of its files, or whose object types the processing refuses.
 #[wasm_bindgen]
-pub fn process(request: &str, reader: Option<ReadProps>) -> Result<String, JsError> {
-    Ok(request::process(request, Rc::new(Intl), analysis(reader))?)
+pub fn process(
+    request: &str,
+    reader: Option<ReadProps>,
+    object_field: Option<ObjectFieldJson>,
+) -> Result<String, JsError> {
+    Ok(request::process(
+        request,
+        Rc::new(Intl),
+        analysis(reader),
+        host_objects(object_field),
+    )?)
 }
 
 /// The remote and `host:` sources a render of `request` needs, the remote ones not fetched because the host doesn't
@@ -134,17 +152,22 @@ pub struct Handle(Option<document::Document>);
 #[wasm_bindgen(js_class = Document)]
 impl Handle {
     /// Processes `request`'s document and keeps it open; with `reader`, its components are analysed (W104), at each
-    /// edit too.
+    /// edit too; with `object_field`, the host's objects are read from it, at each edit and reload too.
     ///
     /// # Errors
     ///
-    /// A request that isn't one, or whose document isn't one of its files.
+    /// A request that isn't one, whose document isn't one of its files, or whose object types the processing refuses.
     #[wasm_bindgen(constructor)]
-    pub fn open(request: &str, reader: Option<ReadProps>) -> Result<Handle, JsError> {
+    pub fn open(
+        request: &str,
+        reader: Option<ReadProps>,
+        object_field: Option<ObjectFieldJson>,
+    ) -> Result<Handle, JsError> {
         Ok(Self(Some(document::Document::open(
             request,
             Rc::new(Intl),
             analysis(reader),
+            host_objects(object_field),
         )?)))
     }
 
@@ -297,15 +320,29 @@ pub struct PureHandle(pure::Expression);
 
 #[wasm_bindgen(js_class = PureExpression)]
 impl PureHandle {
-    /// Compiles `source` against `variables`, JSON text from each variable's name to a type of spec §7.3; whether it
-    /// is pure is `diagnostic`'s.
+    /// Compiles `source` against `variables`, JSON text from each variable's name to a type of spec §7.3 or to one of
+    /// the object types `types` declares, JSON text of the host's declarations (spec §8.6); whether it is pure is
+    /// `diagnostic`'s.
     ///
     /// # Errors
     ///
-    /// `variables` that aren't JSON of that shape, or name a type that isn't one.
+    /// `variables` or `types` that aren't JSON of that shape, a variable's type that isn't one, or declarations the
+    /// processing refuses.
     #[wasm_bindgen(constructor)]
-    pub fn compile(source: &str, variables: &str) -> Result<PureHandle, JsError> {
-        Ok(Self(pure::Expression::compile(source, variables)?))
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "wasm-bindgen takes an optional JavaScript string as an owned String"
+    )]
+    pub fn compile(
+        source: &str,
+        variables: &str,
+        types: Option<String>,
+    ) -> Result<PureHandle, JsError> {
+        Ok(Self(pure::Expression::compile(
+            source,
+            variables,
+            types.as_deref(),
+        )?))
     }
 
     /// The F024 that says why it isn't pure, as JSON text; `undefined` when it compiled.
@@ -324,13 +361,18 @@ impl PureHandle {
         self.0.result_type()
     }
 
-    /// What it gives for `values`, JSON text from each variable's name to its value: `{value}` or `{error}`.
+    /// What it gives for `values`, JSON text from each variable's name to its value, an object's read from
+    /// `object_field`: `{value}` or `{error}`.
     ///
     /// # Errors
     ///
     /// `values` that aren't JSON of that shape.
-    pub fn evaluate(&self, values: &str) -> Result<String, JsError> {
-        Ok(self.0.evaluate(values)?)
+    pub fn evaluate(
+        &self,
+        values: &str,
+        object_field: Option<ObjectFieldJson>,
+    ) -> Result<String, JsError> {
+        Ok(self.0.evaluate(values, host_objects(object_field))?)
     }
 }
 

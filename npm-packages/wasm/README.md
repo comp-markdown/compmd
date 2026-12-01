@@ -97,6 +97,27 @@ document.reload({ remote: await fetchAll(remote), host: hostData(host) });
 
 A render's time zone offsets come from the page's `Intl`. The module carries its own copy of the tzdb for pure expressions only (spec §8.2), whose release `tzdbVersion()` gives, such as `"2026f"`; it adds about 230 KB. Formatting has all of ICU4X's locales.
 
+## A host's objects
+
+A host whose records link to each other (a book's author, a task's parent) gives `host:` sources as objects (spec §8.6). The request declares its object types in `types` and names each such source's type in `sources`, so the document is checked with them: a field the type lacks, or `==` with anything but an object of its type, is F024 where it is written. The source's data is `{"$object": "Book", "id": "book-17"}`, a list of them, or `{"$object": "Book"}` for a source with no record. The host gives `objectField(type, id, field)` beside the request, which the processor calls the first time an expression reads a field, once per processing: it returns the field's value, `undefined` when the record has none, and throws when it can't read it, which is F024 with its message where the field is read.
+
+```ts
+const request = {
+  path: "reading.comp.md", files, now,
+  host: { "current-book": { $object: "Book", id: "book-17" } },
+  types: [
+    { id: "Book", label: "Book", fields: [{ id: "title", label: "Title", type: "string" }, { id: "author", label: "Author", type: "Author" }] },
+    { id: "Author", label: "Author", fields: [{ id: "name", label: "Name", type: "string" }] },
+  ],
+  sources: { "current-book": "Book" },
+};
+const objectField = (type, id, field) => library.read(type, id, field); // a value, undefined, or a throw
+const { expanded, diagnostics } = process(request, { objectField });
+const document = new OpenDocument(request, { objectField }); // read again at each edit and reload
+```
+
+Declarations the processing refuses (a field naming no declared type, a source's type that isn't an object type) throw. A value that doesn't fit its field reads as unset, with one W128 for each type and field. A source named no type is checked as `dyn`: its field errors are found when it is evaluated, and `==` with a non-object is `false`.
+
 ## Pure expressions
 
 A host with value types of its own (a duration typed as `1h 30m`, a distance as `7.5 mi`) describes each with expressions: one that reads the typed text, one that shows a value, one that checks it. **`PureExpression`** compiles such an expression once against its variables, each with a type of spec §7.3, and evaluates it for each value. It is pure (spec §8.2): it reads only those variables, so `md`, the `md.` functions that read the render or the locale (`md.today()`, `md.number(value, 1)`) and a timestamp's getter without a time zone (`t.getHours()`; `t.getHours("+02:00")` is pure) are refused when it is compiled, and its result is the same wherever it runs. The formatting functions given a locale are pure (`md.number(value, 1, "de-DE")`), as are reading by one, `md.parseNumber(text, "de-DE")` and `md.parseDate(text, "de-DE")`: their result is the same for the same locale data. A time zone is an offset or an IANA name (`t.getHours("Europe/Istanbul")`), read from the module's own copy of the tzdb, never the host's, so a getter naming a zone gives the same result for the same tzdb release, which `tzdbVersion()` gives.
@@ -117,6 +138,7 @@ try {
 ```
 
 - **`new PureExpression(source, variables)`** throws a `PureExpressionError` with the F024 (`diagnostic`) when the expression isn't pure or isn't an expression; an `Error` when a variable's type isn't one.
+- **A variable may be one of the host's objects:** `new PureExpression("row.project.owner.name", { row: "Task" }, { types, objectField })` types `row` by the host's `Task`, and `evaluate({ row: { $object: "Task", id: "t1" } })` reads its fields through `objectField`, afresh at each evaluation, as a document does.
 - **`resultType`** is the type it gives, as the checker writes it: `string`, `optional(double)`.
 - **`evaluate(values)`** gives `{value}`, as JSON (an optional none is `null`), or `{error}`, its F024 at its line and column in the expression; each evaluation is bounded, as a document's is.
 - `free()` releases the module's memory for it.
@@ -138,7 +160,7 @@ A host may give its own reader instead: any `(language, code) => Props | undefin
 
 ## How it is built
 
-- The Rust crate `compmd-wasm` in this folder is the binding: `process`, `sources`, `frontmatter`, `components` and the classes `Document` and `PureExpression` take and give JSON text, through `wasm-bindgen`. The request (`src/request.rs`), the open document (`src/document.rs`), the pure expression (`src/pure.rs`) and the UTF-16 positions (`src/text.rs`) are tested natively, within the workspace's coverage gate; `src/lib.rs` only passes them through, and `src/reader.rs` calls a host's component reader.
+- The Rust crate `compmd-wasm` in this folder is the binding: `process`, `sources`, `frontmatter`, `components` and the classes `Document` and `PureExpression` take and give JSON text, through `wasm-bindgen`. The request (`src/request.rs`), the open document (`src/document.rs`), the host's data and objects (`src/host_data.rs`), the pure expression (`src/pure.rs`) and the UTF-16 positions (`src/text.rs`) are tested natively, within the workspace's coverage gate; `src/lib.rs` only passes them through, `src/reader.rs` calls a host's component reader, and `src/objects.rs` its `objectField`, through `src/object-field-json.ts`, which writes its answer as JSON text.
 - The crate `compmd-components-wasm` in `components/` is the component reader's binding (`compmd-components`), written to `pkg/components/`; `src/components.ts` types it.
 - The text kept with an open document has each line's start in bytes, UTF-16 units and code points, so a position is found in its line. An edit that removes a leading byte order mark, or writes text before it, changes where the processor starts counting, so it is sent as an edit of the whole text.
 - It is built size-optimized: the workspace's `wasm` profile, with `opt-level = "z"`, LTO and one codegen unit.

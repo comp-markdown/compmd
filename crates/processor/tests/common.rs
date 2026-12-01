@@ -7,6 +7,11 @@
 #[path = "common/case_host.rs"]
 mod case_host;
 
+#[allow(
+    unused_imports,
+    reason = "only the conformance runner's pure cases read objects without a document"
+)]
+pub(crate) use case_host::case_reader;
 pub(crate) use case_host::{CaseHost, case_types};
 use compmd::context::{RenderContext, parse_time};
 use compmd::diagnostic::Diagnostic;

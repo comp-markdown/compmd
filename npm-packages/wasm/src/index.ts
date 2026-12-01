@@ -12,6 +12,7 @@ import {
   sources as sourcesJson,
 } from "../pkg/compmd_wasm.js";
 import type { ParseRoot, Signature } from "./parse-tree.ts";
+import { objectFieldJson } from "./object-field-json.ts";
 import { readerJson } from "./reader-json.ts";
 
 export { default as init, initSync } from "../pkg/compmd_wasm.js";
@@ -22,7 +23,7 @@ export { default as init, initSync } from "../pkg/compmd_wasm.js";
  */
 export { tzdbVersion } from "../pkg/compmd_wasm.js";
 export { OpenDocument, OpenDocumentJson } from "./open-document.ts";
-export { PureExpression, PureExpressionError, type TypeName } from "./pure-expression.ts";
+export { PureExpression, PureExpressionError, type PureObjects, type TypeName } from "./pure-expression.ts";
 export type * from "./parse-tree.ts";
 export type { ComponentExample, ExpandedInput, ExpandedRoot, Splice, TextEdit } from "@compmd/render";
 
@@ -62,6 +63,17 @@ export interface Request {
   remote?: Record<string, Fetched>;
   /** The host's data, by source without `host:`; {@link sources} lists the sources a render needs. */
   host?: Record<string, unknown>;
+  /**
+   * The host's object types (spec §8.6), when it gives `host:` sources as objects, `{"$object": "Book", "id":
+   * "book-17"}`, whose fields {@link ProcessOptions.objectField} reads.
+   */
+  types?: TypeDeclaration[];
+  /**
+   * The type of each `host:` source it gives as objects, by the source's name (after `host:`, up to any `?`): an
+   * object type, or `list<T>` of one, `{ "current-book": "Book" }`. The document is checked with it, so a field the
+   * type lacks, or `==` with anything but an object of its type, is F024 where it is written.
+   */
+  sources?: Record<string, string>;
   /** The render time, RFC 3339: what `md.now()` and `md.today()` give. */
   now: string;
   /** The processor's time zone, `md.tz` for a document without a `tz` key: an IANA name, or `UTC` (the default). */
@@ -235,6 +247,37 @@ export type PropType = { kind: "string" | "number" | "boolean" | "slot" } | { ki
  */
 export type ComponentReader = (language: string, code: string) => Props | undefined;
 
+/**
+ * An object type a host declares (spec §8.6): its identifier, what expressions and `$object` write (`Book`), its
+ * label, what people read, and its fields.
+ */
+export interface TypeDeclaration {
+  id: string;
+  label: string;
+  fields: FieldDeclaration[];
+}
+
+/** A field of an object type as a host declares it. */
+export interface FieldDeclaration {
+  /** Its identifier, what expressions write: `due_date`. */
+  id: string;
+  /** What people read: `Due date`. */
+  label: string;
+  /** Its type: `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type, `?` for an optional one. */
+  type: string;
+  /** A description for editors and tools, in Markdown. */
+  doc?: string;
+  /** What it reads as when the record has no value for it. */
+  default?: unknown;
+}
+
+/**
+ * How the host gives an object's field (spec §8.6): its value as JSON gives it, `undefined` when the record has none,
+ * and a throw when it can't read it, which is F024 with the error's message where the expression reads the field. It
+ * is called while processing, the first time an expression reads the field, so it answers synchronously.
+ */
+export type ObjectField = (type: string, id: string, field: string) => unknown;
+
 /** How {@link process} and an open document process a request, besides the request itself. */
 export interface ProcessOptions {
   /**
@@ -242,6 +285,11 @@ export interface ProcessOptions {
    * reader finds in its source, W104 where they disagree. Without one, no component is analysed.
    */
   componentReader?: ComponentReader;
+  /**
+   * The host's objects (spec §8.6): a `host:` source the request gives as `{"$object": "Book", "id": "book-17"}`, of
+   * the request's `types`, has its fields read from it as expressions read them, once per processing.
+   */
+  objectField?: ObjectField;
 }
 
 /**
@@ -252,10 +300,11 @@ export interface ProcessOptions {
  * import { readProps } from "@compmd/processor/components";
  * const { diagnostics } = process(request, { componentReader: readProps }); // W104 where a component and its signature disagree
  *
- * @throws Error when the request isn't valid (such as a `now` that isn't RFC 3339) or `path` isn't one of its files.
+ * @throws Error when the request isn't valid (such as a `now` that isn't RFC 3339), `path` isn't one of its files, or
+ * its object types are refused.
  */
-export function process(request: Request, { componentReader }: ProcessOptions = {}): Processed {
-  return JSON.parse(processJson(JSON.stringify(request), readerJson(componentReader))) as Processed;
+export function process(request: Request, { componentReader, objectField }: ProcessOptions = {}): Processed {
+  return JSON.parse(processJson(JSON.stringify(request), readerJson(componentReader), objectFieldJson(objectField))) as Processed;
 }
 
 /**
