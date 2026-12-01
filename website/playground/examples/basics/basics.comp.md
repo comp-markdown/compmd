@@ -7,7 +7,7 @@ md:
 
 # Harbour Kit, getting started
 
-Harbour Kit draws tide tables and harbour charts for your site. These components come with every document, without an import: `@compmd/basics`.
+Harbour Kit draws tide tables and harbour charts for your site. This page's tabs and folding sections come with every document, without an import: `@compmd/basics`.
 
 ## Install it
 
@@ -70,3 +70,19 @@ A chart of the harbour's soundings, its moorings and the channel in, at the scal
 Wind and swell for the next three days, from the port's own station.
 ::: /tab
 ::: /tabs
+
+## When something goes wrong
+
+Each answer folds away under its question; the browser's find in page unfolds the one it matches, and on paper they all print open.
+
+::: foldable {summary="The chart is blank"}
+Harbour Kit draws only the ports it has soundings for. Run `harbour ports` to list them, and check the name's spelling: `--port Lisboa` finds nothing, `--port Lisbon` does.
+::: /foldable
+
+::: foldable {summary="The tide times are an hour off" open=true}
+The table is in the port's own time zone, summer time included. Give `--zone` to show it in yours:
+
+```sh
+harbour tides --port Lisbon --zone Europe/London
+```
+::: /foldable

@@ -25,35 +25,92 @@ const container = (name: string, params: Record<string, unknown>, children: Expa
 });
 
 describe("foldable", () => {
-  /** A strict component that says where it is: the summary and the state of the fold around it, in its document. */
+  /**
+   * A strict component that says where it is: the summary of the fold around it and whether it is unfolded, once the
+   * fold has placed it (slots are rendered before the component that holds them mounts).
+   */
   const where: HostComponent = {
     name: "label",
     language: "js",
     code: probeCode(`async (target) => {
-      const fold = target.closest("details");
-      return { summary: fold?.querySelector("summary")?.textContent ?? null, open: fold?.open ?? null };
+      for (let frame = 0; frame < 60 && !target.closest(".compmd-foldable-content"); frame++) await new Promise(requestAnimationFrame);
+      const content = target.closest(".compmd-foldable-content");
+      const summary = content?.previousElementSibling;
+      return { summary: summary?.textContent ?? null, open: summary?.getAttribute("aria-expanded") ?? null, hidden: content?.hasAttribute("hidden") ?? null };
     }`),
     trust: { level: "strict" },
   };
-  const fold = (children: ExpandedNode[]): ExpandedRoot => ({ type: "root", children: [container("foldable", { summary: "Tide tables", open: true }, children)], inputs: RESULT });
+  const fold = (children: ExpandedNode[], open = true): ExpandedRoot => ({ type: "root", children: [container("foldable", { summary: "Tide tables", open }, children)], inputs: RESULT });
 
-  it("runs in the host's page, with no frame of its own (host mode)", async () => {
+  /** The fold of `area`: its summary button and its content. */
+  const partsOf = (area: HTMLElement) => ({
+    summary: area.querySelector<HTMLButtonElement>(".compmd-foldable-summary"),
+    content: area.querySelector<HTMLElement>(".compmd-foldable-content"),
+  });
+
+  it("shows its content under its summary, a button that says it controls it, unfolded when `open` (host mode)", async () => {
     const { area, view, until, events } = open("host", [basic("foldable")]);
     view.render(fold([paragraph("High water at 06:12.")]));
     await until(() => events.rendered.length > 0);
-    const details = area.querySelector("details");
-    expect(details?.querySelector("summary")?.textContent).toBe("Tide tables");
-    expect(details?.open).toBe(true);
-    expect(details?.textContent).toContain("High water at 06:12.");
+    const { summary, content } = partsOf(area);
+    expect(summary?.textContent).toBe("Tide tables");
+    expect(summary?.getAttribute("aria-expanded")).toBe("true");
+    expect(summary?.getAttribute("aria-controls")).toBe(content?.id);
+    expect(content?.hidden).toBe(false);
+    expect(content?.textContent).toContain("High water at 06:12.");
     expect(area.querySelector("iframe")).toBeNull();
     expect(events.error).toEqual([]);
+  });
+
+  it("folds and unfolds when the reader clicks its summary, and keeps the reader's choice until `open` changes", async () => {
+    const { area, view, until, events } = open("host", [basic("foldable")]);
+    view.render(fold([paragraph("High water at 06:12.")], false));
+    await until(() => events.rendered.length > 0);
+    const { summary, content } = partsOf(area);
+    expect(summary?.getAttribute("aria-expanded")).toBe("false");
+    expect(content?.getAttribute("hidden")).toBe("until-found");
+    summary?.click();
+    expect(summary?.getAttribute("aria-expanded")).toBe("true");
+    expect(content?.hasAttribute("hidden")).toBe(false);
+    view.render(fold([paragraph("High water at 06:15.")], false));
+    await until(() => events.rendered.length > 1);
+    expect(partsOf(area).summary?.getAttribute("aria-expanded")).toBe("true");
+    view.render(fold([paragraph("High water at 06:15.")], true));
+    await until(() => events.rendered.length > 2);
+    partsOf(area).summary?.click();
+    view.render(fold([paragraph("High water at 06:18.")], true));
+    await until(() => events.rendered.length > 3);
+    expect(partsOf(area).summary?.getAttribute("aria-expanded")).toBe("false");
+    view.render(fold([paragraph("High water at 06:18.")], false));
+    await until(() => events.rendered.length > 4);
+    view.render(fold([paragraph("High water at 06:18.")], true));
+    await until(() => events.rendered.length > 5);
+    expect(partsOf(area).summary?.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("unfolds when the browser's find in page matches its content", async () => {
+    const { area, view, until, events } = open("host", [basic("foldable")]);
+    view.render(fold([paragraph("High water at 06:12.")], false));
+    await until(() => events.rendered.length > 0);
+    const { summary, content } = partsOf(area);
+    content?.dispatchEvent(new Event("beforematch"));
+    expect(summary?.getAttribute("aria-expanded")).toBe("true");
+    expect(content?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("prints open", async () => {
+    const { view, until, events } = open("host", [basic("foldable")]);
+    view.render(fold([paragraph("High water at 06:12.")], false));
+    await until(() => events.rendered.length > 0);
+    const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join("\n");
+    expect(rules).toMatch(/@media print \{[^]*\.compmd-foldable-content\[hidden\] \{ display: block; \}/);
   });
 
   it("runs in the page's frame, as in the host's page (frame mode)", async () => {
     const { view, until, values, events } = open("frame", [basic("foldable"), where]);
     view.render(fold([use("inside")]));
     await until(() => values().length > 0);
-    expect(values()[0]).toEqual({ summary: "Tide tables", open: true });
+    expect(values()[0]).toEqual({ summary: "Tide tables", open: "true", hidden: false });
     expect(events.error).toEqual([]);
   });
 });
