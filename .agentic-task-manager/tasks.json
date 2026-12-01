@@ -22626,13 +22626,13 @@
       "description": "From the inbox (IN-9). A design document first, settled with the maintainer before any code (decisions first, tested on real examples, gaps listed).\n\n## The need\nA host's data is often a graph of linked records (a book's `author` is another record, a task's `parent` a task, sometimes in cycles). Today a host can only give them to CEL as maps, and none of the representations works: an absent key or `null` makes `book.author.name` an error, an empty map makes `has(book.author)` true when there is none, optionals nest, one-item lists need `[?0]` at every hop; types can't refer to themselves, so two reads of one kind of record have different types and `==` between them is refused; equality is deep, so it never ends on a cycle; messages say `map(string, dyn)`; and every value is built before evaluation.\n\n## What is asked\nCEL's own object types (as cel-go's type provider has them), without protobuf's parts (type URLs, `Any`, enums, construction syntax):\n1. A host declares named object types, each field typed, possibly by an object type, itself included.\n2. The host gives values through a trait called while evaluating: a field's value, or its default when unset (the host decides it); whether a field is set, for `has()`; whether two values are equal, for `==` and `!=` (by identity, so cycles never loop).\n3. The checker types them by name: an unknown field is refused where written, naming the type (`Book has no field 'autor'`); `==` between two values of one type checks.\n4. Evaluation follows CEL's rules for select, `has()`, `==`, `.?` and comprehensions over lists of them.\n5. A field is fetched only when the expression reads it.\n\n## Acceptance (from the request)\nWith `book.author.country`, each link possibly unset: reads through an unset link give the field's default, no error; `has(book.author)` and `has(book.author.country)` follow what is set; `book.author == other.author` is true for the same record read to different depths; `task.parent.parent.name` on a cycle evaluates without looping; `book.autor` is refused when checked, naming `Book`; a field that is a list of objects of its own type works with `exists`, `map` and `filter`.\n\n## The design should settle\nWhere a host declares the types (spec §8.2's profile, the pure expressions of §8.2, a host's configuration), how the trait looks in the processor's Rust API and its WebAssembly build, what a document's own expressions can reach of them, the checker's messages, and the conformance cases.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/host-object-types.md"
       ],
       "created_at": "2026-11-30T17:31:25Z",
-      "updated_at": "2026-12-01T07:56:21Z",
+      "updated_at": "2026-12-01T08:03:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 490,
@@ -22645,7 +22645,9 @@
           "from": "2026-12-01T07:56:21Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T08:03:08Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22e1d-dbd2-7684-a68f-f86c42c46024",
@@ -24059,7 +24061,7 @@
       "description": "Found in CMD-509. In the playground (frame mode), a component of a pack fetched from a registry fails when its use is inside a rendered example (a `compmd {render=both}` block): the page shows the example's source but not what it draws, and the diagnostics list `mermaid: undefined`, a problem with no message. The same use outside an example draws. With the pack as a folder pack, as in `compmd-pack dev` (host mode), the examples draw.\n\nEvery pack's demo is written this way, so the Components page's live demo and the playground's `?pack=` (Try it) need it.\n\n## To reproduce\nOpen `compmd-packs/mermaid/demo.comp.md` in the playground with the pack from a registry: `website/playground/test/npm.test.ts`'s `?pack=` test with the pack's real demo as the entry's demo.\n\n## Where to look\nIn frame mode a registry pack's built module is given as code (`fetchedModules` in `@compmd/devtools`), where a folder pack's loads by URL. A rendered example's components carry `example` (`crates/processor/src/processor/examples.rs`, `host_components`); see how `@compmd/sandbox`'s frame runtime and `Mounts` give an example's component its module's code, and why the error loses its message.\n\n## Tests\nA Chrome test of a registry pack's component in a rendered example, drawn; and the error's message kept when one fails.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/",
@@ -24067,7 +24069,7 @@
         "website/playground/test/npm.test.ts"
       ],
       "created_at": "2026-12-01T07:50:55Z",
-      "updated_at": "2026-12-01T07:51:23Z",
+      "updated_at": "2026-12-01T08:03:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24079,7 +24081,24 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 513,
       "started_at": "2026-12-01T07:51:23Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "3e54477d294c52c8b88848aea42a59ae7396d930",
+      "code_reviews": [
+        {
+          "id": "01a230a0-ea2a-75e0-8b06-10116d2ab621",
+          "ref": "CR-260"
+        }
+      ],
+      "review_requested_at": "2026-12-01T08:03:02Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-01T08:03:02Z",
+          "kind": "review",
+          "text": "CR-260: Rendered examples draw a registry pack’s components",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }
