@@ -36,6 +36,8 @@ CEL has the answer already: a host's own objects as values of **named types**, a
      ```
 
      `md.data.book.author.name` reads the book's author's name, asking the host for `author`, then for `name`.
+
+     **A source with no record** (no book is current) is the empty object of its type, which the host gives as `{"$object": "Book"}`, with no id. It reads as an unset link does: every field its default, `has()` false for each. A document asks whether there is one with a field every record sets, `has(md.data.book.title)`. A source the host can't give at all is a failed source, as §8.6 has it: its `fallback`, or F026.
    - **a pure expression's** (§8.2, `compmd::cel::Pure` and the WebAssembly `pure` call): a variable may be typed by an object type, and its value given as an object. `row.project.owner.name` in a computed field, `has(task.parent)` in a check, `tasks.filter(t, t.parent == current)` in a filter.
 
    Both work the same way: the same declarations, the same checker, defaults, `has()`, identity, errors and budget (decisions 3 to 8).
@@ -44,7 +46,7 @@ CEL has the answer already: a host's own objects as values of **named types**, a
    - **Identifiers are what expressions write; labels are what people read.** An identifier is a CEL identifier (`[A-Za-z_][A-Za-z0-9_]*`). Messages, hover and completion show the label beside it: `` `Due date` (`due_date`) ``. An app whose users name their types and fields ("Reading list", "Due date", "Öncelik") maps each name to a stable identifier of its own, such as one made from the field's id when it is created. The user's name becomes the label, so renaming a field changes its label and breaks no expression. CEL's backtick-quoted field names (`` book.`Due date` ``) are left out: §8.2's names are identifiers, and an identifier that never changes is what keeps an expression working across a rename.
    - **Types:** the §7.3 types (`string`, `number`, `boolean`, `date`, the grammar types), `list<T>`, `map<T>` (string keys), or an object type's identifier. A `?` makes a field optional, as in §7.3 (decision 4). A type's identifier is unique among the host's types and can't be a CEL type's name (`list`, `map`, `string`, …).
    - **They come with each processing,** as host data does: in Rust, a `Request`'s (or a pure expression's) declarations; in WebAssembly, `Request.types`. An app whose types change while it runs (a user adds a field) gives the new set with its next request. Whoever runs the language server for such an app gives it the same set, so completion and hover match what processing checks (decision 11).
-   - **They are checked when given:** a field naming no declared type, an identifier that isn't one, two of one name, a `default` of the wrong type, or a field of a type with no zero value that is neither optional nor given a `default` (decision 4). These are errors of the host's declarations, not of a document, and the processing refuses them.
+   - **They are checked when given:** a field naming no declared type, an identifier that isn't one, two of one name, a `default` of the wrong type, a list of optionals (`list<number?>`), or a field of a type with no zero value that is neither optional nor given a `default` (decision 4). These are errors of the host's declarations, not of a document, and the processing refuses them.
 
    ```json
    [
@@ -65,18 +67,22 @@ CEL has the answer already: a host's own objects as values of **named types**, a
    - `x.f` on a field the type lacks is F024 where `f` is written, naming the type and the nearest field: `` `Book` has no field `autor`; did you mean `author`? ``. So is `has(x.f)` or `x.?f` on such a field: the type says what fields there are, so an unknown one is a mistake, not a field that may be missing.
    - `==` and `!=` check between two values of one object type. Between different ones, or an object and anything else, they are refused.
    - An object isn't a map: it doesn't fit `map(string, …)`, and `in`, `size()` and the comprehensions don't take one. A field that is a `list<Book>` is a list, which they take.
-   - Messages and hover name the type by its label, and `list(Book)`.
+   - Messages and hover name a type or field by its label, with its identifier beside it when they differ: `` `Reading list` (`ReadingList`) has no field `autor`; did you mean `author`? ``, and `list(Book)`.
 
 4. **What an unset field reads as. No read is ever an error for being unset.**
    - **A field of an object type** reads as that type's empty object, so `book.author.country.name` reads through unset links.
-   - **An optional field** (`number?`, `date?`; a link needs no `?`, since it reads as the empty object) reads as `optional(T)`, none when unset. `{{book.rating}}` shows nothing for an unrated book, not `0`. In a table of 10,000 records, an unset number or boolean shows blank, not as data. `book.?rating.orValue(0)` gives a number when an expression needs one.
+   - **An optional field** (`number?`, `date?`; a link needs no `?`, since it reads as the empty object) reads as `optional(T)`, none when unset. `{{book.rating}}` shows nothing for an unrated book, not `0`. In a table of 10,000 records, an unset number or boolean shows blank, not as data. `book.rating.orValue(0)` gives a number when an expression needs one. `.?` on an optional field doesn't nest: `book.?rating` is the field's own `optional(double)`, as `book.rating` is.
    - **Any other field** reads as its `default` when its declaration gives one, and otherwise as its type's zero value: `""` for `string`, `0.0` for `number`, `false` for `boolean`, `[]` for a list and `{}` for a map.
    - **`date` and the grammar types have no zero value**: an unset `date` isn't any date. Such a field must be optional or given a `default`, and a declaration without either is refused (decision 2).
-   - **Interpolation of an optional:** `{{x}}` where `x` is an optional shows its value, or nothing when it is none. §8.1 gains this rule for every optional, not only an object's field, since `{{…}}` is a path and a path may now end at one.
+   - **Showing an optional:** `{{x}}` where `x` is an optional shows its value, or nothing when it is none, and `:value` takes an `optional(string)` the same way, showing its value or nothing. §8.1 and §8.4 gain this rule for every optional, not only an object's field, since a `{{…}}` path may now end at one. It changes no document: before, no path could end at an optional, and an optional given to `:value` was F024. The changelog says so.
+   - **No list of optionals:** a list holds values, so `list<number?>` is refused when declared (decision 2); a list that may be missing is `list<number>`, empty when unset.
 
 5. **`has()` asks whether a field is set; `.?f` reads it as an optional.** `has(book.author)` is true when the book has an author, and `has(book.author.country)` is true when it has an author with a country. On the empty object every field is unset. `book.?author` is the author when set, and none otherwise.
 
-6. **Equality is identity: same type and same id.** `book.author == other.author` is true when both are the record `"author-3"`, however deep each was read. It costs one step, asks the host nothing, and ends on any cycle. Two empty objects of one type are equal. Objects of different types are never equal, even with the same id: the checker refuses the comparison, and an expression that reaches one through `dyn` evaluates it as false. *The request asks the host to decide equality.* An id does that: two values are the same record when the host gives them the same id, and no call is needed while evaluating.
+6. **Equality is identity: same type and same id.** `book.author == other.author` is true when both are the record `"author-3"`, however deep each was read. It costs one step, asks the host nothing, and ends on any cycle.
+   - **The empty object equals nothing, itself included.** It is no record, so it is never "the same record" as another: two tasks with no parent have `a.parent == b.parent` false and `!=` true. Otherwise `tasks.filter(t, t.parent == x.parent)` would make every top-level task a sibling of every other. This departs from protobuf's rule, under which two default messages are equal, because in a host's graph `==` reads as "the same record". `has(t.parent)` asks whether a link is set.
+   - **Objects of different types are never equal**, even with the same id: the checker refuses the comparison, and an expression that reaches one through `dyn` evaluates it as false.
+   - **`in` on a list of objects** uses the same rule: `current in t.children` is true when one of `t.children` is the record `current` is. *The request asks the host to decide equality.* An id does that: two values are the same record when the host gives them the same id, and no call is needed while evaluating.
 
 7. **The host gives fields through one trait, asked while evaluating; a read may fail.** In the processor's Rust API, beside `Data`:
 
@@ -89,24 +95,26 @@ CEL has the answer already: a host's own objects as values of **named types**, a
    }
    ```
 
-   - **A failed read is an error, never "unset".** Reporting it as unset would show the default, which is wrong data that looks right. In a document, the expression fails with F024, the host's message in the diagnostic (`` the host couldn't read `Book.author` of `book-17`: … ``), and the use recovers as from any F024 (§10). A pure expression's evaluation fails with that error. The read isn't kept, so the next processing asks again.
+   - **A failed read is an error, never "unset".** Reporting it as unset would show the default, which is wrong data that looks right. In a document, the expression fails with F024, the host's message in the diagnostic (`` the host couldn't read `Book.author` of `book-17`: … ``), and the use recovers as from any F024 (§10). A pure expression's evaluation fails with that error. The failure is kept for the rest of that processing, as a value would be, so a second read of the field fails the same way and one processing never sees two answers; the next processing asks again.
    - **A value crosses as JSON.** An object in it, as the field's own value or as an element of a list, is written `{"$object": "Author", "id": "author-3"}`. `Data::data` gives a host source's object the same way. **`$object` is reserved in host data:** a plain record with a `$object` key can't come from a `host:` source.
    - **The processor checks what the host gives.** A value that doesn't fit its field's type reads as the field's default, or as none when the field is optional. It gives a warning once per type and field, with how many values didn't fit: `` 12 values of `Book.rating` aren't numbers ``. So a type changed under a document gives one warning, not thousands, and a document never sees a value its checker didn't type.
    - **Fields are read when an expression reads them, once.** A field is read the first time an expression reads it, and kept for the rest of that processing. So one processing sees one value of each field, and rendering stays a function of its inputs (§8.5). An edit in an editor processes again and reads again.
-   - **What a read costs.** Each read that asks the host costs one step of the evaluation's budget (§8.2, 100,000 steps), plus the size of what it returns. So a host's graph can't make an expression unbounded.
+   - **What a read costs.** A field read costs one step of the evaluation's budget (§8.2, 100,000 steps), as any select does. The first read, which asks the host, also costs the size of what it returns; a later read of the kept value costs the one step. So a host's graph can't make an expression unbounded.
 
 8. **In the WebAssembly build,** `Request.types` holds the declarations, and the host gives a synchronous JavaScript function `objectField(type, id, field)`. It returns the field's JSON, or `undefined` when the field is unset, and throws when it can't read it; a throw is a failed read (decision 7). This is the pattern `zoneOffset` and `ReadProps` already use for calls from Rust into JavaScript. The `pure` call takes the same `types`, an object type for a variable, and `objectField`.
 
 9. **Objects in a document's loops, and not in components.**
    - **`each` binds its variable to an object as a comprehension does.** In `::: each {in=(md.data.author.books) as=b}`, `b` is a `Book`, so `{{b.title}}` and `{{b.author.name}}` work in its body, and `::: if {when=(has(b.author.country))}` does too.
    - **An object isn't shown or passed whole.** `{{md.data.book}}`, or an object given to a component's param, is F024: `` `Book` can't be shown; show one of its fields ``. An object has no text of its own, and a JSON dump of a graph might not end. A component's params are JSON values given to code in the sandbox, which can't call back into the host.
-   - **What follows from that:** a component that lays out a list of records, a chart or a table, gets them as JSON. The document builds that JSON with `map` (`md.data.books.map(b, {"title": b.title, "author": b.author.name})`), or the host gives a flat list as other host data.
+   - **What follows from that:** a component that lays out a list of records, a chart or a table, gets them as JSON. The document builds that JSON with `map` (`md.data.books.map(b, {"title": b.title, "author": b.author.name, ?"rating": b.rating})`), or the host gives a flat list as other host data.
+   - **An optional in that JSON:** the profile gains CEL's optional entries, `{?"rating": b.rating}` in a map and `[?x]` in a list: the entry is left out when the optional is none, and holds its value otherwise. An optional anywhere else in a value given to a component's param is F024 when checked, as any optional where an optional isn't asked for is (§8.2). So a component never gets an optional, and an unrated book's record has no `rating` key.
 
 10. **Links that may point at a record of any type are left out, on purpose.** A field's type names one object type. A union of types, or an "any object" type that only takes `has()`, `==` and a type test, would need a type test and narrowing in the checker, which the profile doesn't have. A host with such a link today gives one field per type it may point at (`parent_task`, `parent_project`), of which one is set. This is a follow-up if a host needs more.
 
 11. **The spec changes:**
     - §8.2: the type table gains "a host's object type: its identifier, with its fields", and the profile's exclusions say that a host's object types are CEL's object types without protobuf's parts. Pure expressions may type a variable by an object type.
-    - §8.1: interpolating an optional (decision 4).
+    - §8.1 and §8.4: showing an optional, by `{{…}}` and `:value` (decision 4), in the changelog as changing no document.
+    - §8.2: CEL's optional entries in map and list literals (decision 9).
     - §8.6, *Host sources*: a host may declare object types and give a host source as objects of them; `$object` is reserved. The rules of decisions 3 to 7 are written as a processor's, not as the Rust API's: the checker's, the defaults, `has()`, identity, errors, a field read once per processing, and the budget.
     - The diagnostics catalog: F024's messages for object types and failed reads; a new warning for values that don't fit their field (a W code, its number given when written).
     - Conformance: a case's `context.json` gains `types` and `objects`, each object's fields by type and id, with unset fields left out and a field that fails to read marked so a test harness implements `Objects` from files. A pure case's `variables` may name an object type. Cases cover every row of *Examples*.
@@ -121,7 +129,9 @@ These are the request's acceptance cases. `book` is `md.data.book`, a `Book` as 
 | `book.author.country.name` | `"USA"` | `""` | `""` |
 | `has(book.author)` | true | true | false |
 | `has(book.author.country)` | true | false | false |
-| `book.author == other.author`, the same author read to different depths | true | true | true (two empty authors) |
+| `book.author == other.author`, the same author read to different depths | true | true | false: an unset author is the empty object, which equals nothing (decision 6) |
+| `tasks.filter(t, t.parent == x.parent)`, `x` a top-level task | | | no task: an unset parent equals no other; `has(t.parent)` asks for one |
+| `book.rating.orValue(0)`, `rating: number?` | `4.5` | | (unrated) `0.0` |
 | `task.parent.parent.name`, a task that is its parent's parent | the task's name, three reads, no loop | | |
 | `book.autor` | F024: `` `Book` has no field `autor`; did you mean `author`? `` | | |
 | `author.books.exists(b, has(b.rating) && b.rating.value() > 4)`, `author.books.map(b, b.title)`, `author.books.filter(b, has(b.author))` | over the author's books, each a `Book` | | |
