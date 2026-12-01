@@ -149,6 +149,27 @@ describe("a pack's examples", () => {
     expect(await problems()).toEqual(["demo.comp.md:8:18: F008 `note` has no param `size`, so it is ignored"]);
   });
 
+  it("processes the demo with the files the pack publishes, which its examples, documents of their own, read", async () => {
+    const example = "````compmd {render=both}\n---\nmd:\n  data:\n    - from: ./rows.csv\n      as: rows\n---\n\nSome rows.\n````\n";
+    const files = [...PACK["package.json"].files, "demo.comp.md"];
+    await write(dir, {
+      "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files },
+      "demo.comp.md": `# Rows\n\n${example}`,
+      "rows.csv": "n\n1\n",
+    });
+    expect(await problems()).toEqual(["demo.comp.md:7:13: F026 `rows.csv` doesn't exist; `md.data.rows` is null"]);
+    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files: [...files, "rows.csv"] } });
+    expect(await problems()).toEqual([]);
+  });
+
+  it("leaves to the reader data from another site, which nobody is asked to allow here (F028)", async () => {
+    await write(dir, {
+      "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", demo: "demo.comp.md" }, files: [...PACK["package.json"].files, "demo.comp.md"] },
+      "demo.comp.md": "---\nmd:\n  data:\n    - from: https://api.example.com/rows.json\n      as: rows\n---\n\nSome rows.\n",
+    });
+    expect(await problems()).toEqual([]);
+  });
+
   it("finds a pack the host can't load as one problem", async () => {
     await write(dir, { "index.comp.md": documentOf(["dist/line.js"]).replace("@kit/charts", "@kit/other") });
     const found = await problems();

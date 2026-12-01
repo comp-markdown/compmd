@@ -118,8 +118,8 @@ export async function checkPack(pack: Pack): Promise<string[]> {
   // Then what the document and its definitions' examples report, processed as a host processes it (spec §7.3): a
   // pack with the problems above can't be processed so.
   if (problems.length === 0) problems.push(...(await documentFindings(pack)).errors);
-  // Then its demo, as a site or the pack index shows it: processed with the pack.
+  // Then its demo, as a site or the pack index shows it: processed with the pack and the files it publishes.
   const demo = pack.kind === "components" ? demoOf(manifest) : undefined;
-  if (problems.length === 0 && demo !== undefined) problems.push(...(await documentFindings(pack, demo)).errors);
+  if (problems.length === 0 && demo !== undefined) problems.push(...(await documentFindings(pack, { path: demo, published: await publishedOf(pack) })).errors);
   return problems;
 }

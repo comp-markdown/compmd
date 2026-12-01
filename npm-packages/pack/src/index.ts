@@ -4,4 +4,5 @@ export { readPack, PackError, type Manifest, type Module, type Pack } from "./pa
 export { buildModules } from "./build.ts";
 export { checkPack, packWarnings } from "./check.ts";
 export { servePack, DEMO } from "./dev.ts";
+export { MAX_PREVIEW_SIZE } from "./showcase.ts";
 export { testPack } from "./test.ts";

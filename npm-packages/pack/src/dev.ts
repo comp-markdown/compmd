@@ -28,7 +28,7 @@ const FILES = "/@compmd-pack/files.json";
 const HOST_STYLES = "/@compmd-pack/host-styles/";
 
 /** The files a document reads (spec §8.6): its data and the documents it imports. */
-const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
+export const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
 /** The pack's folders that aren't the demo's: its packages and its build. */
 const NOT_READ = new Set(["node_modules", "dist"]);
 

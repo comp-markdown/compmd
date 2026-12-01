@@ -23481,7 +23481,7 @@
       "description": "I2 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `spec/compmd-index-v1.md`, the index's format, so any tool can read an index and anyone can run one.\n\n- The files (decision 8): `packs.json`, `names.json`, each entry, the demos' files and pictures.\n- The entry (decision 9), with a JSON Schema for each file.\n- Entries never change but to add `withdrawn` (decision 12); what a client may and may not do with an entry (suggest, never import alone; no trust from listing).\n- The changelog; the website's spec page shows it as it shows the registry companion.\n\nThe wording needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-index-v1.md",
@@ -23489,7 +23489,7 @@
         "website/build/companion.ts"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T07:07:53Z",
+      "updated_at": "2026-12-01T07:08:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 501,
@@ -23512,6 +23512,18 @@
           "kind": "review",
           "text": "CR-256: Companion spec: The CompMD pack index",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:08:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-256 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:08:42Z",
+          "kind": "outcome",
+          "text": "Approved in CR-256: the pack index is section 6 of the registry companion (merged from a companion of its own at the user’s word), with JSON Schemas in spec/schemas/index-v1/.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-01T06:41:06Z",
@@ -23524,7 +23536,15 @@
         }
       ],
       "review_requested_at": "2026-12-01T06:47:54Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-01T06:47:54Z",
+          "to": "2026-12-01T07:08:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:08:42Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-193dab80f32f",
@@ -23538,7 +23558,7 @@
       "description": "I3 of [the pack index](docs/pack-index.md#tasks-it-leads-to): each pack of `compmd-packs/` gives `compmd.demo` (its `demo.comp.md`) and `compmd.preview`, a `preview.png` of its demo, taken once by a script in this repository (the playground, light, 16:9, within 200 KB), and published with each pack's next release.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-193b47fdb3ff"
       ],
@@ -23547,7 +23567,7 @@
         "tools/"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-01T07:08:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 502,
@@ -23557,7 +23577,9 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T07:08:04Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-193e1a75e461",

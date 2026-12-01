@@ -1,10 +1,12 @@
 {
   "name": "@compmd-tools/packs",
   "private": true,
-  "description": "The repository's own tools (docs/releases.md, decision 8), run by Node as they are (TypeScript, its types stripped). A workspace member only for its dependencies: the checkboxes the packs' release tools show, and TypeScript, which `cargo make scripts` type-checks `tools/` with (`tsconfig.json` here) before it tests it. No build, lint or test script, so the workspace's runs leave it out.",
+  "description": "The repository's own tools (docs/releases.md, decision 8), run by Node as they are (TypeScript, its types stripped). A workspace member only for its dependencies: the checkboxes the packs' release tools show, the test page and the browser the packs' pictures are taken in, and TypeScript, which `cargo make scripts` type-checks `tools/` with (`tsconfig.json` here) before it tests it. No build, lint or test script, so the workspace's runs leave it out.",
   "type": "module",
   "dependencies": {
-    "@inquirer/checkbox": "5.2.8"
+    "@compmd/pack": "workspace:*",
+    "@inquirer/checkbox": "5.2.8",
+    "playwright-core": "1.64.1"
   },
   "devDependencies": {
     "@types/node": "26.6.5",
