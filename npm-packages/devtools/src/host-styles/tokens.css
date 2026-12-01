@@ -24,4 +24,6 @@
   --code-desk: light-dark(#e9edf1, #101419);
   --code-accent: light-dark(#3557c4, #8da6ee);
   --code-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* The host's font for code, which a use names with `font-family=mono` (spec §9.4). */
+  --compmd-font-mono: var(--code-mono);
 }

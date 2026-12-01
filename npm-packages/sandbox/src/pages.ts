@@ -133,8 +133,12 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     // The host's page has its own stylesheets and scheme; the runtime gives these to its frames.
     styles: () => undefined,
     scheme: () => undefined,
+    // A theme of the host's may change the type around the uses too (a host style's fonts): each reads its box's again,
+    // and a use's frame gets it.
     reread: () => {
       page.scheme();
+      page.restyle();
+      runtime.restyle();
     },
     reveal: (offset) => {
       reveal(page.elementsAt(offset));

@@ -251,6 +251,34 @@ describe("a component's box's type", () => {
       expect(events.error).toEqual([]);
     });
   }
+
+  it("keeps a framed component's box's type over a host stylesheet's type for the frame's body (host mode)", async () => {
+    // As a host style the frame links, which sets the body's type for a page of its own.
+    const underHostBody: HostComponent = {
+      ...typed,
+      code: `const sheet = document.head.appendChild(document.createElement("style"));
+sheet.textContent = "body { font-size: 30px; font-weight: 300; color: rgb(0, 128, 0); }";
+${typed.code}`,
+    };
+    const { view, until, values } = open("host", [underHostBody]);
+    view.render(styled("one", ["font-size", "s"], ["font-weight", "bold"], ["color", "#a40e26"]));
+    const small = [14, "700", "rgb(164, 14, 38)", 14, "700", "rgb(164, 14, 38)"];
+    await Promise.race([until(() => values().some((value) => JSON.stringify(value) === JSON.stringify(small))), new Promise((resolve) => setTimeout(resolve, 4000))]);
+    expect(values().at(-1)).toEqual(small);
+  });
+
+  it("gives a framed component the type the host's own theme sets around its box, once the host says its theme changed (host mode)", async () => {
+    const { area, view, until, values } = open("host", [typed]);
+    const shown = (size: number) => until(() => values().some((value) => Array.isArray(value) && value[0] === size));
+    view.render(styled("one"));
+    await shown(16);
+    // A host style of the host's own: no param of the box changed, so only `scheme()` says so.
+    area.style.fontSize = "20px";
+    expect(getComputedStyle(area.querySelector(".compmd-component") ?? area).fontSize).toBe("20px");
+    view.scheme();
+    await Promise.race([shown(20), new Promise((resolve) => setTimeout(resolve, 4000))]);
+    expect(values().at(-1)).toEqual([20, "400", "rgb(0, 0, 0)", 20, "400", "rgb(0, 0, 0)"]);
+  });
 });
 
 describe("a component's box's language", () => {

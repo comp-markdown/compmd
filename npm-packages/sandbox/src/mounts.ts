@@ -22,6 +22,8 @@ export interface Framed extends NodesMounted {
   styles(urls: readonly string[]): void;
   /** The page's colour scheme, which a frame's document doesn't inherit either. */
   scheme(scheme: Scheme): void;
+  /** Reads the use's box's type again, which the host's theme may have changed, and sends it when it did. */
+  restyle(): void;
   /**
    * Calls `listener` if the frame stops answering or is of another protocol version (`threw`), or never loaded its
    * runtime (`failed`).
@@ -129,6 +131,11 @@ export class Mounts {
   scheme(scheme: Scheme): void {
     this.#scheme = scheme;
     for (const frame of this.#frames) frame.scheme(scheme);
+  }
+
+  /** Every frame on the page reads its use's box's type again: the host's theme changed around them. */
+  restyle(): void {
+    for (const frame of this.#frames) frame.restyle();
   }
 
   /** Gives every frame on the page the host's stylesheets; those made later get them from `frame`. */

@@ -20,6 +20,8 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 
 const QUESTIONS = "What readers asked about most: tides, then parking and ferry times";
 const FEW = "Word cloud";
+const HEADING_FONT = "Harbour words, in the heading font";
+const CODE_FONT = "Harbour words, in the code font";
 
 let server: ViteDevServer;
 
@@ -99,6 +101,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const [whole, half] = [await width(wide, QUESTIONS), await width(narrow, FEW)];
     expect(half).toBeGreaterThan(0);
     expect(half).toBeLessThan(whole * 0.6);
+  }, 60_000);
+
+  it("draws in its box's font: the host's, or the one its use sets", async () => {
+    const fontIn = async (label: string) => (await frameWith(page, label)).locator(`${cloud(label)} text`).first().getAttribute("font-family");
+    const [host, heading, code] = [await fontIn(FEW), await fontIn(HEADING_FONT), await fontIn(CODE_FONT)];
+    // The page's look, the reference host style, gives its body font to headings too, and its own font to code.
+    expect(host).toContain("Avenir Next");
+    expect(heading).toBe(host);
+    expect(code).toContain("ui-monospace");
   }, 60_000);
 
   it("draws the heaviest words in the theme's accent and the rest in the page's colour, in dark too", async () => {

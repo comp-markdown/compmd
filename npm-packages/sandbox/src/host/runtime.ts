@@ -287,6 +287,11 @@ export class HostRuntime {
     this.#mounts.scheme(scheme);
   }
 
+  /** The host's theme changed around the document's use frames: each reads its box's type again. */
+  restyle(): void {
+    this.#mounts.restyle();
+  }
+
   /** The document's use frames in the host's page now, each of which says when it has settled. */
   frames(): Iterable<{ settled(): Promise<void> }> {
     return this.#mounts.frames();
@@ -499,6 +504,9 @@ export class HostRuntime {
       },
       scheme: (scheme: Scheme) => {
         frame.scheme(scheme);
+      },
+      restyle: () => {
+        frame.restyle();
       },
       failed: (listener: (message: string, reason: "threw" | "failed") => void) => {
         failed = listener;

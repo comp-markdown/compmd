@@ -34,4 +34,12 @@ describe("fontOf", () => {
     expect(fontOf(document)).toBe("Georgia, serif");
     document.body.style.fontFamily = "";
   });
+
+  it("is the box's font where the host gives it, the use's own `font-family` among them", () => {
+    document.body.style.fontFamily = "Georgia, serif";
+    const type = { family: "harbour-hand, cursive", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" };
+    expect(fontOf(document, type)).toBe("harbour-hand, cursive");
+    expect(fontOf(document, { ...type, family: "" })).toBe("Georgia, serif");
+    document.body.style.fontFamily = "";
+  });
 });

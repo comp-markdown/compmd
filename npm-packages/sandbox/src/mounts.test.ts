@@ -50,6 +50,7 @@ function setup(here: Here, inline: Record<string, Mount> = {}) {
         theme: (tokens) => sent.push(`${node.name} theme ${Object.keys(tokens).join()}`),
         styles: (urls) => sent.push(`${node.name} styles ${urls.join()}`),
         scheme: (scheme) => sent.push(`${node.name} scheme ${scheme}`),
+        restyle: () => sent.push(`${node.name} restyle`),
         failed: (listener) => failures.set(node.name, listener),
         settled: () => Promise.resolve(),
       };

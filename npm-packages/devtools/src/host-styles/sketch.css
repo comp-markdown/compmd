@@ -13,6 +13,7 @@
   --sketch-marker: light-dark(rgb(255 224 102 / 85%), rgb(255 224 102 / 32%));
   --sketch-wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
   --sketch-hand: "Marker Felt", "Segoe Print", "Bradley Hand", "Chalkboard SE", cursive;
+  --compmd-font-heading: var(--sketch-hand);
   --compmd-accent: var(--sketch-orange);
   --compmd-surface-subtle: light-dark(rgb(255 224 102 / 28%), rgb(255 224 102 / 12%));
   --compmd-surface-strong: light-dark(rgb(77 171 247 / 18%), rgb(140 200 255 / 14%));

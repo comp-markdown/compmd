@@ -90,9 +90,10 @@ export interface View {
   components(components: readonly HostComponent[]): Promise<void>;
   theme(tokens: Record<string, string>): void;
   /**
-   * The host switched its own theme (a class on its page, not a media query): the page's colour scheme is read again,
-   * and its frames and components follow it. It is read at each render too, when the reader's preference changes, and
-   * when printing starts and ends.
+   * The host switched its own theme (a class on its page, or a stylesheet, not a media query): the page's colour scheme
+   * is read again, and its frames and components follow it. It is read at each render too, when the reader's preference
+   * changes, and when printing starts and ends. In host mode, each use's box's type is read again too (its font, its
+   * size), which a theme may change, and a use's frame and a trusted component get it as an update.
    */
   scheme(): void;
   /** The host's stylesheets for the page and its frames, in place of `stylesheets`; served from the frames' origin. */

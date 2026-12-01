@@ -104,9 +104,18 @@
     if (hostMode && pageContainer) {
       for (const link of linked) link.remove();
       linked = linkStylesheets(pageContainer, urls);
+      // Once they apply, the page's look changed as a host's theme does: the uses read their boxes' type again.
+      void Promise.all(linked.map(loaded)).then(() => page?.scheme());
     }
     page?.styles(urls);
   }
+
+  /** When `link`'s stylesheet, and those it imports, have loaded, or failed to. */
+  const loaded = (link: HTMLLinkElement): Promise<void> =>
+    new Promise((resolve) => {
+      link.addEventListener("load", () => resolve(), { once: true });
+      link.addEventListener("error", () => resolve(), { once: true });
+    });
 
   /** Links each of `urls` in the root `container` is in, before what it holds, and gives the links. */
   function linkStylesheets(container: HTMLElement, urls: readonly string[]): HTMLLinkElement[] {

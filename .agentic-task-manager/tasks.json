@@ -10502,7 +10502,7 @@
       "description": "Item 11 of [the first list](docs/first-components.md#:~:text=A%20month%2C%20or%20several): a month, or several, with dates marked and their events listed, from data rows; its own code, about 150 lines over `Intl.DateTimeFormat`, strict, in the document's language.\n\n## Do\nSignature, fallback (the events as a list), print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a22d7d-2350-73d7-9e27-c5bcd75e7f24"
@@ -10511,7 +10511,7 @@
         "compmd-packs/calendar/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T23:38:43Z",
+      "updated_at": "2026-12-01T00:33:32Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 322,
@@ -10554,6 +10554,18 @@
           "kind": "review",
           "text": "CR-240: round 2",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T00:33:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-240 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T00:33:32Z",
+          "kind": "outcome",
+          "text": "Approved in CR-240: the calendar, its look from the host’s theme tokens.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-11-30T23:37:43Z",
@@ -10569,10 +10581,16 @@
           "from": "2026-11-30T20:59:36Z",
           "to": "2026-11-30T23:20:06Z",
           "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-11-30T23:38:43Z",
+          "to": "2026-12-01T00:33:13Z",
+          "outcome": "approved"
         }
       ],
       "review_requested_at": "2026-11-30T23:38:43Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-01T00:33:32Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d2f4c2efe3",
@@ -11740,7 +11758,7 @@
       "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name and its fallback, as for any leaf: the author writes what it says (\"Word cloud\", or the words that matter). Decided 2026-11-30: no list of the words as fallback; take that out of the first list's row.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -11750,7 +11768,7 @@
         "docs/first-components.md"
       ],
       "created_at": "2026-11-20T19:03:19Z",
-      "updated_at": "2026-12-01T00:01:06Z",
+      "updated_at": "2026-12-01T00:38:23Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -11799,9 +11817,15 @@
           "kind": "review",
           "text": "CR-241: round 2",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T00:38:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-241 (round 2)",
+          "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-11-30T23:55:25Z",
+      "started_at": "2026-12-01T00:38:23Z",
       "started_by": "claude:b9a31f8c",
       "commit": "0d42240ab59281ef0eed66e7075ef6db4b8473bb",
       "code_reviews": [
@@ -11815,10 +11839,13 @@
           "from": "2026-11-30T21:06:51Z",
           "to": "2026-11-30T23:20:20Z",
           "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-12-01T00:01:06Z",
+          "to": "2026-12-01T00:38:01Z",
+          "outcome": "approved"
         }
-      ],
-      "review_requested_at": "2026-12-01T00:01:06Z",
-      "review_state": "waiting"
+      ]
     },
     {
       "id": "01a1fa61-91aa-7105-88cd-9b174f39bb18",
@@ -22708,7 +22735,7 @@
       "description": "The writer chooses the host's stylesheet the preview's page shows in, from the website's host styles, and sees each component as each host would show it. Settled with the user 2026-11-30.\n\n## Decisions\n1. **`@compmd/devtools` owns the host styles**, the eight the playground offers today in [`website/public/playground/frame.css`](website/public/playground/frame.css) (`reference`, `github`, `docs`, `fancy`, `terminal`, `magazine`, `sketch`, `unstyled`), a file each, exported from the package with their list (id and label). Colours by `light-dark()`, so the preview's colour scheme switch works with each; selectors that apply in a frame and in host mode's shadow root (`#page, .host-page`), not `:root:has(link…)`, which a shadow root's links don't reach. [`document.css`](npm-packages/devtools/src/document.css) becomes the reference style.\n2. **No second copy:** the website's `frame.css?host=<id>` (the playground and the framed examples on the site's pages) and the playground's list ([`styles.ts`](website/playground/src/styles.ts)) take them from `@compmd/devtools`.\n3. **`mountPreview` gets a host-style select** beside Colour scheme, which links the chosen style in the page (a frame's stylesheets, or host mode's shadow root). It is off when the page passes its own `stylesheets`. `compmd-pack dev` and the editors' preview turn it on.\n4. **The choice is remembered in a cookie:** the language server and `compmd-pack dev` start on a new port each time, and a cookie is per host, not per port, so the choice survives restarts. Reference where none is kept.\n5. **The playground shows exactly one host-style select**, its header's (it mounts `mountDevtools`, not the preview), with a test saying so.\n\n## Tests\nIn Chrome and WebKit: the preview's select in host mode and in frame mode switches the page's look, in light and dark; the choice is kept after a reload on another port; no select when the page passes its own stylesheets; the playground has one host-style select and its styles still apply; `compmd-pack dev`'s page offers the styles.\n\n## Docs\nThe devtools README, `npm-packages/pack/README.md`, [editor support](docs/editor-support.md) decision 8 (the page's stylesheet), and the playground's README.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/devtools/src/Preview.svelte",
@@ -22726,7 +22753,7 @@
         "docs/editor-support.md"
       ],
       "created_at": "2026-12-01T00:08:16Z",
-      "updated_at": "2026-12-01T00:31:06Z",
+      "updated_at": "2026-12-01T00:33:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22739,7 +22766,7 @@
       "number": 496,
       "started_at": "2026-12-01T00:08:20Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "0c582f17ffcc73ea29115945a4a3a00ed918c907",
+      "commit": "67a77e329feef3d2ea5b09f8b9c0330e2da50ee3",
       "code_reviews": [
         {
           "id": "01a22efd-4c88-749a-931c-d5d034c755cf",
@@ -22747,15 +22774,35 @@
         }
       ],
       "review_requested_at": "2026-12-01T00:24:41Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-01T00:24:41Z",
           "kind": "review",
           "text": "CR-242: Host styles in the Developer Tools preview",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T00:33:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-242 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T00:33:57Z",
+          "kind": "outcome",
+          "text": "Approved in CR-242: the host styles in the preview, kept in a cookie, from one copy in @compmd/devtools; Hand-drawn circles a calendar’s days.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T00:24:41Z",
+          "to": "2026-12-01T00:33:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T00:33:57Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -10,6 +10,7 @@
   --mag-rule: light-dark(#d9d4cc, #36332f);
   --mag-red: light-dark(#b3122e, #ff5f72);
   --mag-display: "Didot", "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif;
+  --compmd-font-heading: var(--mag-display);
   --compmd-accent: var(--mag-red);
   --compmd-surface-subtle: light-dark(#f3f1ed, #1c1d1f);
   --compmd-surface-strong: light-dark(#e8e4dd, #26272a);

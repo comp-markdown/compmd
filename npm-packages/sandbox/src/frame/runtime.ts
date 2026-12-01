@@ -301,6 +301,9 @@ function start(port: MessagePort): void {
         scheme: (scheme) => {
           frame.scheme(scheme);
         },
+        restyle: () => {
+          frame.restyle();
+        },
         failed: (listener) => {
           failed = listener;
         },
@@ -396,8 +399,9 @@ function start(port: MessagePort): void {
       // The document's own fonts the box's type names (spec §9.4), declared here from their files.
       void frameFonts.declare(fonts);
       // The use's box's type in the page (spec §7.4), so what the component draws here inherits it as it would there,
-      // and its `context.type` is the box's.
-      Object.assign(document.documentElement.style, {
+      // and its `context.type` is the box's. On the body too: a host's stylesheet, which the frame links, styles the
+      // body's type for a page of its own, and the box's type is what the use has in this one.
+      const type = {
         fontFamily: style.family,
         fontSize: `${String(style.size)}px`,
         fontWeight: style.weight,
@@ -405,7 +409,9 @@ function start(port: MessagePort): void {
         color: style.color,
         lineHeight: style.lineHeight,
         letterSpacing: style.letterSpacing,
-      });
+      };
+      Object.assign(document.documentElement.style, type);
+      Object.assign(document.body.style, type);
       region?.restyle();
       page?.restyle();
     },
