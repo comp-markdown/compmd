@@ -24762,7 +24762,7 @@
       "description": "Decided by the user (2026-12-01), before the 0.15.0 release: CompMD's code moves from MIT to **Apache 2.0**. Releases already published stay MIT. The user is the code's only author (Dependabot's version bumps aside), so it relicenses cleanly.\n\n## What changes\n- **The licence files**: the root's code licence, and every crate's, package's and pack's `LICENSE`, as Apache 2.0's text; a `NOTICE` at the root.\n- **The fields**: each `Cargo.toml` `license` and each `package.json` `license`, `Apache-2.0`.\n- **Where it is said**: the READMEs (the root's, each package's and pack's), the website's footer and the spec page's, the docs that name the licence, the guides' example packs.\n- **`create-pack`'s template** writes `Apache-2.0` into new packs (the user's choice), with its tests.\n- **The tools** that write placeholders or check licences (`tools/packs`, `deny.toml`) follow.\n- **Kept as they are**: the spec under CC BY 4.0; code that isn't CompMD's own, under its own licence and notice (the `markdown-rs` fork, the grammars' third-party notices, test fixtures' fonts); the review and task history.\n- **The submodules** `compmd-grammars` and `compmd-index` (comp-markdown/index) change too, each in its own repository, pushed before this repository points to them.\n\n## Contributions: a CLA\nThe user chose a contributor licence agreement, so outside contributions can be relicensed or offered under commercial terms later.\n- `CLA.md`, an individual CLA modelled on Apache's ICLA, and `CONTRIBUTING.md` saying how to sign it.\n- Checking it on pull requests needs a bot (CLA Assistant, as a GitHub App or its GitHub Action): the user installs or approves it. The CLA's wording is the user's to confirm, ideally with a lawyer.\n\n## Checks\n`cargo make ci` (cargo-deny, the packages' tests), `cargo make site`, and a search that leaves MIT only where it is someone else's code.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "LICENSE",
@@ -24775,7 +24775,7 @@
         "README.md"
       ],
       "created_at": "2026-12-01T20:23:30Z",
-      "updated_at": "2026-12-01T20:23:34Z",
+      "updated_at": "2026-12-01T21:35:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24787,7 +24787,30 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 521,
       "started_at": "2026-12-01T20:23:34Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d36fe08c912137b34806e1d27e77432f99923a63",
+      "code_reviews": [
+        {
+          "id": "01a23366-ee13-729f-831a-0828b408765a",
+          "ref": "CR-270"
+        }
+      ],
+      "review_requested_at": "2026-12-01T20:58:33Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-01T20:58:33Z",
+          "kind": "review",
+          "text": "CR-270: Licence: Apache 2.0 for the code, and a CLA for contributions",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:35:15Z",
+          "kind": "note",
+          "text": "Round 2 of CR-270: the submodules under Apache 2.0, pushed. compmd-grammars 5ec9f36 (its LICENSEs, licence fields, READMEs and a NOTICE; 0.2.0 and earlier stay MIT; the tree-sitter-markdown notice and scanner headers stay) and compmd-index e267794 (LICENSE, README, NOTICE); the pointers in 6ad2fcb3.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

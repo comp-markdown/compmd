@@ -4,7 +4,7 @@ Thank you for wanting to help. Issues and pull requests are welcome: a bug, a do
 
 ## The licence, and the contributor agreement
 
-CompMD's code and conformance set are under the [Apache License 2.0](LICENSE-CODE), and the spec's text under [CC BY 4.0](LICENSE). Before a pull request is merged, its author agrees to the [contributor licence agreement](CLA.md), once: a bot asks on the first pull request, and you agree by posting the comment it gives. You keep the copyright in what you contribute; the agreement lets the project use it, and offer it under other terms later.
+CompMD's code and conformance set are under the [Apache License 2.0](LICENSE-CODE), and the spec's text under [CC BY 4.0](LICENSE). Before a pull request is merged, its author agrees to the [contributor licence agreement](CLA.md), once: on your first pull request the CLA Assistant bot comments with a link, and you sign there with your GitHub account. You keep the copyright in what you contribute; the agreement lets the project use it, and offer it under other terms later.
 
 A pull request that includes someone else's code says so, with that code's licence.
 

@@ -32,8 +32,6 @@ You are not expected to provide support for Your Contributions, except as You ch
 
 ## 6. How to agree
 
-On Your first pull request, a bot asks You to agree; You agree by posting the comment it gives:
+On Your first pull request, the CLA Assistant bot comments with a link to this agreement. You agree by following the link, signing in with GitHub, and choosing to sign it there; the pull request's `license/cla` check then passes.
 
-> I have read the CLA Document and I hereby sign the CLA
-
-Your agreement covers that pull request and every later Contribution You make to CompMD's projects.
+Your agreement covers that pull request and every later Contribution You make to CompMD's projects. If this agreement changes, the bot asks You to sign the new version on Your next pull request.
