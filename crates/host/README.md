@@ -28,6 +28,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.15.0:** the release's version; nothing else changed.
 - **0.14.0:** the release's version; nothing else changed.
 - **0.13.0:** the release's version; nothing else changed.
 - **0.12.0:** the `registry` feature, the registry rules as a state machine (`registry::Resolution`), with `registry::FolderCache`; the `client` feature, `registry::resolve`, `registry::Client` (with `Client::metadata`) and `registry::Proxy`; the `local-registry` feature, `registry::LocalRegistry`. `registry::Options::registry_of` gives a pack's registry, and `registry_of_scope` a scope's. A scope's packs from a registry's search: `Client::search`, `search_path` and `searched`, `PACK_KEYWORD`; `FolderCache::packs_in` lists those kept; `LocalRegistry` serves each scope's search. `FolderStore::files_of` gives a kept release's files. `Manifest` reads `registries`, `fetch` (`FetchedBy`) and `maxPackSize`. With the `processor` feature, `ChainedPacks` asks pack sources in order and lists their known packs (`Packs::known`). Breaking, for Rust code: `Manifest` has new public fields.

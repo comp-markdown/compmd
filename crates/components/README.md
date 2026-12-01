@@ -25,6 +25,7 @@ let resolved = Processor::new("a.comp.md", text)
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.15.0:** the release's version; nothing else changed.
 - **0.14.0:** the release's version; nothing else changed.
 - **0.13.0:** the release's version; nothing else changed.
 - **0.12.0:** the first version.

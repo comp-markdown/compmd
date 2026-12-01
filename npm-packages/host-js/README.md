@@ -25,6 +25,7 @@ const answer = await respond(request, bundle);   // a Response
 It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
+- **0.15.0:** `ProjectConfig.basics`, whether every document gets `@compmd/basics`, the components the sandbox ships: `true` unless the configuration says `"basics": false`. A `package.json` whose `compmd` object has a pack's keys (`document`, `category`, `demo`, `preview`, …) describes a pack, and is no configuration (`holdsConfig`). On the processor's 0.15.0.
 - **0.14.0:** the release's version; nothing else changed.
 - **0.13.0:** the release's version; nothing else changed.
 - **0.12.0:** `@compmd/host/project`, reading a project with `compmd-project`, in the same module; `@compmd/host/registry`, the registry rules' `Resolution` as `compmd-host` decides it, with `loaded`, `answeredVersions` and `offOrigin`, for `@compmd/registry`.

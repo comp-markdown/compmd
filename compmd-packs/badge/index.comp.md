@@ -2,7 +2,7 @@
 md:
   export:
     pack: "@comp-markdown/badge"
-    version: "0.2.0"
+    version: "0.3.0"
     names: [badge]
 ---
 

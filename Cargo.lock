@@ -475,7 +475,7 @@ dependencies = [
 
 [[package]]
 name = "compmd"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "cel",
  "compmd-macros",
@@ -504,7 +504,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-components"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "compmd",
  "oxc_allocator",
@@ -526,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-host"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "base64 0.22.1",
  "compmd",
@@ -558,7 +558,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-lsp"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -584,7 +584,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-macros"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -600,7 +600,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-pack"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "proptest",
  "semver",
@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-project"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "compmd",
  "compmd-pack",

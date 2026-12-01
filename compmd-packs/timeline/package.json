@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/timeline",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A CompMD pack: timeline, dates and what happened along a line, written as a list. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "timeline"],
   "homepage": "https://compmd.dev/",

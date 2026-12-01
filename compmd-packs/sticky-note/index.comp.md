@@ -2,7 +2,7 @@
 md:
   export:
     pack: "@comp-markdown/sticky-note"
-    version: "0.3.0"
+    version: "0.4.0"
     names: [sticky-note]
 ---
 

@@ -15,6 +15,7 @@ The processor (`compmd`, which re-exports it as `compmd::pack`) and `compmd-host
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.15.0:** the release's version; nothing else changed.
 - **0.14.0:** the release's version; nothing else changed.
 - **0.13.0:** the release's version; nothing else changed.
 - **0.12.0:** `range`, what the version or range after a pack's name in an import's `from` is (spec §6.1), and whether it is one exact version (`1.4.2` is that release only), and `newest_matching`, the newest of a list of versions a range takes, for a host that picks the release a document needs. Nothing breaks.

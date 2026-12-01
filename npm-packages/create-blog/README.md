@@ -17,6 +17,7 @@ Options, after `--`: `--title "My notes"` (the folder's name by default), `--aut
 this package's version, as the two are released together.
 
 **Versions:**
+- **0.15.0:** writing a blog on `@compmd/blog` 0.15.0; nothing else changed.
 - **0.14.0:** writing a blog on `@compmd/blog` 0.14.0; nothing else changed.
 - **0.13.0:** writing a blog on `@compmd/blog` 0.13.0; nothing else changed.
 - **0.12.0:** writing a blog on `@compmd/blog` 0.12.0; nothing else changed.

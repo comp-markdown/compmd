@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/columns",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A CompMD pack: columns, two or three columns side by side, one of them wider by split, stacking on a phone. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "columns", "layout"],
   "homepage": "https://compmd.dev/",

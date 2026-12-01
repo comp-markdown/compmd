@@ -10,6 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the 
 script. Its tests open a live post in Chrome and WebKit.
 
 **Versions:**
+- **0.15.0:** the release's version, on the other packages' 0.15.0; nothing else changed.
 - **0.14.0:** the release's version, on the other packages' 0.14.0; nothing else changed.
 - **0.13.0:** the release's version, on the other packages' 0.13.0; nothing else changed.
 - **0.12.0:** the release's version, on the other packages' 0.12.0; nothing else changed.
