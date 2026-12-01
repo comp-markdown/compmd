@@ -200,6 +200,31 @@ fn the_scopes_come_the_projects_then_the_writers() {
         .filter(|label| ["map", "zebra"].contains(label))
         .collect();
     assert_eq!(suggested, ["map", "zebra"]);
+    let other = uri_of(&dir.join("b.comp.md"));
+    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": other, "languageId": "compmd", "version": 1, "text": "::: no\n" } }));
+    offered(&client, &other, "zebra");
+    let searches = registry
+        .asked()
+        .into_iter()
+        .filter(|path| path.contains("scope:zine"))
+        .count();
+    assert_eq!(searches, 1, "once a session, however many documents");
+    client.stop();
+}
+
+#[test]
+fn a_scope_whose_registry_cant_be_searched_leaves_the_others_offered() {
+    let dir = folder("suggested-unsearched");
+    let registry = LocalRegistry::serve(&[pack("@zine/zebra", "zebra")]).expect("served");
+    let config = json!({ "registries": { "@gone": "http://127.0.0.1:9/" }, "editor": { "suggest": ["@gone"] } });
+    fs::write(dir.join("compmd.config.json"), config.to_string()).expect("written");
+    let client = client(
+        &dir,
+        &registry,
+        &json!({ "packs": { "suggest": ["@zine"] } }),
+    );
+    let uri = open(&client, &dir);
+    offered(&client, &uri, "zebra");
     client.stop();
 }
 
