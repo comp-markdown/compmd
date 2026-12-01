@@ -103,6 +103,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(200, 40, 40)");
   }, 60_000);
 
+  it("circles its event days in marker in the Hand-drawn host style, a pill again in the reference one", async () => {
+    const [month] = await framesNow();
+    const day = month.locator(".compmd-calendar td.compmd-event span").first();
+    const mark = () =>
+      day.evaluate((span) => {
+        const loop = getComputedStyle(span, "::before") as CSSStyleDeclaration & { webkitMaskImage?: string };
+        return { pill: getComputedStyle(span).backgroundImage !== "none" || getComputedStyle(span).backgroundColor !== "rgba(0, 0, 0, 0)", loop: (loop.maskImage || loop.webkitMaskImage || "").includes("svg") };
+      });
+    expect(await mark()).toEqual({ pill: true, loop: false });
+    const hostStyle = page.getByLabel("Host style");
+    await hostStyle.selectOption("sketch");
+    await expect.poll(mark, { timeout: 20_000 }).toEqual({ pill: false, loop: true });
+    await hostStyle.selectOption("reference");
+    await expect.poll(mark, { timeout: 20_000 }).toEqual({ pill: true, loop: false });
+  }, 60_000);
+
   it("prints its months whole", async () => {
     await page.emulateMedia({ media: "print" });
     try {
