@@ -1,0 +1,13 @@
+{
+  "type": "root",
+  "children": [
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune [Frank]; The Dispossessed [Ursula]; Anonymous verses []" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune [USA]; The Dispossessed []; Anonymous verses []" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune true/true; The Dispossessed true/false; Anonymous verses false/false" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune true; The Dispossessed false; Anonymous verses false" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune 4.5 [4.5]; The Dispossessed 4 [4]; Anonymous verses 0 []" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune Frank [Frank]; The Dispossessed Ursula [Ursula]; Anonymous verses none []" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune and Children of Dune, true, 2, true." }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Dune and The Dispossessed, 1." }] }
+  ]
+}

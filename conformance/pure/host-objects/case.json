@@ -1,0 +1,30 @@
+{
+  "requires": ["processor", "host-objects"],
+  "expression": "row.project.owner.name + ' ' + string(!has(row.due_date) || row.due_date.value() >= row.start)",
+  "variables": { "row": "Task" },
+  "types": [
+    { "id": "Task", "label": "Task", "fields": [
+      { "id": "name", "label": "Name", "type": "string" },
+      { "id": "project", "label": "Project", "type": "Project" },
+      { "id": "start", "label": "Start", "type": "date", "default": "2026-01-01" },
+      { "id": "due_date", "label": "Due date", "type": "date?" } ] },
+    { "id": "Project", "label": "Project", "fields": [
+      { "id": "owner", "label": "Owner", "type": "User" } ] },
+    { "id": "User", "label": "User", "fields": [
+      { "id": "name", "label": "Name", "type": "string" } ] }
+  ],
+  "objects": {
+    "Task": {
+      "t1": { "name": "Paint", "project": { "$object": "Project", "id": "p1" }, "start": "2026-10-01", "due_date": "2026-10-21" },
+      "t2": { "name": "Sand", "project": { "$object": "Project", "id": "p1" }, "start": "2026-10-01", "due_date": "2026-09-01" },
+      "t3": { "name": "Sweep" }
+    },
+    "Project": { "p1": { "owner": { "$object": "User", "id": "u1" } } },
+    "User": { "u1": { "name": "Ana" } }
+  },
+  "evaluations": [
+    { "values": { "row": { "$object": "Task", "id": "t1" } }, "result": "Ana true" },
+    { "values": { "row": { "$object": "Task", "id": "t2" } }, "result": "Ana false" },
+    { "values": { "row": { "$object": "Task", "id": "t3" } }, "result": " true" }
+  ]
+}

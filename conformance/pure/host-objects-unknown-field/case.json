@@ -1,0 +1,12 @@
+{
+  "requires": ["processor", "host-objects"],
+  "expression": "row.autor",
+  "variables": { "row": "Book" },
+  "types": [
+    { "id": "Book", "label": "Book", "fields": [
+      { "id": "title", "label": "Title", "type": "string" },
+      { "id": "author", "label": "Author", "type": "string" } ] }
+  ],
+  "objects": {},
+  "refused": { "code": "F024", "line": 1, "column": 5 }
+}

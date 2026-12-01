@@ -1,0 +1,10 @@
+{
+  "type": "root",
+  "children": [
+    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "{{md.data.book.author}}" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "x" }] },
+    { "type": "paragraph", "children": [{ "type": "text", "value": "Lost x" }] }
+  ]
+}

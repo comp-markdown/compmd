@@ -323,13 +323,16 @@ fn run_pure(case: &Value) -> Vec<String> {
         .collect()
 }
 
-/// Every pure expression's case (spec §13.2), under `pure/`.
+/// Every pure expression's case (spec §13.2), under `pure/`, that needs no feature beyond the claimed ones.
 #[test]
 fn pure_cases_pass() {
     let mut folders: Vec<_> = fs::read_dir(conformance().join("pure"))
         .expect("the pure cases")
         .flatten()
         .map(|entry| entry.path())
+        .filter(|folder| {
+            read_json(&folder.join("case.json")).is_some_and(|case| needs_only(&case, &FEATURES))
+        })
         .collect();
     folders.sort();
     let failures: Vec<String> = folders

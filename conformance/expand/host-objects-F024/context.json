@@ -1,0 +1,19 @@
+{
+  "host": { "book": "book.json", "broken": "broken.json" },
+  "types": [
+    { "id": "Book", "label": "Book", "fields": [
+      { "id": "title", "label": "Title", "type": "string" },
+      { "id": "author", "label": "Author", "type": "Author" } ] },
+    { "id": "Author", "label": "Author", "fields": [
+      { "id": "name", "label": "Name", "type": "string" } ] }
+  ],
+  "objects": {
+    "Book": {
+      "book-17": { "title": "Dune", "author": { "$object": "Author", "id": "author-3" } },
+      "book-9": { "title": "Lost", "author": { "$readError": "the library is offline" } }
+    },
+    "Author": {
+      "author-3": { "name": "Frank" }
+    }
+  }
+}

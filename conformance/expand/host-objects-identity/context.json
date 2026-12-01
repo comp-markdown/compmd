@@ -1,0 +1,16 @@
+{
+  "host": { "tasks": "tasks.json", "task": "task.json", "none": "none.json" },
+  "types": [
+    { "id": "Task", "label": "Task", "fields": [
+      { "id": "name", "label": "Name", "type": "string" },
+      { "id": "parent", "label": "Parent", "type": "Task" } ] }
+  ],
+  "objects": {
+    "Task": {
+      "t1": { "name": "Garden", "parent": { "$object": "Task", "id": "t2" } },
+      "t2": { "name": "Shed", "parent": { "$object": "Task", "id": "t1" } },
+      "t3": { "name": "Fence" },
+      "t4": { "name": "Gate" }
+    }
+  }
+}

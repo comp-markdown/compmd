@@ -1,0 +1,6 @@
+[
+  { "$object": "Task", "id": "t1" },
+  { "$object": "Task", "id": "t2" },
+  { "$object": "Task", "id": "t3" },
+  { "$object": "Task", "id": "t4" }
+]

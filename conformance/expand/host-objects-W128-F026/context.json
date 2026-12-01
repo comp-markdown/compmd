@@ -1,0 +1,15 @@
+{
+  "host": { "books": "books.json", "bad": "bad.json" },
+  "types": [
+    { "id": "Book", "label": "Book", "fields": [
+      { "id": "title", "label": "Title", "type": "string" },
+      { "id": "rating", "label": "Rating", "type": "number?" } ] }
+  ],
+  "objects": {
+    "Book": {
+      "b1": { "title": "Dune", "rating": "great" },
+      "b2": { "title": "Emma", "rating": "fine" },
+      "b3": { "title": 7, "rating": 3 }
+    }
+  }
+}
