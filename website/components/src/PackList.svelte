@@ -36,6 +36,8 @@
   <p role="alert">The pack index couldn't be read ({failure}). Its files are at <a href={index}>{index}</a>.</p>
 {:else if !packs}
   <p aria-live="polite">Reading the pack index…</p>
+{:else if packs.length === 0}
+  <p>No pack is listed yet. To list yours, open a pull request to <a href="https://github.com/comp-markdown/index">comp-markdown/index</a>.</p>
 {:else}
   <p>
     <label>Filter <input type="search" placeholder="chart, tabs, data…" bind:value={filter} /></label>

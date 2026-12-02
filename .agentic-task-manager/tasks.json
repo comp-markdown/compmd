@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 527,
+    "next_number": 528,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23184,7 +23184,7 @@
       "description": "Asked by the maintainer (2026-12-02). Nothing is deployed at `index.compmd.dev` yet, so the address every tool is given, `https://index.compmd.dev/v1/` (`PACK_INDEX`), answers 404, and CI's `links` job fails on it. The fix is a first deploy, not an exclusion in `lychee.toml`.\n\n## Decisions\n\n- **An empty index is a valid index:** its lists exist with no items, `packs.json` as `{\"format\": 1, \"generated\": \"…\", \"packs\": []}` and `names.json` as `{\"format\": 1, \"names\": {}}` (both valid by `spec/schemas/index-v1/`). A deploy never leaves a list out for having nothing in it.\n- **Each format version's root has a short page,** `v1/index.html`: what it is, links to `packs.json`, `names.json` and the format's section of the spec, and to the root page. A client never reads it; it makes `/v1/` answer, so the link check checks a real address, and each later version ships its own. One line in [the design](docs/pack-index.md), decision 8.\n\n## Change\n\nIn `compmd-index/` (the submodule `comp-markdown/index`):\n\n1. `site/v1/index.html`, beside `site/index.html`, in its style.\n2. `site/v1/packs.json` and `site/v1/names.json`, empty as above, until the builder (CMD-505) writes them.\n3. A minimal Pages workflow, `.github/workflows/pages.yml`: on a push to `main` and by hand, publishes `site/` to GitHub Pages (the repository's Pages already builds from a workflow, with `index.compmd.dev` verified). CMD-507 grows it into the builder's workflow.\n4. Push the submodule, then the pointer here.\n\nHere: decision 8 of `docs/pack-index.md` gains the version root's page; CMD-505 and CMD-507 say they keep `v1/index.html` and write empty lists when nothing is listed.\n\n## Check\n\n`https://index.compmd.dev/`, `/v1/`, `/v1/packs.json` and `/v1/names.json` answer 200, the lists as `application/json` with `Access-Control-Allow-Origin: *`; CI's `links` job passes on `main`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-index/site/v1/index.html",
@@ -23197,7 +23197,7 @@
         "Makefile.toml"
       ],
       "created_at": "2026-12-02T05:20:29Z",
-      "updated_at": "2026-12-02T05:26:32Z",
+      "updated_at": "2026-12-02T05:42:21Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23209,6 +23209,56 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 526,
       "started_at": "2026-12-02T05:20:33Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "9de7688837178581aabad5f84449c2c1d05852f7",
+      "code_reviews": [
+        {
+          "id": "01a23546-7afb-7108-94a6-284f45260f2c",
+          "ref": "CR-277"
+        }
+      ],
+      "review_requested_at": "2026-12-02T05:42:21Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-02T05:42:21Z",
+          "kind": "review",
+          "text": "CR-277: The index first deploy, and init-compmd-index",
+          "by": "claude:b9a31f8c"
+        }
+      ]
+    },
+    {
+      "id": "01a2354d-f541-7624-8e13-c79a29f884ec",
+      "name": "Components page: wording for an index with nothing listed",
+      "type": "polish",
+      "priority": "P2",
+      "labels": [
+        "website",
+        "index"
+      ],
+      "description": "Asked by the maintainer (2026-12-02). Since the index's first deploy (CMD-526), `https://index.compmd.dev/v1/packs.json` lists no packs until the builder runs. The Components page (`website/components/src/PackList.svelte`) then shows its filter and \"No pack matches “”\".\n\n## Change\n\nWith no listed pack, the list says so instead: no pack is listed yet, and how to list one (a pull request to `comp-markdown/index`), with no filter. The filter's \"No pack matches\" stays for a filter that keeps nothing.\n\n## Tests\n\nIn `website/components/test/page.test.ts`: an index whose `packs.json` lists none shows that text and no filter.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/components/src/PackList.svelte",
+        "website/components/test/page.test.ts"
+      ],
+      "created_at": "2026-12-02T05:50:31Z",
+      "updated_at": "2026-12-02T05:50:45Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T05:50:31Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 527,
+      "started_at": "2026-12-02T05:50:45Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

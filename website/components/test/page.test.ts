@@ -74,10 +74,10 @@ function indexFiles(): Record<string, Buffer | string> {
   };
 }
 
-/** A page whose index and npm are the test's; `index` answers none of the index's files when false. */
-async function opened(path: string, options: { scheme?: "light" | "dark"; width?: number; index?: boolean } = {}): Promise<Page> {
+/** A page whose index and npm are the test's; `index` answers none of the index's files when false, and lists no pack when "empty". */
+async function opened(path: string, options: { scheme?: "light" | "dark"; width?: number; index?: boolean | "empty" } = {}): Promise<Page> {
   const page = await browser.newPage({ colorScheme: options.scheme ?? "light", viewport: { width: options.width ?? 1200, height: 900 } });
-  const files = indexFiles();
+  const files = options.index === "empty" ? { "packs.json": JSON.stringify({ format: 1, generated: "2026-12-02T00:00:00Z", packs: [] }) } : indexFiles();
   await page.route(`${INDEX}**`, async (route) => {
     const body = options.index === false ? undefined : files[route.request().url().slice(INDEX.length)];
     await route.fulfill(body === undefined ? { status: 404, headers: { "access-control-allow-origin": "*" } } : { status: 200, headers: { "access-control-allow-origin": "*" }, body });
@@ -159,6 +159,15 @@ describe("the list of packs", () => {
     await expect.poll(() => page.locator(".card").count()).toBe(1);
     await page.locator("input[type=search]").fill("nothing at all");
     await expect.poll(() => page.locator("text=No pack matches").count()).toBe(1);
+    await page.close();
+  });
+
+  it("says when the index lists no pack yet, and how to list one, with no filter", async () => {
+    const page = await opened("", { index: "empty" });
+    const none = page.locator("article p", { hasText: "No pack is listed yet" });
+    await expect.poll(() => none.count(), { timeout: 10_000 }).toBe(1);
+    expect(await none.locator("a").getAttribute("href")).toBe("https://github.com/comp-markdown/index");
+    expect(await page.locator("input[type=search]").count()).toBe(0);
     await page.close();
   });
 
