@@ -1537,7 +1537,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-02T23:40:25Z",
+      "updated_at": "2026-12-02T23:43:27Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1561,7 +1561,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-12-02T19:16:31Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c3c01e848a2bb1bbb257b356227d04f207c40e8b"
+      "commit": "0fe82afc9bd2e977bbc823836c456ba54c9dec08"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ed0184b787",
