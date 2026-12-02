@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 529,
+    "next_number": 532,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21854,15 +21854,20 @@
       "description": "I6 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 8, 9, 14 and 16, in `comp-markdown/index`: a Node script that reads the listing, npm and each new version's tarball (checked against its integrity and the size cap) and writes the entries, the demos' files and pictures, `packs.json`, `names.json` and a report of what it couldn't build. It runs no pack code. Tested against a registry served from the test. What CMD-12 wrote to read a pack (signatures, licences, demo files) can start it.\n\nWith nothing listed (or nothing built) it still writes both lists, with no items (`packs: []`, `names: {}`), as decision 8 says; it writes beside the root page `v1/index.html` (CMD-526), never over it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-193c49ad2e3a",
         "01a23049-2687-7292-98a3-193e1a75e461",
         "01a23049-2687-7292-98a3-193f8293706d"
       ],
-      "files": [],
+      "files": [
+        "compmd-index/builder/build.ts",
+        "compmd-index/builder/entry.ts",
+        "compmd-index/builder/checked-files.ts",
+        "compmd-index/builder/build.test.ts"
+      ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-02T08:09:24Z",
+      "updated_at": "2026-12-02T16:52:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 505,
@@ -21873,8 +21878,57 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-12-02T08:09:24Z",
-      "started_by": "claude:b9a31f8c"
+      "attempts": [
+        {
+          "from": "2026-12-02T08:09:24Z",
+          "to": "2026-12-02T15:59:44Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-02T15:59:48Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-02T15:59:48Z",
+          "kind": "review",
+          "text": "CR-281: The index builder (its claim had lapsed: taken back to open this review)",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T16:51:59Z",
+          "kind": "note",
+          "text": "Approved: in CR-281 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T16:52:05Z",
+          "kind": "outcome",
+          "text": "The builder in comp-markdown/index builder/: entries, demos, pictures, withdrawals and the lists from the listing and npm; 42 entries from npm in a trial run (CR-281 approved).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-02T15:59:48Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a2377b-c721-70fe-8697-dc6bdeb3a47c",
+          "ref": "CR-281"
+        }
+      ],
+      "review_requested_at": "2026-12-02T15:59:48Z",
+      "reviews": [
+        {
+          "from": "2026-12-02T15:59:48Z",
+          "to": "2026-12-02T16:51:59Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T16:52:05Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-1941f790637d",
@@ -21887,13 +21941,13 @@
       "description": "I7 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 6, in `comp-markdown/index`: `@compmd/core`'s and `@compmd/basics`' entries from the processor the script depends on, marked built in, written when its version is new; the basics' demos (CMD-12 wrote them in `npm-packages/sandbox/src/basics/demos/`).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-1940b05f78fe"
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-02T18:18:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 506,
@@ -21903,7 +21957,36 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-02T18:18:01Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a237b4-7be6-71ae-966e-5f881ac26b3f",
+          "ref": "CR-284"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-02T17:01:44Z",
+          "kind": "review",
+          "text": "CR-284: The index built-in entries",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T18:17:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-284 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T17:01:44Z",
+          "to": "2026-12-02T18:17:55Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-19426d740ffe",
@@ -21916,13 +21999,13 @@
       "description": "I8 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 14, in `comp-markdown/index`: a GitHub Actions workflow, hourly, when the listing changes and by hand, that runs the builder and publishes to GitHub Pages, with its report as the run's summary. No server.\n\nIt grows the first deploy's `.github/workflows/pages.yml` (CMD-526), which publishes `site/` as it is: the builder's output joins `site/` (the page at `/` and `v1/index.html`), and the empty `site/v1/packs.json` and `names.json` go once the builder writes them.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [
         "01a23049-2687-7292-98a3-1940b05f78fe"
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-02T05:21:04Z",
+      "updated_at": "2026-12-02T16:56:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 507,
@@ -21932,7 +22015,25 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-02T16:52:09Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a237af-b896-7509-a974-3737ca928302",
+          "ref": "CR-282"
+        }
+      ],
+      "review_requested_at": "2026-12-02T16:56:32Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-02T16:56:32Z",
+          "kind": "review",
+          "text": "CR-282: The index publishing workflow",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-194388b85d62",
@@ -21945,13 +22046,13 @@
       "description": "I9 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 10, in `comp-markdown/index`: a listing pull request's workflow checks the listing's format, each added pack on npm and not listed, its entry built by the builder and shown in the comment, its licence, picture and demo, and flags names close to listed ones; one comment, updated at each push, and a check that fails on any error.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [
         "01a23049-2687-7292-98a3-1940b05f78fe"
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-02T16:59:43Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 508,
@@ -21961,7 +22062,25 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-02T16:56:40Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a237b2-a38d-7386-91c6-a9eae9d99c00",
+          "ref": "CR-283"
+        }
+      ],
+      "review_requested_at": "2026-12-02T16:59:43Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-02T16:59:43Z",
+          "kind": "review",
+          "text": "CR-283: The index listing pull request checks",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23049-2687-7292-98a3-1944b7221ccc",
@@ -23379,13 +23498,13 @@
       "description": "Reported by the maintainer (2026-12-02): on the landing page, the example *Components in a table cell* (`weather.comp.md`, `website/src/App.svelte`) shows only two rows of its table; the box cuts the third.\n\n## Change\n\nFind why the box is shorter than the page it shows (its `height: \"9.5rem\"`, the snapshot, the live frame) and make the whole table show, in the snapshot and once live, at desktop and phone widths, light and dark.\n\n## Tests\n\nA check in the website's tests that each example's box shows its whole page (no content cut), so a later change to an example or its styles can't cut it again.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/src/App.svelte"
       ],
       "created_at": "2026-12-02T07:56:33Z",
-      "updated_at": "2026-12-02T07:56:37Z",
+      "updated_at": "2026-12-02T16:47:20Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23397,7 +23516,145 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 528,
       "started_at": "2026-12-02T07:56:37Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2f9827565de78b0ca2b3c641fd8ac47f70d2b53b",
+      "code_reviews": [
+        {
+          "id": "01a235d1-d7c8-716f-b1cd-50a7bab7d590",
+          "ref": "CR-280"
+        }
+      ],
+      "review_requested_at": "2026-12-02T08:14:34Z",
+      "notes": [
+        {
+          "at": "2026-12-02T08:14:34Z",
+          "kind": "review",
+          "text": "CR-280: Landing page: examples in host mode, none cut",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T16:47:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-280 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T16:47:20Z",
+          "kind": "outcome",
+          "text": "The landing page examples with code components render in host mode, their boxes taking the page height; the site check fails if one is cut (CR-280 approved).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T08:14:34Z",
+          "to": "2026-12-02T16:47:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T16:47:20Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a237f5-fa4d-73ce-98b1-04f641955aee",
+      "name": "Components page: a card per component, the built-ins under Common",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "website",
+        "index"
+      ],
+      "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1A and 4.\n\n## Change\n\nIn `website/components/src/PackList.svelte` (and `@compmd/registry`'s `pack-index.ts` for what it needs):\n\n- **A card per component**, for every pack, not per pack: the list reads `packs.json`, then each listed pack's newest entry (`readEntry`), and makes a card per component: its name, the first line of its signature's `doc`, its pack, its picture. A card links to its pack's page at that component (`?pack=…#<component>`; the pack's page gets an anchor per component).\n- **Its picture:** the component's own when the entry has one (the built-ins' `previews`, CMD-506), else its pack's `preview`, else words alone.\n- **The built-ins first, under Common**: a pack with `builtIn` has no category; its components group under **Common**, before the companion's categories. **Other** stays for a pack whose category is none of the list.\n- The filter keeps working over components (name, summary, pack, category).\n- While the entries load the list says so; an entry that can't be read leaves its pack's components out and says which.\n\n## Tests\n\n`website/components/test/page.test.ts`: cards per component from the fixture index (one pack with two components, a built-in), Common first, a component's own picture, the link to its place on the pack's page, the filter; `cargo make site`.\n\n## Later\n\nCMD for `packs.json`'s component summaries (option 1B, Packs 3) replaces the entry reads.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-1941f790637d"
+      ],
+      "files": [
+        "website/components/src/PackList.svelte",
+        "website/components/src/PackPage.svelte",
+        "website/components/test/page.test.ts",
+        "npm-packages/registry/src/pack-index.ts"
+      ],
+      "created_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-02T18:13:17Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T18:13:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 529
+    },
+    {
+      "id": "01a237f5-fa4d-73ce-98b1-04f728c18a22",
+      "name": "Pack index: component summaries in packs.json",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index",
+        "spec"
+      ],
+      "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1B, for this sprint.\n\n## Change\n\n- **The companion, section 6.3** (the maintainer's go on the wording), and `spec/schemas/index-v1/packs.schema.json`: each listed pack gains `componentSummaries`, one per component of its newest version, `{name, summary, preview?}`: `summary` the first line of its signature's `doc`, `preview` its picture's path under the root when it has one. Additive, so format 1 holds; a changelog entry.\n- **The builder** (`comp-markdown/index`, `builder/lists.ts`) writes it.\n- **The Components page** reads the cards from `packs.json` alone, no longer each pack's entry (what the per-component cards task does now).\n\n## Tests\n\nThe builder's `lists` tests; the page's tests on a fixture `packs.json` with summaries.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "spec/schemas/index-v1/packs.schema.json",
+        "website/components/src/PackList.svelte"
+      ],
+      "created_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-02T18:13:17Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:13:17Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 530
+    },
+    {
+      "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
+      "name": "Packs: a picture per component (compmd.previews)",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "index",
+        "spec"
+      ],
+      "description": "Decided by the maintainer in CR-284 (2026-12-02), option 2, for every pack (the built-ins have theirs from CMD-506).\n\n## Change\n\n- **The companion, section 2** (the maintainer's go on the wording): `compmd.previews`, a map from a component the pack exports to an image in the pack, PNG, WebP or JPEG within 200 KB, as `compmd.preview`; section 6.4, the entry's `previews`, served as section 6.5 says; the schema and a changelog entry.\n- **`compmd-pack build`'s check** validates it; **the builder** copies each picture into the entry, leaving out one that fails, with a note.\n- **The take-previews script** (`tools/packs/take-previews.ts`) takes one per component, from its first example in the demo; our packs with several components (timeline's `timeline` and `event`) name them.\n- **The Components page** shows a component's own picture.\n\n## Tests\n\nThe pack check's, the builder's and the script's tests; the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "tools/packs/take-previews.ts"
+      ],
+      "created_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-02T18:13:17Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:13:17Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 531
     }
   ]
 }
