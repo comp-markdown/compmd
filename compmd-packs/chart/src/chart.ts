@@ -5,6 +5,7 @@
 import * as Plot from "@observablehq/plot";
 import { component, DrawingSheet, fillBox, type TypeStyle } from "@compmd/pack/component";
 import type { Params } from "./params.ts";
+import { marginsOf } from "./margins.ts";
 import { drawnBy } from "./plot-options.ts";
 import { drawPie } from "./pie.ts";
 
@@ -20,9 +21,12 @@ const UNSIZED = { width: 640, height: 400 };
  */
 const sideOf = (side: number, unsized: number): number => (side < 60 ? unsized : side);
 
-/** Plot's text a little smaller than the box's, as a chart's labels are. */
+/** The size of a chart's text, in pixels: a little smaller than the box's, as a chart's labels are; Plot's own without one. */
+const textOf = (type: TypeStyle | undefined): number => (type === undefined ? 10 : Math.max(10, Math.round(type.size * 0.75)));
+
+/** Plot's text in the box's colour and font, at `textOf`'s size. */
 const styleOf = (type: TypeStyle | undefined) =>
-  type === undefined ? { background: "transparent" } : { background: "transparent", color: type.color, fontFamily: type.family, fontSize: `${String(Math.max(10, Math.round(type.size * 0.75)))}px` };
+  type === undefined ? { background: "transparent" } : { background: "transparent", color: type.color, fontFamily: type.family, fontSize: `${String(textOf(type))}px` };
 
 /**
  * The chart `params` asks for, `width` by `height` pixels: an SVG, or an HTML figure with its legend. Throws a
@@ -30,7 +34,8 @@ const styleOf = (type: TypeStyle | undefined) =>
  */
 export function drawChart(params: Params, width: number, height: number, type?: TypeStyle): Element {
   if (params.type === "pie" || params.type === "donut") return drawPie(params, width, height);
-  return Plot.plot({ ...drawnBy(params), width, height, style: styleOf(type), ...(params.description === undefined ? {} : { ariaDescription: params.description }) });
+  const drawn = drawnBy(params);
+  return Plot.plot({ ...drawn, ...marginsOf(textOf(type), drawn.y), width, height, style: styleOf(type), ...(params.description === undefined ? {} : { ariaDescription: params.description }) });
 }
 
 /** Takes the `<style>` elements out of `drawing`, whose CSS a strict frame would refuse there, and gives their text. */

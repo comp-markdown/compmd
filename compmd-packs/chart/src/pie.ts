@@ -5,7 +5,7 @@ import { arc, pie } from "d3-shape";
 import { needed, type Params, type Row } from "./params.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
-/** The room a legend takes above the pie: Plot's swatches are one line. */
+/** The room a legend takes above the pie when its swatches fit on one line; on more, the pie scales into what is left. */
 const LEGEND = 40;
 
 /** A slice: a category and its total. */
@@ -68,7 +68,10 @@ export function drawPie(params: Params, width: number, boxHeight: number): Eleme
     drawing.append(shape);
   }
   if (!legended) return drawing;
+  // The legend takes the lines it needs, which a narrow box wraps it onto, and the pie scales into what is left.
   const figure = document.createElement("div");
+  figure.style.cssText = "display: flex; flex-direction: column; height: 100%;";
+  drawing.style.cssText = "flex: 1 1 0; min-height: 0; width: 100%;";
   const legend = Plot.legend({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
   figure.append(legend, drawing);
   return figure;
