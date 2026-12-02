@@ -16,7 +16,9 @@ brings. Its first posts are *Why CompMD*, *Where CompMD is, and its roadmap*, an
 2. **The site's build builds the blog with `@compmd/blog`'s `buildSite`**, the code `cblo build` runs, into
    `dist/blog/`, beside the guides and the spec (changed 2026-11-19, from running `cblo build` and `cblo dev`). Its dev
    server builds it in the same way for each page asked for, drafts included, as the guides are, with no second
-   server to run. A save in `blog/`, or in a file the site shares with its posts, reloads the blog's open pages, and
+   server to run; the files that page asks for, its frames' files among them, come from the same build, which a change
+   of a file the server watches drops too (changed 2026-12-02, CMD-536: one build for each file asked for ran dozens side
+   by side for a post with framed examples, and ran the server out of memory). A save in `blog/`, or in a file the site shares with its posts, reloads the blog's open pages, and
    only those, by an event on Vite's own channel, and the page's script is kept in a `ClientCache` of the dev server's (changed 2026-11-23,
    [the tool's decision 3](../../docs/blog-tool.md)).
 

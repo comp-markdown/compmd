@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 536,
+    "next_number": 537,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23879,7 +23879,7 @@
       "description": "Spec §7.4 (*A component that throws later*, agreed with the maintainer 2026-12-02): an error a host-language component throws after `mount` or `update` returned (an observer, a timer, a promise nothing handles) is W118 when the processor can tell which component threw, reported once for each message until the next `update`, with the component's drawing kept.\n\nFound by the chart's negative bars: what goes wrong in a component's frame reached only the browser's console, never the Developer Tools' Console or a host.\n\n## Change\n- Spec §7.4 and §10.2's W118 row, with the changelog entry.\n- `@compmd/sandbox`: a use frame catches `error` and `unhandledrejection` and sends `uncaught {message}` (protocol version 6, `protocol.schema.json`, `docs/sandbox-protocol.md`); the parent names the component from its own records, never from the frame, and the sandbox emits it as W118. A page frame, with many components, can't tell whose it is and sends nothing.\n- The frame's observer records it, so the Developer Tools' Console shows it: `W118 chart threw in frame 3: …`, and `reported()` in `@compmd/pack/test-page` lists it.\n\n## Tests\nNode tests of the protocol ends; a browser test with a component that throws from a timer and from a promise, in Chrome and WebKit: reported once, its drawing kept, reported again after an update.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -23891,7 +23891,7 @@
         "docs/sandbox-protocol.md"
       ],
       "created_at": "2026-12-02T20:35:48Z",
-      "updated_at": "2026-12-02T20:35:50Z",
+      "updated_at": "2026-12-02T22:03:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23903,6 +23903,80 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 535,
       "started_at": "2026-12-02T20:35:50Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "91230d674048280158109a02c2d132fdd09ed401",
+      "code_reviews": [
+        {
+          "id": "01a2387e-b494-72f2-b927-cac711361c12",
+          "ref": "CR-287"
+        }
+      ],
+      "review_requested_at": "2026-12-02T20:42:37Z",
+      "notes": [
+        {
+          "at": "2026-12-02T20:42:37Z",
+          "kind": "review",
+          "text": "CR-287: W118 for a component that throws later, in its frame",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T21:58:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-287 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T22:03:05Z",
+          "kind": "outcome",
+          "text": "W118 for a component that throws after it drew: spec §7.4, protocol v6 `uncaught`, the sandbox event, the Console line; spec revision still to cut before the push",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T20:42:37Z",
+          "to": "2026-12-02T21:58:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T22:03:05Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a238fb-82d5-7588-933b-059045e40968",
+      "name": "The website's dev server runs out of memory as packages rebuild",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "`pnpm --dir website dev` runs out of Node's 4 GB heap and aborts (`FATAL ERROR: Ineffective mark-compacts near heap limit … JavaScript heap out of memory`), and a blog post's charts take seconds each to draw first.\n\n## Cause (found 2026-12-02)\n\nThe blog's dev middleware, `blogInDev` in `website/vite.config.ts`, builds the whole blog again (`buildBlog`: every post processed, its examples, its frames) for **every request under `/blog/`**, not only for a page. One post with framed examples asks for about 50 files at once: the page, about 42 of the sandbox's frame files (`/blog/compmd/frames/…`), the packs' modules, its data and its font. So about 50 full builds run side by side: each frame waits for one, and together they fill the heap in under a minute (seen with no file changed at all). Packages rebuilt under the dev server (`cargo make site`, `compmd-pack build`) only start the same pile-up through reloads.\n\n## Change\n\n- Build the blog once and share the build: concurrent requests wait for the same one; a file the watcher sees change (the blog, a file it shares with the site, the site's header and footer) drops it, so the next request builds again. A page still shows the working tree as it is when asked for, as `docs/blog.md` decision 2 wants.\n- Say so in `docs/blog.md` (decision 2) and in `blogInDev`'s comment.\n\n## Tests\n\nThe middleware with a counting `buildBlog`: 50 requests at once build once; a change builds again on the next request. Then the post `blog/more-components` in the dev server: its charts draw within a second or two, and the server's heap stays well under its limit.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/build/plugin.ts",
+        "website/vite.config.ts"
+      ],
+      "created_at": "2026-12-02T22:58:56Z",
+      "updated_at": "2026-12-02T23:31:18Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-02T22:58:56Z",
+          "to": "2026-12-02T23:31:18Z"
+        },
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T23:31:18Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 536,
+      "started_at": "2026-12-02T23:31:18Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

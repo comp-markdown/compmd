@@ -1,4 +1,4 @@
-import { blogSources, changeOf, ClientCache, fileFor, sendBlogFile } from "@compmd/blog";
+import { blogSources, changeOf, ClientCache, fileFor, isPagePath, sendBlogFile, SharedBuild } from "@compmd/blog";
 import { hostStyles } from "@compmd/devtools/vite";
 import { compmd } from "@compmd/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -163,9 +163,11 @@ function guideInDev(): Plugin {
 
 /**
  * In the dev server, the blog (`build/blog.ts`) from the working tree, drafts included, built again for each page asked
- * for, as `cblo dev` builds it, in the layout made from the site's header and footer as they are then. A save in the
- * blog, or in a file the site shares with its posts, reloads the blog's open pages (`src/blog-reload.ts`, on Vite's
- * channel), and one its page's script is made from builds that again (docs/blog.md, decision 2).
+ * for, as `cblo dev` builds it, in the layout made from the site's header and footer as they are then. The files a page
+ * asks for, its frames' among them, come from the same build (`SharedBuild`), which a change of any file the server
+ * watches drops too. A save in the blog, or in a file the site shares with its posts, reloads the blog's open pages
+ * (`src/blog-reload.ts`, on Vite's channel), and one its page's script is made from builds that again (docs/blog.md,
+ * decision 2).
  */
 function blogInDev(): Plugin {
   const base = `/${BLOG_PATH}`;
@@ -176,7 +178,15 @@ function blogInDev(): Plugin {
     apply: "serve",
     configureServer(server) {
       const sources = blogSources(BLOG_FOLDER);
+      const built = new SharedBuild(async () => {
+        const { renderBlogLayout } = (await server.ssrLoadModule("/src/server.ts")) as { renderBlogLayout: (props: { content: string }) => Rendered };
+        const page = readFileSync(join(BLOG_FOLDER, "index.html"), "utf8").replace("</body>", `<script type="module" src="/src/blog-reload.ts"></script></body>`);
+        const template = await server.transformIndexHtml(base, page);
+        const layout = blogLayout(template, (props) => devStylesheets(renderBlogLayout(props)), () => "");
+        return buildBlog({ layout, drafts: true, clients });
+      });
       server.watcher.on("all", (_event, file) => {
+        built.drop();
         void sources.then((blog) => {
           const change = changeOf(blog, file) ?? (shared.has(file) ? "page" : undefined);
           if (change === undefined) return;
@@ -191,11 +201,8 @@ function blogInDev(): Plugin {
           return;
         }
         const respond = async () => {
-          const { renderBlogLayout } = (await server.ssrLoadModule("/src/server.ts")) as { renderBlogLayout: (props: { content: string }) => Rendered };
-          const page = readFileSync(join(BLOG_FOLDER, "index.html"), "utf8").replace("</body>", `<script type="module" src="/src/blog-reload.ts"></script></body>`);
-          const template = await server.transformIndexHtml(base, page);
-          const layout = blogLayout(template, (props) => devStylesheets(renderBlogLayout(props)), () => "");
-          const { site } = await buildBlog({ layout, drafts: true, clients });
+          if (isPagePath(pathname)) built.drop();
+          const { site } = await built.get();
           const file = fileFor(site, base, pathname);
           if (file === undefined) {
             next();

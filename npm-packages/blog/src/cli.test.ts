@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "./cli.ts";
 import { RELOAD_PATH } from "./reload-events.ts";
-import { fileFor, serve } from "./serve.ts";
+import { fileFor, isPagePath, serve } from "./serve.ts";
 import { writeBlog } from "./test-blog.ts";
 
 let dir: string;
@@ -74,7 +74,7 @@ describe("cblo dev's arguments", () => {
 });
 
 describe("cblo dev", () => {
-  it("serves the blog at its path, drafts included unless --no-drafts, built again for each request", async () => {
+  it("serves the blog at its path, drafts included unless --no-drafts, built again for each page", async () => {
     const server = await serve(dir, 0, { drafts: true });
     try {
       const address = server.address();
@@ -150,5 +150,13 @@ describe("cblo dev", () => {
     expect(fileFor(site, "/blog/", "/blog/")).toBe("index.html");
     expect(fileFor(site, "/blog/", "/blog/a%20b/")).toBe("a b/index.html");
     expect(fileFor(site, "/blog/", "/other/")).toBeUndefined();
+  });
+
+  it("tells a page, built again when asked for, from a file a page asks for, served from that build", () => {
+    expect(isPagePath("/blog/")).toBe(true);
+    expect(isPagePath("/blog/first-packs/")).toBe(true);
+    expect(isPagePath("/blog/first-packs/index.html")).toBe(true);
+    expect(isPagePath("/blog/compmd/frames/2db85e6abe61a5bd/strict.html")).toBe(false);
+    expect(isPagePath("/blog/first/photo.svg")).toBe(false);
   });
 });

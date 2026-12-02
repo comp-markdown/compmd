@@ -3,9 +3,10 @@
 export { blogSources, changeOf, type BlogChange, type BlogSources } from "./blog-change.ts";
 export { buildSite, type BuildOptions, type Site } from "./build.ts";
 export { ClientCache } from "./client-cache.ts";
+export { SharedBuild } from "./shared-build.ts";
 export { BlogError, configOf, readConfig, type BlogConfig, type Comments } from "./config.ts";
 export { CONTENT_MARKER } from "./layout.ts";
 export { newPost } from "./new.ts";
 export { readPosts, type Post } from "./posts.ts";
-export { fileFor, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
+export { fileFor, isPagePath, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
 export { contentTypeOf, isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";

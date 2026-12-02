@@ -1,5 +1,6 @@
 // `cblo build` and `cblo dev` (docs/blog-tool.md, decision 3): a built blog written into a folder, or served, built
-// again for each page asked for, its open pages reloaded when it is saved.
+// again for each page asked for and the files it asks for served from that build, its open pages reloaded when it is
+// saved.
 
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { Server, type RequestListener, type ServerResponse } from "node:http";
@@ -14,6 +15,7 @@ import { escape } from "./html.ts";
 import { messageOf } from "./message-of.ts";
 import { POSTS } from "./posts.ts";
 import { RELOAD_PATH, ReloadEvents, withReload } from "./reload-events.ts";
+import { SharedBuild } from "./shared-build.ts";
 import { isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";
 
 /**
@@ -59,6 +61,17 @@ export function fileFor(site: Site, base: string, pathname: string): string | un
 }
 
 /**
+ * Whether a request's path asks for one of the blog's pages, a folder's `index.html`, rather than a file a page asks for
+ * (its frames' documents and scripts, its packs, its data): a dev server builds the blog again for a page, so it shows
+ * the working tree as it is then, and serves the files the page asks for from that build (`SharedBuild`).
+ *
+ * @example
+ * isPagePath("/blog/first-packs/"); // true
+ * isPagePath("/blog/compmd/frames/2db85e6abe61a5bd/strict.html"); // false
+ */
+export const isPagePath = (pathname: string): boolean => pathname.endsWith("/") || pathname.endsWith("/index.html");
+
+/**
  * Sends `file` of `site` as the response, with its content type and `nosniff`, and the sandbox's frames and packs with
  * the headers every host serves them with (docs/hosting.md, decision 8).
  */
@@ -83,15 +96,17 @@ class DevServer extends Server {
 }
 
 /**
- * Serves the blog in `dir` on `port`, at its address's path (`/blog/`), on this machine only: each request builds it
- * again, and an error in it shows on the page. Its pages reload when the blog's files are saved, and the page's script
- * is built again when what it is made from changes.
+ * Serves the blog in `dir` on `port`, at its address's path (`/blog/`), on this machine only: each page asked for builds
+ * it again, and the files the page asks for come from that build (`isPagePath`); an error in it shows on the page. Its
+ * pages reload when the blog's files are saved, and the page's script is built again when what it is made from changes.
  */
 export async function serve(dir: string, port: number, options: BuildOptions): Promise<Server> {
   const base = new URL((await readConfig(dir)).url).pathname;
   const clients = new ClientCache();
   const events = new ReloadEvents();
+  const built = new SharedBuild(() => buildSite(dir, { ...options, clients }));
   const watched = watchBlog(await blogSources(dir), (change) => {
+    built.drop();
     if (change === "client") clients.forget();
     events.reload();
   });
@@ -112,7 +127,9 @@ export async function serve(dir: string, port: number, options: BuildOptions): P
         events.open(response);
         return;
       }
-      buildSite(dir, { ...options, clients })
+      if (isPagePath(pathname)) built.drop();
+      built
+        .get()
         .then((site) => {
           const file = fileFor(site, base, pathname);
           // The site's root, and the blog's path without its `/` (`/blog`), lead to the blog.

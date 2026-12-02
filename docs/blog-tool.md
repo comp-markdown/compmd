@@ -46,7 +46,9 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
      starts at once; `--slug` names the file otherwise. No heading follows: a post's page shows its title as its
      heading, so a post starts with its first paragraph (changed 2026-11-23, from a first heading of the title).
    - `cblo dev`: a server that renders a post as it is saved, drafts included; `--no-drafts` shows the blog as `build`
-     will. It builds the blog again for each page asked for, and an open page follows a save (changed 2026-11-23):
+     will. It builds the blog again for each page asked for, and serves the files that page asks for from that build
+     (`SharedBuild`, changed 2026-12-02: a build for each file ran dozens side by side for a post with framed examples,
+     and ran the server out of memory); an open page follows a save (changed 2026-11-23):
      - **The page is told by server-sent events.** `cblo dev` watches the blog's folder (the posts and their files,
        `blog.config.json`, `theme.css`, `layout.html`, `compmd.config.json`) and sends an event on a stream of its own;
        the pages it serves carry a few lines of script that reload on one, and the browser reconnects by itself. What
