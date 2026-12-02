@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 525,
+    "next_number": 526,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23100,6 +23100,41 @@
       ],
       "completed_at": "2026-12-01T23:06:38Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23430-f607-7775-9041-4aadd4749fe3",
+      "name": "Release 0.15.0, with the spec's draft 26",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Asked by the maintainer (2026-12-02): start the release, cutting the spec revision first. As [RELEASING.md](RELEASING.md) says.\n\n## Steps\n\n1. **The spec's revision:** `cargo make spec-revision` cuts `1.0-draft.26` from what is under *Unreleased* (the host object types, optional entries and showing an optional, and the rest since draft 25): the headers, the changelog's heading, a commit and the tag `spec-v1.0-draft.26`.\n2. **`SPEC_VERSION`** in `crates/processor/src/lib.rs`, `npm-packages/wasm/src/index.ts` and the READMEs that name it, at draft 26.\n3. **The READMEs' 0.15.0 entries** say what the release holds, now with draft 26: the host's object types (documents, pure expressions, `@compmd/processor`'s `types`, `sources` and `objectField`, the language server's `objectTypes`), the Apache 2.0 licence, and what was there for draft 25.\n4. **The packs** whose versions `compmd-packs/versions.json` raised for the pack index (CMD-503) go with `cargo make release-packs` after the implementation.\n5. **Checks:** `cargo make ci`, `cargo make site`, `cargo make linux` and `cargo make linux site`.\n6. **Then the maintainer's go**, before anything is pushed: the commits since the last push, the spec revision's tag, then the tag `v0.15.0`, which runs `release.yml`; the author approves what it stages (`cargo make approve-release`) and the crates' job; then the packs.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/processor/src/lib.rs",
+        "npm-packages/wasm/src/index.ts"
+      ],
+      "created_at": "2026-12-02T00:39:13Z",
+      "updated_at": "2026-12-02T00:39:20Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T00:39:13Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 525,
+      "started_at": "2026-12-02T00:39:20Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -13,7 +13,7 @@ The crate does no I/O of its own: it reads through `ProjectFiles`, which `DiskFi
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
-- **0.15.0:** `Config::basics`, whether every document gets `@compmd/basics`, the components the sandbox ships: `true` unless the configuration says `"basics": false`, as in `Config::default()`, and `Config::translated` lists the pack as ambient then. A `package.json` whose `compmd` object has a pack's keys (`document`, `languages`, `library`, `single`, `category`, `demo`, `preview`) describes a pack, and is no configuration (`holds_config`). Breaking, for Rust code: `Config` has a new public field, `basics`, so code that builds it with a struct literal adds it.
+- **0.15.0:** under the Apache License 2.0 from this version (MIT before). `Editor::object_types`, the configuration's `editor.objectTypes`: the JSON file of a host's object types, for an editor. `Config::basics`, whether every document gets `@compmd/basics`, the components the sandbox ships: `true` unless the configuration says `"basics": false`, as in `Config::default()`, and `Config::translated` lists the pack as ambient then. A `package.json` whose `compmd` object has a pack's keys (`document`, `languages`, `library`, `single`, `category`, `demo`, `preview`) describes a pack, and is no configuration (`holds_config`). Breaking, for Rust code: `Config` has a new public field, `basics`, and `Editor` one, `object_types`, so code that builds them with a struct literal adds them.
 - **0.14.0:** the release's version; nothing else changed.
 - **0.13.0:** the release's version; nothing else changed.
 - **0.12.0:** the first version.

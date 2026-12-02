@@ -14,7 +14,7 @@ npm installs the binary for your platform beside it, from one of its optional de
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
-- **0.15.0:** `compmd-lsp` 0.15.0: `@compmd/basics` in every document unless the configuration turns it off, the spec's draft `1.0-draft.25` in expressions, and the preview's **Host style** and its dialog asking about a data origin ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
+- **0.15.0:** `compmd-lsp` 0.15.0: under the Apache License 2.0 from this version (MIT before); a host's object types from the `objectTypes` setting or `editor.objectTypes`; `@compmd/basics` in every document unless the configuration turns it off, the spec's draft `1.0-draft.26` in expressions, and the preview's **Host style** and its dialog asking about a data origin ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.14.0:** `compmd-lsp` 0.14.0: a component's documentation, from its signature, in hover, completion and signature help, the built-ins' included, and the preview drawing a definition's examples under it ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.13.0:** `compmd-lsp` 0.13.0: the drawing as render-markdown.nvim draws, a table's cells padded to their columns' widths whether its text is aligned or not, and `concealsMarkdown` for a client that hides Markdown's inline markup ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.12.0:** the first version.

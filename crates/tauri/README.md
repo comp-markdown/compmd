@@ -14,7 +14,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **0.11.0:** serving the sandbox's 0.11.0 frames, which speak its protocol's version 4 and start only in a sandboxed frame. A Rust app processes documents with the bundle's policy and ambient packs (`packs.policy()`, `packs.ambient()`, with `resolve_with`), so its `deny`, `imports: "listed"` and `refused` hold. Request paths are percent-decoded, and the 404 when there is no bundle carries the contract's refusal headers. Breaking: an embedded bundle that can't be served panics when the app starts, naming why, instead of serving nothing; an app's page and the frames are upgraded together.
 - **0.13.0:** serving the sandbox's 0.13.0 frames; nothing else changed.
 - **0.14.0:** serving the sandbox's 0.14.0 frames; nothing else changed.
-- **0.15.0:** serving the sandbox's 0.15.0 frames, which speak its protocol's version 5 (a use's box's language) and run `@compmd/basics`; an app's page and the frames are upgraded together. Nothing else changed.
+- **0.15.0:** under the Apache License 2.0 from this version (MIT before); serving the sandbox's 0.15.0 frames, which speak its protocol's version 5 (a use's box's language) and run `@compmd/basics`; an app's page and the frames are upgraded together. Nothing else changed.
 - **0.12.0:** serving the sandbox's 0.12.0 frames. The scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
 
 ## Use
