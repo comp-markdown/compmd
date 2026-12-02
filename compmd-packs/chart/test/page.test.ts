@@ -19,9 +19,9 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 
 /** Every example's label, in the demo's order. */
 const CHARTS = [
+  "Sales by region, side by side",
   "Sales by month",
   "Sales by month and region",
-  "Sales by region, side by side",
   "Each region's share of the month",
   "Sales by month, across",
   "Sales over the months",

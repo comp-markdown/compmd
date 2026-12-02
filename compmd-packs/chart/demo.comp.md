@@ -7,9 +7,29 @@ md:
 
 Each example of `chart` shows its source, then what it draws. The data is in `data/`.
 
+# Grouped bars
+
+`x` along the bottom, `y` up the side; `series` gives each region a colour, and `stack=grouped` puts them side by
+side.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by region, side by side] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=grouped}
+````
+
 # Bars
 
-`x` along the bottom, `y` up the side.
+One series: a bar for each row.
 
 ````compmd {render=both}
 ---
@@ -43,25 +63,6 @@ md:
 ---
 
 :: chart[Sales by month and region] {type=bar rows=(md.data.sales) x=month y=amount series=region}
-````
-
-# Grouped
-
-`stack=grouped` puts the series side by side.
-
-````compmd {render=both}
----
-md:
-  import:
-    - from: "@comp-markdown/chart@0"
-      names: [chart]
-  data:
-    - from: ./data/sales.csv
-      as: sales
-      schema: {month: string, region: string, amount: number}
----
-
-:: chart[Sales by region, side by side] {type=bar rows=(md.data.sales) x=month y=amount series=region stack=grouped}
 ````
 
 # Normalized
