@@ -123,7 +123,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await page.emulateMedia({ media: "print" });
     try {
       const [, two] = await framesNow();
-      expect(await two.locator(".compmd-calendar table").first().evaluate((table) => getComputedStyle(table).breakInside)).toBe("avoid");
+      const breakInside = () => two.locator(".compmd-calendar table").first().evaluate((table) => getComputedStyle(table).breakInside);
+      // A frame takes the print media a moment after its page: WebKit restyles it on its next frame.
+      await expect.poll(breakInside, { timeout: 10_000 }).toBe("avoid");
     } finally {
       await page.emulateMedia({ media: "screen" });
     }
