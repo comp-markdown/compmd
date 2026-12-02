@@ -23953,14 +23953,14 @@
       "description": "`pnpm --dir website dev` runs out of Node's 4 GB heap and aborts (`FATAL ERROR: Ineffective mark-compacts near heap limit … JavaScript heap out of memory`), and a blog post's charts take seconds each to draw first.\n\n## Cause (found 2026-12-02)\n\nThe blog's dev middleware, `blogInDev` in `website/vite.config.ts`, builds the whole blog again (`buildBlog`: every post processed, its examples, its frames) for **every request under `/blog/`**, not only for a page. One post with framed examples asks for about 50 files at once: the page, about 42 of the sandbox's frame files (`/blog/compmd/frames/…`), the packs' modules, its data and its font. So about 50 full builds run side by side: each frame waits for one, and together they fill the heap in under a minute (seen with no file changed at all). Packages rebuilt under the dev server (`cargo make site`, `compmd-pack build`) only start the same pile-up through reloads.\n\n## Change\n\n- Build the blog once and share the build: concurrent requests wait for the same one; a file the watcher sees change (the blog, a file it shares with the site, the site's header and footer) drops it, so the next request builds again. A page still shows the working tree as it is when asked for, as `docs/blog.md` decision 2 wants.\n- Say so in `docs/blog.md` (decision 2) and in `blogInDev`'s comment.\n\n## Tests\n\nThe middleware with a counting `buildBlog`: 50 requests at once build once; a change builds again on the next request. Then the post `blog/more-components` in the dev server: its charts draw within a second or two, and the server's heap stays well under its limit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "website/build/plugin.ts",
         "website/vite.config.ts"
       ],
       "created_at": "2026-12-02T22:58:56Z",
-      "updated_at": "2026-12-02T23:31:18Z",
+      "updated_at": "2026-12-02T23:34:59Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23977,7 +23977,24 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 536,
       "started_at": "2026-12-02T23:31:18Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "c9aad6d7a0bee8fd162d37401f6f03dabdbe3b48",
+      "code_reviews": [
+        {
+          "id": "01a2391c-8199-7073-84ec-b9575a9eac14",
+          "ref": "CR-288"
+        }
+      ],
+      "review_requested_at": "2026-12-02T23:34:59Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-02T23:34:59Z",
+          "kind": "review",
+          "text": "CR-288: The blog dev servers build once for a page and the files it asks for",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

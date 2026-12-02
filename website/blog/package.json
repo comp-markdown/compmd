@@ -7,14 +7,19 @@
   "type": "module",
   "dependencies": {
     "@comp-markdown/badge": "workspace:*",
+    "@comp-markdown/calendar": "workspace:*",
     "@comp-markdown/card": "workspace:*",
+    "@comp-markdown/chart": "workspace:*",
     "@comp-markdown/columns": "workspace:*",
+    "@comp-markdown/data-table": "workspace:*",
     "@comp-markdown/figure": "workspace:*",
     "@comp-markdown/gallery": "workspace:*",
     "@comp-markdown/link-card": "workspace:*",
     "@comp-markdown/rating": "workspace:*",
     "@comp-markdown/sticky-note": "workspace:*",
     "@comp-markdown/timeline": "workspace:*",
+    "@comp-markdown/weather": "workspace:*",
+    "@comp-markdown/word-cloud": "workspace:*",
     "d3": "7.9.0"
   }
 }

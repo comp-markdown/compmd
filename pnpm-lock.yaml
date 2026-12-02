@@ -1561,12 +1561,21 @@ importers:
       '@comp-markdown/badge':
         specifier: workspace:*
         version: link:../../compmd-packs/badge
+      '@comp-markdown/calendar':
+        specifier: workspace:*
+        version: link:../../compmd-packs/calendar
       '@comp-markdown/card':
         specifier: workspace:*
         version: link:../../compmd-packs/card
+      '@comp-markdown/chart':
+        specifier: workspace:*
+        version: link:../../compmd-packs/chart
       '@comp-markdown/columns':
         specifier: workspace:*
         version: link:../../compmd-packs/columns
+      '@comp-markdown/data-table':
+        specifier: workspace:*
+        version: link:../../compmd-packs/data-table
       '@comp-markdown/figure':
         specifier: workspace:*
         version: link:../../compmd-packs/figure
@@ -1585,6 +1594,12 @@ importers:
       '@comp-markdown/timeline':
         specifier: workspace:*
         version: link:../../compmd-packs/timeline
+      '@comp-markdown/weather':
+        specifier: workspace:*
+        version: link:../../compmd-packs/weather
+      '@comp-markdown/word-cloud':
+        specifier: workspace:*
+        version: link:../../compmd-packs/word-cloud
       d3:
         specifier: 7.9.0
         version: 7.9.0

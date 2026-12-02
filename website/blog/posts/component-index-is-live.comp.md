@@ -1,0 +1,70 @@
+---
+title: "The Component Index is live!"
+date: 2026-12-03
+summary: Every component a CompMD document can name, the built-ins, our packs and anyone's, now has a card at compmd.dev/components, with its params, its README and a live demo you can open in the playground. And listing your own pack is one pull request.
+tags: [packs, components, index]
+socialImage: { url: "component-index-is-live/social.png", alt: "The Component Index is live: the Components page, each component a card with a picture of its demo." }
+md:
+  import:
+    - from: "@comp-markdown/figure@0"
+      names: [figure]
+---
+
+With [more packs](https://compmd.dev/blog/more-components/) comes a question: how do you find the component you
+need? The answer is live today: the **Component Index**, at [compmd.dev/components](https://compmd.dev/components/).
+
+:: figure[**Figure 1.** The Components page: each component a card, with a picture of its demo, grouped by what it is for.] {src="component-index-is-live/components.png"}
+
+## Every component, with its demo
+
+The index lists every component a document can name: the built-ins every document has, such as `tabs`, `foldable`,
+`steps`, `grid` and `if`, and every listed pack, ours and anyone's.
+
+Each component has a card of its own, grouped by what it is for: layout, logic, data, diagrams and more. A component
+that lives inside another, like a `tab` in its `tabs`, is shown with its parent. Type in the filter and it searches
+names, descriptions and keywords, so "bar" finds `chart`.
+
+Open a card and you get everything you need to use the component:
+
+- its params, each with its type, its default and what it does;
+- its pack's README;
+- the lines that import it, ready to copy into your frontmatter;
+- its demo, drawn live in the sandbox, with the pack fetched from npm as a reader's page would fetch it.
+
+**Try it** opens the demo in the playground, where you can change the params and the data, and see what happens.
+
+## What is behind it
+
+The page reads the pack index, at [index.compmd.dev](https://index.compmd.dev/). It is plain JSON files: an entry for
+every version of every listed pack, and lists of packs and names for tools to read. A job builds them every hour from
+the packs themselves, from their `package.json`, their components' signatures, their README, demo and picture, without
+running any pack's code.
+
+There is no server and no account. Packs stay on npm, and the index only describes them. Being listed grants a pack
+no trust either: a host still runs its components in the sandbox, as it would any other pack's.
+
+Any tool can read it, and CompMD's own already do. The language server suggests the pack that gives a component you
+used but didn't import, and the Developer Tools list the packs to browse.
+
+## List your own pack
+
+The index is open to everyone's packs. If you made one, listing it takes one pull request:
+
+1. Publish your pack to npm. `npm create @compmd/pack` gets you started, and the
+   [Developer's Guide](https://compmd.dev/guides/developers/) walks through a first pack.
+2. Open a pull request that adds its name to `listing.json` in
+   [comp-markdown/index](https://github.com/comp-markdown/index).
+3. A workflow checks the pack, builds its entry and comments on your pull request with what the index will say.
+
+Once it is merged, every version you publish shows up within the hour, with no need to come back.
+
+## Conclusion
+
+Go and explore [the Component Index](https://compmd.dev/components/): open a demo, change it in the playground, and see
+what fits your pages. If something you need is missing, tell me in the comments below, or in
+[an issue on GitHub](https://github.com/comp-markdown/compmd/issues). Or better, make it a pack and list it: the next
+person looking for it will find it there.
+
+Until next time...
+
+Hakan Serce
