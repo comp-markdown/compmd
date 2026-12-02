@@ -59,7 +59,7 @@ const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, f
 importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
 ```
 
-A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group and its picture, its own from the entry's `previews` else its pack's), and `groupCards(cards, filter)` groups those a filter keeps, the built-ins' first under Common (`CARD_GROUPS`, `CARD_GROUP_LABELS`), each group's by name.
+A list of components, a card each whatever pack gives it: `cardsOf(entry)` gives an entry's (`ComponentCard`: its name, the first line of its `doc`, its pack, its group, its own category else its pack's, its picture, its own from the entry's `previews` else its pack's, its keywords, and `parts`, the components meaningful only inside it, which get no card of their own), and `groupCards(cards, filter)` groups those a filter keeps, the known groups in `CARD_GROUPS`' order, then any other by name, then `other`, each group's by name; `cardGroupLabel(group)` heads one. A component's `category`, `parent` and `keywords` are CompMD's own index's keys, the built-ins' for now.
 
 `isListedName`, `isListedVersion` and `inPack` check what an address or an entry gives before it goes in a URL. The website's Components page, the playground's `?pack=` and the Developer Tools' Packs tab read the index with these.
 

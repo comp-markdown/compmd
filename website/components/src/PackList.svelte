@@ -1,10 +1,11 @@
-<!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284): the index's
-     `packs.json`, then each pack's newest entry, a card per component it gives, grouped with the built-ins' first under
-     Common, then by the companion's categories; each card the component's picture (its own, else its pack's), name,
-     summary and pack, with a filter. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+<!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284 and CR-286): the
+     index's `packs.json`, then each pack's newest entry, a card per component it gives, grouped by the component's own
+     category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
+     one's card. Each card the component's picture (its own, else its pack's), name, summary and pack, with a filter
+     over names, words and keywords. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
      with no styles of its own. -->
 <script lang="ts">
-  import { CARD_GROUP_LABELS, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
+  import { cardGroupLabel, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root. */
@@ -34,7 +35,7 @@
     );
   });
 
-  /** The cards the filter keeps, Common first, then by category in the companion's order. */
+  /** The cards the filter keeps, by category in the list's order. */
   const sections = $derived(groupCards(cards ?? [], filter));
 </script>
 
@@ -58,7 +59,7 @@
   {/if}
   <!-- Each group's cards are the text's own list, so they are the guides' shelf's cards. -->
   {#each sections as section (section.group)}
-    <h2 id="group-{section.group}">{CARD_GROUP_LABELS[section.group]}</h2>
+    <h2 id="group-{section.group}">{cardGroupLabel(section.group)}</h2>
     <ul>
       {#each section.cards as card (`${card.pack} ${card.name}`)}
         <li class="card">
@@ -69,6 +70,7 @@
           {/if}
           <strong><a href="?pack={card.pack}#component-{card.name}">{card.name}</a></strong>
           {#if card.summary}<br />{card.summary}{/if}
+          {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
           <br /><small>{card.pack}</small>
         </li>
       {/each}

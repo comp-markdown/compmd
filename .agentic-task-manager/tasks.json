@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 532,
+    "next_number": 534,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23638,7 +23638,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1A and 4.\n\n## Change\n\nIn `website/components/src/PackList.svelte` (and `@compmd/registry`'s `pack-index.ts` for what it needs):\n\n- **A card per component**, for every pack, not per pack: the list reads `packs.json`, then each listed pack's newest entry (`readEntry`), and makes a card per component: its name, the first line of its signature's `doc`, its pack, its picture. A card links to its pack's page at that component (`?pack=…#<component>`; the pack's page gets an anchor per component).\n- **Its picture:** the component's own when the entry has one (the built-ins' `previews`, CMD-506), else its pack's `preview`, else words alone.\n- **The built-ins first, under Common**: a pack with `builtIn` has no category; its components group under **Common**, before the companion's categories. **Other** stays for a pack whose category is none of the list.\n- The filter keeps working over components (name, summary, pack, category).\n- While the entries load the list says so; an entry that can't be read leaves its pack's components out and says which.\n\n## Tests\n\n`website/components/test/page.test.ts`: cards per component from the fixture index (one pack with two components, a built-in), Common first, a component's own picture, the link to its place on the pack's page, the filter; `cargo make site`.\n\n## Later\n\nCMD for `packs.json`'s component summaries (option 1B, Packs 3) replaces the entry reads.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a23049-2687-7292-98a3-1941f790637d"
       ],
@@ -23649,7 +23649,7 @@
         "npm-packages/registry/src/pack-index.ts"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-02T18:27:47Z",
+      "updated_at": "2026-12-02T18:35:14Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23661,7 +23661,24 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 529,
       "started_at": "2026-12-02T18:27:47Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "529f7eb1327205c1a91cd167fa08172a1a3bb8a5",
+      "code_reviews": [
+        {
+          "id": "01a2380a-155d-77d8-989c-5c2501d5e6ca",
+          "ref": "CR-286"
+        }
+      ],
+      "review_requested_at": "2026-12-02T18:35:14Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-02T18:35:14Z",
+          "kind": "review",
+          "text": "CR-286: Components page: a card per component, Common first",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f728c18a22",
@@ -23728,6 +23745,73 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 531
+    },
+    {
+      "id": "01a2381e-c8ea-7718-85d8-57ffdef75053",
+      "name": "Pack categories: free labels, no fixed list",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index",
+        "spec",
+        "packs"
+      ],
+      "description": "Decided by the maintainer in CR-286 (2026-12-02): the companion doesn't list the categories a pack may give; an implementation chooses its labels.\n\n## Change\n\n- **The companion, section 2** (the maintainer's go on the wording) and the index's section 6.3 and 6.4: `compmd.category` is a short label of the pack's choosing (lowercase words), no longer one of eight; the schemas drop the enum; a changelog entry.\n- **`@compmd/registry`**: `category.ts` keeps the labels it knows only as an order and headings for a list (`text`, `layout`, …), any other label shown as written; `categoryOf` gives the label, not `other`.\n- **`compmd-pack build`'s check** accepts any label in that form.\n- **The Components page** groups by any label: the known ones in their order, then the rest by name.\n\n## Tests\n\nThe registry's category tests, the pack check's, the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/registry/src/category.ts",
+        "npm-packages/pack/src/check.ts"
+      ],
+      "created_at": "2026-12-02T18:57:51Z",
+      "updated_at": "2026-12-02T18:57:51Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:57:51Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 532
+    },
+    {
+      "id": "01a2381e-c8ea-7718-85d8-5800b9312c5e",
+      "name": "Signatures: a component's parent, category and keywords",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec",
+        "index",
+        "packs",
+        "lsp"
+      ],
+      "description": "Decided by the maintainer in CR-286 (2026-12-02), for every component; the built-ins have theirs from CMD-529 as the index's own data (`builtins/*/components.json`).\n\n## Change\n\n- **The spec, section 7.3** (the maintainer's go on the wording): a signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`), `category`, its own when it differs from its pack's, and `keywords`, words a search finds it by. A component used outside its parent is a new diagnostic; conformance cases; a changelog entry.\n- **The processor** reads and checks them; **the language server** completes a component with a parent only inside it, and shows its keywords nowhere but search.\n- **The built-ins** give them in their signatures (core's in the processor, the basics' in `basics.comp.md`), and the index's `builtins/*/components.json` goes.\n- **Our packs** give them (`timeline`'s `event` has `timeline` as its parent; keywords so a search for *design* finds mermaid and wireframe).\n- **The builder** carries them from the signatures; **the Components page** reads them there: a component with a parent has no card, its parent's card names it, and the filter searches keywords.\n\n## Tests\n\nConformance cases, the processor's and the language server's tests, the builder's and the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md"
+      ],
+      "created_at": "2026-12-02T18:57:51Z",
+      "updated_at": "2026-12-02T18:57:51Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:57:51Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 533
     }
   ]
 }

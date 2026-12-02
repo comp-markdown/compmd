@@ -60,16 +60,30 @@ function indexFiles(): Record<string, Buffer | string> {
     demo: { path: "demo.comp.md", files: ["demo.comp.md"] },
     preview: "preview.png",
   };
-  const component = (name: string, doc: string) => ({ name, kind: "compmd", signature: { params: [], slots: null, headings: "relative", doc } });
-  // A pack of two components with no picture, and a built-in with a picture of one of its components.
+  const component = (name: string, doc: string, more: Record<string, unknown> = {}) => ({ name, kind: "compmd", signature: { params: [], slots: null, headings: "relative", doc }, ...more });
+  // A pack of two components with no picture, and a built-in with a picture of one of its components, its components
+  // each with a category and keywords, and one meaningful only inside another.
   const notes = { format: 1, name: "@kit/notes", version: "1.0.0", category: "text", components: [component("note", "A note in the margin."), component("aside", "A remark beside the text.")] };
-  const core = { format: 1, name: "@compmd/core", version: "0.15.0", builtIn: true, components: [component("box", "A box around anything."), component("grid", "Blocks in a grid.")], preview: "preview.png", previews: { box: "previews/box.png" } };
+  const core = {
+    format: 1,
+    name: "@compmd/core",
+    version: "0.15.0",
+    builtIn: true,
+    components: [
+      component("box", "A box around anything.", { category: "layout", keywords: ["panel"] }),
+      component("tabs", "Panels a reader switches between.", { category: "layout" }),
+      component("tab", "One panel.", { category: "layout", parent: "tabs" }),
+      component("if", "A part shown when true.", { category: "logic" }),
+    ],
+    preview: "preview.png",
+    previews: { box: "previews/box.png" },
+  };
   const picture = readFileSync(join(MERMAID, "preview.png"));
   return {
     "packs.json": JSON.stringify({
       format: 1,
       packs: [
-        { name: "@compmd/core", builtIn: true, components: ["box", "grid"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
+        { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
         { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version] },
         { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"] },
       ],
@@ -154,18 +168,19 @@ afterAll(async () => {
 describe("the page's look", () => {
   it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
     expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
-    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(5);
+    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(6);
     await page.close();
   });
 });
 
 describe("the list of components", () => {
-  it("is a card per component, the built-ins' first under Common, then by category, and filters them", async () => {
+  it("is a card per component, by its category, else its pack's, and filters them", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
-    expect(await page.locator("article h2").allTextContents()).toEqual(["Common", "Text", "Diagrams"]);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams"]);
+    expect(await page.locator("#group-layout + ul .card strong").allTextContents()).toEqual(["box", "tabs"]);
     expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["aside", "note"]);
     const card = page.locator(".card", { hasText: NAME });
     expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}#component-mermaid`);
@@ -173,23 +188,33 @@ describe("the list of components", () => {
     await expect.poll(() => card.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.locator("input[type=search]").fill("diagram");
     await expect.poll(() => page.locator(".card").count()).toBe(1);
+    await page.locator("input[type=search]").fill("panel");
+    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["box", "tabs"]);
     await page.locator("input[type=search]").fill("nothing at all");
     await expect.poll(() => page.locator("text=No component matches").count()).toBe(1);
     await page.close();
   });
 
+  it("names on a card the components meaningful only inside it, which have none of their own", async () => {
+    const page = await opened("");
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    expect(await page.locator(".card", { hasText: "Panels a reader switches between." }).textContent()).toContain("With tab.");
+    expect(await page.locator(".card", { hasText: "One panel." }).count()).toBe(0);
+    await page.close();
+  });
+
   it("shows a component's own picture, else its pack's, else its name", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
     expect(await page.locator(".card", { hasText: "A box around anything." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/previews/box.png`);
-    expect(await page.locator(".card", { hasText: "Blocks in a grid." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
+    expect(await page.locator(".card", { hasText: "A part shown when true." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
     expect(await page.locator(".card", { hasText: "A note in the margin." }).locator(".no-picture").textContent()).toBe("note");
     await page.close();
   });
 
   it("leaves out the components of a pack whose entry can't be read, and says which", async () => {
     const page = await opened("", { missing: ["packs/@kit/notes/1.0.0.json"] });
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(3);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(4);
     expect(await page.locator("[role=status]").textContent()).toContain("@kit/notes");
     await page.close();
   });

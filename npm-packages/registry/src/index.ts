@@ -4,11 +4,10 @@
 export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./cache.ts";
 export { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
 export {
-  CARD_GROUP_LABELS,
   CARD_GROUPS,
+  cardGroupLabel,
   cardsOf,
   groupCards,
-  type CardGroup,
   type CardSection,
   type ComponentCard,
   fileUrl,
