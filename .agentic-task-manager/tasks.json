@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 528,
+    "next_number": 529,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21663,7 +21663,7 @@
       "description": "I4 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `@compmd/processor`, `@compmd/registry` and each pack of `compmd-packs/` published on npm at a version with I1 and I3, released as the repository releases them ([releases](docs/releases.md)). Publishing needs the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-193dab80f32f"
       ],
@@ -21671,7 +21671,7 @@
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T10:34:07Z",
+      "updated_at": "2026-12-02T08:06:25Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 503,
@@ -21688,17 +21688,65 @@
           "kind": "note",
           "text": "User decided on 2026-12-01: prepare the release of the packs and packages as docs/releases.md says, up to publishing, then block for the user’s go to publish.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T07:52:31Z",
+          "kind": "answer",
+          "text": "Release 0.15.0 is prepared and committed, nothing pushed (spec 1.0-draft.25 tagged locally, packages at 0.15.0, 11 packs at their next minor, 5 new at 0.1.0). ci and the Tauri check are green. cargo make linux, emulated on this Mac, failed 5 times at 5 different timing tests that each pass alone (two real ones fixed). Take GitHub CI as the Linux gate, or keep trying locally? → GitHub CI is the Linux gate: CI passed on the release commit, and the calendar test that timed out was fixed (583d868d).; Your go to publish? You: pack-placeholders for calendar chart data-table weather word-cloud; git push --follow-tags; tag v0.15.0 and cargo make release-packs; then approve-release and approve-packs. → Go given 2026-12-02: main and the spec tags pushed, v0.15.0 released (processor and registry at 0.15.0 on npm), placeholders made for the five new packs, the packs release running.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T08:06:05Z",
+          "kind": "review",
+          "text": "CR-279: What the index needs on npm: published",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T08:06:18Z",
+          "kind": "note",
+          "text": "Approved: in CR-279 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T08:06:25Z",
+          "kind": "outcome",
+          "text": "processor and registry at 0.15.0 and all 16 packs published on npm (CR-279 approved).",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-01T08:07:28Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "5e800cc50f0ae23bc1155446746dfb1cc05c821d",
-      "waiting_on": "user",
-      "questions": [
-        "Release 0.15.0 is prepared and committed, nothing pushed (spec 1.0-draft.25 tagged locally, packages at 0.15.0, 11 packs at their next minor, 5 new at 0.1.0). ci and the Tauri check are green. cargo make linux, emulated on this Mac, failed 5 times at 5 different timing tests that each pass alone (two real ones fixed). Take GitHub CI as the Linux gate, or keep trying locally?",
-        "Your go to publish? You: pack-placeholders for calendar chart data-table weather word-cloud; git push --follow-tags; tag v0.15.0 and cargo make release-packs; then approve-release and approve-packs."
+      "blocks": [
+        {
+          "from": "2026-12-01T10:34:07Z",
+          "to": "2026-12-02T07:52:31Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-01T10:34:07Z"
+      "attempts": [
+        {
+          "from": "2026-12-01T08:07:28Z",
+          "to": "2026-12-01T10:34:07Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-02T07:52:31Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a235ca-153b-714c-b799-2e2b00c4c0f7",
+          "ref": "CR-279"
+        }
+      ],
+      "review_requested_at": "2026-12-02T08:06:05Z",
+      "reviews": [
+        {
+          "from": "2026-12-02T08:06:05Z",
+          "to": "2026-12-02T08:06:18Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T08:06:25Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-193f8293706d",
@@ -21806,7 +21854,7 @@
       "description": "I6 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 8, 9, 14 and 16, in `comp-markdown/index`: a Node script that reads the listing, npm and each new version's tarball (checked against its integrity and the size cap) and writes the entries, the demos' files and pictures, `packs.json`, `names.json` and a report of what it couldn't build. It runs no pack code. Tested against a registry served from the test. What CMD-12 wrote to read a pack (signatures, licences, demo files) can start it.\n\nWith nothing listed (or nothing built) it still writes both lists, with no items (`packs: []`, `names: {}`), as decision 8 says; it writes beside the root page `v1/index.html` (CMD-526), never over it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-193c49ad2e3a",
         "01a23049-2687-7292-98a3-193e1a75e461",
@@ -21814,7 +21862,7 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-02T05:21:04Z",
+      "updated_at": "2026-12-02T08:09:24Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 505,
@@ -21824,7 +21872,9 @@
           "from": "2026-12-01T06:29:17Z"
         }
       ],
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-02T08:09:24Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-1941f790637d",
@@ -23184,7 +23234,7 @@
       "description": "Asked by the maintainer (2026-12-02). Nothing is deployed at `index.compmd.dev` yet, so the address every tool is given, `https://index.compmd.dev/v1/` (`PACK_INDEX`), answers 404, and CI's `links` job fails on it. The fix is a first deploy, not an exclusion in `lychee.toml`.\n\n## Decisions\n\n- **An empty index is a valid index:** its lists exist with no items, `packs.json` as `{\"format\": 1, \"generated\": \"…\", \"packs\": []}` and `names.json` as `{\"format\": 1, \"names\": {}}` (both valid by `spec/schemas/index-v1/`). A deploy never leaves a list out for having nothing in it.\n- **Each format version's root has a short page,** `v1/index.html`: what it is, links to `packs.json`, `names.json` and the format's section of the spec, and to the root page. A client never reads it; it makes `/v1/` answer, so the link check checks a real address, and each later version ships its own. One line in [the design](docs/pack-index.md), decision 8.\n\n## Change\n\nIn `compmd-index/` (the submodule `comp-markdown/index`):\n\n1. `site/v1/index.html`, beside `site/index.html`, in its style.\n2. `site/v1/packs.json` and `site/v1/names.json`, empty as above, until the builder (CMD-505) writes them.\n3. A minimal Pages workflow, `.github/workflows/pages.yml`: on a push to `main` and by hand, publishes `site/` to GitHub Pages (the repository's Pages already builds from a workflow, with `index.compmd.dev` verified). CMD-507 grows it into the builder's workflow.\n4. Push the submodule, then the pointer here.\n\nHere: decision 8 of `docs/pack-index.md` gains the version root's page; CMD-505 and CMD-507 say they keep `v1/index.html` and write empty lists when nothing is listed.\n\n## Check\n\n`https://index.compmd.dev/`, `/v1/`, `/v1/packs.json` and `/v1/names.json` answer 200, the lists as `application/json` with `Access-Control-Allow-Origin: *`; CI's `links` job passes on `main`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-index/site/v1/index.html",
@@ -23197,7 +23247,7 @@
         "Makefile.toml"
       ],
       "created_at": "2026-12-02T05:20:29Z",
-      "updated_at": "2026-12-02T05:42:21Z",
+      "updated_at": "2026-12-02T07:50:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23218,15 +23268,35 @@
         }
       ],
       "review_requested_at": "2026-12-02T05:42:21Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-02T05:42:21Z",
           "kind": "review",
           "text": "CR-277: The index first deploy, and init-compmd-index",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T07:50:27Z",
+          "kind": "note",
+          "text": "Approved: in CR-277 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T07:50:35Z",
+          "kind": "outcome",
+          "text": "index.compmd.dev deployed with format 1 root page and empty lists; cargo make init-compmd-index starts a version; links green (CR-277 approved).",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T05:42:21Z",
+          "to": "2026-12-02T07:50:27Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T07:50:35Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2354d-f541-7624-8e13-c79a29f884ec",
@@ -23240,14 +23310,14 @@
       "description": "Asked by the maintainer (2026-12-02). Since the index's first deploy (CMD-526), `https://index.compmd.dev/v1/packs.json` lists no packs until the builder runs. The Components page (`website/components/src/PackList.svelte`) then shows its filter and \"No pack matches “”\".\n\n## Change\n\nWith no listed pack, the list says so instead: no pack is listed yet, and how to list one (a pull request to `comp-markdown/index`), with no filter. The filter's \"No pack matches\" stays for a filter that keeps nothing.\n\n## Tests\n\nIn `website/components/test/page.test.ts`: an index whose `packs.json` lists none shows that text and no filter.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/components/src/PackList.svelte",
         "website/components/test/page.test.ts"
       ],
       "created_at": "2026-12-02T05:50:31Z",
-      "updated_at": "2026-12-02T05:50:45Z",
+      "updated_at": "2026-12-02T07:48:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23259,6 +23329,74 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 527,
       "started_at": "2026-12-02T05:50:45Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "c0f49a88c7efee23cd0005bd4204f98c983b118d",
+      "code_reviews": [
+        {
+          "id": "01a2354e-9f14-739c-85cc-553dd47024a4",
+          "ref": "CR-278"
+        }
+      ],
+      "review_requested_at": "2026-12-02T05:51:14Z",
+      "notes": [
+        {
+          "at": "2026-12-02T05:51:14Z",
+          "kind": "review",
+          "text": "CR-278: Components page: wording for an index with nothing listed",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T07:48:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-278 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T07:48:26Z",
+          "kind": "outcome",
+          "text": "With no listed pack the Components page says so and how to list one, with no filter (CR-278 approved).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T05:51:14Z",
+          "to": "2026-12-02T07:48:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T07:48:26Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a235c1-5a64-741b-b73a-a08e52ae7189",
+      "name": "Landing page: the table-cell example is cut after its second row",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "website"
+      ],
+      "description": "Reported by the maintainer (2026-12-02): on the landing page, the example *Components in a table cell* (`weather.comp.md`, `website/src/App.svelte`) shows only two rows of its table; the box cuts the third.\n\n## Change\n\nFind why the box is shorter than the page it shows (its `height: \"9.5rem\"`, the snapshot, the live frame) and make the whole table show, in the snapshot and once live, at desktop and phone widths, light and dark.\n\n## Tests\n\nA check in the website's tests that each example's box shows its whole page (no content cut), so a later change to an example or its styles can't cut it again.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/src/App.svelte"
+      ],
+      "created_at": "2026-12-02T07:56:33Z",
+      "updated_at": "2026-12-02T07:56:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T07:56:33Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 528,
+      "started_at": "2026-12-02T07:56:37Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

@@ -1,6 +1,7 @@
 <!-- A document beside the page it renders: its snapshot, made live once it scrolls into view. A live example with
-     inputs renders in this page; one with components in code renders in a sandbox, as the playground does; one with the
-     site's own components renders through the sandbox in this page, as an app with components of its own does. -->
+     inputs renders in this page; one with components renders through the sandbox in this page, as an app does: the
+     site's own trusted components inline, every other in a strict frame of its own. The page is the site's, so its box
+     takes the page's height at every width. -->
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Snapshot } from "../build/snapshots.ts";
@@ -10,20 +11,15 @@
     /** The document's file name, shown on its sheet. */
     name: string;
     snapshot: Snapshot;
-    /**
-     * How it goes live: in this page, so the reader can change its inputs; in the sandboxed frame; or through the
-     * sandbox in this page, the site's own components inline.
-     */
-    live?: "page" | "frame" | "host" | undefined;
-    /** The frame's height, for `live="frame"`, since a frame doesn't take its content's. */
-    height?: string | undefined;
+    /** How it goes live: in this page, so the reader can change its inputs; or through the sandbox in this page. */
+    live?: "page" | "host" | undefined;
   }
 
-  let { name, snapshot, live, height = "8rem" }: Props = $props();
+  let { name, snapshot, live }: Props = $props();
   let page: HTMLElement;
-  /** Where the sandbox puts the page's frame, for `live="frame"`. */
+  /** Where the sandbox renders the page, for `live="host"`. */
   let sandboxed: HTMLElement | undefined = $state();
-  /** Whether the frame has rendered, and shows in place of the snapshot. */
+  /** Whether the sandbox's page has rendered, and shows in place of the snapshot. */
   let framed = $state(false);
   /** Whether the page, live in this page, has replaced the snapshot. */
   let ready = $state(false);
@@ -35,9 +31,9 @@
       const { liven } = await import("./live.ts");
       close = (await liven(page, name, snapshot.text, files)).destroy;
       ready = true;
-    } else if ((live === "frame" || live === "host") && sandboxed) {
-      const { renderInFrame } = await import("./framed.ts");
-      close = await renderInFrame(sandboxed, name, snapshot.text, files, () => (framed = true), live);
+    } else if (live === "host" && sandboxed) {
+      const { renderInSandbox } = await import("./framed.ts");
+      close = await renderInSandbox(sandboxed, name, snapshot.text, files, () => (framed = true));
     }
   }
 
@@ -62,11 +58,11 @@
     <figcaption>{name}</figcaption>
     <pre>{snapshot.text}</pre>
   </figure>
-  <div class={["proof", (live === "page" || live === "host") && "live", ready && "ready", (live === "frame" || live === "host") && "framing", framed && "framed", live === "host" && "hosted"]}>
+  <div class={["proof", live && "live", ready && "ready", live === "host" && "framing", framed && "framed"]}>
     <div class="compmd-page" bind:this={page} hidden={framed}>{@html snapshot.html}</div>
-    {#if live === "frame" || live === "host"}
-      <!-- Not `hidden` until it renders, which would keep its frame from loading: it waits invisible over the snapshot. -->
-      <div class="sandboxed" bind:this={sandboxed} style:height={live === "frame" ? height : undefined}></div>
+    {#if live === "host"}
+      <!-- Not `hidden` until it renders, which would keep its frames from loading: it waits invisible over the snapshot. -->
+      <div class="sandboxed" bind:this={sandboxed}></div>
     {/if}
   </div>
 </div>

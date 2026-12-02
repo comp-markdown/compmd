@@ -322,7 +322,7 @@ main > section.hero {
   inline-size: 6em;
 }
 
-/* A page in a sandbox's frame, which fills its place, whose surface is the sheet's and which pads the page itself. */
+/* The page through the sandbox, in this page, laid out as the snapshot was. */
 .proof.framing .sandboxed {
   display: block;
   inline-size: 100%;
@@ -333,17 +333,6 @@ main > section.hero {
   inset: 0;
   opacity: 0;
   pointer-events: none;
-}
-
-.proof.framed {
-  padding: 0;
-  overflow: hidden;
-}
-
-/* Through the sandbox in this page: the page is the site's, laid out as the snapshot was. */
-.proof.framed.hosted {
-  padding: clamp(18px, 3vw, 32px);
-  overflow: visible;
 }
 
 /* The page assembling: once, on load, block by block, for a reader who doesn't ask for less motion. */

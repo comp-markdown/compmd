@@ -62,24 +62,21 @@
       text: "When CompMD isn't enough, write a component in JSX, TSX, Svelte or JavaScript. It runs in a sandbox, as this one does; a renderer that can't run it shows its fallback.",
       name: "meter.comp.md",
       snapshot: snapshots.host,
-      live: "frame" as const,
-      height: "7.5rem",
+      live: "host" as const,
     },
     {
       title: "Code renderers",
       text: "A component can draw the code blocks of a language, such as Mermaid diagrams. The document keeps an ordinary code block, which GitHub and other renderers show as they always have.",
       name: "diagram.comp.md",
       snapshot: snapshots.diagram,
-      live: "frame" as const,
-      height: "18rem",
+      live: "host" as const,
     },
     {
       title: "Components in a table cell",
       text: "An inline component goes wherever text goes, a table cell too: each city's week drawn by a component in a file beside the document.",
       name: "weather.comp.md",
       snapshot: snapshots.weather,
-      live: "frame" as const,
-      height: "9.5rem",
+      live: "host" as const,
     },
   ];
 
@@ -147,7 +144,7 @@
             <h3>{feature.title}</h3>
             <p>{feature.text}</p>
           </div>
-          <Example name={feature.name} snapshot={feature.snapshot} live={feature.live} height={feature.height} />
+          <Example name={feature.name} snapshot={feature.snapshot} live={feature.live} />
         </div>
       {/each}
     </div>

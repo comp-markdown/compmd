@@ -64,7 +64,7 @@
     {/if}
   </figure>
   <Renders />
-  <div class={["proof", "live", "framing", "hosted", shown && "ready", shown && "framed"]}>
+  <div class={["proof", "live", "framing", shown && "ready", shown && "framed"]}>
     <div class="compmd-page" hidden={shown}>{@html html}</div>
     <!-- Not `hidden` until it renders, which would keep its frames from loading: it waits invisible over the snapshot. -->
     <div class="sandboxed" bind:this={sandboxed}></div>

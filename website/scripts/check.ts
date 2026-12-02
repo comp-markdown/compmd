@@ -9,7 +9,7 @@
 // - The landing page: the hero goes live, its shelf picks the book clicked, again and again, with every title fitting
 //   its cover, and the page under it follows, stars from the data among it; the hero follows an edit; the plain toggle
 //   switches; the input example follows its input; the JSX, code renderer and table cell examples render in the site's
-//   sandbox; the site's own stars mount in the page and set their input; a section chosen in the contents wheel
+//   sandbox, none of them cut; the site's own stars mount in the page and set their input; a section chosen in the contents wheel
 //   scrolls into view, and the wheel marks it.
 // - Every link within the site resolves.
 // - The spec: its contents and "On this page", the section and the subsection being read marked, the menu on a phone,
@@ -279,25 +279,46 @@ async function landingPage(browser: Browser): Promise<void> {
   await since.fill("2020");
   await page.waitForFunction(() => !document.querySelector("#what .feature:nth-of-type(3) .proof")?.textContent.includes("Gentleman"));
 
-  const framed = async (title: string) => {
+  // The examples with components in code: the page through the sandbox in this page, each use in a strict frame.
+  const sandboxed = async (title: string) => {
     const proof = page.locator(".feature", { has: page.getByRole("heading", { name: title }) }).locator(".proof");
     await proof.scrollIntoViewIfNeeded();
     await proof.and(page.locator(".framed")).waitFor({ timeout: 15000 });
-    return proof.frameLocator("iframe");
+    await page.evaluate(() => document.fonts.ready);
+    return proof;
   };
-  const meter = await (await framed("Components of your own")).locator("progress").getAttribute("value");
-  check(meter === "72", `the JSX example rendered ${String(meter)} in the sandbox, not 72`);
-  const steps = await (await framed("Code renderers")).locator('svg[aria-label="Draft, then review, then published"] text').allTextContents();
+  /** What `selector` finds in each of the example's frames, in order. */
+  const inFrames = async (title: string, selector: string) => {
+    const proof = await sandboxed(title);
+    const frames = await proof.locator("iframe").count();
+    return Array.from({ length: frames }, (_, index) => proof.frameLocator(`iframe >> nth=${String(index)}`).locator(selector));
+  };
+  const [meter] = await inFrames("Components of your own", "progress");
+  check((await meter?.getAttribute("value")) === "72", `the JSX example didn't render 72 in the sandbox`);
+  const [diagram] = await inFrames("Code renderers", 'svg[aria-label="Draft, then review, then published"] text');
+  const steps = (await diagram?.allTextContents()) ?? [];
   check(steps.join(" ") === "Draft Review Published", `the code renderer example drew "${steps.join(", ")}" in the sandbox`);
-  const weeks = await (await framed("Components in a table cell")).locator("svg[role=img] path").count();
+  const weeks = (await Promise.all((await inFrames("Components in a table cell", "svg[role=img] path")).map((paths) => paths.count()))).reduce((sum, count) => sum + count, 0);
   check(weeks === 3, `the table drew ${String(weeks)} cities' weeks in the sandbox, not 3`);
+  // Nothing of an example is cut: its box holds its page, and each frame its component.
+  const cut: string[] = [];
+  for (const title of ["Components of your own", "Code renderers", "Components in a table cell"]) {
+    const proof = await sandboxed(title);
+    const [inner, box] = await proof.evaluate((element) => [element.scrollHeight, element.clientHeight]);
+    if (inner > box) cut.push(`"${title}", its page ${String(inner)}px tall in a ${String(box)}px box`);
+    for (const html of await inFrames(title, "html")) {
+      const [drawn, frame] = await html.evaluate((root) => [root.scrollHeight, root.clientHeight]);
+      if (drawn > frame) cut.push(`"${title}", a component ${String(drawn)}px tall in a ${String(frame)}px frame`);
+    }
+  }
+  check(cut.length === 0, `examples cut: ${cut.join("; ")}`);
 
   // The site's own stars, trusted, in this page: a click sets the document's input.
   const rating = page.locator(".feature", { has: page.getByRole("heading", { name: "Your own components, live" }) }).locator(".proof");
   await rating.scrollIntoViewIfNeeded();
   await rating.and(page.locator(".framed")).waitFor({ timeout: 15000 });
   await rating.getByRole("radio", { name: "5 of 5" }).click();
-  await page.waitForFunction(() => [...document.querySelectorAll(".proof.hosted")].some((proof) => proof.textContent.includes("5 of 5.")));
+  await page.waitForFunction(() => [...document.querySelectorAll(".proof.framed")].some((proof) => proof.textContent.includes("5 of 5.")));
 
   // The page scrolls smoothly, so the section arrives, and the wheel marks it, a moment after the click.
   await page.locator(".wheel a[href='#safe']").click();
