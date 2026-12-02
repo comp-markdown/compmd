@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-01T07:08:03Z",
+    "archived_at": "2026-12-02T00:34:38Z",
     "format": 2
   },
   "tasks": [
@@ -10151,6 +10151,2069 @@
           "by": "claude:e2fd71c2"
         }
       ]
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-6901086800fe",
+      "name": "Wireframes in the Author's Guide",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Step 5 of [B in the wireframes design](docs/wireframe-pack.md#what-b-takes): a section of the Author's Guide on drawing wireframes with the pack, with its examples tested as the guide's are.\n\n## From earlier work\n\nBuilt and in review: commit `55c581b`. Check chapter 17's *Wireframes* section and its example (`guides/authors/examples/code-blocks/booking.comp.md`). No playground link yet: the playground gets packs from npm, and the pack is published with the end-of-sprint release; add the link then.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "guides/authors/"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-11-18T00:27:26Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T22:51:26Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 36,
+      "started_at": "2026-11-17T22:51:33Z",
+      "started_by": "claude:e2fd71c2",
+      "code_reviews": [
+        {
+          "id": "01a1ebb5-a711-7023-808f-7961c6012036",
+          "ref": "CR-2"
+        },
+        {
+          "id": "01a1ec07-9082-77c8-aa11-726a52702a55",
+          "ref": "CR-3"
+        }
+      ],
+      "review_requested_at": "2026-11-17T22:51:53Z",
+      "notes": [
+        {
+          "at": "2026-11-17T22:51:53Z",
+          "kind": "review",
+          "text": "CR-2: Wireframes in the Author’s Guide",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-18T00:27:21Z",
+          "kind": "note",
+          "text": "Approved: CR-2 and CR-3 approved",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-18T00:27:26Z",
+          "kind": "outcome",
+          "text": "The Author's Guide's Wireframes section, with the booking screen in its own example folder; CR-2 and CR-3 approved.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T22:51:53Z",
+          "to": "2026-11-18T00:27:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-18T00:27:26Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "35be5aa7-f5cf-8009-acaf-32b54fafd8db",
+      "number": 114,
+      "name": "Website: the landing page written in CompMD",
+      "type": "feature",
+      "labels": [],
+      "description": "Asked by the user (2026-10-30): after the Svelte landing page goes up, write the page itself as a CompMD document, rendered by CompMD processor and renderer, so the page is its own example (\"this page is a CompMD document, open it in the playground\").\n\n- Needs the renderer to take over HTML rendered at build time, so the page paints at once and the live parts start without rendering it again; design that with the user first.\n- The hero, the toggle and the snippets become components of the document; the look stays the Svelte version.\n- Same budgets and checks as the Svelte page.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "skipped",
+      "dependencies": [
+        "b8be83ab-8b91-862d-9d24-3e47c29cddde"
+      ],
+      "files": [
+        "website/"
+      ],
+      "created_at": "2026-10-30T05:31:01Z",
+      "updated_at": "2026-11-17T07:08:29Z",
+      "created_by": "claude:8860b42b",
+      "updated_by": "claude:e2fd71c2",
+      "priority": "P3",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T04:57:57Z",
+      "started_by": "claude:e2fd71c2",
+      "blocks": [
+        {
+          "from": "2026-11-17T04:58:11Z",
+          "to": "2026-11-17T07:08:29Z",
+          "on": "user"
+        }
+      ],
+      "skipped_at": "2026-11-17T07:08:29Z",
+      "notes": [
+        {
+          "at": "2026-11-17T07:08:29Z",
+          "kind": "note",
+          "text": "Skipped: The user: skip it; not needed, and not easy enough to do anyway.",
+          "by": "claude:e2fd71c2"
+        }
+      ]
+    },
+    {
+      "id": "8e4a5900-5a06-8189-9e6d-b0d84671afec",
+      "number": 132,
+      "name": "A design for content languages in editors",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [],
+      "description": "The idea at the end of `docs/code-renderers.md`: a signature names the language of a code block it renders or of a slot's content, and a pack ships a TextMate or tree-sitter grammar and optionally a language server, so an editor that knows CompMD highlights and completes Mermaid in any document that imports the pack. A design document with alternatives, reviewed with the user.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "ea486876-d694-8e04-8d95-51c6ef4c79a1"
+      ],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-10-30T19:04:28Z",
+      "updated_at": "2026-11-17T09:28:21Z",
+      "created_by": "claude:8860b42b",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Ready for consumption",
+          "from": "2026-10-31T09:05:58Z",
+          "to": "2026-11-01T00:18:50Z"
+        },
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T04:58:39Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:59:17Z",
+      "notes": [
+        {
+          "at": "2026-11-17T04:59:17Z",
+          "kind": "review",
+          "text": "CompMD `b86a3b6`: `docs/content-languages.md`, five decisions with alternatives and a recommendation each (where a language is named, TextMate and/or tree-sitter grammars in `compmd.languages`, a language server only for trusted packs, the playground first, grammars run in the pack’s frame). One open point: language ids as written or scoped.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:28:12Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, the revision with no comments (`e8bfafe`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:28:21Z",
+          "kind": "outcome",
+          "text": "Approved design (`e8bfafe`): `renders` names the language; TextMate and tree-sitter grammars in `compmd.languages`; no language server from CompMD, but each block’s language and range plus names for editors to choose one; all three readers. Its parts become tasks when their turn comes, as the user asked.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T04:59:17Z",
+          "to": "2026-11-17T09:28:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:28:21Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "c6305d51-1011-88d2-b46c-5bd02ee9f58b",
+      "number": 152,
+      "name": "Define and implement how printing works",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user (2026-11-02): define how a CompMD document prints, then implement it.\n\n## To settle first, in a design doc reviewed with the user\n- **Components when printing:** what a component in a frame prints (frames, their size, content that scrolls), and whether some print their fallback instead.\n- **Colour scheme on paper:** light or the page's. The pack-writing design reads the scheme again when printing starts and ends; this design says what the scheme then is.\n- **Layout:** breakpoints, page breaks around components and blocks, and links.\n- **Processors that print without a browser:** HTML to PDF on a server, a static export.\n- **What the spec says**, and the conformance cases for it.\n\n## Then\nImplement it in the spec, `@compmd/render` and `@compmd/sandbox`, with tests that print to PDF in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/",
+        "compmd-spec-v1.md"
+      ],
+      "created_at": "2026-11-02T16:43:49Z",
+      "updated_at": "2026-11-17T09:29:47Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Releases, leaner packages, a line map",
+          "from": "2026-11-03T22:56:57Z",
+          "to": "2026-11-04T01:18:29Z"
+        },
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T08:31:46Z",
+      "started_by": "claude:e2fd71c2",
+      "notes": [
+        {
+          "at": "2026-11-17T02:42:35Z",
+          "kind": "review",
+          "text": "Design first (CompMD `298b84b`, `docs/printing.md`): paper is light; components print as drawn; `view.print()` waits for the page to settle; breaks between blocks; links print as shown; no-browser processors print fallbacks; two informative sentences in spec §14. Open: Q1 print-fallback components, Q2 light default, Q3 a `print()` method, Q4 inputs as text. Implementation after approval.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:31:45Z",
+          "kind": "note",
+          "text": "Approved: Design approved in review, all comments resolved (`298b84b`, `bf2a897`); go for the spec change (print key, §14).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:57:44Z",
+          "kind": "review",
+          "text": "Built (CompMD `a78cbdd`): spec §7.3 `print: drawn | fallback` for host-language components, W122, §12.3, §14; processor and 2 conformance cases; render print styles, `printsFallback`, `page.print()`; sandbox `view.print()`, tests under print media in Chrome and WebKit. CompMD ci passes. No real-PDF test: styles checked as printed.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:29:46Z",
+          "kind": "note",
+          "text": "Approved: Approved in review: the printing build (`a78cbdd`, its one comment answered) and the guides’ sections (`b6bc642`), no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:29:47Z",
+          "kind": "outcome",
+          "text": "Printing defined and built: spec §7.3 `print`, W122, §14; render print styles, `printsFallback`, `page.print()`; sandbox `view.print()`; tests under print media in Chrome and WebKit; an On paper section in both guides.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T02:42:35Z",
+          "to": "2026-11-17T08:31:45Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-17T08:57:44Z",
+          "to": "2026-11-17T09:29:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-17T08:57:44Z",
+      "completed_at": "2026-11-17T09:29:47Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "609402d7-9900-808e-be56-6cfcb400426f",
+      "number": 172,
+      "name": "W104, checking components against their signature fences",
+      "type": "feature",
+      "priority": "P3",
+      "description": "The optional conformance feature *component analysis* (§13.1, §7.1): report W104 where a signature fence and its component disagree. Needs reading TypeScript and Svelte props, in the processor or in `@compmd/vite` at build. Not required for conformance; deferred.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "vite/src",
+        "processor/src"
+      ],
+      "created_at": "2026-11-03T06:14:19Z",
+      "updated_at": "2026-11-17T17:51:28Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T09:51:20Z",
+          "to": "2026-11-17T10:56:12Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T10:56:12Z",
+          "kind": "answer",
+          "text": "W104 needs a component’s props, which nothing reads today. Where, with which new dependency? (A) The processor (Rust): `oxc_parser` for JSX/TSX/TS, a small scanner for Svelte’s `$props()`; W104 at resolve, in every host and the conformance set. (B) `@compmd/vite` at build: TypeScript’s compiler API and Svelte’s compiler, already in apps’ trees; W104 for an app’s own packs only. Recommended: (B), smaller and exact, as the feature is optional. Which, and OK? → B, approved by the user: in @compmd/vite at build, with the TypeScript compiler API and the Svelte compiler.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T11:10:21Z",
+          "kind": "review",
+          "text": "Option B (CompMD 34c3bdb): @compmd/vite checks listed packs React and Svelte components against their signature fences, W104 as build warnings; typescript an optional peer. Vite tests and lint pass; CompMD ci passes but for cargo deny (CMD-241).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T17:51:28Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (CompMD 34c3bdb).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T17:51:28Z",
+          "kind": "outcome",
+          "text": "W104 in @compmd/vite at build (option B), approved; released with the end-of-sprint release.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T10:56:12Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T11:10:21Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T11:10:21Z",
+          "to": "2026-11-17T17:51:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T17:51:28Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "eabf4652-7d12-8076-aa87-5abb7c13f970",
+      "number": 177,
+      "name": "CompMD guides as proper PDF ebooks: contents with page numbers, book typography, a cover, example previews",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Turn the guides' PDFs (CMD-157) from printouts of the site into PDF books: a contents page with page numbers and bookmarks, book typography, a cover page, and a picture of what each example renders next to its code. Asked for by the user on 2026-11-02, after reviewing CMD-157's PDFs.\n\n## Where CMD-157 left it\n- `scripts/pdf.ts` prints each book with Chrome (`page.pdf`, `build/print.ts`) from a page of the whole book (`build/book.ts`, `src/Book.svelte`): its contents page from the site (chapter titles as links, no page numbers), then each chapter on a new page. The PDF has bookmarks (the outline, from the headings), page numbers at the foot, and the site's look; the print styles are `@media print` in `src/spec.css`. The dev server prints one when asked for. The site check reads each PDF with `pdfjs-dist`.\n- **Why there is no proper contents page:** Chrome's printing has no `target-counter()` (CSS Paged Media), so it can't print the page a heading lands on; nor running heads (`string-set`), per-page numbering rules or unnumbered pages. The bookmarks exist, but viewers show them only in a sidebar.\n\n## What a book needs\n- **A cover page:** the book's title, what it is for, the packages' version it is written for, the site's address; no page number.\n- **A contents page with page numbers:** every chapter and its sections, with dot leaders, each entry a link; and the bookmarks, as now.\n- **Book typography:** each chapter opening a page with its number and title set as an opener; the chapter's title as a running head; page numbers that skip the cover (and roman ones for the front matter, if wanted); widows and orphans controlled; code and tables that break well.\n- **Previews of the examples:** next to each CompMD example in a chapter, a picture of what it renders (light scheme), so a reader on paper sees the result. Taken at build time with Playwright from the example's document rendered as a host renders it (the playground's sandbox, or the guides' own example builds), stored with the book's build, never committed if it can be made; described in its `alt` by the example's own text.\n- **Try it links stay:** they keep pointing at the site's playground (`https://compmd.hakanserce.com/playground/?doc=…`), which still works from a PDF.\n\n## How, to settle first (options weighed on 2026-11-02)\n1. **Paged.js in Chrome (recommended then):** the CSS Paged Media polyfill (`target-counter`, `string-set`, `@page` rules, named pages), run in the book's page before Chrome prints it. Keeps the site's look and Shiki highlighting; a build-only dev dependency; slower printing; its development has slowed.\n2. **Two passes in Chrome:** print, read each heading's page from the PDF's outline (pdf.js), write the numbers into the contents, print again. No dependency, but only the contents gets numbers: no running heads or numbering rules.\n3. **WeasyPrint:** a paged-media engine reading the same static HTML and CSS; the best typography of these, but Python in the build and CI.\n4. **Pandoc with LaTeX or Typst:** real book typesetting, not the site's look; CompMD code needs a syntax definition for pandoc's highlighter. See the pandoc reader task (backlog) for CompMD documents themselves.\n\n## The spec\nThe same book treatment may suit the spec's PDF (a cover, a contents page with numbers); decide with the user.\n\n## Tests\nThe site check: the contents page lists every chapter with a page number that is the page its heading is on (read with pdf.js); the cover has no number; every example in a chapter has its preview next to it; the bookmarks as now.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/build/book.ts",
+        "website/src/Book.svelte",
+        "website/build/print.ts",
+        "website/scripts/pdf.ts",
+        "website/src/spec.css",
+        "website/scripts/check.ts"
+      ],
+      "created_at": "2026-11-03T07:55:29Z",
+      "updated_at": "2026-11-17T08:30:27Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "notes": [
+        {
+          "at": "2026-11-17T03:06:17Z",
+          "kind": "note",
+          "text": "User, 2026-11-17: a proper book format (cover, margins, a table of contents with page numbers and the rest), not the site’s look. The tool is still to choose.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T03:14:38Z",
+          "kind": "answer",
+          "text": "How to typeset the books (the task’s options): (1) Paged.js in Chrome, a build-only dev dependency, keeps the site’s look, page numbers in the contents, running heads, numbering rules; (2) two passes in Chrome, no dependency, but only the contents gets page numbers; (3) WeasyPrint, Python in the build and CI; (4) pandoc with LaTeX or Typst, not the site’s look. Recommended: (1), as weighed on 2026-11-02. Add `pagedjs` as a dev dependency of the website? → Paged.js, as long as it typesets a proper book: print-ready for a publisher (trim size, margins, cover, a numbered contents, running heads, chapter openers), not a web page sent to a printer. Add `pagedjs` as a build-only dev dependency of the website.; Should the spec’s PDF get the same book treatment (cover, numbered contents)? → Yes: the spec gets the same book treatment. Note: Kindle ebooks are EPUB, not PDF; a print-ready PDF suits print-on-demand (KDP paperback), and an EPUB would be a follow-up task.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T04:21:57Z",
+          "kind": "review",
+          "text": "CompMD `7dd68ff`. Paged.js books: 7×10 in trim, title page, contents with page numbers (roman front matter), chapters on the right, running heads; spec the same. 28 example pictures from the playground. Check it with the PDFs in `website/dist/`. Open points: system serif fonts differ on Linux CI (a bundled font is a new dependency), no ligatures, headings can fall at a page foot (Paged.js loops on keep-with-next).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:21:22Z",
+          "kind": "note",
+          "text": "Revised after the user read the PDFs (`159583d`): set as a technical book, 10 on 13.5 pt, headings 15/12/10.5 pt, code 8.5 pt, pictures at most 3.6 in; a cover, a title page and a copyright page (`FrontMatter.svelte`). Authors 141 pages, developers 177, spec 90. Site check passes.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:26:29Z",
+          "kind": "note",
+          "text": "The cover gets the logo, and the type is two half-point steps smaller: 9 on 12 pt, code 7.5 pt (`11bb342`). Authors 124 pages, developers 156, spec 78. Site check passes.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:30:23Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`159583d`, `11bb342`). The guides carry no license line, as the user decided.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:30:27Z",
+          "kind": "outcome",
+          "text": "The guides and the spec print as books: 7 × 10 in, 9 on 12 pt, a cover with the logo, title and copyright pages, contents with page numbers, chapter openers, running heads, example pictures.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-11-17T02:42:56Z",
+          "to": "2026-11-17T03:14:38Z",
+          "on": "user"
+        }
+      ],
+      "started_at": "2026-11-17T03:29:16Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:21:57Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T04:21:57Z",
+          "to": "2026-11-17T08:30:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T08:30:27Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "ea22de04-cdd6-85fb-8e21-331b8ba4c9df",
+      "number": 183,
+      "name": "Decide whether a document's remote images are asked about like data",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Revisit the tracking leak of a document's remote images, left open in CMD-179 (which loads them without asking, decision 3A).\n\n## The gap\nSpec §15's *Privacy* paragraph names images only as the baseline (\"as an image in any Markdown does\"), then gives rules \"for fetches at view time\": the reader decides the origins (§8.6), no credentials, no `Referer`, shared caches. It doesn't say whether a document's own images (`![](https://…)`, `<img>` in raw HTML) are such fetches; §8.6's MUST-ask rule is written for data imports only. Sandbox rule 2 covers component code, not the document's images.\n\n## To decide with the user\n- Whether images count as fetches at view time, and MUST or SHOULD (SHOULD keeps the leak).\n- Both modes alike (the spec has no frame/host split), so host mode would ask too.\n- One answer per origin covering data and images (the spec speaks of origins, not kinds), or separate answers.\n- Alt text while an image is refused or pending.\n\n## Then\nThe spec edit and changelog line, and `@compmd/sandbox` asking before remote images in both modes, through the per-origin answers of `origins.ts`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "fe983f3f-d5d8-80ee-bcbe-46aae74d2ae6"
+      ],
+      "files": [
+        "compmd-spec-v1.md",
+        "CHANGELOG.md",
+        "sandbox/src/origins.ts"
+      ],
+      "created_at": "2026-11-03T17:11:22Z",
+      "updated_at": "2026-11-17T09:53:51Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T02:43:06Z",
+          "to": "2026-11-17T03:07:58Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-17T04:23:53Z",
+          "to": "2026-11-17T08:00:55Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T03:07:58Z",
+          "kind": "answer",
+          "text": "Do a document’s remote images (`![](https://…)`, `<img>`) count as fetches at view time, asked about like data (§8.6)? MUST or SHOULD? Recommended: MUST, so a document can’t tell its author who opened it; SHOULD keeps the leak. → Yes: images are fetches at view time, MUST ask, since they can track otherwise.; Both modes alike, so host mode asks too? Recommended: yes, the spec has no frame/host split. → Yes: host mode asks too.; One answer per origin for data and images together, or separate answers? Recommended: one per origin, as the spec speaks of origins. → One answer per origin, for data and images together.; While an image is refused or waiting for the answer, its alt text shows? Recommended: yes, with a way to allow its origin, as for data. → Yes: alt text while refused or waiting, with a way to allow the origin.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T07:12:56Z",
+          "kind": "note",
+          "text": "The user, on the design’s open point: yes, a host that never fetches data still gets the dialog for images by default. Design in review at :10000 (`5b9b641`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:00:55Z",
+          "kind": "answer",
+          "text": "Spec edit done (§8.6, §15, changelog; CompMD `5b9b641`). The sandbox and renderer change is security code, so the design is proposed first in `docs/remote-images.md`: one image gate in both modes using the data answers, ask on first draw, the alt text with an Allow button, a frame asking its parent only about origins of images it was sent, no diagnostic. Approve the design, or what to change? Open: the dialog by default in hosts that fetch no data (proposed: yes). → Approved in review, with no comments (`5b9b641`, docs/remote-images.md). The open point: yes, a host that never fetches data still gets the dialog for images by default (decision 10, in `604041d`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:45:10Z",
+          "kind": "review",
+          "text": "Built as the approved design (CompMD `e6171aa`): `ImageGate` in both modes with the data’s answers; refused images show alt text and a Show images button; frames ask their parent, only for origins of images they were sent, not again within a minute; `allow-origin`, `images-allowed`. Tests in Chrome and WebKit; CompMD ci passes.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:53:51Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`e6171aa`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:53:51Z",
+          "kind": "outcome",
+          "text": "Remote images asked about as data, in both modes: spec §8.6/§15 (`5b9b641`), built (`e6171aa`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T09:29:50Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T09:45:10Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T09:45:10Z",
+          "to": "2026-11-17T09:53:51Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:53:51Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "69b4cbca-fc01-88e6-b7d0-78f8cb21d5f9",
+      "number": 200,
+      "name": "Markdown-rs: a `---` underline after no paragraph is a thematic break (wooorm/markdown-rs#286)",
+      "type": "bugfix",
+      "priority": "P2",
+      "description": "Reported upstream as [wooorm/markdown-rs#286](https://github.com/wooorm/markdown-rs/issues/286), found while fixing CMD-99's panic ([#287](https://github.com/wooorm/markdown-rs/pull/287)).\n\nA line of `-` that could be a setext underline but follows no paragraph (after a heading, or after only definitions) becomes paragraph text, where micromark makes it a thematic break: `a\\n=\\n---` gives `<h1>a</h1>\\n<p>---</p>`, micromark `<h1>a</h1>\\n<hr />`. `[a]: b\\n-\\n-` gives `<p>-</p>\\n<ul>…`, micromark `<h2>-</h2>`. The fork (`compmd-markdown`) has the same bug.\n\n## Steps\n1. Design the fix with the user first: `heading_setext`'s resolver turns an underline with no paragraph before it into paragraph text, so the line has to fall back to what it would otherwise be (a thematic break, or a list item). Settle where that decision belongs before changing code.\n2. Fix it in the fork, with tests that assert micromark's HTML for the inputs in #286 and #210's `Foo *bar*` case.\n3. Draft an upstream PR from the fix, without the fork's CompMD constructs; the user decides who posts it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "markdown-rs/src/construct/heading_setext.rs",
+        "markdown-rs/tests/fuzz.rs"
+      ],
+      "created_at": "2026-11-06T06:25:26Z",
+      "updated_at": "2026-11-17T09:17:38Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T02:44:08Z",
+          "to": "2026-11-17T03:12:48Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T03:12:48Z",
+          "kind": "answer",
+          "text": "Where the fix goes. (A) Resolver: with no paragraph before, a `---` underline becomes a thematic break; small, but `-` and `- -` stay wrong. (B) Tokenize time: `heading_setext::start` refuses an underline unless the content before holds paragraph text, so the line falls through to thematic break or list, as micromark does; right everywhere, but `start` must know a content is only definitions. Recommended: (B), matched to micromark’s rule. OK? → Option (B): `heading_setext::start` refuses an underline unless the content before it holds paragraph text, matched to micromark’s rule, so the line falls through to a thematic break or a list.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T03:28:54Z",
+          "kind": "review",
+          "text": "Fork commit `da72b68` (CompMD `84eb4dd`): `heading_setext::start` parses the content before a `-`/`=` line and takes it as an underline only when it holds paragraph text, as micromark does. The resolver’s move-into-next-paragraph code is gone. Tests 14-a…h in `tests/fuzz.rs` (#286, #210). Upstream PR draft: scratchpad `upstream-pr-286.md`; who posts it is yours.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:21Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (fork `da72b68`); the user: every review approval is a task approval.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:38Z",
+          "kind": "outcome",
+          "text": "Approved: a `-`/`=` line after no paragraph falls through to a thematic break or list, as micromark (fork `da72b68`). Upstream PR draft ready; who posts it is the user’s.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T03:15:53Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T03:28:54Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T03:28:54Z",
+          "to": "2026-11-17T09:17:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:17:38Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "98b5f708-311d-87a2-a7e3-b9f527949b9e",
+      "number": 201,
+      "name": "Frontmatter accepts TOML (`+++`) as well as YAML",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Decided with the user (2026-11-06, while checking [wooorm/markdown-rs#270](https://github.com/wooorm/markdown-rs/pull/270) for CMD-60): CompMD frontmatter may be YAML (`---`) or TOML (`+++`). Today the spec says only YAML is frontmatter and TOML is ordinary text ([the spec’s *YAML* paragraph](compmd-spec-v1.md#:~:text=Only%20%60%2D%2D%2D%60%20YAML%20is%20frontmatter)), so the fork adds `frontmatter_toml` to turn TOML off.\n\n## Settle with the user first\n- How TOML values map to `md.doc`: dates and datetimes (YAML's core schema keeps `2026-10-21` a string), integers and floats, and tables and arrays of tables.\n- Which F033 limits apply to TOML (size cap, duplicate keys).\n- Whether diagnostics and conformance treat the two formats alike.\n\n## Then\n- **Spec:** the frontmatter section and a `CHANGELOG.md` line.\n- **Processor:** parse TOML frontmatter (`processor/src/parse.rs` sets `frontmatter_toml: false` today) into the same values as YAML.\n- **Conformance:** move the TOML case out of `conformance/literal/`, and add TOML cases.\n- **Fork:** remove `frontmatter_toml` from `compmd-markdown`, since upstream's default (both formats) is then right; that is one less reason to keep the fork.\n\n## Done when\n`cargo make ci` and `pnpm -r lint` are green, Rust coverage is at least 99%, and the conformance suite covers TOML frontmatter.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "compmd-spec-v1.md",
+        "CHANGELOG.md",
+        "processor/src/parse.rs",
+        "conformance",
+        "markdown-rs/src/configuration.rs",
+        "markdown-rs/src/construct/frontmatter.rs"
+      ],
+      "created_at": "2026-11-06T06:39:00Z",
+      "updated_at": "2026-11-17T09:17:38Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T02:44:16Z",
+          "to": "2026-11-17T03:02:55Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-17T03:06:05Z",
+          "to": "2026-11-17T03:12:15Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T03:02:55Z",
+          "kind": "answer",
+          "text": "TOML values in `md.doc`: recommended, dates and datetimes as ISO strings, as YAML’s core schema keeps `2026-10-21`; integers and floats as numbers; tables as maps; arrays of tables as lists of maps. So a document reads the same whichever format it uses. OK? → Agreed: dates and datetimes as ISO strings, integers and floats as numbers, tables as maps, arrays of tables as lists of maps.; F033 limits for TOML: recommended, the same size cap, and a duplicate key is F033 as in YAML (TOML forbids them anyway). OK? → Agreed: the same size cap, and a duplicate key is F033.; Diagnostics and conformance: recommended, both formats alike, with each YAML frontmatter case given a TOML twin where the format matters (types, nesting, errors). OK? → Agreed: both formats alike, each YAML frontmatter case given a TOML twin where the format matters.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T03:12:15Z",
+          "kind": "answer",
+          "text": "Parsing TOML in the processor needs a TOML crate, a new direct dependency of `compmd` (and so of the WebAssembly, ~877 KB gzipped today). `toml_parser` and `toml_datetime` are in the lockfile already, through another crate; `toml` 0.9 (the toml-rs project, on them) is the usual one. Recommended: `toml` with only its `parse` feature, and its added size measured before the merge. Add it? → Add `toml` with only its `parse` feature, and measure the WebAssembly’s added size before the merge.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T04:39:22Z",
+          "kind": "review",
+          "text": "CompMD `7d61b9a`-series (fork `87b46b5`). TOML frontmatter read into the same document as YAML (`parse/toml.rs`, places kept, keys in order), `toml` node in the tree and schema, spec §2.1/§10.2/§12.2, 3 TOML conformance twins, `frontmatter_toml` removed from the fork. WebAssembly: +111 KB raw, +35 KB gzipped (2.86→2.97 MB). TOML frontmatter has no editor hints or highlighting yet.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T04:39:30Z",
+          "kind": "note",
+          "text": "Correction: the CompMD commit is `f34e9f1` (not `7d61b9a`); the fork commit is `87b46b5`.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:28Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`f34e9f1`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:38Z",
+          "kind": "outcome",
+          "text": "Approved: TOML frontmatter (`+++`), read as YAML is (`f34e9f1`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T04:23:54Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:39:22Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T04:39:22Z",
+          "to": "2026-11-17T09:17:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:17:38Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "0b3dc482-2976-8352-89bd-94b056b1a480",
+      "number": 204,
+      "name": "An unquoted default with spaces is cut at the first space, silently",
+      "type": "bugfix",
+      "labels": [
+        "processor"
+      ],
+      "description": "Found while writing the website's book club hero (2026-11-06): an input's default with spaces, written unquoted, is read only up to its first space, with no diagnostic.\n\n```yaml\nmd:\n  inputs:\n    book: string = Klara and the Sun\n```\n\n`md.input.book` is `\"Klara\"`, and the document processes with no diagnostic, so the author finds out only when the page shows the wrong thing (here, no book picked).\n\n## To find out\n- What the spec says (§8.7 inputs, §7.3 declarations, §3.1 bare values): whether a bare default ends at a space, and what happens to the rest.\n- The same for a signature's short-form defaults (`size: length = 1 rem`), which share the syntax.\n\n## Then\n- If the rest is an error, report it (F011, or the diagnostic the spec names), with a fix that quotes the value.\n- If the spec doesn't say, settle it with the user first, then write it into the spec (never work around the spec).\n- A conformance case, and a processor test.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-06T17:43:06Z",
+      "updated_at": "2026-11-17T09:17:38Z",
+      "created_by": "claude:e2fd71c2",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T02:44:51Z",
+          "to": "2026-11-17T03:04:04Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T03:04:04Z",
+          "kind": "answer",
+          "text": "The spec doesn’t cover it: §3.1 ends a bare value at white space and §7.3’s `type-decl` ends after the default, but nothing says what text after it is. Recommended: F011 at the rest’s first character, with a fix that quotes the default (`book: string = \"Klara and the Sun\"`, valid YAML as written); recovery keeps the default up to the space. The same for signatures’ short forms; a spec sentence in §7.3, a changelog line, a conformance case. OK? → Agreed: F011 at the first character after the default, with a fix that quotes it; recovery keeps the default up to the space; the same for signatures’ short forms; a spec sentence in §7.3, a changelog line, a conformance case.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T03:14:21Z",
+          "kind": "review",
+          "text": "F011 for text after an unquoted short-form default (CompMD `5440091`), at the rest’s first character, with a fix that quotes the whole default; recovery keeps it up to the space. Inputs, data schemas and signatures alike. Spec §7.3 sentence, F011’s row in §10.2, changelog, a processor test, conformance case `resolve/unquoted-default-spaces-F011`. CompMD ci passes.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:28Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`5440091`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:38Z",
+          "kind": "outcome",
+          "text": "Approved: text after an unquoted short-form default is F011, with a fix that quotes it (`5440091`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T03:06:05Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T03:14:21Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T03:14:21Z",
+          "to": "2026-11-17T09:17:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:17:38Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "a2cfc4a1-91be-88ac-81bd-191816fb7355",
+      "number": 206,
+      "name": "Plain::text, a document's text as read",
+      "type": "feature",
+      "priority": "P3",
+      "description": "Add `compmd::plain::text(text) -> String` to the processor ([`processor/src/plain.rs`](processor/src/plain.rs)), next to `plain::html`: the document's text as a reader reads it, for search indexes and previews. It is the rule in an application's design.\n\n## Rule\n\n- Syntax markers are removed: heading `#`, emphasis, list and quote markers, table pipes, task-list boxes, callout tags.\n- Link and wiki-link labels are kept; URLs are not.\n- Code, math and Mermaid source are kept as text.\n- Component lines (containers, leaves, slots, closers) and definition fences are skipped; a component's fallback text (its brackets) is kept.\n- One line per block, so the first non-empty line is the first block's text.\n\n## Scope\n\nA commit in the `compmd` submodule; it never mentions any application. Write the rule into the spec (§14 or a new section) if it isn't there, so the code does what the spec says. Pushing the submodule needs the user's go.\n\n## Tests\n\nUnit tests per rule, and a doc example, e.g. `\"# Day 1\\n:: chart[Pages read] {rows=x}\\n[Rome](https://…)\"` gives `\"Day 1\\nPages read\\nRome\"`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "processor/src/plain.rs",
+        "compmd-spec-v1.md"
+      ],
+      "created_at": "2026-11-07T03:27:27Z",
+      "updated_at": "2026-11-17T17:56:52Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-07T04:09:00Z",
+          "kind": "handoff",
+          "text": "Not needed this sprint: generated names use the body as written (the application already strips markers from the first line). The full the application's design record rule waits for search.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T11:14:49Z",
+          "kind": "review",
+          "text": "plain::text(text, options) beside plain::html (CompMD 368e4cd), tests per rule and a doc example; the rule added to spec 14 as an informative paragraph, with a changelog entry (a spec change for your go). Clippy, coverage and website tests pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T17:56:52Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (CompMD 368e4cd, c1bc261).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T17:56:52Z",
+          "kind": "outcome",
+          "text": "plain::text with the rule in spec 14, nested containers tested; the spec change goes out in the next revision.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T11:13:44Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T11:14:49Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T11:14:49Z",
+          "to": "2026-11-17T17:56:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T17:56:52Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "1df38b97-8493-8464-b382-b06ad50b0789",
+      "number": 209,
+      "name": "Website: Safety higher on the landing page",
+      "type": "polish",
+      "priority": "P1",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the user (2026-11-08): move the Safety section higher on the landing page, since the sandbox is one of CompMD's biggest differences. Propose where (the order of the sections around it) in the review, keep the page's flow reading well, and check the section wheel, the prerendered page, the budgets and the site check.\n\nCompMD never mentions any application. Each push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/src/App.svelte",
+        "website/src/SectionWheel.svelte"
+      ],
+      "created_at": "2026-11-08T17:54:41Z",
+      "updated_at": "2026-11-17T08:13:24Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-08T18:11:29Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T01:59:14Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T02:05:07Z",
+      "notes": [
+        {
+          "at": "2026-11-17T02:05:07Z",
+          "kind": "review",
+          "text": "Safe to open moved right after What it adds (CompMD `a3b5660`), before Still Markdown: the last feature rows run code in a sandbox, so it follows them. The wheel and `website/docs/design.md` follow. Site build and check pass (53.3 KB of 100 KB).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:13:20Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`a3b5660`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:13:24Z",
+          "kind": "outcome",
+          "text": "Approved in review: Safe to open right after What it adds (`a3b5660`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T02:05:07Z",
+          "to": "2026-11-17T08:13:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T08:13:24Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "ea802534-7514-89db-8e39-38a2f7055fce",
+      "number": 210,
+      "name": "Website: the landing page's 2–3 s before components show",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "website"
+      ],
+      "description": "Reported by the user (2026-11-08): on the landing page, the components render with a visible latency of 2 to 3 seconds.\n\n## First, measure\nOn the built site, served as in production, in Chrome and WebKit, cold and warm cache: a performance trace and the timings of each step (the page's script, the processor's WebAssembly, the sandbox's frames booting, compiling component source, runtimes and libraries, fonts, `settled`). Record the numbers.\n\n## Then\nFix the cause, or causes, without trimming what the page shows (prerendered HTML taken over by the renderer is CMD-114's, so say if that is the fix rather than doing it here). Record the timings before and after in the task's outcome, and run the site check.\n\nCompMD never mentions any application. Each push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/src/",
+        "website/build/"
+      ],
+      "created_at": "2026-11-08T17:54:41Z",
+      "updated_at": "2026-11-17T08:00:54Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-08T18:11:29Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T02:07:25Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T02:25:30Z",
+      "notes": [
+        {
+          "at": "2026-11-17T02:25:30Z",
+          "kind": "review",
+          "text": "Measured (`scripts/measure.ts`): the deployed hero 2.3 s cold over 10 Mbit/s (0.97 s on a fast line), 0.26 s warm. Causes: plain JS waited for a compile frame that hands it back unchanged; every frame loaded React, React DOM and Svelte. Fixed in CompMD `5df51ad`: one frame, no unused runtimes; local Chrome 162 to 90 ms cold, WebKit 134 ms. A WebAssembly preload was tried and dropped (WebKit fetched twice). Deployed numbers after the push. Site check passes, paint 824 ms of 1000.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:00:37Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`5df51ad`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:00:54Z",
+          "kind": "outcome",
+          "text": "Approved in review. Local Chrome 162 → 90 ms cold, WebKit 134 ms; the deployed numbers can be measured once CompMD is pushed.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T02:25:30Z",
+          "to": "2026-11-17T08:00:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T08:00:54Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "183c4a00-5864-81ff-a211-fd856df912c3",
+      "number": 219,
+      "name": "A guide for Tauri apps in the Developer's Guide",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [],
+      "description": "Asked by the user 2026-11-09: a guide for Tauri hosts on the CompMD website, as **Part VI, Tauri apps**, of [the Developer's Guide](guides/developers/README.md) (decided with the user). It shares the book's examples, tests, PDF and search, and links to chapters 8 to 11 rather than repeating them. CompMD never refers to any application.\n\n## Using the plugin\n- installing `tauri-plugin-compmd`, `init()`, and the `Builder`'s `scheme` and `frames_dir`;\n- the frames' `base`, which the plugin gives the page (`__COMPMD__.base`, so `createSandbox` needs none);\n- building the frames with `buildHashedFrames` and `source`;\n- the main window's CSP;\n- upgrading the plugin and `@compmd/sandbox` together (one frame protocol).\n\n## Packs\n- Why a pack's module can't be given as a URL: the frames' policy allows scripts from their own folder alone (`compmd://localhost/frames/`).\n- Serving it from the app's own asset scheme (such as `app://localhost/assets/<hash>/`), fetched by the page (`connect-src`), and given to the sandbox as code: `modules: (module) => ({ code: blob })`. The Mermaid pack is the worked example.\n- The app's own trusted scripts and WebAssembly: one path-scoped `script-src` source and `'wasm-unsafe-eval'`, never `'self'` on the frames' scheme.\n\n## Examples\nFrom `examples/tauri`, in the guide's style: the code shown is code that's checked. A Tauri app can't run in the guides' browser tests, so its code is type-checked there, and `cargo make tauri-check` runs it.\n\n## Appendix: what happens behind the scenes\n- the custom scheme, and a sandboxed frame's opaque origin;\n- WebKit's `'self'`, which matches nothing on a custom scheme, and `source`;\n- content-hashed frame folders and `immutable` caching (WebKit caches custom-scheme responses);\n- the headers the plugin writes;\n- what keeps a frame's code from Tauri's commands: the invoke key, injected into the main frame only, not capabilities ([the plugin's design](docs/tauri-plugin.md), decision 8).\n\n## Links and checks\nLinked from chapters 11 (*The sandbox, closer*) and 18 (*Other hosts*), the plugin's README and the guides' index. The guides' tests and `cargo make site` pass.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "guides/developers/README.md",
+        "guides/developers/examples",
+        "guides/developers/11-the-sandbox-closer.md",
+        "guides/developers/18-other-hosts.md",
+        "tauri/README.md"
+      ],
+      "created_at": "2026-11-09T16:26:42Z",
+      "updated_at": "2026-11-17T08:19:28Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-09T16:26:42Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T02:57:29Z",
+          "to": "2026-11-17T03:01:32Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T03:01:32Z",
+          "kind": "answer",
+          "text": "This task describes plugin 0.6.0 (`Builder`, `frames_dir`, `__COMPMD__.base`, packs as code); 0.7 removed all that, and chapter 19, *A Tauri app*, already covers 0.7 from `examples/tauri`. (1) Grow ch. 19 into a Part VI for 0.7 (using the plugin, packs, the example, behind the scenes), renumbering ch. 20–23; (2) keep ch. 19 and add only the behind-the-scenes material; (3) skip the task. Recommended: (2). → Option 2: keep chapter 19 and add only the behind-the-scenes material for 0.7 (custom scheme and opaque origin, WebKit’s self and source, hashed frames and caching, the headers the plugin writes, the invoke key).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T03:05:45Z",
+          "kind": "review",
+          "text": "Chapter 19 gains Behind the scenes (CompMD `736df4c`): the frames’ own origin, WebKit’s self and source, hashed folders and immutable caching, the headers every file gets, the invoke key. Guides’ tests and the site check pass.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:19:25Z",
+          "kind": "note",
+          "text": "Approved: Approved by the user in the conversation, 2026-11-17.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:19:28Z",
+          "kind": "outcome",
+          "text": "Approved: chapter 19 gains Behind the scenes (`736df4c`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T03:01:33Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T03:05:45Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T03:05:45Z",
+          "to": "2026-11-17T08:19:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T08:19:28Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "fa6143ea-f675-855e-a792-78a8f6185160",
+      "number": 220,
+      "name": "Wireframe diagrams, choose the technology",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Asked by the user, 2026-11-10: CompMD packs, as npm packages, that draw **wireframe diagrams** (screens, their boxes, buttons, inputs and notes), the way the Mermaid pack draws diagrams. Mermaid has no wireframe diagram yet, so the technology is chosen first, with the user.\n\n## Do\n- Survey what draws wireframes from text or data, today: libraries and formats (for example PlantUML's Salt, text-to-wireframe tools, a CompMD-only form built on `box`, `row` and `grid`), with their licences, size as one ES module, whether they run in a strict frame (no network, no `eval`, [the Mermaid pack](docs/mermaid-pack.md)'s findings), and how readable their source is in a plain Markdown renderer (spec §14).\n- Write the options with what each gives and costs, and a recommendation, as a design in `docs/` (a code renderer, [code renderers](docs/code-renderers.md), or components), with real example documents.\n- Review it with the user; the decision is theirs.\n\nThe CompMD design never mentions any application.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/wireframe-pack.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-11-10T23:49:00Z",
+      "updated_at": "2026-11-17T18:14:16Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "with": "user",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T11:08:37Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T11:08:38Z",
+      "notes": [
+        {
+          "at": "2026-11-17T11:08:38Z",
+          "kind": "review",
+          "text": "Options and a recommendation in docs/wireframe-pack.md (CompMD ec9388c): CompMD components now, a small language later. Found a spec gap: a compmd body cannot read its leaf fallback text. Review opens when you are back.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T18:14:16Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, option B (CompMD ec9388c, 70f8357, 44f0619).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T18:14:16Z",
+          "kind": "outcome",
+          "text": "B chosen: a wireframe language drawn as HTML and CSS; built in CMD-243 to CMD-36 and CMD-221.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T11:08:38Z",
+          "to": "2026-11-17T18:14:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T18:14:16Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "adc3708d-f16f-8c73-8edc-0696cc7b986c",
+      "number": 221,
+      "name": "The wireframe pack",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Step 4 of [B in the wireframes design](docs/wireframe-pack.md#what-b-takes), with F2's language (the user, 2026-11-17): `@comp-markdown/wireframe`, a code renderer of ```` ```wireframe ```` blocks, in `packs/wireframe/`, with the parser (CMD-244) and the drawing (CMD-245). Built the way [the Mermaid pack](docs/mermaid-pack.md) is: made with `npm create @compmd/pack -- --renders wireframe`, on `@compmd/pack`, one built module under the registry's size cap, its licences published, light and dark following the page, a failure saying what it couldn't read (W118), released on a tag of its own with the user's go.\n\n## Credit\n\nIts README says, briefly and without making much of it, that the language is based on Wireloom's syntax as its examples showed it on 2026-11-17 (MIT, Stardock), and that the grammar, the parser and the HTML and CSS drawing are the pack's own. It doesn't use the Wireloom name for itself.\n\n## Tests\n\nThe pack's own tests and test page, as `create-pack` gives them, in Chrome and WebKit, light and dark and printed, and a showcase example document.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "fa6143ea-f675-855e-a792-78a8f6185160",
+        "01a1eab5-cefd-728b-9f6e-a5fe3d3cf7dd"
+      ],
+      "files": [
+        "packs/wireframe/package.json",
+        "packs/wireframe/src/",
+        "docs/wireframe-pack.md"
+      ],
+      "created_at": "2026-11-10T23:49:00Z",
+      "updated_at": "2026-11-17T21:03:31Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "notes": [
+        {
+          "at": "2026-11-17T20:47:30Z",
+          "kind": "review",
+          "text": "Commit `d2121e4` in compmd. See it: `pnpm --dir packs/wireframe dev` (the test page, light/dark switch). Check: the look on the page; the README’s Wireloom credit. Left: the release, on a tag of its own, which needs a release workflow (CI) and the first npm publish: your go.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T20:59:41Z",
+          "kind": "note",
+          "text": "Approved: Approved in review: the pack (`d2121e4`) and the test page fixes (`15b0004`, `445885e`, `8f9465b`). Left: the release.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T21:03:20Z",
+          "kind": "answer",
+          "text": "Release `@comp-markdown/wireframe` 0.1.0 on a tag of its own, as the Mermaid pack is? That means a release workflow (`release-wireframe.yml`, a copy of Mermaid’s for `wireframe-v*` tags), a RELEASING.md row, and the first npm publish by you (as Mermaid 0.1.0 was), then trusted publishing for later tags. Go now, or at the end-of-sprint release? → Release as recommended (a `wireframe-v*` workflow, then the first publish), now only if it depends on nothing in flight. It does: compmd main is 73 commits ahead of origin, with spec changes waiting for a revision cut and CMD-37 half built, and the tag needs main pushed. So it goes with the end-of-sprint release.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T21:03:31Z",
+          "kind": "outcome",
+          "text": "The pack is built and approved in review. Its release (a `wireframe-v*` workflow, a RELEASING.md row, the first npm publish by the user) goes with the end-of-sprint release, after the spec revision is cut and main pushed.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T20:47:30Z",
+          "to": "2026-11-17T20:59:41Z",
+          "outcome": "approved"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-11-17T20:59:41Z",
+          "to": "2026-11-17T21:03:20Z",
+          "on": "user"
+        }
+      ],
+      "started_at": "2026-11-17T21:03:31Z",
+      "started_by": "claude:e2fd71c2",
+      "completed_at": "2026-11-17T21:03:31Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "e9b67fa8-6cd1-8909-8449-d0802a354f17",
+      "number": 229,
+      "name": "Compiled code kept by its source (CompiledCache)",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [],
+      "description": "[Hosting](docs/hosting.md) decision 6: source the frames compile (a document's own, a live pack's) is kept by SHA-256 over the language, the runtime, the compiler's version and the source, in a `CompiledCache` the host gives (Cache Storage by default on the web; the app's data folder in desktop adapters), so the same component isn't compiled again in another document or view. Compiled output still runs where its source would.\n\n## Tests\nUnit and browser tests: a hit, a compiler upgrade that misses, a cache that throws.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "96a51bc0-f1d2-861d-9b36-2c0be2f4c8a2"
+      ],
+      "files": [
+        "sandbox/src/frame/compile.ts",
+        "sandbox/src/"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-17T09:17:39Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T04:39:30Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:44:39Z",
+      "notes": [
+        {
+          "at": "2026-11-17T04:44:39Z",
+          "kind": "review",
+          "text": "CompMD `03b8e5e`. `sandbox/src/compiled-cache.ts`: key = SHA-256 over language, runtime, `COMPILER` (compile/1 + sucrase/svelte versions, a test checks them against package.json), source; `cacheStorage()` default, `null` for none; a throwing cache is a miss. Browser test: a second runtime starts no compile frame. Not done: a desktop adapter’s data-folder cache (Tauri uses its webview’s Cache Storage for now).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T04:44:45Z",
+          "kind": "note",
+          "text": "Correction: the CompMD commit is `6e3f8af` (not `03b8e5e`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:28Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`6e3f8af`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:39Z",
+          "kind": "outcome",
+          "text": "Approved: compiled component code kept by its source in Cache Storage (`6e3f8af`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T04:44:39Z",
+          "to": "2026-11-17T09:17:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:17:39Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "04150ecc-312a-875d-b02d-a19f0221a7a0",
+      "number": 230,
+      "name": "@compmd/host, respond over the Fetch API",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [],
+      "description": "[Hosting](docs/hosting.md) decision 1: `respond(request)` over the Fetch API, the same contract as `compmd-host`'s (decision 8), for workers, Node and `@compmd/vite`'s dev server, which uses it. A conformance test runs the same request fixtures against both implementations.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "4c6934c8-27b4-87fa-8aa9-79f561ffd142"
+      ],
+      "files": [
+        "host-js/",
+        "vite/src/"
+      ],
+      "created_at": "2026-11-11T13:42:24Z",
+      "updated_at": "2026-11-17T09:24:26Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T04:45:26Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:55:30Z",
+      "notes": [
+        {
+          "at": "2026-11-17T04:55:30Z",
+          "kind": "review",
+          "text": "CompMD `a00175e`. New package `@compmd/host` (`host-js/`): `respond(request, bundle, store?)` over the Fetch API, `folderBundle` in `@compmd/host/node`. Shared cases `host/fixtures/respond/` run by both compmd-host and @compmd/host (24 cases; the `./` case is Rust-only, as URL parsers resolve it). `@compmd/vite` dev server serves through it. Not done: `release.yml` doesn’t publish @compmd/host yet, and its first npm publish needs your setup.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:14:47Z",
+          "kind": "note",
+          "text": "Reworked after the review (CompMD `3fff701`): `@compmd/host` decides with `compmd-host`’s `route`, compiled to WebAssembly (`compmd-host-wasm` in `host-js/`, 77 KB, the processor’s pinned wasm-bindgen, approved by the user); TypeScript only reads files. Both still run the 24 cases; CompMD ci passes.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:24:26Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, both rounds (`a00175e`, rework `3fff701`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:24:26Z",
+          "kind": "outcome",
+          "text": "Approved: `@compmd/host`, respond over the Fetch API, deciding with compmd-host’s `route` as WebAssembly (`3fff701`); the 24 shared cases. Left for the user: publishing it (release.yml, first npm publish).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T04:55:30Z",
+          "to": "2026-11-17T09:24:26Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:24:26Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "32fd6b2d-9d75-8d45-9f1b-d1e07fe04854",
+      "number": 235,
+      "name": "A host's own link schemes",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec"
+      ],
+      "description": "Found on 2026-11-16: a link in an application's document, `[Books](app:item/<id>)`, renders as plain text.\n\n## The gap\n\n- `@compmd/render`'s `safeUrl` keeps only relative, `http:`, `https:` and `mailto:` URLs, for every link, image and wiki link, and renders any other scheme as text.\n- The spec restricts schemes only for interpolated URLs (§8.1, W109). For a literal Markdown link it says nothing, so a host can't give the renderer a scheme of its own, such as an app's `app:item/…` (the application's design record), or the URL its `wikiLink` gives.\n\n## The change\n\n- **The spec:** a rule for literal link and wiki-link destinations. A renderer keeps relative, `https:`, `http:` and `mailto:` links, and the schemes its host names as its own; any other renders its text without the link. Schemes that run code (`javascript:`, `data:`, `vbscript:`) can never be named.\n- **The implementation:** an option in `@compmd/render`'s page and `@compmd/sandbox`'s `createSandbox`, the host's own link schemes, checked against that rule; a click on such a link reaches the host as any link does.\n- **The rest:** tests and docs, and a CompMD release. Spec changes and every push need the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "compmd-spec-v1.md",
+        "render/src/html.ts",
+        "render/src/markdown-views.ts",
+        "sandbox/src/sandbox.ts"
+      ],
+      "created_at": "2026-11-16T07:51:03Z",
+      "updated_at": "2026-11-17T10:56:32Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "notes": [
+        {
+          "at": "2026-11-17T02:39:21Z",
+          "kind": "review",
+          "text": "Spec §15 (`8bf5e82`): links, references and wiki links may use relative, https, http, mailto or a scheme the host names; `javascript`, `vbscript`, `data`, `blob`, `file` never. `linkSchemes` in `@compmd/render` and `@compmd/sandbox` (sent to every frame with its level; protocol schema updated). Images and raw HTML unchanged. Tests in both packages, both modes; CompMD ci passes. **Left after approval:** the CompMD release (your go).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T08:14:36Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, both rounds, with no comments (`8bf5e82`, `604041d`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:09:23Z",
+          "kind": "note",
+          "text": "The user (2026-11-17): no push or release now; the CompMD release comes at the end of the sprint, with everything waiting (fork, CompMD). CMD-235 is done once that release is out.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:56:23Z",
+          "kind": "answer",
+          "text": "Approved. Left: the CompMD release with `ownSchemes` and `ownImages` (`@compmd/render`, `@compmd/sandbox`), which needs pushing the fork and `compmd` first. Go for the push and the release now, or later with the sprint’s other CompMD work? → No release needed before the sprint ends: the task that needed it is in the backlog.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:56:32Z",
+          "kind": "review",
+          "text": "Approved in review earlier; nothing changed since. Only the release is left, at the end of the sprint.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:56:32Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (8bf5e82, 604041d); the user said to mark it done with the release at sprint end.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:56:32Z",
+          "kind": "outcome",
+          "text": "Built and approved (CompMD 604041d); it goes out with the end-of-sprint release.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T02:39:21Z",
+          "to": "2026-11-17T08:14:36Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-17T10:56:32Z",
+          "to": "2026-11-17T10:56:32Z",
+          "outcome": "approved"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-11-17T08:14:36Z",
+          "to": "2026-11-17T10:56:23Z",
+          "on": "user"
+        }
+      ],
+      "started_at": "2026-11-17T10:56:23Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T10:56:32Z",
+      "completed_at": "2026-11-17T10:56:32Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "5ae1b344-67ae-8b05-8960-3aa8f78d5b30",
+      "number": 236,
+      "name": "Working links in the packages' documentation, checked in CI",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [],
+      "description": "Asked by the user (2026-11-16): links in the crates' and npm packages' documentation are broken.\n\n## Change\n\n- **Fix them:** every link in each package's README and API docs works where people read it: on npmjs.com, crates.io and docs.rs, where a link relative to the repository doesn't resolve. Links to the repository's files point at GitHub; links to the guides and the spec at https://compmd.dev.\n- **Check them in CI,** so a broken link fails the build from now on: the READMEs, the docs (`cargo doc` output and the packages' docs) and the website's pages, with external links checked too and a small allow list for sites that refuse checkers.\n\n## Notes\n\nIn the `comp-markdown/compmd` submodule; CompMD never mentions any application. The fixed READMEs reach npm and crates.io with each package's next release. Each push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-16T17:33:32Z",
+      "updated_at": "2026-11-17T09:17:38Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T02:41:23Z",
+          "to": "2026-11-17T03:11:18Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T03:11:18Z",
+          "kind": "answer",
+          "text": "Fix: crates.io already resolves the READMEs’ relative links (checked compmd-host 0.7.1); npm is the one to fix. Either (a) rewrite the ~65 relative-link lines in the 13 published READMEs as absolute links (GitHub for files, compmd.dev for guides and spec), or (b) keep them relative, which reads best on GitHub, and have each npm package’s `prepack` write them absolute in the published copy. Recommended: (a), simpler and right everywhere. → Option (a): absolute links, in the READMEs and in the API docs too (Rust doc comments shown on docs.rs, TSDoc in the npm packages), since the user saw broken links in crates’ class and method docs as well.; Checker: our own Node script with no dependency (relative links resolve to files in the repo; absolute GitHub links point at files that exist; external links fetched), or `lychee`, a new dependency (a Rust binary in CI). Recommended: our own script. → Use the best-practice tool, not our own: lychee (its GitHub Action in CI, the binary locally), plus rustdoc’s broken_intra_doc_links lint for Rust doc links.; CI: the offline part goes in `cargo make ci`; external links need the network, so as their own job in `.github/workflows/`, weekly and on pushes to main, which needs your go to change the workflow. OK? → The external link check runs only on pushes to main for now.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T04:21:41Z",
+          "kind": "review",
+          "text": "CompMD `d70c755`: 75 README links made absolute (GitHub `blob/main`, spec on compmd.dev); rustdoc denies broken intra-doc links, `docs` task in `ci`; `compmd-host` docs.rs all-features. lychee: `cargo make links` offline, CI `links` job on pushes to main. No API doc comment had a relative link. CI job itself unverified until a push.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:28Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`d70c755`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:38Z",
+          "kind": "outcome",
+          "text": "Approved: absolute links in the published READMEs, rustdoc denies broken intra-doc links, lychee in CI on pushes (`d70c755`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T03:14:21Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:21:41Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T04:21:41Z",
+          "to": "2026-11-17T09:17:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:17:38Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "ef24dfa6-79f7-8f32-83c7-b2abcbbf4c3f",
+      "number": 237,
+      "name": "Every package's documentation links to compmd.dev at its first mention of CompMD",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [],
+      "description": "Asked by the user (2026-11-16): in each crate's and npm package's documentation (its README, and its crate or module docs), the first mention of CompMD links to https://compmd.dev, preferably in the first sentence.\n\n## Notes\n\nIn the `comp-markdown/compmd` submodule; CompMD never mentions any application. The link checker from the links task keeps the links working. They reach npm and crates.io with each package's next release. Each push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-16T17:33:32Z",
+      "updated_at": "2026-11-17T09:17:39Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "started_at": "2026-11-17T04:55:30Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T04:57:06Z",
+      "notes": [
+        {
+          "at": "2026-11-17T04:57:06Z",
+          "kind": "review",
+          "text": "CompMD `144b7b3`: 13 READMEs (all published packages; the Mermaid pack’s already linked) and 4 published crates’ docs (compmd, compmd-host, compmd-pack, tauri-plugin-compmd) link their first CompMD to https://compmd.dev/, in the first sentence. `cargo make links` 0 errors, `cargo doc` clean. TS entry files have only `//` comments, which npm doesn’t show, so they were left.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:29Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`144b7b3`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:17:39Z",
+          "kind": "outcome",
+          "text": "Approved: every package links CompMD to compmd.dev at its first mention (`144b7b3`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T04:57:06Z",
+          "to": "2026-11-17T09:17:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:17:39Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "ee0ca4d6-3518-8350-b798-e7faf3fa0047",
+      "number": 238,
+      "name": "The spec gets a version number",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Asked by the user (2026-11-16): start giving the spec a version number. Today it says **Version 1, draft** and its date of last change, with a changelog.\n\n## Decide with the user\n\n- The numbering: how a draft is numbered on the way to version 1 (for example `1.0-draft.N`), and after it, so it matches the document versions the spec defines (`md.version`: a major version, and minor versions that only add).\n- How it relates to the packages' versions (0.7.x today): one number, or the spec on its own.\n- Where it shows: the spec's header, the changelog's entries, git tags, the website, and the registry spec beside it (`compmd-registry-v1.md`).\n\n## Then\n\nWrite it into the spec and its changelog, and the website.\n\n## Notes\n\nIn the `comp-markdown/compmd` submodule; CompMD never mentions any application. Spec changes and each push need the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "compmd-spec-v1.md",
+        "CHANGELOG.md"
+      ],
+      "created_at": "2026-11-16T17:33:32Z",
+      "updated_at": "2026-11-17T18:10:05Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "with": "user",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T01:51:23Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "blocks": [
+        {
+          "from": "2026-11-17T11:06:16Z",
+          "to": "2026-11-17T16:42:53Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-17T16:49:04Z",
+          "to": "2026-11-17T16:55:22Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T16:42:53Z",
+          "kind": "answer",
+          "text": "Numbering, proposed: MAJOR.MINOR as md.version has it; drafts on the way to 1.0 are 1.0-draft.N, N going up with each dated changelog entry, the 13 past entries numbered in order (today would be 1.0-draft.13); after 1.0, minor versions only add (1.1), breaking is 2.0. OK? → 1.0-draft.N is good, with a git tag for each draft revision (the user).; Packages, proposed: their own numbers (0.7.x), each README and the processor docs saying which spec version they implement, as CommonMark implementations do. OK, or one number for all? → Spec and implementations evolve independently: the spec never shows an implementation version; each implementation clearly shows the spec version it implements (the user).; Where it shows, proposed: the spec header (Version 1.0-draft.13, last changed DATE; the header today still says 2026-11-03), each changelog heading, a git tag spec-v1.0-draft.N, the website spec page, and the registry spec on the same scheme with its own N. OK? → As proposed; the Pages workflow runs on release tags only (the user).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T16:55:22Z",
+          "kind": "answer",
+          "text": "Built (CompMD d9cd35f). Make the release check the spec revision: release.yml fails unless compmd::SPEC_VERSION is the spec header revision at the tagged commit (recommended), or check it on every CI run, which keeps the spec and the code in lock step? → At release (the user): spec changes can be made and checked locally before the code follows.; Draft tags: set spec-v1.0-draft.N when pushing, on the last commit of that dated entry (a day can add to its entry), starting with spec-v1.0-draft.13 at the end-of-sprint push. OK? → Tags at push time, on the last commit of the entry (in RELEASING.md).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T16:55:23Z",
+          "kind": "review",
+          "text": "CompMD d9cd35f and 64ea709: 1.0-draft.13 in the spec, registry companion and changelog headings; SPEC_VERSION in the crate and @compmd/processor, READMEs, kept equal by tests; the spec page names its draft; Pages skips draft tags; release.yml refuses a release whose SPEC_VERSION is not the spec revision. Tag spec-v1.0-draft.13 at the end-of-sprint push.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T17:09:13Z",
+          "kind": "note",
+          "text": "Revised as the user asked (CompMD 496b05f): changes go under Unreleased; the spec is dirty while it differs from its revision tag; cargo make spec-revision cuts and tags the next; spec-check fails a push to main and a release while dirty, local ci does not. Tag spec-v1.0-draft.13 set locally.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T18:10:04Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (CompMD d9cd35f, 64ea709, 496b05f).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T18:10:05Z",
+          "kind": "outcome",
+          "text": "Spec 1.0-draft.N with revisions cut before a push and tagged; SPEC_VERSION in the implementations; the release checks both. Tag spec-v1.0-draft.13 local, pushed with the sprint.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T16:55:22Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T16:55:23Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T16:55:23Z",
+          "to": "2026-11-17T18:10:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T18:10:05Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1e886-49b6-7487-ab56-31c6404e9b15",
+      "name": "Website: the landing page's examples in two columns, their text above",
+      "type": "polish",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the user (2026-11-17): the landing page's *What it adds* section shows each example in three columns (its title and text, the document, the page it renders), which leaves the document and the page narrow.\n\n## Change\n\n- Each feature's title and text (`.about` in `website/src/App.svelte`) goes right above its example, full width.\n- The example (`Example.svelte`) below it has two columns: the document and the page it renders, each with half the width.\n- On a phone, as now, one column.\n\n## Checks\n\n- Light and dark, desktop and phone; the live examples (the input, the frame) still work.\n- The site check passes (`pnpm --dir website check`), with its budgets.\n\nCompMD never mentions any application. Each push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/src/App.svelte",
+        "website/src/Example.svelte"
+      ],
+      "created_at": "2026-11-17T08:01:17Z",
+      "updated_at": "2026-11-17T09:55:35Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T08:01:17Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 239,
+      "started_at": "2026-11-17T09:45:17Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T09:49:24Z",
+      "notes": [
+        {
+          "at": "2026-11-17T09:49:24Z",
+          "kind": "review",
+          "text": "CompMD `a2bd80a`: each feature’s title and text above its example, full width (text up to 46rem), the document and its page half the width each; stacked on a phone as before. Site check passes (53.7 KB, 868 ms).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:55:35Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, with no comments (`a2bd80a`).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T09:55:35Z",
+          "kind": "outcome",
+          "text": "The landing page’s examples: text above, the document and its page half the width each (`a2bd80a`).",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T09:49:24Z",
+          "to": "2026-11-17T09:55:35Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T09:55:35Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1e90c-637d-719f-99da-855b7abce449",
+      "name": "Editor support, the design (tree-sitter, TextMate, a language server)",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [],
+      "description": "Asked by the user (2026-11-17): one design for CompMD in editors, replacing `docs/tree-sitter.md`, reviewed before anything is built.\n\n## What it decides\n\n- The tree-sitter grammar (CMD-20), the TextMate grammar (CMD-21) and the language server, and what they share: one definition of the syntax's tokens, one set of token names (captures, scopes, semantic tokens), one injection table, one test set from the spec and the conformance set.\n- Content languages through [content-languages.md](docs/content-languages.md) (CMD-132): a pack's grammars injected into its renderer's blocks, the processor's blocks handed to the writer's language servers.\n- The editors: VS Code, Neovim, Helix, Zed, Emacs, and each one's package.\n- The repositories: `comp-markdown/compmd-grammars` for both grammars and what they share, a repository of its own for each editor package.\n\n## Notes\n\nCompMD never mentions any application.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-11-17T10:27:45Z",
+      "updated_at": "2026-11-17T10:58:18Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T10:27:45Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 240,
+      "started_at": "2026-11-17T10:30:29Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T10:32:32Z",
+      "notes": [
+        {
+          "at": "2026-11-17T10:32:32Z",
+          "kind": "review",
+          "text": "Design in `docs/editor-support.md` (CompMD `ec8a166`), reviewed.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:58:18Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, round 2 (ec8a166, dc453d4, bb2b8aa).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T10:58:18Z",
+          "kind": "outcome",
+          "text": "Editor-support design approved; its parts are CMD-20, CMD-21, CMD-22 to CMD-35.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T10:32:32Z",
+          "to": "2026-11-17T10:58:18Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T10:58:18Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1e930-7ec8-7010-b8ea-4e7507342c75",
+      "name": "Cargo deny fails on chrono and chrono-tz, now unmaintained",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [],
+      "description": "Found on 2026-11-17 by `cargo make ci` in CompMD: two new advisories, RUSTSEC-2026-0543 (`chrono` is unmaintained) and RUSTSEC-2026-0555 (`chrono-tz` is unmaintained), with no safe upgrade. Both come only through `cel` 0.15.0, a dev-dependency of the `compmd` crate (the CEL implementation the tests compare against), so nothing released depends on them. `cargo deny` fails the advisories check, so CI fails on every push until it is settled.\n\n## Options\n\n- Ignore the two advisories in `deny.toml`, with the reason (dev-only, through `cel`), until `cel` moves off `chrono`.\n- Drop or replace the `cel` dev-dependency.\n\nThe choice is the user's: it changes the project's dependency policy.\n\nCompMD never mentions any application.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "deny.toml"
+      ],
+      "created_at": "2026-11-17T11:07:11Z",
+      "updated_at": "2026-11-17T16:42:34Z",
+      "created_by": "claude:e2fd71c2",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T11:07:11Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 241,
+      "blocks": [
+        {
+          "from": "2026-11-17T11:07:18Z",
+          "to": "2026-11-17T16:42:25Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T16:42:25Z",
+          "kind": "answer",
+          "text": "cargo deny fails on two new unmaintained advisories (chrono, chrono-tz), reached only through the cel dev-dependency. Ignore both in deny.toml with that reason (recommended, until cel moves off chrono), or drop or replace the cel dev-dependency? → Ignore both, clearly marked as the CEL tests oracle, kept to cel dependencies (the user, 2026-11-17).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T16:42:34Z",
+          "kind": "outcome",
+          "text": "Both advisories ignored in deny.toml with the oracle reason, and bans keep chrono and chrono-tz to cel (CompMD dcfa07b); cargo deny passes.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T16:42:25Z",
+      "started_by": "claude:e2fd71c2",
+      "completed_at": "2026-11-17T16:42:34Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1ea82-97b5-7068-871a-3ddb1c871436",
+      "name": "@compmd/blog, a blog in CompMD",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the user in the blog review (2026-11-17): a small tool anyone can use to make a blog of CompMD documents, which the CompMD website's blog (CMD-13) uses first.\n\n## The design\n\n[docs/blog-tool.md](docs/blog-tool.md), reviewed with the user before it is built: the name, the folder it reads, `compmd-blog dev` and `build`, the pages (posts, tags, an Atom feed), rendering at build time with CompMD's packages, one stylesheet and one layout, comments from giscus or Disqus, and where it lives.\n\n## Then\n\nBuild it as a workspace package with `npm create @compmd/blog`, with its tests and budgets.\n\nCompMD never mentions any application. Each push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/blog-tool.md"
+      ],
+      "created_at": "2026-11-17T17:16:29Z",
+      "updated_at": "2026-11-17T19:44:28Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T17:16:29Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 242,
+      "notes": [
+        {
+          "at": "2026-11-17T17:45:48Z",
+          "kind": "note",
+          "text": "Design approved in review (docs/blog-tool.md, CompMD 6ef1899, 7718ec5): package @compmd/blog, command cblo (also compmd-blog), cblo new/dev/build, posts.json, giscus only. Next: build it.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:10:04Z",
+          "kind": "review",
+          "text": "CompMD af14097 (static site), fbf60a7 (create-blog), f152d62 (live components), 622efc4 (browser tests), and the budget and release commit after it. 25 tests pass in Node, Chrome and WebKit. Paint timing not measured; first npm versions of both packages by hand at the release.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:44:27Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, second round, no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:44:28Z",
+          "kind": "outcome",
+          "text": "@compmd/blog (cblo) and @compmd/create-blog, approved in review; first publish at the end-of-sprint release.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T17:47:00Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T19:10:04Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T19:10:04Z",
+          "to": "2026-11-17T19:44:27Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T19:44:28Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1eab5-cefd-728b-9f6e-a5fc73b3323f",
+      "name": "The wireframe language, designed",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Step 1 of [B in the wireframes design](docs/wireframe-pack.md#what-b-takes), with F2's language (the user, 2026-11-17): Wireloom's syntax, as its examples and documentation show it on 2026-11-17, written down as the language of ```` ```wireframe ```` blocks, reviewed before it is built.\n\n- Its grammar in ABNF: an outline, one part per line, a line ending in `:` taking indented children; positional arguments, then attributes, then flags.\n- The parts the pack draws first and their attributes, and how each is drawn as HTML and CSS; the rest named for later.\n- Its errors, each with its line and column, as W118 reports them.\n- Real example documents, which the parser's and the drawing's tests then use.\n- Where ours differs from Wireloom's, said.\n\nCompMD never mentions any application.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "fa6143ea-f675-855e-a792-78a8f6185160"
+      ],
+      "files": [
+        "docs/wireframe-pack.md"
+      ],
+      "created_at": "2026-11-17T18:12:25Z",
+      "updated_at": "2026-11-17T19:07:45Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T18:12:25Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 243,
+      "blocks": [
+        {
+          "from": "2026-11-17T18:47:51Z",
+          "to": "2026-11-17T19:00:58Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-17T19:00:58Z",
+          "kind": "answer",
+          "text": "Existing languages analysed (docs/wireframe-pack.md, Appendix C, CompMD 0e9158b): none mature, all idle since May. Go with F2 (Wireloom syntax written down in ABNF, our own parser and HTML drawing, no runtime dependency), F1 (wrap Wireloom, pinned), or B as decided? → F2 (the user): Wireloom syntax written down as our grammar, our parser and HTML drawing; the fence stays wireframe; the pack README credits Wireloom briefly.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:03:11Z",
+          "kind": "review",
+          "text": "docs/wireframe-language.md (CompMD 83c5d43), with the F2 decision in wireframe-pack.md (b22798d): Wireloom syntax as our ABNF grammar, a superset of it; the parts drawn first; HTML/CSS drawing; W118 errors; examples; differences from Wireloom.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:07:44Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (CompMD b22798d, 83c5d43).",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:07:45Z",
+          "kind": "outcome",
+          "text": "The wireframe language accepted: docs/wireframe-language.md.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "started_at": "2026-11-17T19:01:20Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T19:03:11Z",
+      "reviews": [
+        {
+          "from": "2026-11-17T19:03:11Z",
+          "to": "2026-11-17T19:07:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T19:07:45Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1eab5-cefd-728b-9f6e-a5fd680f8a9a",
+      "name": "The wireframe language's parser",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Step 2 of [B in the wireframes design](docs/wireframe-pack.md#what-b-takes): the text of a ```` ```wireframe ```` block to an outline of parts, as the language's design (CMD-243) says, with each error's line and column; tested on the design's examples and on broken input. In `packs/wireframe/`.\n\nCompMD never mentions any application.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1eab5-cefd-728b-9f6e-a5fc73b3323f"
+      ],
+      "files": [
+        "packs/wireframe/src/"
+      ],
+      "created_at": "2026-11-17T18:12:25Z",
+      "updated_at": "2026-11-17T19:44:01Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T18:12:25Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 244,
+      "started_at": "2026-11-17T19:20:22Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T19:24:45Z",
+      "notes": [
+        {
+          "at": "2026-11-17T19:24:45Z",
+          "kind": "review",
+          "text": "Parser in packs/wireframe/src (CompMD 9706538): lines.ts, parts.ts, parse.ts, errors.ts; 8 tests on the language examples and broken input, every error with line and column. The pack folder written by create-pack; its component replaced in CMD-245 and CMD-221.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:43:53Z",
+          "kind": "note",
+          "text": "Approved: Approved in review, second round, no comments.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T19:44:01Z",
+          "kind": "outcome",
+          "text": "The wireframe parser, approved in review; the language moved into the pack as LANGUAGE.md.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T19:24:45Z",
+          "to": "2026-11-17T19:43:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T19:44:01Z",
+      "completed_by": "claude:e2fd71c2"
+    },
+    {
+      "id": "01a1eab5-cefd-728b-9f6e-a5fe3d3cf7dd",
+      "name": "The wireframe language's drawing, as HTML and CSS",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Step 3 of [B in the wireframes design](docs/wireframe-pack.md#what-b-takes): the parsed outline to HTML laid out with CSS (a row a flex row, a grid a CSS grid, a screen a sized box), each part a small function; the sketch look in CSS, greys from the host's tokens, light and dark by the page's scheme, and printed. In `packs/wireframe/`.\n\nCompMD never mentions any application.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1eab5-cefd-728b-9f6e-a5fd680f8a9a"
+      ],
+      "files": [
+        "packs/wireframe/src/"
+      ],
+      "created_at": "2026-11-17T18:12:25Z",
+      "updated_at": "2026-11-17T20:41:24Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:e2fd71c2",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T18:12:25Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 245,
+      "started_at": "2026-11-17T19:45:06Z",
+      "started_by": "claude:e2fd71c2",
+      "review_requested_at": "2026-11-17T20:06:32Z",
+      "notes": [
+        {
+          "at": "2026-11-17T20:06:32Z",
+          "kind": "review",
+          "text": "Commit `62f038a` in compmd: `draw.ts` (with `containers.ts`, `controls.ts`, `dom.ts`) and `style.ts`, tested on LANGUAGE.md’s three examples. Check: the look in a page once CMD-221 wires it in; LANGUAGE.md decision 5 now reads a row’s `align` as Wireloom does (along the row; `justify` wins), not `align-items`.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T20:41:16Z",
+          "kind": "note",
+          "text": "Approved: Approved in review (with a test file per module, `4383025`); the look is reviewed once CMD-221 wires it in.",
+          "by": "claude:e2fd71c2"
+        },
+        {
+          "at": "2026-11-17T20:41:24Z",
+          "kind": "outcome",
+          "text": "The wireframe drawn as HTML and CSS (`62f038a`, tests `4383025`), approved in review.",
+          "by": "claude:e2fd71c2"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-17T20:06:32Z",
+          "to": "2026-11-17T20:41:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-17T20:41:24Z",
+      "completed_by": "claude:e2fd71c2"
     }
   ]
 }
