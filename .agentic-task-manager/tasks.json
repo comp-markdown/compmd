@@ -23169,23 +23169,24 @@
     },
     {
       "id": "01a23396-6424-7161-aa4b-81fe47961436",
-      "name": "Contributor licence agreement: the hosted CLA Assistant bot on comp-markdown",
+      "name": "Contributions under the Developer Certificate of Origin, in place of the CLA",
       "type": "infra",
       "priority": "P1",
       "labels": [
         "licence"
       ],
-      "description": "Contributions to CompMD's repositories are made under [the individual CLA](CLA.md), which lets the maintainer relicense them and assign the agreement (CMD-521 moved the code to the Apache License 2.0 and wrote the CLA). This task puts it in force with the hosted CLA Assistant (cla-assistant.io), set up once for the whole `comp-markdown` organisation, so it covers `compmd`, `compmd-grammars` and `index`.\n\n## Already done (CMD-521)\n\n- `CLA.md`: the agreement, modelled on Apache's ICLA. Its section 6 says how to sign with the hosted bot: a link in the bot's comment, sign in with GitHub, sign there; the `license/cla` check then passes, and a new version is signed on the next pull request.\n- `CONTRIBUTING.md`, and the READMEs of the root, `compmd-grammars` and `index`, point to it.\n\n## Steps (the maintainer's, on GitHub and cla-assistant.io)\n\n1. **A lawyer reads `CLA.md`.** Before linking it: the bot tracks the gist, and a change after linking asks every signer to sign again. Any change lands in `CLA.md` here first.\n2. **The gist.** At gist.github.com, a public gist `CompMD-CLA.md` with the text of `CLA.md` as it is in the repository.\n3. **Sign in at cla-assistant.io** with GitHub, granting it access to the `comp-markdown` organisation (or later, GitHub → Settings → Applications → Authorized OAuth Apps → CLA assistant → grant).\n4. **Link it.** *Configure CLA*: the organisation `comp-markdown` (not one repository), the gist's URL, *Link*.\n5. **The allowlist:** `dependabot[bot]`, `github-actions[bot]` and any other bot that opens pull requests.\n6. **Optional fields:** a `metadata` file in the gist asks for name, email or employer at signing (CLA Assistant's documentation has its format). The GitHub login is enough for an individual CLA.\n7. **Required check.** In each of the three repositories, the rule on `main` requires the status check `license/cla`; until then an unsigned pull request can be merged.\n8. **A test.** A small pull request: the bot comments with the link and the check is pending; the maintainer signs (once, as a contributor too) and it passes. A pull request from a second account shows what an outside contributor sees.\n\n## Afterwards\n\n- A change to the CLA is made in `CLA.md` and the gist together; the bot asks for the new version.\n- The signatures are kept by cla-assistant.io and can be exported from its dashboard.\n\n## Done when\n\nThe CLA is linked for the organisation, the check is required on `main` in all three repositories, and a test pull request showed the bot's link and a passing check after signing. If the lawyer's reading changes `CLA.md`, that change is committed here and the gist matches it.",
+      "description": "Decided by the maintainer on 2026-12-02, in place of the CLA of CMD-521: contributions are made under the **Developer Certificate of Origin** (DCO), a `Signed-off-by:` line on each commit. CompMD's core stays under the Apache License 2.0 for good; paid features, if any, live in separate repositories the maintainer writes. Apache 2.0 already gives what the CLA was for: contributions come in under its terms (§5), with a patent licence (§3), and anyone, the maintainer and a future company included, may use them in a closed product. The CLA's right to relicense contributions, which discourages contributors, isn't needed. A CLA would come back only if the core were ever to be dual-licensed or moved to a source-available licence; contributions made before then would need their authors' consent.\n\n## In the repositories\n\n- `CLA.md` goes.\n- `CONTRIBUTING.md`: how to sign off (`git commit -s`, a real name and an email the contributor uses), what the sign-off certifies ([developercertificate.org](https://developercertificate.org/), version 1.1), and that contributions come in under the Apache License 2.0 (the spec's text under CC BY 4.0).\n- The READMEs that point to the CLA (this repository's, `compmd-grammars`' and `compmd-index`'s) point to the DCO section of `CONTRIBUTING.md`; the submodules are pushed before this repository points to them.\n\n## On GitHub (the maintainer's)\n\n1. **A lawyer's quick look** at the approach and `CONTRIBUTING.md`'s section.\n2. **The DCO app** (github.com/apps/dco) installed for the `comp-markdown` organisation, on `compmd`, `compmd-grammars` and `index`.\n3. **Required check:** on each repository's `main` rule, the status check `DCO`, so a pull request with a commit not signed off can't be merged.\n4. **A test:** a pull request with an unsigned commit fails the check and says how to fix it (`git commit --amend --signoff`, or `git rebase --signoff`); signed off, it passes.\n\n## Done when\n\n`CLA.md` is gone, `CONTRIBUTING.md` and the three READMEs describe the DCO, the app is installed with its check required on `main` in the three repositories, and a test pull request showed the check failing and passing.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "CLA.md",
-        "CONTRIBUTING.md"
+        "CONTRIBUTING.md",
+        "README.md"
       ],
       "created_at": "2026-12-01T21:50:23Z",
-      "updated_at": "2026-12-01T21:50:23Z",
+      "updated_at": "2026-12-02T23:56:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23196,7 +23197,9 @@
       ],
       "sprint": "Packs 2: the basics, and data",
       "with": "user",
-      "number": 522
+      "number": 522,
+      "started_at": "2026-12-02T23:56:57Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a233ac-f9b1-741a-beee-ac433e3c99b9",
@@ -24008,7 +24011,7 @@
       "description": "Asked by the maintainer on 2026-12-02: the list of posts (`@compmd/blog`'s `listPage`, and the tags' pages, which list posts too) shows a post's own `socialImage` in its entry, when it has one and it isn't the blog's `defaultSocialImage`; a post without one shows no picture, rather than the site's card again and again.\n\n## Change\n- `npm-packages/blog/src/pages.ts`: the entry's picture, linked to the post (the title's link stays the one a screen reader follows: the picture's link is hidden from it and out of the tab order), its `alt` empty since the title says what the post is, lazy, at the card's 1200 by 630.\n- The blog's styles (`@compmd/blog`'s own, and the website's `blog/theme.css` if it styles the list): the picture beside the text on a wide page, above it on a phone, rounded as the site's cards are.\n- `docs/blog-tool.md` (decision 4, the list) and `website/docs/blog.md` say so.\n\n## Tests\n`pages.test.ts`: an entry with its own image shows it, linked; one with the default's, or none, shows none. The site check on `/blog/`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/blog/src/pages.ts",
@@ -24016,7 +24019,7 @@
         "docs/blog-tool.md"
       ],
       "created_at": "2026-12-02T23:53:55Z",
-      "updated_at": "2026-12-02T23:53:55Z",
+      "updated_at": "2026-12-02T23:56:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24028,7 +24031,24 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 537,
       "started_at": "2026-12-02T23:53:55Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "815f62c25333febc377d5c23b3fa20cb287c3ddb",
+      "code_reviews": [
+        {
+          "id": "01a2392f-fab5-7595-bd33-605b0c998c96",
+          "ref": "CR-289"
+        }
+      ],
+      "review_requested_at": "2026-12-02T23:56:15Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-02T23:56:15Z",
+          "kind": "review",
+          "text": "CR-289: The blog's list shows each post's own social image",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

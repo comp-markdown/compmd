@@ -167,4 +167,4 @@ Copyright © 2026 Hakan Serce.
 - The specification text: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), in [`LICENSE`](LICENSE).
 - The conformance set and any code: [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0), in [`LICENSE-CODE`](LICENSE-CODE), with [`NOTICE`](NOTICE). Versions released before 0.15.0 are under MIT, as they were published.
 
-Contributions are welcome under the [contributor licence agreement](CLA.md): [`CONTRIBUTING.md`](CONTRIBUTING.md) says how.
+Contributions are welcome, each commit signed off with the [Developer Certificate of Origin](https://developercertificate.org/): [`CONTRIBUTING.md`](CONTRIBUTING.md) says how.
