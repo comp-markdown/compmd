@@ -293,24 +293,38 @@ async function landingPage(browser: Browser): Promise<void> {
     const frames = await proof.locator("iframe").count();
     return Array.from({ length: frames }, (_, index) => proof.frameLocator(`iframe >> nth=${String(index)}`).locator(selector));
   };
-  const [meter] = await inFrames("Components of your own", "progress");
-  check((await meter?.getAttribute("value")) === "72", `the JSX example didn't render 72 in the sandbox`);
-  const [diagram] = await inFrames("Code renderers", 'svg[aria-label="Draft, then review, then published"] text');
-  const steps = (await diagram?.allTextContents()) ?? [];
-  check(steps.join(" ") === "Draft Review Published", `the code renderer example drew "${steps.join(", ")}" in the sandbox`);
-  const weeks = (await Promise.all((await inFrames("Components in a table cell", "svg[role=img] path")).map((paths) => paths.count()))).reduce((sum, count) => sum + count, 0);
-  check(weeks === 3, `the table drew ${String(weeks)} cities' weeks in the sandbox, not 3`);
-  // Nothing of an example is cut: its box holds its page, and each frame its component.
-  const cut: string[] = [];
-  for (const title of ["Components of your own", "Code renderers", "Components in a table cell"]) {
-    const proof = await sandboxed(title);
-    const [inner, box] = await proof.evaluate((element) => [element.scrollHeight, element.clientHeight]);
-    if (inner > box) cut.push(`"${title}", its page ${String(inner)}px tall in a ${String(box)}px box`);
-    for (const html of await inFrames(title, "html")) {
-      const [drawn, frame] = await html.evaluate((root) => [root.scrollHeight, root.clientHeight]);
-      if (drawn > frame) cut.push(`"${title}", a component ${String(drawn)}px tall in a ${String(frame)}px frame`);
+  /** `read` again until `done` holds or 15 s pass: each use's frame draws in its own time after the page shows. */
+  const until = async <T>(read: () => Promise<T>, done: (value: T) => boolean): Promise<T> => {
+    const end = Date.now() + 15_000;
+    let value = await read();
+    while (!done(value) && Date.now() < end) {
+      await page.waitForTimeout(250);
+      value = await read();
     }
-  }
+    return value;
+  };
+  const meter = await until(async () => (await inFrames("Components of your own", "progress"))[0]?.getAttribute("value"), (value) => value === "72");
+  check(meter === "72", `the JSX example rendered ${String(meter)} in the sandbox, not 72`);
+  const steps = await until(async () => ((await inFrames("Code renderers", 'svg[aria-label="Draft, then review, then published"] text'))[0]?.allTextContents()) ?? [], (texts) => texts.join(" ") === "Draft Review Published");
+  check(steps.join(" ") === "Draft Review Published", `the code renderer example drew "${steps.join(", ")}" in the sandbox`);
+  const countWeeks = async () => (await Promise.all((await inFrames("Components in a table cell", "svg[role=img] path")).map((paths) => paths.count()))).reduce((sum, count) => sum + count, 0);
+  const weeks = await until(countWeeks, (count) => count === 3);
+  check(weeks === 3, `the table drew ${String(weeks)} cities' weeks in the sandbox, not 3`);
+  // Nothing of an example is cut: its box holds its page, and each frame its component, once each frame has its size.
+  const cutNow = async () => {
+    const cut: string[] = [];
+    for (const title of ["Components of your own", "Code renderers", "Components in a table cell"]) {
+      const proof = await sandboxed(title);
+      const [inner, box] = await proof.evaluate((element) => [element.scrollHeight, element.clientHeight]);
+      if (inner > box) cut.push(`"${title}", its page ${String(inner)}px tall in a ${String(box)}px box`);
+      for (const html of await inFrames(title, "html")) {
+        const [drawn, frame] = await html.evaluate((root) => [root.scrollHeight, root.clientHeight]);
+        if (drawn > frame) cut.push(`"${title}", a component ${String(drawn)}px tall in a ${String(frame)}px frame`);
+      }
+    }
+    return cut;
+  };
+  const cut = await until(cutNow, (found) => found.length === 0);
   check(cut.length === 0, `examples cut: ${cut.join("; ")}`);
 
   // The site's own stars, trusted, in this page: a click sets the document's input.
