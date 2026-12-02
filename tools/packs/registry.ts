@@ -17,9 +17,24 @@ export const packageUrl = (name: string): string => `${REGISTRY}/${name.replace(
  * await versionsOf("@comp-markdown/mermaid"); // ["0.0.0-stage", "0.1.0", …]
  */
 export async function versionsOf(name: string, fetch: Fetch = globalThis.fetch): Promise<string[]> {
+  return (await publishedOf(name, fetch)).map(({ version }) => version);
+}
+
+/** A version the registry has, and its deprecation message when it deprecates it. */
+export interface Published {
+  version: string;
+  deprecated?: string;
+}
+
+/**
+ * The versions the registry has of `name`, each with its deprecation; empty when it has no such package.
+ *
+ * @throws Error when the registry answers anything but the package or "not found".
+ */
+export async function publishedOf(name: string, fetch: Fetch = globalThis.fetch): Promise<Published[]> {
   const response = await fetch(packageUrl(name));
   if (response.status === 404) return [];
   if (!response.ok) throw new Error(`the registry answered ${String(response.status)} for ${name}`);
-  const { versions = {} } = (await response.json()) as { versions?: Record<string, unknown> };
-  return Object.keys(versions);
+  const { versions = {} } = (await response.json()) as { versions?: Record<string, { deprecated?: unknown }> };
+  return Object.entries(versions).map(([version, { deprecated }]) => (typeof deprecated === "string" && deprecated !== "" ? { version, deprecated } : { version }));
 }
