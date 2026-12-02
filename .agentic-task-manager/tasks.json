@@ -21941,13 +21941,13 @@
       "description": "I7 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 6, in `comp-markdown/index`: `@compmd/core`'s and `@compmd/basics`' entries from the processor the script depends on, marked built in, written when its version is new; the basics' demos (CMD-12 wrote them in `npm-packages/sandbox/src/basics/demos/`).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-1940b05f78fe"
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-02T18:18:01Z",
+      "updated_at": "2026-12-02T18:27:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 506,
@@ -21964,6 +21964,10 @@
         {
           "id": "01a237b4-7be6-71ae-966e-5f881ac26b3f",
           "ref": "CR-284"
+        },
+        {
+          "id": "01a23800-1ffd-70d0-abd0-c5a572f9e5e8",
+          "ref": "CR-285"
         }
       ],
       "notes": [
@@ -21978,6 +21982,24 @@
           "kind": "note",
           "text": "Approved: in CR-284 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T18:24:22Z",
+          "kind": "review",
+          "text": "CR-285: The built-ins demos and pictures",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T18:27:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-285 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T18:27:46Z",
+          "kind": "outcome",
+          "text": "Built-ins entries from the processor, with demos and pictures (one per component) from the index builtins folder (CR-284, CR-285 approved).",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -21985,8 +22007,17 @@
           "from": "2026-12-02T17:01:44Z",
           "to": "2026-12-02T18:17:55Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-02T18:24:22Z",
+          "to": "2026-12-02T18:27:39Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "commit": "aec8b3aeb5fd3bfd7174c1266b67ec1b860f4186",
+      "review_requested_at": "2026-12-02T18:24:22Z",
+      "completed_at": "2026-12-02T18:27:46Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-19426d740ffe",
@@ -21999,13 +22030,13 @@
       "description": "I8 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 14, in `comp-markdown/index`: a GitHub Actions workflow, hourly, when the listing changes and by hand, that runs the builder and publishes to GitHub Pages, with its report as the run's summary. No server.\n\nIt grows the first deploy's `.github/workflows/pages.yml` (CMD-526), which publishes `site/` as it is: the builder's output joins `site/` (the page at `/` and `v1/index.html`), and the empty `site/v1/packs.json` and `names.json` go once the builder writes them.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-1940b05f78fe"
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-02T16:56:32Z",
+      "updated_at": "2026-12-02T18:28:11Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 507,
@@ -22025,15 +22056,35 @@
         }
       ],
       "review_requested_at": "2026-12-02T16:56:32Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-02T16:56:32Z",
           "kind": "review",
           "text": "CR-282: The index publishing workflow",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T18:28:00Z",
+          "kind": "note",
+          "text": "Approved: in CR-282 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T18:28:11Z",
+          "kind": "outcome",
+          "text": "The index publishing workflow, hourly and on changes, from and to the published branch (CR-282 approved).",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T16:56:32Z",
+          "to": "2026-12-02T18:28:00Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T18:28:11Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-194388b85d62",
@@ -22046,13 +22097,13 @@
       "description": "I9 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 10, in `comp-markdown/index`: a listing pull request's workflow checks the listing's format, each added pack on npm and not listed, its entry built by the builder and shown in the comment, its licence, picture and demo, and flags names close to listed ones; one comment, updated at each push, and a check that fails on any error.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-1940b05f78fe"
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-02T16:59:43Z",
+      "updated_at": "2026-12-02T18:28:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 508,
@@ -22072,15 +22123,35 @@
         }
       ],
       "review_requested_at": "2026-12-02T16:59:43Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-02T16:59:43Z",
           "kind": "review",
           "text": "CR-283: The index listing pull request checks",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T18:28:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-283 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T18:28:34Z",
+          "kind": "outcome",
+          "text": "Listing pull request checks: the change, each added pack built and checked, close names flagged, one comment (CR-283 approved).",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T16:59:43Z",
+          "to": "2026-12-02T18:28:13Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T18:28:34Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23049-2687-7292-98a3-1944b7221ccc",
@@ -23567,7 +23638,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1A and 4.\n\n## Change\n\nIn `website/components/src/PackList.svelte` (and `@compmd/registry`'s `pack-index.ts` for what it needs):\n\n- **A card per component**, for every pack, not per pack: the list reads `packs.json`, then each listed pack's newest entry (`readEntry`), and makes a card per component: its name, the first line of its signature's `doc`, its pack, its picture. A card links to its pack's page at that component (`?pack=…#<component>`; the pack's page gets an anchor per component).\n- **Its picture:** the component's own when the entry has one (the built-ins' `previews`, CMD-506), else its pack's `preview`, else words alone.\n- **The built-ins first, under Common**: a pack with `builtIn` has no category; its components group under **Common**, before the companion's categories. **Other** stays for a pack whose category is none of the list.\n- The filter keeps working over components (name, summary, pack, category).\n- While the entries load the list says so; an entry that can't be read leaves its pack's components out and says which.\n\n## Tests\n\n`website/components/test/page.test.ts`: cards per component from the fixture index (one pack with two components, a built-in), Common first, a component's own picture, the link to its place on the pack's page, the filter; `cargo make site`.\n\n## Later\n\nCMD for `packs.json`'s component summaries (option 1B, Packs 3) replaces the entry reads.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a23049-2687-7292-98a3-1941f790637d"
       ],
@@ -23578,7 +23649,7 @@
         "npm-packages/registry/src/pack-index.ts"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-02T18:27:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23588,7 +23659,9 @@
         }
       ],
       "sprint": "Packs 2: the basics, and data",
-      "number": 529
+      "number": 529,
+      "started_at": "2026-12-02T18:27:47Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f728c18a22",

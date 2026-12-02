@@ -60,24 +60,38 @@ function indexFiles(): Record<string, Buffer | string> {
     demo: { path: "demo.comp.md", files: ["demo.comp.md"] },
     preview: "preview.png",
   };
+  const component = (name: string, doc: string) => ({ name, kind: "compmd", signature: { params: [], slots: null, headings: "relative", doc } });
+  // A pack of two components with no picture, and a built-in with a picture of one of its components.
+  const notes = { format: 1, name: "@kit/notes", version: "1.0.0", category: "text", components: [component("note", "A note in the margin."), component("aside", "A remark beside the text.")] };
+  const core = { format: 1, name: "@compmd/core", version: "0.15.0", builtIn: true, components: [component("box", "A box around anything."), component("grid", "Blocks in a grid.")], preview: "preview.png", previews: { box: "previews/box.png" } };
+  const picture = readFileSync(join(MERMAID, "preview.png"));
   return {
     "packs.json": JSON.stringify({
       format: 1,
       packs: [
+        { name: "@compmd/core", builtIn: true, components: ["box", "grid"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
         { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version] },
-        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note"], versions: ["1.0.0"] },
+        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"] },
       ],
     }),
     [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
     [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
-    [`packs/${NAME}/${version}/preview.png`]: readFileSync(join(MERMAID, "preview.png")),
+    [`packs/${NAME}/${version}/preview.png`]: picture,
+    "packs/@kit/notes/1.0.0.json": JSON.stringify(notes),
+    "packs/@compmd/core/0.15.0.json": JSON.stringify(core),
+    "packs/@compmd/core/0.15.0/preview.png": picture,
+    "packs/@compmd/core/0.15.0/previews/box.png": picture,
   };
 }
 
-/** A page whose index and npm are the test's; `index` answers none of the index's files when false, and lists no pack when "empty". */
-async function opened(path: string, options: { scheme?: "light" | "dark"; width?: number; index?: boolean | "empty" } = {}): Promise<Page> {
+/**
+ * A page whose index and npm are the test's; `index` answers none of the index's files when false, and lists no pack
+ * when "empty"; the files `missing` names it doesn't answer.
+ */
+async function opened(path: string, options: { scheme?: "light" | "dark"; width?: number; index?: boolean | "empty"; missing?: string[] } = {}): Promise<Page> {
   const page = await browser.newPage({ colorScheme: options.scheme ?? "light", viewport: { width: options.width ?? 1200, height: 900 } });
-  const files = options.index === "empty" ? { "packs.json": JSON.stringify({ format: 1, generated: "2026-12-02T00:00:00Z", packs: [] }) } : indexFiles();
+  const all: Record<string, Buffer | string> = options.index === "empty" ? { "packs.json": JSON.stringify({ format: 1, generated: "2026-12-02T00:00:00Z", packs: [] }) } : indexFiles();
+  const files = Object.fromEntries(Object.entries(all).filter(([path]) => !(options.missing ?? []).includes(path)));
   await page.route(`${INDEX}**`, async (route) => {
     const body = options.index === false ? undefined : files[route.request().url().slice(INDEX.length)];
     await route.fulfill(body === undefined ? { status: 404, headers: { "access-control-allow-origin": "*" } } : { status: 200, headers: { "access-control-allow-origin": "*" }, body });
@@ -140,25 +154,43 @@ afterAll(async () => {
 describe("the page's look", () => {
   it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
     expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
-    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(2);
+    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(5);
     await page.close();
   });
 });
 
-describe("the list of packs", () => {
-  it("groups the packs by category in the companion's order, each a card with its picture, and filters them", async () => {
+describe("the list of components", () => {
+  it("is a card per component, the built-ins' first under Common, then by category, and filters them", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(2);
-    expect(await page.locator("article h2").allTextContents()).toEqual(["Text", "Diagrams"]);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
+    expect(await page.locator("article h2").allTextContents()).toEqual(["Common", "Text", "Diagrams"]);
+    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["aside", "note"]);
     const card = page.locator(".card", { hasText: NAME });
-    expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}`);
+    expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}#component-mermaid`);
+    expect(await card.textContent()).toContain("Draws a Mermaid diagram.");
     await expect.poll(() => card.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.locator("input[type=search]").fill("diagram");
     await expect.poll(() => page.locator(".card").count()).toBe(1);
     await page.locator("input[type=search]").fill("nothing at all");
-    await expect.poll(() => page.locator("text=No pack matches").count()).toBe(1);
+    await expect.poll(() => page.locator("text=No component matches").count()).toBe(1);
+    await page.close();
+  });
+
+  it("shows a component's own picture, else its pack's, else its name", async () => {
+    const page = await opened("");
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
+    expect(await page.locator(".card", { hasText: "A box around anything." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/previews/box.png`);
+    expect(await page.locator(".card", { hasText: "Blocks in a grid." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
+    expect(await page.locator(".card", { hasText: "A note in the margin." }).locator(".no-picture").textContent()).toBe("note");
+    await page.close();
+  });
+
+  it("leaves out the components of a pack whose entry can't be read, and says which", async () => {
+    const page = await opened("", { missing: ["packs/@kit/notes/1.0.0.json"] });
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(3);
+    expect(await page.locator("[role=status]").textContent()).toContain("@kit/notes");
     await page.close();
   });
 

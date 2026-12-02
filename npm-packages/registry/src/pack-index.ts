@@ -2,7 +2,7 @@
 // entry, and the files of a version's demo. The website's Components page, the playground's `?pack=` and the Developer
 // Tools' Packs read it in the reader's browser.
 
-import { isPackCategory, PACK_CATEGORIES, type PackCategory } from "./category.ts";
+import { isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
 
 /** CompMD's pack index, its root (the registry companion, section 6.1). */
 export const PACK_INDEX = "https://index.compmd.dev/v1/";
@@ -54,6 +54,66 @@ export interface Entry {
   readme?: string;
   demo?: { path: string; files: string[] };
   preview?: string;
+  /** A picture of each component by its name, a path in the pack: CompMD's own index gives them for the built-ins. */
+  previews?: Record<string, string>;
+}
+
+/** A component as the list of components shows it: a card of its own, whatever pack gives it. */
+export interface ComponentCard {
+  name: string;
+  /** The first line of its signature's `doc`. */
+  summary?: string;
+  /** The pack that gives it, and the version shown. */
+  pack: string;
+  version: string;
+  /** Where the list shows it: `common` for a built-in's, else its pack's category. */
+  group: CardGroup;
+  /** Its picture, a path under the index's root: its own, else its pack's. */
+  picture?: string;
+}
+
+/** A list's group: the built-ins' components under Common, then the companion's categories. */
+export type CardGroup = "common" | PackCategory;
+
+/** The groups in the order a list shows them, each with its label. */
+export const CARD_GROUPS: readonly CardGroup[] = ["common", ...PACK_CATEGORIES];
+export const CARD_GROUP_LABELS: Readonly<Record<CardGroup, string>> = { common: "Common", ...PACK_CATEGORY_LABELS };
+
+/** The cards of `entry`'s components, in its order: each its own picture, else the pack's. */
+export function cardsOf(entry: Entry): ComponentCard[] {
+  const group: CardGroup = entry.builtIn === true ? "common" : isPackCategory(entry.category) ? entry.category : "other";
+  const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
+  return entry.components.map((component) => {
+    const summary = component.signature.doc?.split("\n")[0]?.trim();
+    const picture = entry.previews?.[component.name] ?? entry.preview;
+    return {
+      name: component.name,
+      ...(summary ? { summary } : {}),
+      pack: entry.name,
+      version: entry.version,
+      group,
+      ...(picture === undefined ? {} : { picture: under(picture) }),
+    };
+  });
+}
+
+/** A group's cards, as a list shows them. */
+export interface CardSection {
+  group: CardGroup;
+  cards: ComponentCard[];
+}
+
+/**
+ * The cards a filter keeps, by group in the list's order (Common first), each group's by name, a group with none left
+ * out. A card is kept when each of `filter`'s words is in its name, summary, pack or group, ignoring case.
+ */
+export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const kept = cards.filter((card) => {
+    const text = [card.name, card.summary ?? "", card.pack, card.group, CARD_GROUP_LABELS[card.group]].join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+  return CARD_GROUPS.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) })).filter((section) => section.cards.length > 0);
 }
 
 /** A pack's name as the index lists it, `@scope/name` (the entry's schema). */

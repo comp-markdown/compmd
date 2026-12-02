@@ -1,8 +1,10 @@
-<!-- The list of packs (docs/pack-index.md, decision 17): the index's `packs.json`, grouped by category in the registry
-     companion's order, each card a pack's picture, name, summary and category, with a filter. The list draws no demo.
-     Its look is the site's: the guides' shelf (`spec.css`), with no styles of its own. -->
+<!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284): the index's
+     `packs.json`, then each pack's newest entry, a card per component it gives, grouped with the built-ins' first under
+     Common, then by the companion's categories; each card the component's picture (its own, else its pack's), name,
+     summary and pack, with a filter. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+     with no styles of its own. -->
 <script lang="ts">
-  import { groupListed, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
+  import { CARD_GROUP_LABELS, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root. */
@@ -11,55 +13,67 @@
 
   let { index }: Props = $props();
 
-  /** The listed packs, once the index answers; or why it didn't. */
-  let packs: Listed[] | undefined = $state();
+  /** Every listed pack's components, once the index and the entries answer; or why the index didn't. */
+  let cards: ComponentCard[] | undefined = $state();
+  let listedCount = $state(0);
+  /** The packs whose entry couldn't be read: their components are left out. */
+  let missing: string[] = $state([]);
   let failure: string | undefined = $state();
   let filter = $state("");
 
   $effect(() => {
-    readLists(index, (url) => fetch(url)).then(
-      (listed) => (packs = listed),
+    const fetchText = (url: string) => fetch(url);
+    readLists(index, fetchText).then(
+      async (listed) => {
+        listedCount = listed.length;
+        const read = await Promise.allSettled(listed.flatMap((pack) => (pack.versions[0] === undefined ? [] : [readEntry(index, pack.name, pack.versions[0], fetchText)])));
+        missing = listed.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
+        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value) : []));
+      },
       (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
     );
   });
 
-  /** The packs the filter keeps, by category in the companion's order. */
-  const groups = $derived(groupListed(packs ?? [], filter));
+  /** The cards the filter keeps, Common first, then by category in the companion's order. */
+  const sections = $derived(groupCards(cards ?? [], filter));
 </script>
 
 <h1>Components</h1>
 <p>
-  The packs of components a document can import: CompMD's own and anyone's, each listed in the <a href={index.replace(/v1\/$/, "")}>pack index</a> and published on npm. Open one for its components, its demo and how to import it.
+  The components a document can name: those every document has, and the packs' anyone can import, CompMD's own and anyone's, each listed in the <a href={index.replace(/v1\/$/, "")}>pack index</a> and published on npm. Open one for its params, its pack's demo and how to import it.
 </p>
 
 {#if failure}
   <p role="alert">The pack index couldn't be read ({failure}). Its files are at <a href={index}>{index}</a>.</p>
-{:else if !packs}
+{:else if !cards}
   <p aria-live="polite">Reading the pack index…</p>
-{:else if packs.length === 0}
+{:else if listedCount === 0}
   <p>No pack is listed yet. To list yours, open a pull request to <a href="https://github.com/comp-markdown/index">comp-markdown/index</a>.</p>
 {:else}
   <p>
     <label>Filter <input type="search" placeholder="chart, tabs, data…" bind:value={filter} /></label>
   </p>
-  <!-- Each category's cards are the text's own list, so they are the guides' shelf's cards. -->
-  {#each groups as group (group.category)}
-    <h2 id="category-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
+  {#if missing.length > 0}
+    <p role="status">The entries of {missing.join(", ")} couldn't be read, so their components aren't shown.</p>
+  {/if}
+  <!-- Each group's cards are the text's own list, so they are the guides' shelf's cards. -->
+  {#each sections as section (section.group)}
+    <h2 id="group-{section.group}">{CARD_GROUP_LABELS[section.group]}</h2>
     <ul>
-      {#each group.packs as pack (pack.name)}
+      {#each section.cards as card (`${card.pack} ${card.name}`)}
         <li class="card">
-          {#if pack.preview}
-            <img src="{index}{pack.preview}" alt="" loading="lazy" width="320" height="180" />
+          {#if card.picture}
+            <img src="{index}{card.picture}" alt="" loading="lazy" width="320" height="180" />
           {:else}
-            <span class="no-picture" aria-hidden="true">{pack.components.slice(0, 3).join(" · ")}</span>
+            <span class="no-picture" aria-hidden="true">{card.name}</span>
           {/if}
-          <strong><a href="?pack={pack.name}">{pack.name}</a></strong>
-          {#if pack.summary}<br />{pack.summary}{/if}
-          <br /><small>{pack.components.length === 1 ? "1 component" : `${String(pack.components.length)} components`}{pack.builtIn ? " · built in" : ""}</small>
+          <strong><a href="?pack={card.pack}#component-{card.name}">{card.name}</a></strong>
+          {#if card.summary}<br />{card.summary}{/if}
+          <br /><small>{card.pack}</small>
         </li>
       {/each}
     </ul>
   {:else}
-    <p>No pack matches “{filter}”.</p>
+    <p>No component matches “{filter}”.</p>
   {/each}
 {/if}
