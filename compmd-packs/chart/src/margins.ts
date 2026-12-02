@@ -15,7 +15,7 @@ const CHARACTER = 0.6;
 /** The categories down the side of a chart: its `y` scale's domain, when it is one of text. */
 function categoriesOf(y: Plot.ScaleOptions | undefined): string[] {
   const domain = y?.domain;
-  return Array.isArray(domain) && domain.every((value) => typeof value === "string") ? (domain as string[]) : [];
+  return Array.isArray(domain) && domain.every((value) => typeof value === "string") ? domain : [];
 }
 
 /**
