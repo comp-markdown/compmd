@@ -1,10 +1,10 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each rating in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every example's stars draw, with
 // their label as the text alternative and their value filled; inline ones sit in their sentence; they print as drawn;
-// and the strict policy refuses nothing.
+// and the browser says nothing went wrong, the strict policy refusing nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { reported } from "@compmd/pack/test-page";
+import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -56,15 +56,12 @@ async function frameWith(page: Page, label: string): Promise<Frame> {
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
-  const problems: string[] = [];
+  let problems: string[];
 
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage();
-    page.on("pageerror", (error) => problems.push(error.message));
-    page.on("console", (message) => {
-      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
-    });
+    problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
   }, 60_000);
 

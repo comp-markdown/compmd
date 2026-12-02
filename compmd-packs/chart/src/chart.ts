@@ -13,6 +13,13 @@ export type { ChartType, Params, Row } from "./params.ts";
 /** The size a chart takes where its box has none, as when nothing lays it out: Plot's own default width. */
 const UNSIZED = { width: 640, height: 400 };
 
+/**
+ * A side of the chart: its box's, or `unsized` while the box has too little to hold a chart. Plot's axes take about 50
+ * pixels each way, and in less its bars get a negative size, which the browser refuses; a frame starts 1 pixel tall,
+ * and Chrome gives one off screen no other size until it is scrolled to. Its box's next size draws it again.
+ */
+const sideOf = (side: number, unsized: number): number => (side < 60 ? unsized : side);
+
 /** Plot's text a little smaller than the box's, as a chart's labels are. */
 const styleOf = (type: TypeStyle | undefined) =>
   type === undefined ? { background: "transparent" } : { background: "transparent", color: type.color, fontFamily: type.family, fontSize: `${String(Math.max(10, Math.round(type.size * 0.75)))}px` };
@@ -42,11 +49,9 @@ export default component<Params>((target, context) => {
   let params = context.params;
   let drawnAt = "";
   const draw = () => {
-    const width = box.clientWidth || UNSIZED.width;
-    const height = box.clientHeight || UNSIZED.height;
-    drawnAt = `${String(width)}x${String(height)}`;
+    drawnAt = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
     try {
-      const drawing = drawChart(params, width, height, context.type);
+      const drawing = drawChart(params, sideOf(box.clientWidth, UNSIZED.width), sideOf(box.clientHeight, UNSIZED.height), context.type);
       const css = takeStyles(drawing);
       box.setAttribute("aria-label", context.fallback.text);
       if (params.description === undefined) box.removeAttribute("aria-description");

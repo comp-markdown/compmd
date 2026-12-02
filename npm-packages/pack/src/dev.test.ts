@@ -63,6 +63,10 @@ describe("the test page", () => {
   it("is titled by the pack, escaped", () => {
     expect(pageHtml("<b>@kit/charts</b> & co")).toContain("<title>&lt;b>@kit/charts&lt;/b> &amp; co</title>");
   });
+
+  it("says it has no icon, so a browser asks for none and logs no missing file", () => {
+    expect(pageHtml("@kit/charts")).toContain('<link rel="icon" href="data:," />');
+  });
 });
 
 describe("changedLine", () => {

@@ -4,7 +4,7 @@
 // as W118 with where the mistake is; the drawing follows the page's scheme and its switch; on paper it is kept whole.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { reported } from "@compmd/pack/test-page";
+import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -68,14 +68,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   });
 
-  /** The page in `scheme` once every wireframe is drawn, with what went wrong in it: errors, and the policy's refusals. */
+  /** The page in `scheme` once every wireframe is drawn, with what the browser says went wrong in it. */
   async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
     const page = await browser.newPage({ colorScheme: scheme });
-    const problems: string[] = [];
-    page.on("pageerror", (error) => problems.push(error.message));
-    page.on("console", (message) => {
-      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
-    });
+    const problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
     for (const label of LABELS) await frameWith(page, drawing(label));
     return { page, problems };

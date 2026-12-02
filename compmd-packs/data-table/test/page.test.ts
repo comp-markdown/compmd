@@ -1,10 +1,11 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each table in a strict
 // frame of its own with the pack's built module loaded by URL, its rows from the demo's data file, in Chrome and
 // WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match; numbers are in
-// the document's language; the search is left off paper; and the strict policy refuses nothing.
+// the document's language; the search is left off paper; and the browser says nothing went wrong, the strict policy
+// refusing nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { reported } from "@compmd/pack/test-page";
+import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -52,15 +53,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let found: Frame[] | undefined;
   /** The three tables' frames, looked for once, in a test: `expect.poll` runs only there. */
   const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame];
-  const problems: string[] = [];
+  let problems: string[];
 
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage();
-    page.on("pageerror", (error) => problems.push(error.message));
-    page.on("console", (message) => {
-      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
-    });
+    problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
   }, 60_000);
 

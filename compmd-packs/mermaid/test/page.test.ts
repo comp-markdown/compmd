@@ -4,7 +4,7 @@
 // and the strict policy refuses nothing Mermaid does.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { reported } from "@compmd/pack/test-page";
+import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -82,20 +82,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   });
 
-  /** The page in `scheme` once every diagram is drawn, with what went wrong in it: errors, and the policy's refusals. */
+  /** The page in `scheme` once every diagram is drawn, with what the browser says went wrong in it. */
   async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
     const page = await browser.newPage({ colorScheme: scheme });
-    const problems: string[] = [];
+    const problems = problemsOn(page);
     // Everything the page says, for a diagram that never draws (`frameWith`).
     const log: string[] = [];
-    page.on("pageerror", (error) => {
-      problems.push(error.message);
-      log.push(`pageerror: ${error.message}`);
-    });
-    page.on("console", (message) => {
-      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
-      log.push(`${message.type()}: ${message.text()} (${message.location().url})`);
-    });
+    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
+    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
     await page.goto(`http://localhost:${String(PORT)}/`);
     for (const label of LABELS) await frameWith(page, drawing(label), log);
     return { page, problems };

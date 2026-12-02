@@ -40,6 +40,7 @@ export function pageHtml(title: string): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</title>
+    <link rel="icon" href="data:," />
     <style>
       html, body, #preview { height: 100%; margin: 0; }
     </style>

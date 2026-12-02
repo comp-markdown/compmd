@@ -2,10 +2,10 @@
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. d3-cloud measures the words in a
 // canvas, which a strict frame allows: every word is placed, as text, none over another, the heaviest largest and
 // nearest the middle; the label names the drawing; it follows the page's dark scheme and prints as drawn; and the
-// strict policy refuses nothing.
+// browser says nothing went wrong, the strict policy refusing nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { reported } from "@compmd/pack/test-page";
+import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -58,15 +58,12 @@ const wordsIn = (frame: Frame, label: string) =>
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
-  const problems: string[] = [];
+  let problems: string[];
 
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage({ colorScheme: "light" });
-    page.on("pageerror", (error) => problems.push(error.message));
-    page.on("console", (message) => {
-      if (/Content.Security.Policy|Refused to/i.test(message.text())) problems.push(message.text());
-    });
+    problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
   }, 60_000);
 
