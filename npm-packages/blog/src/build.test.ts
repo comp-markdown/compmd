@@ -124,7 +124,8 @@ describe("buildSite", () => {
     expect(page("index.html").querySelector('meta[property="og:image"]')).toBeNull();
     const config = { title: "N", url: "https://example.com/blog/", author: "A", defaultSocialImage: { url: "card.png", alt: "The <card>" } };
     const own = { title: "Own", date: "2026-11-03", socialImage: { url: "own/cover.png", alt: "A cover" } };
-    const imaged = await writeBlog({ ...BLOG, "blog.config.json": JSON.stringify(config), "posts/own.comp.md": post(own) });
+    const asDefault = { title: "As the default", date: "2026-11-02", socialImage: { url: "https://example.com/blog/card.png", alt: "The card again" } };
+    const imaged = await writeBlog({ ...BLOG, "blog.config.json": JSON.stringify(config), "posts/own.comp.md": post(own), "posts/as-default.comp.md": post(asDefault) });
     try {
       const built = await buildSite(imaged, { drafts: false, now: NOW });
       const head = (path: string) => {
@@ -137,6 +138,19 @@ describe("buildSite", () => {
       expect(head("index.html")).toEqual(["https://example.com/blog/card.png", "The <card>", "summary_large_image"]);
       expect(head("first/index.html")).toEqual(["https://example.com/blog/card.png", "The <card>", "summary_large_image"]);
       expect(head("own/index.html")).toEqual(["https://example.com/blog/own/cover.png", "A cover", "summary_large_image"]);
+      // The list shows a post's own picture, linked to it; not the default's, which every post would show.
+      const window = new Window();
+      window.document.write(built.files.get("index.html") as string);
+      const pictures = [...window.document.querySelectorAll(".post-list > li")].map((item) => {
+        const link = item.querySelector(".post-image");
+        return [item.querySelector("h2")?.textContent, link?.getAttribute("href"), link?.getAttribute("aria-hidden"), link?.getAttribute("tabindex"), link?.querySelector("img")?.getAttribute("src"), link?.querySelector("img")?.getAttribute("alt")];
+      });
+      expect(pictures).toEqual([
+        ["Second <post>", undefined, undefined, undefined, undefined, undefined],
+        ["Own", "/blog/own/", "true", "-1", "/blog/own/cover.png", ""],
+        ["As the default", undefined, undefined, undefined, undefined, undefined],
+        ["First", undefined, undefined, undefined, undefined, undefined],
+      ]);
     } finally {
       await rm(imaged, { recursive: true, force: true });
     }

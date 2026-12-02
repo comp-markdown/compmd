@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 537,
+    "next_number": 538,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1537,7 +1537,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-02T23:47:46Z",
+      "updated_at": "2026-12-02T23:50:38Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1561,7 +1561,7 @@
       "sprint": "Packs 2: the basics, and data",
       "started_at": "2026-12-02T19:16:31Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "fe34f36f1c2d42f67a5d40996e93ad0007db94db"
+      "commit": "05ec12bd8d407018f19589c9b945ae7f4153f2ef"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ed0184b787",
@@ -23996,6 +23996,39 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a2392d-d89b-7492-a2fd-5e76de475ea2",
+      "name": "The blog's list shows each post's own social image",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the maintainer on 2026-12-02: the list of posts (`@compmd/blog`'s `listPage`, and the tags' pages, which list posts too) shows a post's own `socialImage` in its entry, when it has one and it isn't the blog's `defaultSocialImage`; a post without one shows no picture, rather than the site's card again and again.\n\n## Change\n- `npm-packages/blog/src/pages.ts`: the entry's picture, linked to the post (the title's link stays the one a screen reader follows: the picture's link is hidden from it and out of the tab order), its `alt` empty since the title says what the post is, lazy, at the card's 1200 by 630.\n- The blog's styles (`@compmd/blog`'s own, and the website's `blog/theme.css` if it styles the list): the picture beside the text on a wide page, above it on a phone, rounded as the site's cards are.\n- `docs/blog-tool.md` (decision 4, the list) and `website/docs/blog.md` say so.\n\n## Tests\n`pages.test.ts`: an entry with its own image shows it, linked; one with the default's, or none, shows none. The site check on `/blog/`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/pages.ts",
+        "npm-packages/blog/src/pages.test.ts",
+        "docs/blog-tool.md"
+      ],
+      "created_at": "2026-12-02T23:53:55Z",
+      "updated_at": "2026-12-02T23:53:55Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T23:53:55Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 537,
+      "started_at": "2026-12-02T23:53:55Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

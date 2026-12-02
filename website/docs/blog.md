@@ -11,7 +11,8 @@ brings. Its first posts are *Why CompMD*, *Where CompMD is, and its roadmap*, an
    CompMD document (`why-compmd.comp.md`), its `blog.config.json` (the title "The CompMD blog", the address
    `https://compmd.dev/blog/`, the author), and the site's `compmd.config.json` for packs, so a post can use the site's
    own pack (`content/app/`) as the landing page does. A post's frontmatter is the tool's: `title`, `date`, `summary`,
-   and optional `author`, `updated`, `tags` and `draft`.
+   and optional `author`, `updated`, `tags`, `draft` and `socialImage`, the card a link to the post shows, which the
+   list shows beside it too (CMD-537).
 
 2. **The site's build builds the blog with `@compmd/blog`'s `buildSite`**, the code `cblo build` runs, into
    `dist/blog/`, beside the guides and the spec (changed 2026-11-19, from running `cblo build` and `cblo dev`). Its dev

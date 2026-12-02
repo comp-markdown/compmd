@@ -64,7 +64,9 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
    `npm create @compmd/blog` writes a new blog's folder with one post, as `npm create @compmd/pack` writes a pack.
 
 4. **What it writes:**
-   - `/`, the posts, newest first, each with its title, date, author, summary and tags;
+   - `/`, the posts, newest first, each with its title, date, author, summary and tags, and beside them the post's own
+     social image when it has one that isn't the blog's default, linked to the post (added 2026-12-02, CMD-537): the
+     default would show the same card beside every post. The tags' pages list their posts the same way;
    - `/<slug>/`, a post: its title, dates, author, tags, the post, the posts before and after it, and its comments when
      the blog has them (decision 7);
    - `/tags/<tag>/`, the posts with a tag, and `/tags/`, every tag with its count;

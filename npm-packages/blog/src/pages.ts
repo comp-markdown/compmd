@@ -44,11 +44,30 @@ function metaOf(config: BlogConfig, post: Post): string {
   return `<p class="post-meta"><time datetime="${post.date}">${escape(dayOf(config, post.date))}</time>${updated} · ${escape(post.author)}${tagsOf(config, post)}</p>`;
 }
 
-/** A list of posts, each its title linked, its meta and its summary. */
+/**
+ * A post's picture in the list: its own social image, linked to it, when it has one that isn't the blog's default, which
+ * would show the same card for every post. The title's link is the one a reader follows, so this one is left out of the
+ * tab order and hidden from a screen reader, and the picture's text alternative is empty: the title says what it is.
+ */
+function pictureOf(config: BlogConfig, post: Post): string {
+  const image = post.socialImage;
+  if (image === undefined || image.url === config.defaultSocialImage?.url) return "";
+  // On the blog's own site, by its path, so a server of the blog that isn't the site yet (`cblo dev`) serves it too.
+  const address = new URL(image.url);
+  const src = address.origin === new URL(config.url).origin ? address.pathname : address.href;
+  return `<a class="post-image" href="${href(config, `${post.slug}/`)}" tabindex="-1" aria-hidden="true"><img src="${escape(src)}" alt="" loading="lazy" width="1200" height="630"></a>`;
+}
+
+/**
+ * A list of posts, each its title linked, its meta and its summary; beside its picture, in a block of their own, when it
+ * has one of its own.
+ */
 function listOf(config: BlogConfig, posts: readonly Post[]): string {
   const items = posts.map((post) => {
     const summary = post.summary === "" ? "" : `<p>${escape(post.summary)}</p>`;
-    return `<li><h2><a href="${href(config, `${post.slug}/`)}">${escape(post.title)}</a></h2>${metaOf(config, post)}${summary}</li>`;
+    const text = `<h2><a href="${href(config, `${post.slug}/`)}">${escape(post.title)}</a></h2>${metaOf(config, post)}${summary}`;
+    const picture = pictureOf(config, post);
+    return `<li>${picture === "" ? text : `${picture}<div class="post-text">${text}</div>`}</li>`;
   });
   return `<ul class="post-list">${items.join("")}</ul>`;
 }
