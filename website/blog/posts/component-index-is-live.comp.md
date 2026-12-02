@@ -4,16 +4,16 @@ date: 2026-12-03
 summary: Every component a CompMD document can name, the built-ins, our packs and anyone's, now has a card at compmd.dev/components, with its params, its README and a live demo you can open in the playground. And listing your own pack is one pull request.
 tags: [packs, components, index]
 socialImage: { url: "component-index-is-live/social.png", alt: "The Component Index is live: the Components page, each component a card with a picture of its demo." }
-md:
-  import:
-    - from: "@comp-markdown/figure@0"
-      names: [figure]
 ---
 
 With [more packs](https://compmd.dev/blog/more-components/) comes a question: how do you find the component you
 need? The answer is live today: the **Component Index**, at [compmd.dev/components](https://compmd.dev/components/).
 
-:: figure[**Figure 1.** The Components page: each component a card, with a picture of its demo, grouped by what it is for.] {src="component-index-is-live/components.png"}
+::: box {border=subtle border-radius=m shadow=m padding=0}
+![The Components page: its title, its filter, and the first row of Layout cards: box, card, columns and event](component-index-is-live/components.png)
+::: /box
+
+**Figure 1.** The Components page: each component a card, with a picture of its demo, grouped by what it is for.
 
 ## Every component, with its demo
 
