@@ -208,7 +208,7 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
 clear = true
 script = [
   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts",
+  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts",
 ]
 
 [tasks.pack-versions]
@@ -252,6 +252,12 @@ description = "Cut the spec's next revision (docs/releases.md, decision 1): the 
 clear = true
 command = "node"
 args = ["tools/spec-revision/spec-revision.ts", "cut", "${@}"]
+
+[tasks.init-compmd-index]
+description = "Start a version of the pack index's format, empty (docs/pack-index.md, decision 8): `cargo make init-compmd-index 2` writes `compmd-index/site/v2/` with the page a person sees at its root and `packs.json` and `names.json` with no items, which the index's Pages workflow publishes until its builder writes them. Stops, writing nothing, when any of them is there"
+clear = true
+command = "node"
+args = ["tools/pack-index/init-version.ts", "${@}"]
 
 [tasks.spec-check]
 description = "Fail while the spec is dirty: changed since its revision's tag, the tag missing, or entries under `### Unreleased`. Not part of `ci`, so a spec change can be checked before its revision is cut; CI runs it on pushes to `main`, and the release workflow before a release"

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 526,
+    "next_number": 527,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21803,7 +21803,7 @@
       "labels": [
         "index"
       ],
-      "description": "I6 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 9, 14 and 16, in `comp-markdown/index`: a Node script that reads the listing, npm and each new version's tarball (checked against its integrity and the size cap) and writes the entries, the demos' files and pictures, `packs.json`, `names.json` and a report of what it couldn't build. It runs no pack code. Tested against a registry served from the test. What CMD-12 wrote to read a pack (signatures, licences, demo files) can start it.",
+      "description": "I6 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 8, 9, 14 and 16, in `comp-markdown/index`: a Node script that reads the listing, npm and each new version's tarball (checked against its integrity and the size cap) and writes the entries, the demos' files and pictures, `packs.json`, `names.json` and a report of what it couldn't build. It runs no pack code. Tested against a registry served from the test. What CMD-12 wrote to read a pack (signatures, licences, demo files) can start it.\n\nWith nothing listed (or nothing built) it still writes both lists, with no items (`packs: []`, `names: {}`), as decision 8 says; it writes beside the root page `v1/index.html` (CMD-526), never over it.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -21814,7 +21814,7 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-02T05:21:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 505,
@@ -21863,7 +21863,7 @@
       "labels": [
         "index"
       ],
-      "description": "I8 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 14, in `comp-markdown/index`: a GitHub Actions workflow, hourly, when the listing changes and by hand, that runs the builder and publishes to GitHub Pages, with its report as the run's summary. No server.",
+      "description": "I8 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 14, in `comp-markdown/index`: a GitHub Actions workflow, hourly, when the listing changes and by hand, that runs the builder and publishes to GitHub Pages, with its report as the run's summary. No server.\n\nIt grows the first deploy's `.github/workflows/pages.yml` (CMD-526), which publishes `site/` as it is: the builder's output joins `site/` (the page at `/` and `v1/index.html`), and the empty `site/v1/packs.json` and `names.json` go once the builder writes them.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -21872,7 +21872,7 @@
       ],
       "files": [],
       "created_at": "2026-12-01T06:27:10Z",
-      "updated_at": "2026-12-01T06:29:17Z",
+      "updated_at": "2026-12-02T05:21:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 507,
@@ -23112,7 +23112,7 @@
       "description": "Asked by the maintainer (2026-12-02): start the release, cutting the spec revision first. As [RELEASING.md](RELEASING.md) says.\n\n## Steps\n\n1. **The spec's revision:** `cargo make spec-revision` cuts `1.0-draft.26` from what is under *Unreleased* (the host object types, optional entries and showing an optional, and the rest since draft 25): the headers, the changelog's heading, a commit and the tag `spec-v1.0-draft.26`.\n2. **`SPEC_VERSION`** in `crates/processor/src/lib.rs`, `npm-packages/wasm/src/index.ts` and the READMEs that name it, at draft 26.\n3. **The READMEs' 0.15.0 entries** say what the release holds, now with draft 26: the host's object types (documents, pure expressions, `@compmd/processor`'s `types`, `sources` and `objectField`, the language server's `objectTypes`), the Apache 2.0 licence, and what was there for draft 25.\n4. **The packs** whose versions `compmd-packs/versions.json` raised for the pack index (CMD-503) go with `cargo make release-packs` after the implementation.\n5. **Checks:** `cargo make ci`, `cargo make site`, `cargo make linux` and `cargo make linux site`.\n6. **Then the maintainer's go**, before anything is pushed: the commits since the last push, the spec revision's tag, then the tag `v0.15.0`, which runs `release.yml`; the author approves what it stages (`cargo make approve-release`) and the crates' job; then the packs.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -23122,7 +23122,7 @@
         "npm-packages/wasm/src/index.ts"
       ],
       "created_at": "2026-12-02T00:39:13Z",
-      "updated_at": "2026-12-02T00:39:20Z",
+      "updated_at": "2026-12-02T03:33:25Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23134,6 +23134,81 @@
       "sprint": "Packs 2: the basics, and data",
       "number": 525,
       "started_at": "2026-12-02T00:39:20Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "12f4e2e1e3bcc4177e7e072cd1a7e31bd14429d7",
+      "code_reviews": [
+        {
+          "id": "01a234cf-4cff-7725-a5fb-249dec3334ac",
+          "ref": "CR-276"
+        }
+      ],
+      "review_requested_at": "2026-12-02T03:32:10Z",
+      "notes": [
+        {
+          "at": "2026-12-02T03:32:10Z",
+          "kind": "review",
+          "text": "CR-276: Release 0.15.0, with the spec draft 26",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T03:33:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-276 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T03:33:25Z",
+          "kind": "outcome",
+          "text": "Released 0.15.0 with spec draft 26: crates, npm packages and the GitHub release published (CR-276 approved).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T03:32:10Z",
+          "to": "2026-12-02T03:33:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T03:33:25Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23532-7644-714a-9bae-b707e65ea80c",
+      "name": "The index's first deploy: its root pages and empty lists",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "Asked by the maintainer (2026-12-02). Nothing is deployed at `index.compmd.dev` yet, so the address every tool is given, `https://index.compmd.dev/v1/` (`PACK_INDEX`), answers 404, and CI's `links` job fails on it. The fix is a first deploy, not an exclusion in `lychee.toml`.\n\n## Decisions\n\n- **An empty index is a valid index:** its lists exist with no items, `packs.json` as `{\"format\": 1, \"generated\": \"…\", \"packs\": []}` and `names.json` as `{\"format\": 1, \"names\": {}}` (both valid by `spec/schemas/index-v1/`). A deploy never leaves a list out for having nothing in it.\n- **Each format version's root has a short page,** `v1/index.html`: what it is, links to `packs.json`, `names.json` and the format's section of the spec, and to the root page. A client never reads it; it makes `/v1/` answer, so the link check checks a real address, and each later version ships its own. One line in [the design](docs/pack-index.md), decision 8.\n\n## Change\n\nIn `compmd-index/` (the submodule `comp-markdown/index`):\n\n1. `site/v1/index.html`, beside `site/index.html`, in its style.\n2. `site/v1/packs.json` and `site/v1/names.json`, empty as above, until the builder (CMD-505) writes them.\n3. A minimal Pages workflow, `.github/workflows/pages.yml`: on a push to `main` and by hand, publishes `site/` to GitHub Pages (the repository's Pages already builds from a workflow, with `index.compmd.dev` verified). CMD-507 grows it into the builder's workflow.\n4. Push the submodule, then the pointer here.\n\nHere: decision 8 of `docs/pack-index.md` gains the version root's page; CMD-505 and CMD-507 say they keep `v1/index.html` and write empty lists when nothing is listed.\n\n## Check\n\n`https://index.compmd.dev/`, `/v1/`, `/v1/packs.json` and `/v1/names.json` answer 200, the lists as `application/json` with `Access-Control-Allow-Origin: *`; CI's `links` job passes on `main`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-index/site/v1/index.html",
+        "compmd-index/site/v1/packs.json",
+        "compmd-index/site/v1/names.json",
+        "compmd-index/.github/workflows/pages.yml",
+        "docs/pack-index.md",
+        "tools/pack-index/init-version.ts",
+        "tools/pack-index/init-version.test.ts",
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-02T05:20:29Z",
+      "updated_at": "2026-12-02T05:26:32Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T05:20:29Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 526,
+      "started_at": "2026-12-02T05:20:33Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

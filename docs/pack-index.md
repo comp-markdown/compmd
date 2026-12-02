@@ -66,6 +66,12 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
    A client reads `packs.json` once, then an entry when it shows that pack. Files never change once written but
    `packs.json` and `names.json`, which the builder rewrites when the listing or a version changes.
 
+   An index with nothing listed still has both lists, with no items: `packs` is `[]` and `names` is `{}`. The root
+   itself has a short page, `index.html`, for a person who opens it: what it is, and links to the two lists, the
+   format and the index's page at `/`. No client reads it; each version of the format has its own.
+   `cargo make init-compmd-index <N>` starts version N so: its root in `compmd-index/site/vN/`, with the page and the
+   empty lists, never over files already there.
+
 9. **An entry** holds, for one version:
    - from npm: `name`, `version`, `integrity` (the tarball's, as npm publishes it), `published` (its time), and the
      unpacked size;
