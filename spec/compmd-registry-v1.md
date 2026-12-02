@@ -2,7 +2,7 @@
 
 A companion to the [CompMD specification](compmd-spec-v1.md), for pack authors, for hosts that fetch packs from a registry, and for tools that list packs. The spec says what a pack is to a document (§6.4); this document says what a pack published to an npm registry must be, how a host reads one, what a library pack is, and what a pack index is (section 6). A reader skips what it doesn't use: a host that fetches packs and lists none, section 6; a tool that only reads an index, sections 3 to 5. It is versioned with the spec: version 1 of each goes together, and every change to it has an entry in the [changelog](CHANGELOG.md).
 
-**Version 1.0-draft.26, with the spec. Last changed 2026-12-01, in 1.0-draft.25.**
+**Version 1.0-draft.27, with the spec. Last changed 2026-12-01, in 1.0-draft.25.**
 
 ## 1. Conventions
 

@@ -4,7 +4,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
-### Unreleased
+### 1.0-draft.27, 2026-12-02
 
 - **A component that throws later (§7.4, §10.2).** An error a host-language component throws after `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 too, when the processor can tell which component threw, as one that runs each component in a frame of its own can: reported once for each message until the next `update`, with the component's drawing kept, since only the component knows what the error broke. Before, the spec said nothing of it, so such an error reached only the browser's console, and a document's author never saw it. Not breaking: no document changes, and a component that can't draw what it was given still calls `fail`.
 
