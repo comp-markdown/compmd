@@ -45,6 +45,20 @@ footer.site.draft {
   inline-size: 100%;
 }
 
+/* A page of cards (the Components page's list): a column four cards wide, its paragraphs at the reading width, with no
+   lists beside it at any width. */
+.reading.wide {
+  grid-template-columns: minmax(0, 80rem);
+}
+
+.reading.wide > .text {
+  grid-column: 1;
+}
+
+.reading.wide .spec > p {
+  max-inline-size: 48rem;
+}
+
 .onpage {
   display: none;
 }
@@ -151,8 +165,8 @@ footer.site.draft {
   margin-block-start: 0.4em;
 }
 
-/* Cards in the column (the guides' shelf, the Components page's packs): two a row, one on a phone, each keeping its size
-   however few there are in a row. */
+/* Cards in the column (the guides' shelf, the Components page's packs): two a row, four in a wide column, one on a phone,
+   each keeping its size however few there are in a row. */
 .shelf .spec > ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));

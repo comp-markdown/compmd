@@ -22,16 +22,18 @@
     onPage?: Snippet | undefined;
     /** A class for the page's body, for a section's own rules: `shelf` for cards, `blog` for the blog's. */
     kind?: "shelf" | "blog" | undefined;
+    /** Whether its column is as wide as a row of four cards, its paragraphs still at a reading width: a page of cards. */
+    wide?: boolean;
     /** The text. */
     children: Snippet;
   }
 
-  let { root, current, status, draft = false, contents, onPage, kind, children }: Props = $props();
+  let { root, current, status, draft = false, contents, onPage, kind, wide = false, children }: Props = $props();
 </script>
 
 <Header {root} {current} />
 
-<main class={["wrap", "reading", kind]}>
+<main class={["wrap", "reading", kind, { wide }]}>
   {@render contents?.()}
   <div class="text">
     {@render children()}

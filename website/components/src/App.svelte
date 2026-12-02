@@ -14,8 +14,9 @@
   const pack = name !== null && isListedName(name) && (version === null || isListedVersion(version)) ? { name, version: version ?? undefined } : undefined;
 </script>
 
-<!-- The guides' shelf: the column of text, no contents beside it, its cards in the column. -->
-<ReadingPage root="../" current="components" kind="shelf">
+<!-- The guides' shelf: no contents beside it, its cards in the column; the list's column four cards wide, a pack's page
+     the column of text. -->
+<ReadingPage root="../" current="components" kind="shelf" wide={!pack}>
   {#snippet status()}
     <p>
       <strong>The pack index.</strong> Every pack a document can import, CompMD's own and anyone's, described from the pack itself and published on npm.
