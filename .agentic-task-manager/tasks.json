@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 534,
+    "next_number": 536,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1526,7 +1526,7 @@
       "description": "A post titled **More CompMD packs, and Component Index** (renamed by the user on 2026-12-01, from \"Where CompMD is, and its roadmap\"). It covers the packs CompMD has now (the basics, which every document gets, and the packs of `compmd-packs/`), and the pack index, which lists them and anyone's: how to find a component on [the Components page](https://compmd.dev/components/), and how to list your own pack ([the pack index](docs/pack-index.md)).\n\nWritten as a CompMD document, drafted and reviewed with the user; what it says beyond what is built is settled with the user, not assumed. It waits for the index to be live (CMD-507) and the Components page (CMD-12), which it links to.\n\nPublishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
         "01a23049-2687-7292-98a3-19426d740ffe",
@@ -1537,7 +1537,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-01T06:57:04Z",
+      "updated_at": "2026-12-02T19:16:31Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1558,7 +1558,9 @@
       ],
       "with": "user",
       "number": 15,
-      "sprint": "Packs 2: the basics, and data"
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-02T19:16:31Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ed0184b787",
@@ -23628,7 +23630,7 @@
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f641955aee",
-      "name": "Components page: a card per component, the built-ins under Common",
+      "name": "Components page: a card per component, by category, with parents and keywords",
       "type": "feature",
       "priority": "P1",
       "labels": [
@@ -23638,7 +23640,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1A and 4.\n\n## Change\n\nIn `website/components/src/PackList.svelte` (and `@compmd/registry`'s `pack-index.ts` for what it needs):\n\n- **A card per component**, for every pack, not per pack: the list reads `packs.json`, then each listed pack's newest entry (`readEntry`), and makes a card per component: its name, the first line of its signature's `doc`, its pack, its picture. A card links to its pack's page at that component (`?pack=…#<component>`; the pack's page gets an anchor per component).\n- **Its picture:** the component's own when the entry has one (the built-ins' `previews`, CMD-506), else its pack's `preview`, else words alone.\n- **The built-ins first, under Common**: a pack with `builtIn` has no category; its components group under **Common**, before the companion's categories. **Other** stays for a pack whose category is none of the list.\n- The filter keeps working over components (name, summary, pack, category).\n- While the entries load the list says so; an entry that can't be read leaves its pack's components out and says which.\n\n## Tests\n\n`website/components/test/page.test.ts`: cards per component from the fixture index (one pack with two components, a built-in), Common first, a component's own picture, the link to its place on the pack's page, the filter; `cargo make site`.\n\n## Later\n\nCMD for `packs.json`'s component summaries (option 1B, Packs 3) replaces the entry reads.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a23049-2687-7292-98a3-1941f790637d"
       ],
@@ -23649,7 +23651,7 @@
         "npm-packages/registry/src/pack-index.ts"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-02T18:35:14Z",
+      "updated_at": "2026-12-02T19:14:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23662,7 +23664,7 @@
       "number": 529,
       "started_at": "2026-12-02T18:27:47Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "529f7eb1327205c1a91cd167fa08172a1a3bb8a5",
+      "commit": "23a18cb9d3a9b86915747d4d359d2a8c32723add",
       "code_reviews": [
         {
           "id": "01a2380a-155d-77d8-989c-5c2501d5e6ca",
@@ -23670,15 +23672,35 @@
         }
       ],
       "review_requested_at": "2026-12-02T18:35:14Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-02T18:35:14Z",
           "kind": "review",
           "text": "CR-286: Components page: a card per component, Common first",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-02T19:14:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-286 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-02T19:14:18Z",
+          "kind": "outcome",
+          "text": "A card per component by its category, parts under their parent, keywords in the filter; the built-ins categorised in the index (CR-286 approved).",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-02T18:35:14Z",
+          "to": "2026-12-02T19:14:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-02T19:14:18Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f728c18a22",
@@ -23812,6 +23834,76 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 533
+    },
+    {
+      "id": "01a2382d-41b7-729f-9316-1002bda223a7",
+      "name": "Pack index: npm downloads, and sorting the Components page by them",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index",
+        "website"
+      ],
+      "description": "Decided by the maintainer (2026-12-02): show how much each pack is used, and sort by it. Likes are left for later (GitHub reactions on a Discussion per pack, if ever).\n\n## Change\n\n- **The builder** (`comp-markdown/index`): once a day, each listed pack's npm downloads, from npm's public API (`https://api.npmjs.org/downloads/point/last-week/<name>` and `last-month`, one request per pack, or the bulk endpoint where it allows scoped names), written into `packs.json` as `downloads: { week, month }`: this index's own key (a client ignores it), not the companion's. A pack npm has no count for, or a request that fails, keeps the last count it had, with a line in the report. The built-ins have none.\n- **`@compmd/registry`**: `Listed` and the component cards carry the pack's `downloads`.\n- **The Components page**: a sort control beside the filter, *by category* (as now), *most downloaded* and *by name*; a card shows its pack's weekly downloads. Sorting by downloads lists the cards in one list, not by category. A component's number is its pack's.\n\n## Notes\n\nnpm's counts include CI and mirrors: a trend, not a count of people. Sorting by totals favours CompMD's own packs; *recently added* or growth over a week can come later.\n\n## Tests\n\nThe builder's (a downloads API served from the test, a failing one keeping the last count), the registry's, the page's (the sort control, a fixture `packs.json` with downloads).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/registry/src/pack-index.ts",
+        "website/components/src/PackList.svelte",
+        "website/components/test/page.test.ts"
+      ],
+      "created_at": "2026-12-02T19:13:39Z",
+      "updated_at": "2026-12-02T19:13:39Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T19:13:39Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 534
+    },
+    {
+      "id": "01a23878-7692-7170-a2c0-5aa8ff0c3b24",
+      "name": "W118 for a component that throws later, in its frame",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "sandbox",
+        "devtools"
+      ],
+      "description": "Spec §7.4 (*A component that throws later*, agreed with the maintainer 2026-12-02): an error a host-language component throws after `mount` or `update` returned (an observer, a timer, a promise nothing handles) is W118 when the processor can tell which component threw, reported once for each message until the next `update`, with the component's drawing kept.\n\nFound by the chart's negative bars: what goes wrong in a component's frame reached only the browser's console, never the Developer Tools' Console or a host.\n\n## Change\n- Spec §7.4 and §10.2's W118 row, with the changelog entry.\n- `@compmd/sandbox`: a use frame catches `error` and `unhandledrejection` and sends `uncaught {message}` (protocol version 6, `protocol.schema.json`, `docs/sandbox-protocol.md`); the parent names the component from its own records, never from the frame, and the sandbox emits it as W118. A page frame, with many components, can't tell whose it is and sends nothing.\n- The frame's observer records it, so the Developer Tools' Console shows it: `W118 chart threw in frame 3: …`, and `reported()` in `@compmd/pack/test-page` lists it.\n\n## Tests\nNode tests of the protocol ends; a browser test with a component that throws from a timer and from a promise, in Chrome and WebKit: reported once, its drawing kept, reported again after an update.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/sandbox/src/frame/runtime.ts",
+        "npm-packages/sandbox/src/protocol/messages.ts",
+        "npm-packages/sandbox/src/protocol/parent-end.ts",
+        "npm-packages/sandbox/protocol.schema.json",
+        "docs/sandbox-protocol.md"
+      ],
+      "created_at": "2026-12-02T20:35:48Z",
+      "updated_at": "2026-12-02T20:35:50Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-02T20:35:48Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 535,
+      "started_at": "2026-12-02T20:35:50Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -1,6 +1,7 @@
 // The Console tab (docs/devtools.md, decision 7): a history of what went wrong, newest last. The diagnostics as each
 // change left them, and what the editor couldn't do (a pack it couldn't fetch, a request the worker couldn't open), come
-// from the editor; component fallbacks with why, refused `set`s and frames stopped come from the sandbox's observer.
+// from the editor; component fallbacks with why, what a framed component threw later, refused `set`s and frames stopped
+// come from the sandbox's observer.
 // Among them, the expressions the developer evaluated in the document, with their values.
 
 import type { Diagnostic, Evaluated } from "@compmd/processor";
@@ -11,6 +12,8 @@ export type ConsoleEntry =
   | { kind: "diagnostics"; at: number; diagnostics: readonly Diagnostic[] }
   | { kind: "problem"; at: number; message: string }
   | { kind: "fallback"; at: number; frame: FrameId; component: string; reason: string; code?: SandboxDiagnostic; message: string; by?: FrameId }
+  /** A framed component threw after its mount or update returned (spec §7.4): W118, its drawing kept. */
+  | { kind: "threw"; at: number; frame: FrameId; component: string; message: string; by?: FrameId }
   | { kind: "refused"; at: number; frame: FrameId; input: string; by?: FrameId }
   | { kind: "stopped"; at: number; frame: FrameId; why: Exclude<Gone, "removed">; by?: FrameId };
 
@@ -50,6 +53,8 @@ function sandboxEntries(events: readonly ObservedEvent[]): ConsoleEntry[] {
         const code = diagnosticOf(event.reason);
         return [{ kind: "fallback", at, frame, component: event.component, reason: event.reason, ...(code ? { code } : {}), message: event.message, ...marked(by) }];
       }
+      case "threw":
+        return [{ kind: "threw", at, frame, component: event.component, message: event.message, ...marked(by) }];
       case "refused":
         return [{ kind: "refused", at, frame, input: event.input, ...marked(by) }];
       case "gone":

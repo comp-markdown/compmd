@@ -48,9 +48,9 @@ export function open(mode: "frame" | "host", components: HostComponent[] = [labe
   areas.push(area);
   const view = createSandbox({ base: frames, page: mode, ...options }).open(area, { components });
   views.push(view);
-  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+  const events: { [T in keyof ViewEvents]: ViewEvents[T][] } = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
   const waiting: (() => void)[] = [];
-  for (const type of ["set", "exampleSet", "link", "error", "recovered", "rendered", "loaded", "layout", "settled"] as const) {
+  for (const type of ["set", "exampleSet", "link", "error", "recovered", "uncaught", "rendered", "loaded", "layout", "settled"] as const) {
     view.on(type, (event) => {
       (events[type] as unknown[]).push(event);
       for (const check of waiting) check();

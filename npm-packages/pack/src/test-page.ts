@@ -32,8 +32,8 @@ export function problemsOn(page: PageEvents): string[] {
 
 /**
  * What the test page's Console says went wrong, each once, as it says it: the document's diagnostics now (its code,
- * its place, its message), and each component's failure (its code, the component, why) and the tools' problems since
- * it opened. Runs in the page: pass it to the browser's `evaluate`.
+ * its place, its message), and each component's failure (its code, the component, why), what a component threw after
+ * it drew (W118), and the tools' problems since it opened. Runs in the page: pass it to the browser's `evaluate`.
  *
  * @example
  * expect(await page.evaluate(reported)).toEqual([]);
@@ -46,6 +46,6 @@ export function reported(): string[] {
   const lines = Array.from(console.children);
   const diagnostics = lines.filter((line) => line.classList.contains("diagnostics")).at(-1);
   const now = diagnostics ? Array.from(diagnostics.querySelectorAll("li"), textOf) : [];
-  const failures = lines.filter((line) => ["problem", "fallback", "refused", "stopped"].some((kind) => line.classList.contains(kind))).map((line) => textOf(line.querySelector(":scope > span")));
+  const failures = lines.filter((line) => ["problem", "fallback", "threw", "refused", "stopped"].some((kind) => line.classList.contains(kind))).map((line) => textOf(line.querySelector(":scope > span")));
   return [...new Set([...now, ...failures])];
 }

@@ -76,11 +76,12 @@ describe("the console", () => {
     ]);
   });
 
-  it("puts the sandbox's fallbacks, refused sets and stopped frames among them, in time, each marked as its reporter's", () => {
+  it("puts the sandbox's fallbacks, later throws, refused sets and stopped frames among them, in time, each marked as its reporter's", () => {
     const history = new EditorHistory();
     history.note([diagnostic("F002")], [], 11.5);
     const events: ObservedEvent[] = [
       ...EXAMPLE,
+      { type: "threw", frame: "3/1", component: "legend", message: "boom later", at: 12.5, by: "3" },
       { type: "refused", frame: "2", input: "secret", at: 13 },
       { type: "gone", frame: "3", why: "hung", at: 14 },
       { type: "gone", frame: "1", why: "removed", at: 15 },
@@ -88,6 +89,7 @@ describe("the console", () => {
     expect(consoleOf(history.entries, events)).toEqual([
       { kind: "diagnostics", at: 11.5, diagnostics: [diagnostic("F002")] },
       { kind: "fallback", at: 12, frame: "2", component: "chart", reason: "threw", code: "W118", message: "boom", by: "2" },
+      { kind: "threw", at: 12.5, frame: "3/1", component: "legend", message: "boom later", by: "3" },
       { kind: "refused", at: 13, frame: "2", input: "secret" },
       { kind: "stopped", at: 14, frame: "3", why: "hung" },
     ]);

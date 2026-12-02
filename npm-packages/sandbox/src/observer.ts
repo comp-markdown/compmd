@@ -5,7 +5,7 @@
 // frames and mounted components, so that a start reports the tree as it is.
 
 import type { ErrorReason, Level, Port } from "./protocol/messages.ts";
-import { copyOf, now, observedOf, within, type FrameId, type Gone, type Observed, type Renders } from "./protocol/observed.ts";
+import { copyOf, now, observedOf, shortened, within, type FrameId, type Gone, type Observed, type Renders } from "./protocol/observed.ts";
 import type { ChildEnd } from "./protocol/parent-end.ts";
 
 /** Where an observer's events go, with `by`, the frame whose report they are, or none for what the window saw. */
@@ -142,6 +142,11 @@ export class Observer {
   /** A component shows its fallback in the window. */
   fallback(component: string, reason: ErrorReason, message: string): void {
     this.#record({ type: "fallback", frame: "", component, reason, message, at: now() });
+  }
+
+  /** The use frame `frame` of `component` said its component threw later (spec §7.4). */
+  threw(frame: FrameId, component: string, message: string): void {
+    this.#record({ type: "threw", frame, component, message: shortened(message), at: now() });
   }
 
   /** The window dropped a `set` of `input` from its frame `frame`, which none of its uses binds. */

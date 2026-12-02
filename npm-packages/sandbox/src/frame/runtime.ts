@@ -22,6 +22,7 @@ import { load } from "./load.ts";
 import { temmlMath } from "../math.ts";
 import { narrowed, networkPolicy } from "./narrow.ts";
 import { withSource } from "./source.ts";
+import { reportUncaught } from "./uncaught.ts";
 import { naturalSize, USE_FRAME } from "./use-layout.ts";
 
 /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
@@ -322,6 +323,8 @@ function start(port: MessagePort): void {
   /** What the frame renders: one use (`part`), or the page (frame mode). */
   let region: Region | undefined;
   let page: Page | undefined;
+  /** A use frame's errors nothing caught, once it renders its use. */
+  let uncaught: { updated(): void } | undefined;
   /** Whether a component's uses print their fallback, as the code the parent sent says (spec §7.3, §14). */
   const printsFallback = (name: string) => components.some((component) => component.name === name && component.print === "fallback");
   /** The region a part renders in: with the components of the example its use is in, if it is in one (spec §7.8). */
@@ -372,6 +375,11 @@ function start(port: MessagePort): void {
       if (!target) return;
       document.documentElement.classList.add(USE_FRAME);
       region ??= regionFor(target, example);
+      // What the use's component throws later (spec §7.4), each message reported again after an update.
+      uncaught ??= reportUncaught(window, (message) => {
+        parent.uncaught(message);
+      });
+      uncaught.updated();
       const start = performance.now();
       region.render([node], { inputs });
       // The use's mount has run, with its code once that has loaded (a code change mounts it again before `loading`

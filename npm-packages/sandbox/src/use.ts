@@ -166,6 +166,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       end.on("refused", ({ input }) => {
         observer.refused(id, input);
       });
+      // The component by this window's records: the frame's code may have said anything.
+      end.on("uncaught", ({ message }) => {
+        observer.threw(id, iframe.title, message);
+      });
     }
     // The component's natural size, which the box takes as if it held the component; never without area: WebKit may
     // stop rendering a frame with none, and its observers with it.

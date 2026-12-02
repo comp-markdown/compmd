@@ -175,6 +175,20 @@ describe("the parent's end (connectChild)", () => {
     ]);
   });
 
+  it("passes on what the frame's component threw later, as text of at most 2,000 characters, and nothing that isn't text", async () => {
+    const { parent, frame } = parentChannel();
+    const child = connectChild(parent, { level: "strict", binds: () => false });
+    const events: unknown[] = [];
+    child.on("uncaught", (event) => events.push(event));
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "uncaught", message: "boom later" });
+    frame.postMessage({ type: "uncaught", message: "x".repeat(2500) });
+    frame.postMessage({ type: "uncaught", message: { toString: "boom" } });
+    frame.postMessage({ type: "uncaught", component: "map", message: "not mine" });
+    await settle();
+    expect(events).toEqual([{ message: "boom later" }, { message: `${"x".repeat(2000)}…` }, { message: "not mine" }]);
+  });
+
   it("drops what strict code may have written that isn't the protocol's: a `link` no page may follow, a malformed error, a size or time that isn't a number (S17, S28)", async () => {
     const { parent, frame } = parentChannel();
     const child = connectChild(parent, { level: "strict", binds: () => false, schemes: ["app"] });

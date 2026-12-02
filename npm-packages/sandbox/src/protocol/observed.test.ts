@@ -50,6 +50,7 @@ describe("observedOf", () => {
       { type: "updated", frame: "", use: 1, ms: 0.1, at: 5 },
       { type: "unmounted", frame: "", use: 1, at: 6 },
       { type: "fallback", frame: "", component: "legend", reason: "threw", message: "boom", at: 7 },
+      { type: "threw", frame: "1", component: "chart", message: "boom later", at: 7 },
       { type: "refused", frame: "1", input: "secret", at: 8 },
       { type: "dropped", frame: "", count: 3, at: 9 },
     ];
@@ -75,6 +76,7 @@ describe("observedOf", () => {
     ["a trusted frame", { type: "frame", frame: "1", level: "trusted", renders: { kind: "page" }, at: 1 }],
     ["a frame that renders something unknown", { type: "frame", frame: "1", level: "strict", renders: { kind: "other" }, at: 1 }],
     ["a reason no fallback has", { type: "fallback", frame: "", component: "c", reason: "other", message: "", at: 1 }],
+    ["a later throw with no component", { type: "threw", frame: "1", message: "boom", at: 1 }],
     ["a way that isn't up or down", { type: "message", frame: "1", way: "sideways", data: {}, at: 1 }],
     ["a negative time to mount", { type: "mounted", frame: "", use: 1, component: "c", ms: -1, at: 1 }],
   ])("drops %s", (_rule, event) => {

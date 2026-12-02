@@ -110,6 +110,9 @@
         {:else if line.kind === "fallback"}
           <span><code class="code">{line.code ?? line.reason}</code> <code>{line.component}</code> shows its fallback in {frameName(line.frame)}: {line.message}</span>
           <Reported by={line.by} />
+        {:else if line.kind === "threw"}
+          <span><code class="code">W118</code> <code>{line.component}</code> threw in {frameName(line.frame)}, after it drew: {line.message}</span>
+          <Reported by={line.by} />
         {:else if line.kind === "refused"}
           <span>A <code>set</code> of <code>{line.input}</code> from {frameName(line.frame)} was refused: none of its uses binds it.</span>
           <Reported by={line.by} />

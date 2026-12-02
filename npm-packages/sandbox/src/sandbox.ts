@@ -50,6 +50,12 @@ export interface ViewEvents {
   /** A use that failed draws again: what the host listed for its `error`, with the same `use`, can go. */
   recovered: { component: string; use: string };
   /**
+   * A framed use's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4): W118, with
+   * its drawing kept. Once for each message until the use updates. A component in the host's page, or in a page frame
+   * with others, isn't told apart, and its errors reach only the browser's console.
+   */
+  uncaught: { component: string; code: "W118"; message: string };
+  /**
    * The host's page refused an inline style while trusted components were mounted there, in host mode: its policy
    * breaks the promise that inline styles apply in a component's box (spec §7.4). `component` names the one whose box
    * holds what was refused, when one does; a library that writes elsewhere in the page gets a refusal of no box.
@@ -234,7 +240,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
   const options: FoundOptions = found(given);
   return {
     open(container, { components }) {
-      const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
+      const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
       /** What the page shows changed or moved: it isn't settled until it settles again. */
       let changed: () => void = () => undefined;
       const emit = <T extends keyof ViewEvents>(type: T, event: ViewEvents[T]) => {
@@ -266,6 +272,9 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           },
           recovered: (component, use) => {
             emit("recovered", { component, use });
+          },
+          uncaught: (component, message) => {
+            emit("uncaught", { component, code: "W118", message });
           },
           refusedStyle: (refused) => {
             emit("refusedStyle", refused);

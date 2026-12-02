@@ -31,6 +31,8 @@ export type Observed =
   | { type: "unmounted"; frame: FrameId; use: number; at: number }
   /** A component shows its fallback in the window `frame`. */
   | { type: "fallback"; frame: FrameId; component: string; reason: ErrorReason; message: string; at: number }
+  /** The use frame `frame` said its component, `component` by the window's records, threw later (spec §7.4): W118. */
+  | { type: "threw"; frame: FrameId; component: string; message: string; at: number }
   /** The window dropped a `set` of `input` from its frame `frame`: none of the frame's uses binds it. */
   | { type: "refused"; frame: FrameId; input: string; at: number }
   /** The window `frame` dropped `count` events it couldn't keep. */
@@ -78,6 +80,9 @@ const LEVELS: readonly string[] = ["strict", "permissive"];
 const REASONS: readonly string[] = ["missing", "threw", "failed", "not-here"];
 const GONE: readonly string[] = ["removed", "hung", "version", "unloaded", "navigated"];
 
+/** A message kept to its first 2,000 characters. */
+export const shortened = (message: string): string => (message.length > LIMITS.text ? `${message.slice(0, LIMITS.text)}…` : message);
+
 const isText = (value: unknown, max = 1000): value is string => typeof value === "string" && value.length <= max;
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const isFrameId = (value: unknown): value is FrameId => isText(value, 200) && /^(\d+(\/\d+)*)?$/.test(value);
@@ -119,7 +124,11 @@ export function observedOf(data: unknown): Observed | undefined {
     case "fallback": {
       const { component, reason, message } = event;
       if (!isText(component) || !isText(reason) || !REASONS.includes(reason) || typeof message !== "string") return undefined;
-      return { type: "fallback", frame, component, reason: reason as ErrorReason, message: message.length > LIMITS.text ? `${message.slice(0, LIMITS.text)}…` : message, at };
+      return { type: "fallback", frame, component, reason: reason as ErrorReason, message: shortened(message), at };
+    }
+    case "threw": {
+      const { component, message } = event;
+      return isText(component) && typeof message === "string" ? { type: "threw", frame, component, message: shortened(message), at } : undefined;
     }
     case "refused":
       return isText(event.input) ? { type: "refused", frame, input: event.input, at } : undefined;

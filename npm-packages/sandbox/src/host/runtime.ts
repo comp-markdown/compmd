@@ -113,6 +113,8 @@ export interface HostEvents {
   error(component: string, reason: ErrorReason, message: string, use?: string): void;
   /** The use `use` of `component`, which failed, draws again. */
   recovered?(component: string, use: string): void;
+  /** A framed use's component threw after its `mount` or `update` returned (spec §7.4): W118, its drawing kept. */
+  uncaught?(component: string, message: string): void;
   /**
    * The host's page refused an inline style while trusted components were mounted there: its policy breaks the
    * promise that inline styles apply in a component's box (spec §7.4). Keep such a component in a frame, by giving
@@ -517,6 +519,9 @@ export class HostRuntime {
         },
         recovered: ({ component: name, use }) => {
           this.#events.recovered?.(name, use);
+        },
+        uncaught: ({ message }) => {
+          this.#events.uncaught?.(component.name, message);
         },
         failed: (failure) => {
           const message = `its frame ${failureText(failure, url)}`;

@@ -55,6 +55,8 @@ export interface FrameEnd {
   error(reason: ErrorReason, message: string, component?: string, use?: string): void;
   /** The use `use` of `component`, which failed, draws again. */
   recovered(component: string, use: string): void;
+  /** A use frame's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4). */
+  uncaught(message: string): void;
   link(url: string): void;
   rendered(ms: number): void;
   size(width: number, height: number): void;
@@ -201,6 +203,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
     },
     recovered: (component, use) => {
       post({ type: "recovered", component, use });
+    },
+    uncaught: (message) => {
+      post({ type: "uncaught", message });
     },
     link: (url) => {
       post({ type: "link", url });

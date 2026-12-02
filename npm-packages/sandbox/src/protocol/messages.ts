@@ -7,9 +7,9 @@ import type { CodeLines, ExpandedInput, ExpandedUse, TypeStyle } from "@compmd/r
  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
  * `highlighted`, and the level's `timeout`; 3 made a use frame's `size` its component's natural size, and added `box`
  * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
- * (docs/sandbox-protocol.md, decisions 6 and 7).
+ * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4).
  */
-export const SANDBOX_VERSION = 5;
+export const SANDBOX_VERSION = 6;
 
 /** What the parent first posts to the frame's window, with the frame's port. */
 export const HELLO = "compmd-sandbox";
@@ -176,6 +176,11 @@ export type FromFrame =
   | { type: "error"; reason: ErrorReason; component?: string; use?: string; message: string }
   /** A use that failed draws again, by the `use` its `error` named. */
   | { type: "recovered"; component: string; use: string }
+  /**
+   * A use frame's component threw after its `mount` or `update` returned, nothing catching it (spec §7.4): W118, its
+   * drawing kept. Once for each message until the next `part`. The parent names the component, never the frame.
+   */
+  | { type: "uncaught"; message: string }
   | { type: "link"; url: string }
   | { type: "rendered"; ms: number }
   /**
@@ -209,7 +214,7 @@ export type FromFrame =
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
 export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "highlighted", "box"];
-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "settled"];
+export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "settled"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
 export const HIGHLIGHT_MS = 5000;

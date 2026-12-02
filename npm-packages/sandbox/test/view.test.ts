@@ -4,6 +4,7 @@
 import type { HostComponent } from "@compmd/processor";
 import type { ExpandedComponent, ExpandedRoot, Mount, Splice } from "@compmd/render";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HIDDEN } from "../src/frame/uncaught.ts";
 import type { HostClient } from "../src/host-api.ts";
 import { createSandbox, type SandboxOptions, type ViewEvents } from "../src/index.ts";
 import { frames, missing, pause, probeCode, refused } from "./harness.ts";
@@ -350,6 +351,44 @@ describe("a component that fails", () => {
       expect(events.recovered).toEqual([{ component: "label", use }]);
     });
   }
+});
+
+describe("a component that throws later (host mode, spec §7.4)", () => {
+  /**
+   * `label`, throwing after it drew, twice from timers and once from a promise nothing handles, then setting its input
+   * to what it shows.
+   */
+  const throwing: HostComponent = {
+    name: "label",
+    language: "js",
+    code: `export default function mount(target, { params, set }) {
+  const show = (next) => {
+    target.textContent = next.label;
+    setTimeout(() => { throw new Error("late: " + next.label); });
+    setTimeout(() => { throw new Error("late: " + next.label); });
+    void Promise.reject(new Error("rejected: " + next.label));
+    setTimeout(() => set("result", JSON.stringify(target.textContent)), 50);
+  };
+  show(params);
+  return { update: show };
+}`,
+    trust: { level: "strict" },
+  };
+
+  /** What a timer's throw is reported as: WebKit hides it from the frame's code, a rejection's reason it doesn't. */
+  const late = (label: string) => (navigator.userAgent.includes("Chrome") ? `late: ${label}` : HIDDEN);
+
+  it("reports each message once as W118 of the use's component, keeps its drawing, and reports again after an update", async () => {
+    const { view, events, until, values } = open("host", [throwing]);
+    view.render(page("one"));
+    await until(() => events.uncaught.length >= 2 && values().includes("one"));
+    expect(events.uncaught.map(({ message }) => message).sort()).toEqual([late("one"), "rejected: one"].sort());
+    for (const event of events.uncaught) expect(event).toMatchObject({ component: "label", code: "W118" });
+    expect(events.error, "its drawing is kept: no fallback").toEqual([]);
+    view.render(page("two"));
+    await until(() => events.uncaught.length >= 4 && values().includes("two"));
+    expect(events.uncaught.slice(2).map(({ message }) => message).sort()).toEqual([late("two"), "rejected: two"].sort());
+  });
 });
 
 describe("a use's frame size (host mode)", () => {

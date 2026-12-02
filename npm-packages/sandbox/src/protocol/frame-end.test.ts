@@ -162,6 +162,7 @@ describe("the frame's end (serveParent)", () => {
     end.set("region", "eu");
     end.error("threw", "boom", "chart");
     end.error("not-here", "map can't be in a strict frame");
+    end.uncaught("boom later");
     end.link("https://example.com");
     end.rendered(3);
     end.size(320, 200);
@@ -170,6 +171,7 @@ describe("the frame's end (serveParent)", () => {
       { type: "set", input: "region", value: "eu" },
       { type: "error", reason: "threw", message: "boom", component: "chart" },
       { type: "error", reason: "not-here", message: "map can't be in a strict frame" },
+      { type: "uncaught", message: "boom later" },
       { type: "link", url: "https://example.com" },
       { type: "rendered", ms: 3 },
       { type: "size", width: 320, height: 200 },

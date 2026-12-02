@@ -4,6 +4,7 @@
 import { BUSY_MS, safeUrl, type CodeLines, type TypeStyle } from "@compmd/render";
 import { afterAwake } from "./awake.ts";
 import { FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+import { shortened } from "./observed.ts";
 
 export interface ChildOptions {
   level: Level;
@@ -81,6 +82,11 @@ export interface ChildEvents {
   error: { reason: ErrorReason; component?: string; use?: string; message: string };
   /** A use that failed draws again, as the frame says: code of its level may have said it, so it only clears a listing. */
   recovered: { component: string; use: string };
+  /**
+   * The frame's component threw after its `mount` or `update` returned (spec §7.4), as the frame says: the parent
+   * names the component, and the message is at most 2,000 characters.
+   */
+  uncaught: { message: string };
   link: { url: string };
   loaded: Record<string, never>;
   rendered: { ms: number };
@@ -155,7 +161,7 @@ type Listeners = { [T in keyof ChildEvents]: ((event: ChildEvents[T]) => void)[]
  */
 export function connectChild(port: Port, options: ChildOptions): ChildEnd {
   if (options.host && options.level !== "permissive") throw new Error("only a permissive frame is given host");
-  const listeners: Listeners = { set: [], error: [], recovered: [], link: [], loaded: [], rendered: [], size: [], failed: [], observed: [], refused: [] };
+  const listeners: Listeners = { set: [], error: [], recovered: [], uncaught: [], link: [], loaded: [], rendered: [], size: [], failed: [], observed: [], refused: [] };
   const emit = <T extends keyof ChildEvents>(type: T, event: ChildEvents[T]) => {
     for (const listener of listeners[type]) listener(event);
   };
@@ -272,6 +278,11 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
       case "recovered": {
         const { component, use } = data as { component: unknown; use: unknown };
         if (typeof component === "string" && typeof use === "string") emit("recovered", { component, use });
+        break;
+      }
+      case "uncaught": {
+        const message = data.message as unknown;
+        if (typeof message === "string") emit("uncaught", { message: shortened(message) });
         break;
       }
       case "link": {
