@@ -21,6 +21,10 @@ export interface Params {
   ylabel?: string;
   legend: "auto" | "none";
   description?: string;
+  /** A scheme of Plot's for the series, or a CSS colour for a chart without them. Not `color`, a common param. */
+  palette?: string;
+  /** Plot's own look: flat, and one series in the text's colour unless `palette` gives one. */
+  plain: boolean;
 }
 
 /** A chart its params can't draw, with what is missing: the host reports the message, and the reader sees the fallback. */

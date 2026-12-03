@@ -2,6 +2,7 @@
 // categorical scale so a pie's colours and legend match the other charts'.
 import * as Plot from "@observablehq/plot";
 import { arc, pie } from "d3-shape";
+import { lookOf } from "./look.ts";
 import { needed, type Params, type Row } from "./params.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -53,26 +54,31 @@ export function drawPie(params: Params, width: number, boxHeight: number): Eleme
   const slices = slicesOf(params.rows, category, value);
   const legended = params.legend === "auto" && slices.length > 0;
   const height = Math.max(0, legended ? boxHeight - LEGEND : boxHeight);
-  const colour = Plot.scale({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
+  const look = lookOf({ palette: params.palette, plain: params.plain, series: category });
+  const colours: Plot.ScaleOptions = { type: "categorical", domain: slices.map(([name]) => name), ...(look.scheme === undefined ? {} : { scheme: look.scheme }) };
+  const colour = Plot.scale({ color: colours });
   const radius = Math.max(0, Math.min(width, height) / 2 - 4);
   const path = arc<{ startAngle: number; endAngle: number; padAngle: number }>()
     .innerRadius(params.type === "donut" ? radius / 2 : 0)
     .outerRadius(radius);
   const drawing = element("svg", { viewBox: `${String(-width / 2)} ${String(-height / 2)} ${String(width)} ${String(height)}`, width: String(width), height: String(height) });
+  // The slices in a group of their own, which takes the shadow: each slice's would fall on its neighbours.
+  const group = element("g", look.shadow === undefined ? {} : { filter: look.shadow });
+  drawing.append(group);
   for (const slice of pie<Slice>().value(([, total]) => total).sort(null)(slices)) {
     const [name, total] = slice.data;
     const shape = element("path", { d: path(slice) ?? "", fill: String(colour.apply(name)), stroke: "var(--plot-background, white)", "stroke-width": "1" });
     const title = element("title", {});
     title.textContent = `${name}: ${String(total)}`;
     shape.append(title);
-    drawing.append(shape);
+    group.append(shape);
   }
   if (!legended) return drawing;
   // The legend takes the lines it needs, which a narrow box wraps it onto, and the pie scales into what is left.
   const figure = document.createElement("div");
   figure.style.cssText = "display: flex; flex-direction: column; height: 100%;";
   drawing.style.cssText = "flex: 1 1 0; min-height: 0; width: 100%;";
-  const legend = Plot.legend({ color: { type: "categorical", domain: slices.map(([name]) => name) } });
+  const legend = Plot.legend({ color: colours });
   figure.append(legend, drawing);
   return figure;
 }

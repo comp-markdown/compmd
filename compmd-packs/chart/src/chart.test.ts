@@ -10,16 +10,19 @@ const SALES = [
 ];
 
 /** A use's params, with the signature's defaults for what it leaves out, as the host contract gives them. */
-const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, horizontal: false, legend: "auto", ...params });
+const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, horizontal: false, legend: "auto", plain: false, ...params });
 
 /** The chart's box: its role and label, as a screen reader finds them. */
 const boxOf = (target: Element) => target.querySelector('[role="img"]');
+
+/** A mark's fill: its own, or the nearest it inherits, where Plot puts a fill its marks share. */
+const fillOf = (mark: Element | null | undefined) => mark?.closest("[fill]")?.getAttribute("fill");
 
 describe("chart", () => {
   it("draws a bar for each row in a box labelled by its fallback, and goes when destroyed", () => {
     const shown = mountForTest(mount, { params: use({ x: "month", y: "amount" }), fallback: "Sales by month" });
     expect(boxOf(shown.target)?.getAttribute("aria-label")).toBe("Sales by month");
-    expect(shown.target.querySelectorAll("svg g[aria-label='bar'] rect")).toHaveLength(SALES.length);
+    expect(shown.target.querySelectorAll("svg g[aria-label='bar']:not([aria-hidden]) rect")).toHaveLength(SALES.length);
     expect(shown.failures).toEqual([]);
     shown.destroy();
     expect(shown.target.childElementCount).toBe(0);
@@ -62,6 +65,50 @@ describe("chart", () => {
   it("gives its description to a screen reader", () => {
     const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", description: "North sells more each month." }) });
     expect(boxOf(shown.target)?.getAttribute("aria-description")).toBe("North sells more each month.");
+    shown.destroy();
+  });
+
+  it.each<[Params["type"], Partial<Params>, string]>([
+    ["bar", { x: "month", y: "amount" }, "g[aria-label='bar'] rect"],
+    ["line", { x: "month", y: "amount" }, "g[aria-label='line'] path"],
+    ["area", { x: "month", y: "amount" }, "g[aria-label='line'] path"],
+    ["scatter", { x: "amount", y: "amount" }, "g[aria-label='dot'] circle"],
+    ["histogram", { x: "amount" }, "g[aria-label='rect'] rect"],
+  ])("draws a %s chart without series in the palette's first colour, shaded", (type, fields, marks) => {
+    const shown = mountForTest(mount, { params: use({ type, ...fields }) });
+    const mark = shown.target.querySelector(marks);
+    const group = mark?.closest("g[aria-label]");
+    expect([mark?.getAttribute("fill"), mark?.getAttribute("stroke"), group?.getAttribute("fill"), group?.getAttribute("stroke")]).toContain("#4269d0");
+    expect(group?.getAttribute("filter")).toMatch(/^drop-shadow/);
+    shown.destroy();
+  });
+
+  it("puts a shine over the bars, hidden from a screen reader, and none when plain", () => {
+    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount" }) });
+    const shine = () => shown.target.querySelector("g[aria-label='bar'][aria-hidden='true']");
+    expect(shine()?.querySelectorAll("rect")).toHaveLength(SALES.length);
+    expect(fillOf(shine()?.querySelector("rect"))).toMatch(/^url\(#compmd-chart-\d+-shine\)$/);
+    expect(shown.target.querySelector("linearGradient")).not.toBeNull();
+    shown.update(use({ x: "month", y: "amount", plain: true }));
+    expect(shine()).toBeNull();
+    shown.destroy();
+  });
+
+  it("draws Plot's own flat look when plain, in the text's colour, or the palette's colour", () => {
+    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", plain: true }) });
+    const bars = () => shown.target.querySelector("g[aria-label='bar']");
+    expect(fillOf(bars()?.querySelector("rect"))).toBe("currentColor");
+    expect(bars()?.hasAttribute("filter")).toBe(false);
+    shown.update(use({ x: "month", y: "amount", plain: true, palette: "tomato" }));
+    expect(fillOf(bars()?.querySelector("rect"))).toBe("tomato");
+    shown.destroy();
+  });
+
+  it("colours the series from the palette's scheme, and fails for one colour given to several series", () => {
+    const shown = mountForTest(mount, { params: use({ x: "month", y: "amount", series: "region", palette: "set2" }) });
+    expect(shown.target.querySelector("g[aria-label='bar'] rect")?.getAttribute("fill")).toBe("#66c2a5");
+    shown.update(use({ x: "month", y: "amount", series: "region", palette: "tomato" }));
+    expect(shown.failures).toEqual(["`palette` is a colour, but the chart's `series` need one each: name a scheme, such as tableau10 or set2."]);
     shown.destroy();
   });
 

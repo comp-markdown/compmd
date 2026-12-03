@@ -5,7 +5,7 @@ md:
       names: [chart]
   export:
     pack: "@comp-markdown/chart"
-    version: "0.1.2"
+    version: "0.2.0"
     names: [chart]
 ---
 
@@ -20,6 +20,8 @@ md:
 `rows` are the records, from a data import (`md.data`) or written out; `x`, `y`, `series`, `size` and `value` name their fields. The text in `[…]` is the chart's title for a screen reader, and what a reader without the component sees.
 
 The chart fills its box: the column's width, 20rem tall unless a use says otherwise (`height`, `aspect-ratio`). It prints as drawn, and its text follows the page's colours.
+
+Its marks are in colour, a series' or the palette's first, with a shine and a soft shadow; `palette` picks other colours, and `plain` gives Observable Plot's own flat look.
 
 ```compmd component=chart signature {height=20rem}
 doc: |
@@ -69,6 +71,17 @@ params:
   description:
     type: string?
     doc: A longer text alternative than the label, for a screen reader.
+  palette:
+    type: string?
+    doc: >-
+      The colours: a scheme of Observable Plot's for the series and a pie's slices (`observable10` unless set,
+      `tableau10`, `set2`, `pastel1`, …), or one CSS colour for a chart without `series` (`palette=tomato`).
+  plain:
+    type: boolean
+    default: false
+    doc: >-
+      Plot's own look: flat, without the shine and the shadow, bars as wide as Plot draws them, and a chart without
+      `series` in the text's colour unless `palette` gives one.
 examples:
   - |
     :: chart[Books read by month] {type=bar x=month y=books rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}

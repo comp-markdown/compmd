@@ -8,7 +8,7 @@ const ROWS = [
   { month: "Mar", region: "South", amount: 3 },
 ];
 
-const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, horizontal: false, legend: "auto", ...params });
+const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, horizontal: false, legend: "auto", plain: false, ...params });
 
 describe("inOrder", () => {
   it("gives a field's values once each, in the order the rows first give them", () => {
@@ -19,20 +19,21 @@ describe("inOrder", () => {
 describe("drawnBy", () => {
   it("keeps a bar chart's categories and series in the data's order, titled by the fields", () => {
     const drawn = drawnBy(use({ x: "month", y: "amount", series: "region" }));
-    expect(drawn.x).toEqual({ label: "month", domain: ["Mar", "Jan"] });
+    // The bars slimmer than Plot's, apart by 30% of their band.
+    expect(drawn.x).toEqual({ label: "month", domain: ["Mar", "Jan"], padding: 0.3 });
     expect(drawn.y).toEqual({ label: "amount" });
     expect(drawn.color).toEqual({ legend: true, domain: ["North", "South"], label: "region" });
   });
 
   it("puts the categories down the side when horizontal, with the labels the use gives", () => {
     const drawn = drawnBy(use({ x: "month", y: "amount", horizontal: true, xlabel: "Month", ylabel: "Sales" }));
-    expect(drawn.y).toEqual({ label: "Month", domain: ["Mar", "Jan"] });
+    expect(drawn.y).toEqual({ label: "Month", domain: ["Mar", "Jan"], padding: 0.3 });
     expect(drawn.x).toEqual({ label: "Sales" });
   });
 
   it("facets grouped bars by category, the series side by side", () => {
     const drawn = drawnBy(use({ x: "month", y: "amount", series: "region", stack: "grouped" }));
-    expect(drawn.fx).toEqual({ label: "month", domain: ["Mar", "Jan"] });
+    expect(drawn.fx).toEqual({ label: "month", domain: ["Mar", "Jan"], padding: 0.3 });
     expect(drawn.x).toEqual({ axis: null, domain: ["North", "South"] });
   });
 
@@ -45,6 +46,11 @@ describe("drawnBy", () => {
     const drawn = drawnBy(use({ type: "histogram", x: "amount", series: "region", legend: "none" }));
     expect(drawn.y).toEqual({ label: "Count" });
     expect(drawn.color).toMatchObject({ legend: false });
+  });
+
+  it("keeps Plot's own bar widths when plain, and colours the series from the palette's scheme", () => {
+    expect(drawnBy(use({ x: "month", y: "amount", plain: true })).x).toEqual({ label: "month", domain: ["Mar", "Jan"] });
+    expect(drawnBy(use({ x: "month", y: "amount", series: "region", palette: "set2" })).color).toMatchObject({ scheme: "set2" });
   });
 
   it.each<[Partial<Params>, string]>([

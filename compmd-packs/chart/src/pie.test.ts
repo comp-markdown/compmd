@@ -9,7 +9,7 @@ const ROWS = [
   { region: "West", amount: "none" },
 ];
 
-const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, horizontal: false, legend: "auto", ...params });
+const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, horizontal: false, legend: "auto", plain: false, ...params });
 
 describe("slicesOf", () => {
   it("sums each category's values, in the order the categories first come, and counts what isn't a number as nothing", () => {
@@ -41,5 +41,15 @@ describe("drawPie", () => {
     expect(drawn.localName).toBe("svg");
     // An arc with a hole goes out and back: its path has two arcs per slice.
     expect(drawn.querySelector("path")?.getAttribute("d")?.match(/A/g)).toHaveLength(2);
+  });
+
+  it("colours the slices from the palette, under a shadow unless plain", () => {
+    const fills = (drawn: Element) => Array.from(drawn.querySelectorAll("path"), (path) => path.getAttribute("fill"));
+    const shaded = drawPie(use({ series: "region", value: "amount", legend: "none" }), 400, 300);
+    expect(fills(shaded)[0]).toBe("#4269d0");
+    expect(shaded.querySelector("g")?.getAttribute("filter")).toMatch(/^drop-shadow/);
+    const plain = drawPie(use({ series: "region", value: "amount", legend: "none", palette: "set2", plain: true }), 400, 300);
+    expect(fills(plain)[0]).toBe("#66c2a5");
+    expect(plain.querySelector("g")?.hasAttribute("filter")).toBe(false);
   });
 });

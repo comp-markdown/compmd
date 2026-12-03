@@ -24206,7 +24206,7 @@
       "description": "Asked by the maintainer on 2026-12-02: a chart written with the fewest params looks good, in colour, never the black or white bars it draws today, unless its author asks for that.\n\nToday a chart without `series` draws every mark in `currentColor` (`plot-options.ts`: `fill: series ?? \"currentColor\"`), so `:: chart[…] {type=bar rows=… x=month y=amount}`, the demo's second example and the first thing most authors write, is a block of black bars (white in dark), and so are a line, an area, a scatter, a histogram and a box without `series`.\n\n## Settle first, with the maintainer\n- **The default palette:** Observable Plot's `tableau10`, which the series already use, or one of CompMD's own, with the theme's `--compmd-accent` as its first colour so a chart takes a host's brand; readable in light and dark, and distinguishable for colour-blind readers.\n- **One series:** all its marks in the palette's first colour (or the accent), or each bar its own colour.\n- **How an author asks for one colour or none:** a param such as `color` (a colour, `accent`, `currentColor`), or `palette=none`; its name and type go in the signature.\n- Whether a single-series line, area or scatter takes the same colour, and the heatmap's scheme stays `ylgnbu`.\n\n## Then\n- `plot-options.ts` and `pie.ts` use it; the signature in `index.comp.md` documents the new param.\n- The demo shows the default and the author's own colour; `preview.png` taken again (`node tools/packs/take-previews.ts chart`).\n- Tests: the default fill of each kind without `series`, the author's colour, the accent from the theme; the page test in Chrome and WebKit, light and dark.\n- A new chart version in `compmd-packs/versions.json`, released.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "compmd-packs/chart/src/plot-options.ts",
@@ -24215,17 +24215,24 @@
         "compmd-packs/chart/demo.comp.md"
       ],
       "created_at": "2026-12-02T23:57:34Z",
-      "updated_at": "2026-12-02T23:57:34Z",
+      "updated_at": "2026-12-03T00:50:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
-          "from": "2026-12-02T23:57:34Z"
+          "from": "2026-12-02T23:57:34Z",
+          "to": "2026-12-03T00:47:17Z"
+        },
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-03T00:47:17Z"
         }
       ],
-      "sprint": "Editors 2: VS Code and Zed",
-      "number": 538
+      "sprint": "Packs 2: the basics, and data",
+      "number": 538,
+      "started_at": "2026-12-03T00:50:58Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2394e-6667-7464-ba71-d87b0f3827a5",

@@ -29,7 +29,7 @@ md:
 
 # Bars
 
-One series: a bar for each row.
+One series: a bar for each row, in the palette's first colour, with a shine and a soft shadow.
 
 ````compmd {render=both}
 ---
@@ -249,4 +249,47 @@ md:
 ---
 
 :: chart[Books read by month] {type=bar x=month y=books height=12rem rows=[{"month": "Jan", "books": 3}, {"month": "Feb", "books": 5}, {"month": "Mar", "books": 2}]}
+````
+
+# Your own colours
+
+`palette` names one of Observable Plot's schemes for the series, or gives one colour to a chart without them.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+    - from: ./data/commutes.csv
+      as: commutes
+      schema: {mode: string, minutes: number}
+---
+
+:: chart[Sales by month and region, in set2] {type=bar rows=(md.data.sales) x=month y=amount series=region palette=set2 height=14rem}
+
+:: chart[How long commutes take, in teal] {type=histogram rows=(md.data.commutes) x=minutes palette="#2a9d8f" height=14rem}
+````
+
+# Plain
+
+`plain` is Observable Plot's own look: flat, bars as wide as Plot draws them, and one series in the text's colour.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+  data:
+    - from: ./data/sales.csv
+      as: sales
+      schema: {month: string, region: string, amount: number}
+---
+
+:: chart[Sales by month, plain] {type=bar rows=(md.data.sales) x=month y=amount plain height=14rem}
 ````

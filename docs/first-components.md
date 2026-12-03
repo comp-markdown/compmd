@@ -35,7 +35,11 @@ pages have, and what CompMD covers already, with the list, each component's pack
    as the renderer is, so a document reads the same in both modes.
 7. **The `chart` component's params come first, and the library serves them** (below): `type`, `x`, `y`, `series` over
    `md.data` rows, drawn by Observable Plot. The series param is `series`, not `color` (decided 2026-11-30, CMD-321):
-   `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013).
+   `color` is a common param, the box's text colour (spec §9.2), which a signature can't declare (F013). **A chart
+   is in colour with the fewest params** (decided 2026-12-03, CMD-538, after the libraries most authors know: Vega-Lite,
+   ECharts, Highcharts, Plotly, matplotlib): one series in the palette's first colour, as a first series is, with bars
+   slimmer than Plot's, a shine from the top and a soft shadow; `palette` names a Plot scheme or gives one colour, and
+   `plain` is Plot's own flat look, one series in the text's colour.
 8. **One package per kind,** by licence (MIT, BSD, ISC, Apache-2.0, or MPL-2.0 bundled unmodified), size, and whether
    it draws without the network and prints. A GPL package is not used.
 9. **A host makes the packs it wants built in once, in its configuration, and no document imports them.** A pack the

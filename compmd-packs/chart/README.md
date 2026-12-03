@@ -32,7 +32,10 @@ md:
 | `xlabel`, `ylabel` | the axes' titles; the fields' names otherwise |
 | `legend` | `auto` (the default) or `none` |
 | `description` | a longer text alternative than the label |
+| `palette` | a scheme of Observable Plot's for the series and a pie's slices (`observable10` unless set, `tableau10`, `set2`, …), or one CSS colour for a chart without `series` |
+| `plain` | Observable Plot's own look: flat, bars as wide as Plot draws them, and one series in the text's colour |
 
+- **In colour, unless `plain`:** a chart without `series` is in the palette's first colour, as a first series is; bars are slimmer than Plot's, with a shine from the top, and bars, lines, dots and slices have a soft shadow.
 - **The text in `[…]`** is the chart's title for a screen reader, and what a reader without the component sees.
 - **Categories keep the data's order:** months come Jan, Feb, Mar, as the rows give them.
 - **Its box** is the column's width and 20rem tall unless a use says otherwise (`height`, `aspect-ratio`); the chart fills it, and draws again when it changes size.
@@ -40,7 +43,7 @@ md:
 - **A use that leaves out a field its kind needs** (a bar chart's `y`) shows its text, and the host reports what is missing.
 - **In a plain Markdown reader,** and on GitHub, a chart is its text.
 
-The series param is `series`, not `color`: `color` is a common param, the box's text colour, which a component never gets.
+The series param is `series`, and the colours' `palette`, not `color`: `color` is a common param, the box's text colour, which a component never gets.
 
 ## Try it
 

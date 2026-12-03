@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/chart",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "A CompMD pack: chart, bar, line, area, scatter, histogram, heatmap, box, pie and donut charts over data rows, drawn as SVG by Observable Plot in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "chart", "observable-plot"],
   "homepage": "https://compmd.dev/",

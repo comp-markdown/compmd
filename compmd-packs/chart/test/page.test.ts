@@ -106,7 +106,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("draws a bar per row, and a legend naming the series in the data's order", async () => {
     const bars = await frameWith(page, "Sales by month");
-    expect(await bars.locator(`${chart("Sales by month")} g[aria-label="bar"] rect`).count()).toBe(8);
+    // Not counting their shine, the same bars again, hidden from a screen reader.
+    expect(await bars.locator(`${chart("Sales by month")} g[aria-label="bar"]:not([aria-hidden]) rect`).count()).toBe(8);
     const legend = await frameWith(page, "Sales by month and region");
     expect(await legend.locator(chart("Sales by month and region")).innerText()).toMatch(/North[\s\S]*South/);
     const heatmap = await frameWith(page, "Visits by day and time");
@@ -125,6 +126,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     } finally {
       await page.emulateMedia({ colorScheme: "light" });
     }
+  }, 60_000);
+
+  it("draws a chart without series in colour, with its shine and shadow, in the strict frame", async () => {
+    const frame = await frameWith(page, "Books read by month");
+    const look = await frame.locator(chart("Books read by month")).evaluate((element) => {
+      const bar = element.querySelector('g[aria-label="bar"]:not([aria-hidden]) rect');
+      const shine = element.querySelector('g[aria-label="bar"][aria-hidden] rect');
+      return {
+        fill: bar ? getComputedStyle(bar).fill : "",
+        filter: bar ? getComputedStyle(bar.parentElement ?? bar).filter : "",
+        shine: shine ? getComputedStyle(shine).fill : "",
+      };
+    });
+    expect(look.fill).toBe("rgb(66, 105, 208)");
+    expect(look.filter).toMatch(/drop-shadow/);
+    expect(look.shine).toMatch(/url\(.*#compmd-chart-\d+-shine/);
   }, 60_000);
 
   it("prints its charts as drawn", async () => {
