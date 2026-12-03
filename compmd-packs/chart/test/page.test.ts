@@ -86,10 +86,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("draws every example, each labelled, with nothing refused or reported", async () => {
+    // A frame starts 1 pixel tall until the host sizes it, which a busy machine does a moment later.
     for (const label of CHARTS) {
-      const size = await sizeOf(page, label);
-      expect(size.width, label).toBeGreaterThan(100);
-      expect(size.height, label).toBeGreaterThan(100);
+      const smallerSide = async () => {
+        const size = await sizeOf(page, label);
+        return Math.min(size.width, size.height);
+      };
+      await expect.poll(smallerSide, { message: label, timeout: 30_000 }).toBeGreaterThan(100);
     }
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
