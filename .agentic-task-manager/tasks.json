@@ -14184,7 +14184,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-24T20:42:56Z",
-      "updated_at": "2026-12-03T06:00:05Z",
+      "updated_at": "2026-12-03T06:03:39Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:b9a31f8c",
       "related": [
@@ -14199,7 +14199,8 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "started_at": "2026-12-03T06:00:05Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "3b3b5b73bb0aa9285348a5af2d8dda400b98bfeb"
     },
     {
       "id": "01a20f99-b6e8-70c2-bdfa-bdd11eb4a222",

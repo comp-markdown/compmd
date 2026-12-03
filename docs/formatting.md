@@ -31,10 +31,12 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
    keeps the item's content column, as written. A continuation line takes its opener's indentation. Containers' bodies
    aren't indented: CompMD never nests by indentation, and a plain renderer would show indented lines as code.
 
-4. **A blank line before and after block component lines** (§3.3), which also avoids W108: an opener or a leaf after a
-   paragraph gets one before it; a paragraph after a closer gets one after it. Two or more blank lines between blocks
-   become one. A continuation line stays right after the line it continues, and a slot line keeps the blank lines the
-   writer gave it. *Open question 2* asks about consecutive component lines.
+4. **A blank line between a block component line and Markdown text** (§3.3), which also avoids W108: an opener or a
+   leaf after a paragraph gets one before it, and a paragraph after a closer gets one after it. That is the only blank
+   line the formatter adds, and it removes none. *Settled in the review (CR-298):* spacing is the writer's. Two
+   component lines in a row (`::: grid` then `::: box`, a closer after a closer) keep whatever blank lines the writer
+   gave them, and so do slot lines and several blank lines between blocks. A continuation line stays right after the
+   line it continues.
 
 5. **A definition fence's info string** is a param list without braces: `compmd component=card  signature` is
    `compmd component=card signature`, its params as rule 2 spaces them.
@@ -53,11 +55,7 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
 1. **Long lines.** §3.3 forbids splitting params across continuation lines, so a long opener stays one line. Should the
    formatter instead offer that as a code action (*Split params onto continuation lines*), at a width the writer sets,
    or leave it out?
-2. **Consecutive component lines.** Does an opener directly inside another opener, or a closer right after a closer,
-   get a blank line between them? `::: grid` then `::: box` reads fine without one, and §3.3's rule is about
-   avoiding W108, which a component line after a component line doesn't raise. Proposed: no blank line between two
-   component lines; a blank line only between a component line and Markdown text.
-3. **Markdown's own whitespace.** Leave it as written (proposed), or also trim trailing spaces on every line and end the
+2. **Markdown's own whitespace.** Leave it as written (proposed), or also trim trailing spaces on every line and end the
    file with one newline, as most formatters do? Trailing spaces can mean a hard line break in Markdown, so trimming
    them could change meaning.
 
