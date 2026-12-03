@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 539,
+    "next_number": 540,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24226,6 +24226,37 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "number": 538
+    },
+    {
+      "id": "01a2394e-6667-7464-ba71-d87b0f3827a5",
+      "name": "Scheduled posts in @compmd/blog: a post dated in the future waits for its day",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "blog"
+      ],
+      "description": "Asked by the maintainer on 2026-12-03: a post whose `date` is after the day of the build is left out until that day, so a post can be written, committed and pushed ahead and appear on its date.\n\nToday only `draft: true` holds a post back (`readPosts` in `npm-packages/blog/src/posts.ts`); a post dated tomorrow is published at once, with tomorrow's date.\n\n## Settle first, with the maintainer\n- **Whose day:** the build's local day (`localDay`), UTC, or a `timezone` in the blog's config.\n- **The dev server and `cblo build --drafts`:** show scheduled posts as drafts are shown, marked as scheduled.\n- **What appears on the day:** a static site changes only when it is built again, so the site's Pages workflow needs a daily scheduled run for a post to appear on its date; whether to add one, and when in the day it runs.\n- Whether the feed, the sitemap, the tags' pages and the next/previous links leave it out too (they should: one rule for every list).\n\n## Then\n- The rule in `posts.ts`, from `buildSite`'s `now`; the CLI's `build` and `dev` pass it.\n- Tests in `posts.test.ts` and `build.test.ts`: a post dated tomorrow is left out of every list and page, appears with `now` on its day, and shows with `--drafts`.\n- The package's README and its guide chapter say how to schedule a post.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/posts.ts",
+        "npm-packages/blog/src/build.ts",
+        "npm-packages/blog/README.md"
+      ],
+      "created_at": "2026-12-03T00:29:29Z",
+      "updated_at": "2026-12-03T00:29:29Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-03T00:29:29Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 539
     }
   ]
 }
