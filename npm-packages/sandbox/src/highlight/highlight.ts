@@ -1,20 +1,15 @@
 // Code blocks highlighted by Shiki, in both page modes (in the page's frame and use frames, or in the host's page), in
 // GitHub's light and dark themes. Shiki's core and its regex engine load the first time a page has a code block:
 // Oniguruma where the page compiles WebAssembly, the JavaScript engine in Chromium and where it doesn't (`engineFor`);
-// each language's grammar loads the first time a block of it shows. It gives each token's text and its colour in each
-// theme (`tokens.ts`); the renderer draws them.
+// each language's grammar loads the first time a block of it shows. Markdown and CompMD blocks are highlighted by
+// CompMD's grammar (`grammar.ts`). It gives each token's text and its colour in each theme (`tokens.ts`); the renderer
+// draws them.
 
 import type { CodeHighlighter } from "@compmd/render";
-import type { HighlighterCore, LanguageRegistration } from "@shikijs/core";
-import { COMPMD, splitYaml } from "./grammar.ts";
+import type { HighlighterCore } from "@shikijs/core";
+import { asWritten, COMPMD, EMBEDDED, githubThemes } from "./grammar.ts";
 import { grammarOf, languageOf } from "./languages.ts";
 import { codeTokens, type ShikiLines as Lines } from "./tokens.ts";
-
-/** Two Shikis: Markdown's, with CompMD's syntax injected, and the other languages', YAML among them (`grammar.ts`). */
-export interface Shikis {
-  markdown: HighlighterCore;
-  others: HighlighterCore;
-}
 
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
 
@@ -71,17 +66,15 @@ export async function engineFor(webAssembly: boolean, page: EnginePage = THIS_PA
   return webAssembly && !page.chromium && (await page.compiles()) ? "oniguruma" : "javascript";
 }
 
-/** Loads Shiki's core, `engine` and the two themes, and Markdown with CompMD's syntax. */
-async function loadShikis(engine: Engine): Promise<Shikis> {
-  const [{ createHighlighterCore }, light, dark, markdown] = await Promise.all([import("@shikijs/core"), import("@shikijs/themes/github-light"), import("@shikijs/themes/github-dark"), grammarOf("markdown")]);
+/** Loads Shiki's core, `engine` and the two themes; each language's grammar loads when a block needs it. */
+async function loadShiki(engine: Engine): Promise<HighlighterCore> {
+  const [{ createHighlighterCore }, [light, dark]] = await Promise.all([import("@shikijs/core"), githubThemes()]);
   const regexes =
     engine === "oniguruma"
       ? import("@shikijs/engine-oniguruma").then(({ createOnigurumaEngine }) => createOnigurumaEngine(import("@shikijs/engine-oniguruma/wasm-inlined")))
       : // Forgiving: a pattern the engine can't translate matches nothing, instead of failing the whole grammar.
         import("@shikijs/engine-javascript").then(({ createJavaScriptRegexEngine }) => createJavaScriptRegexEngine({ forgiving: true }));
-  const shiki = (langs: LanguageRegistration[]) => createHighlighterCore({ themes: [light.default, dark.default], langs, engine: regexes });
-  const [md, others] = await Promise.all([shiki([...markdown, COMPMD]), shiki([])]);
-  return { markdown: md, others };
+  return createHighlighterCore({ themes: [light, dark], langs: [], engine: regexes });
 }
 
 /** How a highlighter runs. */
@@ -103,50 +96,53 @@ export interface ShikiOptions {
  * for (const run of runs) createPage(run.element, { highlight }).render(run.tree);
  */
 export function shikiHighlight(options: ShikiOptions = {}): CodeHighlighter {
-  return highlightWith(async () => loadShikis(await engineFor(options.webAssembly === true)));
+  return highlightWith(async () => loadShiki(await engineFor(options.webAssembly === true)));
 }
 
 /**
- * A highlighter for the page, with the Shikis `load` gives, loaded once. It gives a block's tokens once Shiki and the
+ * A highlighter for the page, with the Shiki `load` gives, loaded once. It gives a block's tokens once Shiki and the
  * block's grammar have loaded, none for a language it doesn't highlight, and a rejected promise when they can't be
  * had: the renderer keeps the block's text then.
  *
  * @example
- * serveFrame(port, { container, highlight: highlightWith(loadMyShikis) });
+ * serveFrame(port, { container, highlight: highlightWith(loadMyShiki) });
  */
-export function highlightWith(load: () => Promise<Shikis>): CodeHighlighter {
-  let shikis: Promise<Shikis> | undefined;
-  /** The grammars the other languages' Shiki has, or is loading, by name. */
+export function highlightWith(load: () => Promise<HighlighterCore>): CodeHighlighter {
+  let shiki: Promise<HighlighterCore> | undefined;
+  /** The grammars Shiki has, or is loading, by name. */
   const loaded = new Map<string, Promise<void>>();
 
   /** Thrown when the block went while Shiki or its grammar loaded: what loaded stays, and nothing is tokenized. */
   const gone = (signal: AbortSignal | undefined) => {
     if (signal?.aborted) throw new Error("the block is gone");
   };
-  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
-    const { others } = await (shikis ??= load());
-    let grammar = loaded.get(name);
-    if (!grammar) {
-      grammar = grammarOf(name).then((langs) => others.loadLanguage(...langs));
-      loaded.set(name, grammar);
+  /** The grammar of `name`, and for CompMD's those it embeds, loaded into `highlighter` once. */
+  const grammar = (highlighter: HighlighterCore, name: string): Promise<void> => {
+    let loading = loaded.get(name);
+    if (!loading) {
+      loading =
+        name === "compmd"
+          ? Promise.all(EMBEDDED.map((embedded) => grammar(highlighter, embedded))).then(() => highlighter.loadLanguage(COMPMD))
+          : grammarOf(name).then((langs) => highlighter.loadLanguage(...langs));
+      loaded.set(name, loading);
     }
-    await grammar;
-    gone(signal);
-    return others.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
+    return loading;
   };
-  /** Markdown, with its YAML (frontmatter, or a definition's signature) highlighted as YAML. */
-  const markdown = async (code: string, frontmatter: boolean, signal?: AbortSignal): Promise<Lines> => {
-    const [yaml, rest] = splitYaml(code, frontmatter);
-    const { markdown: md } = await (shikis ??= load());
-    const head = yaml === "" ? [] : await tokens(yaml, "yaml", signal);
+  const tokens = async (code: string, name: string, signal?: AbortSignal): Promise<Lines> => {
+    const highlighter = await (shiki ??= load());
+    await grammar(highlighter, name);
     gone(signal);
-    const body = yaml === code ? [] : md.codeToTokensWithThemes(rest, { lang: "markdown", ...TOKENIZE });
-    return [...head, ...body];
+    return highlighter.codeToTokensWithThemes(code, { lang: name, ...TOKENIZE });
+  };
+  /** A Markdown or CompMD block, by CompMD's grammar; a definition's inside, in a fence whose lines are dropped. */
+  const compmd = async (code: string, definition: boolean, signal?: AbortSignal): Promise<Lines> => {
+    const written = definition ? asWritten(code) : { code, fenced: false };
+    const lines = await tokens(written.code, "compmd", signal);
+    return written.fenced ? lines.slice(1, -1) : lines;
   };
   const linesOf = (code: string, language: string, signal?: AbortSignal): Promise<Lines> | undefined => {
     const name = language === "compmd" ? "compmd" : languageOf(language);
-    if (name === "markdown") return markdown(code, true, signal);
-    if (name === "compmd") return markdown(code, false, signal);
+    if (name === "markdown" || name === "compmd") return compmd(code, name === "compmd", signal);
     return name === undefined ? undefined : tokens(code, name, signal);
   };
 

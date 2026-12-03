@@ -1,6 +1,7 @@
 import type { CodeLines } from "@compmd/render";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compilesWebAssembly, engineFor, highlightWith, shikiHighlight, type Shikis } from "./highlight.ts";
+import type { HighlighterCore } from "@shikijs/core";
+import { compilesWebAssembly, engineFor, highlightWith, shikiHighlight } from "./highlight.ts";
 import { LANGUAGE_NAMES } from "./languages.ts";
 
 /** The texts of `lines`' tokens. */
@@ -40,6 +41,9 @@ describe("shikiHighlight", () => {
     expect(texts(md)).toEqual(expect.arrayContaining(["heading", "card", "gap", "{{md.doc.heading}}"]));
     expect(texts(compmd)).toEqual(expect.arrayContaining(["params", "box"]));
     expect([textOf(md), textOf(compmd)]).toEqual([markdown, definition]);
+    // An interpolation in GitHub's colour of a constant.
+    const interpolation = md?.flat().find(({ text }) => text === "{{md.doc.heading}}");
+    expect(interpolation?.color).toEqual({ light: "#005CC5", dark: "#79B8FF" });
   });
 
   it("gives none for a language it doesn't highlight, or for none", () => {
@@ -91,10 +95,10 @@ describe("highlightWith", () => {
         return [];
       },
     };
-    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
+    const highlight = highlightWith(() => Promise.resolve(shiki as unknown as HighlighterCore));
     await Promise.all([highlight("const a = 1;", "js"), highlight("Some text.", "md")]);
     expect(asked).toEqual(
-      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "markdown", tokenizeTimeLimit: 0 })]),
+      expect.arrayContaining([expect.objectContaining({ lang: "javascript", tokenizeTimeLimit: 0 }), expect.objectContaining({ lang: "compmd", tokenizeTimeLimit: 0 })]),
     );
     expect(asked).toHaveLength(2);
   });
@@ -112,7 +116,7 @@ describe("highlightWith", () => {
         return [];
       },
     };
-    const highlight = highlightWith(() => Promise.resolve({ markdown: shiki, others: shiki } as unknown as Shikis));
+    const highlight = highlightWith(() => Promise.resolve(shiki as unknown as HighlighterCore));
     const gone = new AbortController();
     const asked = highlight("const a = 1;", "js", gone.signal);
     gone.abort();
@@ -124,7 +128,7 @@ describe("highlightWith", () => {
   });
 
   it("rejects when Shiki doesn't load, so the renderer keeps the block's text", async () => {
-    const highlight = highlightWith((): Promise<Shikis> => Promise.reject(new Error("offline")));
+    const highlight = highlightWith((): Promise<HighlighterCore> => Promise.reject(new Error("offline")));
     await expect(highlight("const a = 1;", "js")).rejects.toThrow("offline");
   });
 });

@@ -20,10 +20,13 @@ describe("highlighter", () => {
     expect(html.match(/class="line"/g)).toHaveLength(6);
   });
 
-  it("shows a definition's signature as YAML and its body as Markdown", () => {
-    const color = colors(highlight("params:\n  a: string\n---\n::: box {gap=s}\n{{a}}\n::: /box", "compmd") ?? "");
+  it("shows a definition's signature as YAML and its body as CompMD, without the fence it is read in", () => {
+    const html = highlight("params:\n  a: string\n---\n::: box {gap=s}\n{{a}}\n::: /box", "compmd") ?? "";
+    const color = colors(html);
     expect(color["params"]).toBe("#22863A");
     expect(color["box"]).toBe("#22863A");
+    expect(html).not.toContain("component=it");
+    expect(html.match(/class="line"/g)).toHaveLength(6);
   });
 
   it("highlights the other languages, and leaves the rest", () => {

@@ -8,6 +8,8 @@ export default defineConfig({
   resolve: { conditions: ["browser"] },
   server: { fs: { allow: [".."] } },
   test: {
+    // Vite reads the sandbox's import of CompMD's grammar, a JSON module, which Node's loader would refuse here.
+    server: { deps: { inline: ["@compmd/sandbox", "@compmd/textmate"] } },
     projects: [
       { extends: true, test: { name: "site", environment: "happy-dom", include: ["src/**/*.test.ts", "build/**/*.test.ts", "snippets/**/*.test.ts"] } },
       // The playground's modules, with `virtual:compmd` of its own configuration (`playground/compmd.config.json`).

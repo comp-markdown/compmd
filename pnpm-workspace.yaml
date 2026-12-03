@@ -44,3 +44,6 @@ packages:
 allowBuilds:
   core-js: false
   es5-ext: false
+
+minimumReleaseAgeExclude:
+  - '@compmd/textmate@0.3.0'

@@ -3,11 +3,10 @@
 // HTML of its own, with a `style` attribute per token and Shiki's dark colours in custom properties, which the
 // renderer's own highlighting, for a live page, doesn't write.
 //
-// Markdown and CompMD show CompMD's syntax through the grammar the sandbox's highlighter injects into Markdown's
-// (`@compmd/sandbox/grammar`). Shiki loses that injection when YAML's grammar is loaded beside Markdown's, so Markdown
-// has a highlighter of its own, and a Markdown example's frontmatter is highlighted as YAML by the other.
+// Markdown and CompMD are highlighted by CompMD's TextMate grammar (`@compmd/textmate`, through
+// `@compmd/sandbox/grammar`), which shows a document's frontmatter, a definition's signature and every CompMD construct.
 
-import { COMPMD, splitYaml } from "@compmd/sandbox/grammar";
+import { asWritten, COMPMD, githubThemes } from "@compmd/sandbox/grammar";
 import { bundledLanguages, createHighlighter, type BundledLanguage, type Highlighter } from "shiki";
 
 const THEMES = { themes: { light: "github-light", dark: "github-dark" }, defaultColor: "light" } as const;
@@ -49,11 +48,8 @@ export function highlighter(): Promise<Highlight> {
 
 /** A new highlighter. */
 async function create(): Promise<Highlight> {
-  const [markdown, others] = await Promise.all([
-    createHighlighter({ themes: ["github-light", "github-dark"], langs: ["markdown", COMPMD] }),
-    createHighlighter({ themes: ["github-light", "github-dark"], langs: ["yaml"] }),
-  ]);
-  const loaded = new Set(others.getLoadedLanguages());
+  const shiki: Highlighter = await createHighlighter({ themes: await githubThemes(), langs: ["markdown", "yaml", "toml", "json", COMPMD] });
+  const loaded = new Set(shiki.getLoadedLanguages());
   const write = (target: HTMLElement, { style, lines }: { style: string; lines: string }) => {
     target.innerHTML = lines;
     const pre = target.parentElement;
@@ -64,14 +60,14 @@ async function create(): Promise<Highlight> {
   };
   const highlight = (code: string, language: string, target: HTMLElement) => {
     if (MARKDOWN.has(language)) {
-      const [head, rest] = splitYaml(code, language !== "compmd");
-      const blocks = [head ? parts(others, head, "yaml") : undefined, rest ? parts(markdown, rest, "markdown") : undefined].filter((block) => block !== undefined);
-      const [first] = blocks;
-      if (first) write(target, { style: first.style, lines: blocks.map(({ lines }) => lines).join("\n") });
+      // A definition's signature and body are read in a fence, whose first and last lines are dropped.
+      const written = language === "compmd" ? asWritten(code) : { code, fenced: false };
+      const { style, lines } = parts(shiki, written.code, "compmd");
+      write(target, { style, lines: written.fenced ? lines.split("\n").slice(1, -1).join("\n") : lines });
       return;
     }
     const lang = known(language);
-    if (lang !== undefined && loaded.has(lang)) write(target, parts(others, code, lang));
+    if (lang !== undefined && loaded.has(lang)) write(target, parts(shiki, code, lang));
   };
   return {
     highlight(root) {
@@ -84,8 +80,8 @@ async function create(): Promise<Highlight> {
       for (const language of languages) {
         const lang = known(language);
         if (lang === undefined || loaded.has(lang) || MARKDOWN.has(language)) continue;
-        await others.loadLanguage(lang);
-        for (const name of others.getLoadedLanguages()) loaded.add(name);
+        await shiki.loadLanguage(lang);
+        for (const name of shiki.getLoadedLanguages()) loaded.add(name);
       }
     },
   };

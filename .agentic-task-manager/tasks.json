@@ -2877,7 +2877,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md#who-uses-what): the TextMate grammar (CMD-21) in Shiki wherever CompMD is shown as code.\n\n- The site's and the guides' examples, at build time, and the books (PDF) with them.\n- The playground's and the Developer Tools' source, in the frames' Shiki.\n- A document's own ```` ```compmd ```` blocks, by the sandbox's code highlighting.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc"
       ],
@@ -2888,7 +2888,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:28:32Z",
+      "updated_at": "2026-12-03T07:15:32Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2909,12 +2909,22 @@
           "from": "2026-12-03T05:02:33Z",
           "to": "2026-12-03T05:26:56Z",
           "on": "user"
+        },
+        {
+          "from": "2026-12-03T05:28:32Z",
+          "to": "2026-12-03T07:15:19Z",
+          "on": "user"
         }
       ],
       "attempts": [
         {
           "from": "2026-12-03T05:02:05Z",
           "to": "2026-12-03T05:02:33Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-03T05:28:26Z",
+          "to": "2026-12-03T05:28:32Z",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -2924,16 +2934,17 @@
           "kind": "answer",
           "text": "How does this repo’s Shiki get the TextMate grammar (CMD-21)? (a) Publish @compmd/textmate in compmd-grammars’ release (release.yml stages it; you create its npm placeholder), then depend on it; or (b) keep a copy here generated from the submodule, checked current, as @compmd/lezer copies syntax/. I recommend (a). Either way compmd-grammars is pushed first. → Publish: @compmd/textmate joins compmd-grammars’ release, then this repository depends on it at a version (maintainer, 2026-12-03).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:15:19Z",
+          "kind": "answer",
+          "text": "Waiting for @compmd/textmate 0.3.0 on npm: push compmd-grammars (TextMate grammar 174a647, 0.3.0 db7f57f), run `cargo make release-placeholders @compmd/textmate` here, push the tag v0.3.0 in compmd-grammars within 2 days, approve the staged packages. Then this task depends on it in the sandbox, the site and @compmd/blog. → @compmd/textmate 0.3.0 is on npm (compmd-grammars v0.3.0, released 2026-12-03, approved by the maintainer).",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-03T05:28:26Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "1be069299005e1331d572da49e422d091de0e1c0",
-      "waiting_on": "user",
-      "questions": [
-        "Waiting for @compmd/textmate 0.3.0 on npm: push compmd-grammars (TextMate grammar 174a647, 0.3.0 db7f57f), run `cargo make release-placeholders @compmd/textmate` here, push the tag v0.3.0 in compmd-grammars within 2 days, approve the staged packages. Then this task depends on it in the sandbox, the site and @compmd/blog."
-      ],
-      "blocked_at": "2026-12-03T05:28:32Z"
+      "started_at": "2026-12-03T07:15:32Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fdcd069437",
@@ -3114,7 +3125,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3122,7 +3133,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T06:10:20Z",
+      "updated_at": "2026-12-03T06:49:09Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3138,8 +3149,6 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "number": 34,
-      "started_at": "2026-12-03T06:10:20Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "493cd9fbb01c5259b8fba11f389ed2af2dd1a59f",
       "code_reviews": [
         {
@@ -3159,6 +3168,12 @@
           "kind": "note",
           "text": "Approved: in CR-298 (round 3)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:49:09Z",
+          "kind": "answer",
+          "text": "The formatter’s rules are approved (CR-298). One question is left from c4: keep decisions 2, 3 and 5 (the spaces inside component lines, their indentation, the info string’s spaces), or drop them? Dropping them leaves only aligning tables and adding §3.3’s blank line where W108 would apply. → Keep decisions 2, 3 and 5 (maintainer, 2026-12-03): the spaces inside component lines, their indentation and the info string’s spaces are formatted as docs/formatting.md says.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -3168,11 +3183,20 @@
           "outcome": "approved"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "The formatter’s rules are approved (CR-298). One question is left from c4: keep decisions 2, 3 and 5 (the spaces inside component lines, their indentation, the info string’s spaces), or drop them? Dropping them leaves only aligning tables and adding §3.3’s blank line where W108 would apply."
+      "blocks": [
+        {
+          "from": "2026-12-03T06:10:20Z",
+          "to": "2026-12-03T06:49:09Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-03T06:10:20Z"
+      "attempts": [
+        {
+          "from": "2026-12-03T06:10:20Z",
+          "to": "2026-12-03T06:10:20Z",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
@@ -3182,7 +3206,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5, as code actions:\n\n- extract a component's definition into a file of its own, and import it;\n- inline a `compmd` component's use as what it expands to;\n- extract a selection into a new component;\n- rename a component across the document and the files that import it;\n- turn a leaf into a container, and back, where its slots allow.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3190,7 +3214,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T06:30:01Z",
+      "updated_at": "2026-12-03T07:16:05Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3211,11 +3235,15 @@
       ],
       "started_at": "2026-12-03T06:06:58Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "d8fb68f59329fc89342e7d67b7ec3dd8626b3c29",
+      "commit": "bb88d88b17bfe35362827f0a7eb5e9105e74d825",
       "code_reviews": [
         {
           "id": "01a23a78-0bf2-7563-be96-3ea338a49ba6",
           "ref": "CR-299"
+        },
+        {
+          "id": "01a23aa9-1b00-7509-833b-896ce67ddd91",
+          "ref": "CR-304"
         }
       ],
       "notes": [
@@ -3230,6 +3258,24 @@
           "kind": "note",
           "text": "Approved: in CR-299 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:48:10Z",
+          "kind": "review",
+          "text": "CR-304: Refactorings: rename, inline, leaf and container, and the extracts",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:15:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-304 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T07:16:05Z",
+          "kind": "outcome",
+          "text": "The five refactorings of docs/refactorings.md, approved in CR-304 as built: inline writes no box for a use without box params; rename starts at a name in the body; the VS Code side of compmd.renameAt goes in with CMD-25.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -3237,8 +3283,16 @@
           "from": "2026-12-03T05:54:35Z",
           "to": "2026-12-03T06:05:51Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-03T06:48:10Z",
+          "to": "2026-12-03T07:15:38Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-03T06:48:10Z",
+      "completed_at": "2026-12-03T07:16:05Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebe8-7d85-70a4-9ef9-61a0377c13e1",
@@ -20718,7 +20772,7 @@
         "crates/lsp/src/features/hover.rs"
       ],
       "created_at": "2026-11-30T00:16:34Z",
-      "updated_at": "2026-12-03T02:11:02Z",
+      "updated_at": "2026-12-03T07:15:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -20734,6 +20788,19 @@
           "at": "2026-12-03T02:11:02Z",
           "kind": "note",
           "text": "Settled with the maintainer (2026-12-03): completion offers the operators and the literals’ forms too, with their documentation, besides the hovers. The website’s reference page was not settled: leave it as it is.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:15:31Z",
+          "kind": "handoff",
+          "text": "Read only so far, no changes. Plan: a syntax catalog beside functions (crates/processor/src/syntax.rs: operators from ops.rs plus &&, ||, ?:, .?, [?; literals); hints from the token under the caret (cel lexer); Subject::Syntax; hover in lsp; completions carry doc; devtools hint.ts line.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T06:48:17Z",
+          "to": "2026-12-03T07:15:31Z",
           "by": "claude:b9a31f8c"
         }
       ]
