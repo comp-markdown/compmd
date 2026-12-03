@@ -120,13 +120,15 @@ describe("the observer", () => {
   it("sees the page frame's components in frame mode, and where each fallback is", async () => {
     const { observation } = open("frame", nested, nestedTree);
     if (!observation) return;
-    await until(observation, (events) => events.filter((event) => event.type === "fallback").length >= 2 && events.some((event) => event.type === "mounted"));
+    // Chart's mount, by name: the page frame mounts its components in no fixed order.
+    const chartMounted = (event: (typeof observation.events)[number]) => event.type === "mounted" && event.component === "chart";
+    await until(observation, (events) => events.filter((event) => event.type === "fallback").length >= 2 && events.some(chartMounted));
     const { events } = observation;
     const page = events.find((event) => event.type === "frame" && event.renders.kind === "page");
     expect(page).toMatchObject({ level: "strict" });
     expect(page && "by" in page).toBe(false);
     const id = page?.frame ?? "";
-    expect(events.find((event) => event.type === "mounted")).toMatchObject({ component: "chart", frame: id, by: id });
+    expect(events.find(chartMounted)).toMatchObject({ component: "chart", frame: id, by: id });
     expect(events.flatMap((event) => (event.type === "fallback" ? [[event.component, event.reason, event.frame, event.by]] : [])).sort()).toEqual([
       ["map", "not-here", id, id],
       ["stars", "not-here", id, id],
