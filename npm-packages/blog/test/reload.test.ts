@@ -5,6 +5,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { RELOAD_PATH } from "../src/reload-events.ts";
 import { serve } from "../src/serve.ts";
 import { post, writeBlog } from "../src/test-blog.ts";
 
@@ -41,13 +42,17 @@ describe.each(BROWSERS)("a post open in %s", (name, type, options) => {
   });
 
   it("follows a save of the post", async () => {
+    // A text of this save's own, so the test holds when it runs again on the same blog.
+    const saved = `Saved in ${name} at ${String(Date.now())}.`;
     const page = await browser.newPage();
+    // The page's stream opens once its script runs; a save before it would go untold. Its response comes once the
+    // server counts it among the pages it tells.
+    const streaming = page.waitForResponse((response) => response.url().endsWith(RELOAD_PATH), { timeout: 10_000 });
     await page.goto(`${origin}/blog/first/`);
-    expect(await page.locator(".post-body").innerText()).not.toContain(`Saved in ${name}.`);
-    // The page's stream opens once its script runs; a save before it would go untold.
-    await page.waitForTimeout(500);
-    await writeFile(join(dir, "posts/first.comp.md"), post({ title: "First", date: "2026-11-01", summary: "The first post." }, `Saved in ${name}.\n`));
-    await expect.poll(() => page.locator(".post-body").innerText(), { timeout: 10_000 }).toContain(`Saved in ${name}.`);
+    expect(await page.locator(".post-body").innerText()).not.toContain(saved);
+    await streaming;
+    await writeFile(join(dir, "posts/first.comp.md"), post({ title: "First", date: "2026-11-01", summary: "The first post." }, `${saved}\n`));
+    await expect.poll(() => page.locator(".post-body").innerText(), { timeout: 10_000 }).toContain(saved);
     await page.close();
   });
 });

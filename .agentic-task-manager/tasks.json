@@ -2556,7 +2556,7 @@
       "description": "Asked by the user (2026-11-17): `zed-compmd`, the tree-sitter grammar (CMD-20) with its queries and the language server, in its own repository as the editor-support design (`docs/editor-support.md`) says, listed in Zed's extensions with the user's go.\n\nThe browser preview (CMD-30) through the language server's code action, and a command where Zed's extensions can add one.\n\nThe language server (CMD-32's release) downloaded by the extension for the platform the first time a document opens, its sum checked.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f1c63d6537",
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
@@ -2569,9 +2569,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:59:29Z",
+      "updated_at": "2026-12-03T06:00:03Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2621,6 +2621,12 @@
           "kind": "note",
           "text": "Approved: in CR-296 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:00:03Z",
+          "kind": "outcome",
+          "text": "Zed extension built in editors/zed and published to comp-markdown/zed-compmd (CR-295, CR-296); the listing in Zed’s extensions is CMD-541, with the maintainer.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "04d2f5e4891bc1eba0b4f9cedeaf3b1bb73dc479",
@@ -2638,6 +2644,11 @@
         {
           "from": "2026-12-03T05:02:03Z",
           "to": "2026-12-03T05:38:12Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-03T05:45:46Z",
+          "to": "2026-12-03T05:59:29Z",
           "outcome": "approved"
         }
       ],
@@ -2658,8 +2669,8 @@
       "started_at": "2026-12-03T05:39:20Z",
       "started_by": "claude:b9a31f8c",
       "review_requested_at": "2026-12-03T05:45:46Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-03T05:59:29Z"
+      "completed_at": "2026-12-03T06:00:03Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fa0ba359f5",
@@ -3029,14 +3040,14 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: snippets in completion and code actions that insert a construct ready to fill: a container, a multi-column `row`, a leaf or inline component with its signature's params, a slot, a component definition, and a signature block for a host-language component.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740"
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:51:06Z",
+      "updated_at": "2026-12-03T06:01:20Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3065,15 +3076,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T05:51:06Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T05:51:06Z",
           "kind": "review",
           "text": "CR-297: Templates in the language server, from the signatures the document can name",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:01:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-297 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:01:20Z",
+          "kind": "outcome",
+          "text": "Templates from the signatures the document can name (c9398a70), approved in CR-297.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:51:06Z",
+          "to": "2026-12-03T06:01:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:01:20Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ff5f211bc8",
@@ -4067,14 +4098,14 @@
       "description": "In CMD-257's browser test (`npm-packages/sandbox/test/highlight-policy.test.ts`), the frames' highlighter with Shiki's JavaScript engine gave wrong tokens in WebKit for one TypeScript block:\n\n```ts\nexport async function load(url: string): Promise<number> {\n  return (await fetch(url)).status; // done\n}\n```\n\nIts light theme's colours disagreed with its dark theme's on the same tokens (`Promise` `#005CC5` in the light theme, a constant's colour, where the dark theme gave a type's, `#B392F0`; `return` and `await` a function's colour), and some tokens were split differently (`(url)).status; ` as one token). Oniguruma's tokens were right, in WebKit as in Chromium, and the JavaScript engine's were right in Chromium. Seen in one run; not looked into.\n\nThe frames highlight with the JavaScript engine until CMD-260, and a host-mode page whose policy refuses WebAssembly does always, so their code may show in wrong colours in WebKit.\n\n## To do\n- Reproduce it: the block above, with the JavaScript engine, in WebKit, in a test; find whether it is the same each time, or depends on what was tokenized before (the two themes are tokenized one after the other).\n- Find the cause: a grammar pattern the forgiving engine turns into a regex WebKit runs differently, or the engine's own state between runs.\n- Fix it where it is ours, or report it upstream (Shiki, or WebKit) with the smallest case, and record what was found here.\n\n## Tests\nA browser test in WebKit and Chrome: the JavaScript engine's tokens for the block above are Oniguruma's.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/highlight/highlight.ts",
         "npm-packages/sandbox/test/highlight-policy.test.ts"
       ],
       "created_at": "2026-11-19T08:51:25Z",
-      "updated_at": "2026-12-03T05:58:24Z",
+      "updated_at": "2026-12-03T05:59:54Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 261,
@@ -4086,7 +4117,24 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "started_at": "2026-12-03T05:58:24Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "4acd819edee798aee42401005d23015e247481a1",
+      "code_reviews": [
+        {
+          "id": "01a23a7c-e789-7548-bb04-76859e5a7bbe",
+          "ref": "CR-301"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:59:54Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T05:59:54Z",
+          "kind": "review",
+          "text": "CR-301: The JavaScript engine’s WebKit tokens: Shiki’s time limit, tested",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f328-b4f9-7563-a426-a1b0b5a0ead4",
@@ -14132,11 +14180,11 @@
       "description": "Two of the blog's watch tests failed in `cargo make ci` on 2026-11-24, with the machine's load average at 7–11. Both pass alone.\n\n- `src/blog-watch.test.ts`, \"says once that the pages changed, for the saves of a post that come together\": no change was reported at all (`expected [] to deeply equal [ 'page' ]`).\n- `test/reload.test.ts`, \"a post open in Chrome > follows a save of the post\": the page never showed the save (\"Matcher did not succeed in time\").\n\nCMD-400 gave the first test a wider window (`TOGETHER = 400`). The failure here is different: no event came within the test's wait, so the file system's events arrive later than the tests allow under load.\n\n## Change\nFind what the tests wait for. Wait for the watcher's own signal, or poll with a timeout that holds under load, rather than fixed times. Change the watcher only if it really drops a save.\n\n## Tests\nBoth tests pass in `cargo make ci` with other work running on the machine.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-24T20:42:56Z",
-      "updated_at": "2026-12-03T02:07:26Z",
+      "updated_at": "2026-12-03T06:00:05Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:b9a31f8c",
       "related": [
@@ -14149,7 +14197,9 @@
           "from": "2026-12-03T02:07:26Z"
         }
       ],
-      "sprint": "Editors 2: VS Code and Zed"
+      "sprint": "Editors 2: VS Code and Zed",
+      "started_at": "2026-12-03T06:00:05Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a20f99-b6e8-70c2-bdfa-bdd11eb4a222",
