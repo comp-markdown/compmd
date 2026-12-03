@@ -26,6 +26,8 @@ exclude = [
   '^https://registry\.npmjs\.org/@kit(/|%2f)',
   # npm's site answers a checker 403 for every page.
   '^https://www\.npmjs\.com/',
+  # The sitemap's XML namespace, a name rather than a link, which sitemaps.org answers a checker 403 for.
+  '^http://www\.sitemaps\.org/schemas/',
   # The website's analytics, which a check would count as a visit.
   '^https://([a-z0-9-]+\.)?goatcounter\.com/',
   '^https://gc\.zgo\.at/',
