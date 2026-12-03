@@ -20854,7 +20854,7 @@
       "description": "Asked by the user (2026-11-29): CEL's documentation in the language server and the editors.\n\n## Today\n\nThe expression functions are covered: the catalog (`compmd::functions::all()`, the `md.` functions, CEL's functions and methods the profile takes, and its macros, with signatures, descriptions, examples and spec sections) gives the hover on a function's name, completion's documentation after `md.` and on a value's methods, and signature help in a call; paths (`md.doc`, `md.data.x`, `md.loop.index`, a macro's variable) and type names have hovers too. Every editor shows them through LSP.\n\n## The gap\n\nWhat isn't a function has no hover: the operators (`+ - * / %`, the comparisons, `in`, `!`, `&&`, `||`, `?:`), optional selection and indexing (`.?`, `[?`), and the literals' forms (single, double, triple-quoted and raw strings, `u` for an unsigned int, a double's forms, `null`). A writer who meets `x.?y` or `a in b` in a document has nothing to go on.\n\n## Work\n\n- A catalog of the profile's operators and syntax beside the functions' (spec §8.2): each with how it is written, what it does and gives for which types, an example with its result, and the spec's section; a test that it covers every operator the parser takes, and that its examples evaluate to what they say (as the functions' do).\n- The processor's hint at a place in an expression on an operator or a literal, and the language server's hover from it; the Developer Tools' hint line from the same hint.\n- Settle with the user first: whether completion offers anything for syntax (likely not), and whether the website's reference page reads the same catalog.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/processor/src/functions.rs",
@@ -20862,7 +20862,7 @@
         "crates/lsp/src/features/hover.rs"
       ],
       "created_at": "2026-11-30T00:16:34Z",
-      "updated_at": "2026-12-03T08:11:52Z",
+      "updated_at": "2026-12-03T09:18:00Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -20891,6 +20891,18 @@
           "kind": "review",
           "text": "CR-307: Hover and completion for CEL’s operators and literals, from a syntax catalog",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:17:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-307 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T09:18:00Z",
+          "kind": "outcome",
+          "text": "Hover and completion for CEL operators and literals from a syntax catalog; the grammars share CEL literals and operators and are tested on the catalog. Approved in CR-307.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "attempts": [
@@ -20910,7 +20922,15 @@
         }
       ],
       "review_requested_at": "2026-12-03T08:11:52Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-03T08:11:52Z",
+          "to": "2026-12-03T09:17:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T09:18:00Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a22a1d-8821-73d1-a1b6-4097ae749c68",
@@ -24803,7 +24823,7 @@
       "description": "Asked by the maintainer in CR-294 (2026-12-03): as the Mermaid pack does (CMD-22), the wireframe pack ships grammars for ` ```wireframe ` blocks, so editors and highlighters colour them ([content languages](docs/content-languages.md), decision 2).\n\nThe wireframe language is CompMD's own (`compmd-packs/wireframe/LANGUAGE.md`), so there is no grammar to bundle: both are written here.\n\n## Work\n- A TextMate grammar (`grammars/wireframe.tmLanguage.json`, scope `source.wireframe`): the parts' names, their labels and options, as `LANGUAGE.md` describes them, line by line as the language is.\n- A tree-sitter grammar (`grammars/tree-sitter-wireframe.wasm`), with `highlights.scm`; its source where the pack keeps it, and how it is built again.\n- `compmd.languages` in the pack's `package.json` (`id: wireframe`), the grammars published, checked by `compmd-pack build`; the README's *In editors* and its release line; a new version in `compmd-packs/versions.json`.\n\n## Tests\nEach grammar on the examples of `LANGUAGE.md` and the demo: each kind of line gets its scope or capture.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/wireframe/grammars/",
@@ -24811,7 +24831,7 @@
         "compmd-packs/wireframe/README.md"
       ],
       "created_at": "2026-12-03T05:00:26Z",
-      "updated_at": "2026-12-03T08:15:36Z",
+      "updated_at": "2026-12-03T08:47:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24832,15 +24852,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T08:15:36Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T08:15:36Z",
           "kind": "review",
           "text": "CR-308: The wireframe pack’s grammars: TextMate and tree-sitter, in compmd.languages",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T08:47:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-308 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T08:47:57Z",
+          "kind": "outcome",
+          "text": "The wireframe pack 0.4.0 ships a TextMate and a tree-sitter grammar of its language in compmd.languages, tested on every example. Approved in CR-308.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T08:15:36Z",
+          "to": "2026-12-03T08:47:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T08:47:57Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
@@ -24895,7 +24935,7 @@
       "description": "Reported by the user on 2026-12-03: VS Code's completions inserted `$`, `{`, `|` as text.\n\n## Cause\n\nVS Code's snippet parser (`snippetParser.ts`, `_parseChoiceElement`) rejects a choice with an empty option. The container template offered the optional params as `${N|,key=,…|}`, with an empty option first meaning *none*, so the whole choice was inserted as literal text. An object param's default `${N:{}}` also ended at its first `}`.\n\n## Fix\n\nIn `crates/lsp/src/features/templates/snippet.rs`:\n- the optional params leave the snippet, since the param completion inside the braces offers them;\n- `}` is escaped in placeholder text;\n- `\\`, `,` and `|` are escaped in choice options.\n\nThe design line in `docs/language-server.md` is updated, and there are tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/lsp/src/features/templates/snippet.rs",
@@ -24903,7 +24943,7 @@
         "docs/language-server.md"
       ],
       "created_at": "2026-12-03T08:20:46Z",
-      "updated_at": "2026-12-03T08:20:48Z",
+      "updated_at": "2026-12-03T09:04:14Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24915,7 +24955,44 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 542,
       "started_at": "2026-12-03T08:20:48Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "f913e6cd0e781e63bfa31d0969811319a5d0a580",
+      "code_reviews": [
+        {
+          "id": "01a23afe-402a-733b-9bdc-21f68db6839b",
+          "ref": "CR-309"
+        }
+      ],
+      "review_requested_at": "2026-12-03T08:21:11Z",
+      "notes": [
+        {
+          "at": "2026-12-03T08:21:11Z",
+          "kind": "review",
+          "text": "CR-309: Templates: no empty choice option, braces escaped, so VS Code inserts snippets",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:03:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-309 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T09:04:14Z",
+          "kind": "outcome",
+          "text": "Templates no longer offer the optional params in a choice with an empty option (VS Code inserted it as text); braces and choice options are escaped. Approved in CR-309.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T08:21:11Z",
+          "to": "2026-12-03T09:03:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T09:04:14Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
