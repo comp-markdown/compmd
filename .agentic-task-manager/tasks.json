@@ -3122,7 +3122,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T06:04:03Z",
+      "updated_at": "2026-12-03T06:04:52Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3140,7 +3140,7 @@
       "number": 34,
       "started_at": "2026-12-03T05:51:07Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "39d0c22629d8caf1f00a4ef6edfed1caddcab459",
+      "commit": "493cd9fbb01c5259b8fba11f389ed2af2dd1a59f",
       "code_reviews": [
         {
           "id": "01a23a75-727d-7191-b6f0-2e88136e455c",
@@ -3174,9 +3174,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:54:35Z",
+      "updated_at": "2026-12-03T06:05:51Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -3203,15 +3203,22 @@
         }
       ],
       "review_requested_at": "2026-12-03T05:54:35Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-03T05:54:35Z",
           "kind": "review",
           "text": "CR-299: The refactorings’ rules, for review before they are built",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:05:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-299 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-03T06:05:51Z"
     },
     {
       "id": "01a1ebe8-7d85-70a4-9ef9-61a0377c13e1",

@@ -22,6 +22,8 @@ repository = "https://github.com/comp-markdown/compmd-grammars"
 rev = "c2b6e2bf7bb0d88bc808c9ee623b916765192cf5"
 path = "tree-sitter/cel"
 
+# Markdown files too: the server reads a `.md` file as the spec does, CompMD with an `md` key and Markdown without one
+# (docs/editor-rendering.md, decision 13).
 [language_servers.compmd-lsp]
 name = "compmd-lsp"
-languages = ["CompMD"]
+languages = ["CompMD", "Markdown"]

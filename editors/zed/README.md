@@ -13,6 +13,40 @@ server into Zed, and adds nothing of its own:
 - **The language server**, `compmd-lsp`: diagnostics, completion, hover, go to definition, document symbols, semantic
   tokens and code actions. The preview opens from the code action *Open preview*: Zed's extensions can't add a
   command.
+- **Markdown files too**: the server also attaches to Zed's *Markdown* (below).
+
+## Markdown files
+
+The server serves `.md` files as well as `.comp.md` ones, beside Zed's own Markdown language, whose highlighting stays
+([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md),
+decision 13). It reads a `.md` file as the spec does: with an `md` key in its frontmatter it is CompMD, and gets
+everything a `.comp.md` file does. Without one it is CommonMark and GFM, where `:::`, `{…}` and `{{…}}` stay text, and
+it gets only what Markdown has:
+
+- tables aligned when formatted and as they are typed, and code actions on their rows and columns;
+- folding and the outline;
+- links and headings across the project: go to definition, references, hover, completion of paths and anchors, rename,
+  and a warning for a broken link;
+- the preview (*Open preview*), which renders it as CommonMark and GFM with its code highlighted;
+- *Read as CompMD*, a code action that adds `md.version: 1` to its frontmatter.
+
+Zed doesn't draw a document in place, so nothing is drawn. If you also use the Marksman extension, its links and
+headings repeat the server's: turn one off. To turn Markdown files off, or any other of the server's settings (its
+README lists them), set them in Zed's `settings.json`:
+
+```json
+{
+  "lsp": {
+    "compmd-lsp": {
+      "settings": {
+        "markdown": { "enabled": false }
+      }
+    }
+  }
+}
+```
+
+The extension gives the server these as its `compmd` settings, when it starts and whenever they change.
 
 ## The language server
 
@@ -47,6 +81,10 @@ and this folder; Zed builds it and fetches the grammars. Then, in `notes.comp.md
 2. `missing` is underlined, the server's diagnostic;
 3. a hover on `card` shows its documentation, and the outline (`outline: toggle`) lists the heading and `card`;
 4. the code actions (`editor: toggle code actions`) offer *Open preview*, which opens the document in the browser.
+
+And in `tides.md`, a Markdown file: the status bar names *Markdown* and `::: stays text` has no diagnostic; `#gone` is
+underlined as a broken link; `editor: format` aligns the table, and the code actions offer the table's and *Read as
+CompMD*.
 
 After a change to the extension, `zed: rebuild dev extension` (or *Rebuild* in the extensions view) builds it again.
 
