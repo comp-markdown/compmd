@@ -9,6 +9,7 @@ pub(crate) mod extract_selection;
 pub(crate) mod frontmatter;
 mod frontmatter_keys;
 mod frontmatter_syntax;
+mod inline_use;
 mod language_imports;
 mod leaf_container;
 pub(crate) mod open_preview;
@@ -39,6 +40,7 @@ pub(crate) fn kinds() -> Vec<CodeActionKind> {
         CodeActionKind::new(frontmatter_keys::KIND),
         CodeActionKind::REFACTOR_REWRITE,
         CodeActionKind::REFACTOR_EXTRACT,
+        CodeActionKind::REFACTOR_INLINE,
         CodeActionKind::new(open_preview::KIND),
     ]
 }
@@ -83,6 +85,7 @@ fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
     actions.extend(leaf_container::leaf_container(range, asked));
     actions.extend(extract_definition::extract_definition(range, asked));
     actions.extend(extract_selection::extract_selection(range, asked));
+    actions.extend(inline_use::inline_use(range, asked));
     actions.push(open_preview::open_preview(asked));
     actions
 }

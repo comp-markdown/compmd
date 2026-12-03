@@ -58,13 +58,13 @@ pub(super) fn leaf_container(range: Range, asked: &Asked) -> Option<CodeAction> 
 }
 
 /// A leaf or a container, at a line.
-enum Component<'a> {
+pub(super) enum Component<'a> {
     Leaf(&'a Leaf),
     Container(&'a Container),
 }
 
 /// The innermost leaf whose lines hold `line` (from 1), or container whose opener or closer is on it.
-fn component_at(nodes: &[Node], line: usize) -> Option<Component<'_>> {
+pub(super) fn component_at(nodes: &[Node], line: usize) -> Option<Component<'_>> {
     nodes.iter().find_map(|node| match node {
         Node::ComponentLeaf(leaf) => leaf_lines(leaf)
             .is_some_and(|(first, last)| (first..=last).contains(&line))
@@ -101,7 +101,7 @@ fn takes_default_slot(signature: Option<&Signature>) -> bool {
 
 /// The first and last line (from 1) of a component line at `position` with `params`: its continuation lines, which
 /// only its params' positions reach, with it.
-fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
+pub(super) fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
     let position = position?;
     let last = params
         .iter()
@@ -112,12 +112,12 @@ fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, 
 }
 
 /// A leaf's first and last line (from 1), its continuation lines with it.
-fn leaf_lines(leaf: &Leaf) -> Option<(usize, usize)> {
+pub(super) fn leaf_lines(leaf: &Leaf) -> Option<(usize, usize)> {
     opener_lines(leaf.position, &leaf.params)
 }
 
 /// A container's lines (from 1), from its opener to its closer; `None` when recovery closed it.
-fn container_lines(container: &Container) -> Option<(usize, usize)> {
+pub(super) fn container_lines(container: &Container) -> Option<(usize, usize)> {
     Some((
         container.position?.start.line,
         container.close_position?.end.line,
