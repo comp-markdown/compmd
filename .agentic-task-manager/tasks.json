@@ -3022,14 +3022,14 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: snippets in completion and code actions that insert a construct ready to fill: a container, a multi-column `row`, a leaf or inline component with its signature's params, a slot, a component definition, and a signature block for a host-language component.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740"
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:46:29Z",
+      "updated_at": "2026-12-03T05:51:06Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3049,7 +3049,24 @@
         "IN-1"
       ],
       "started_at": "2026-12-03T05:46:29Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "c9398a70d140a563efb197874089e5760e55615e",
+      "code_reviews": [
+        {
+          "id": "01a23a74-dbed-73da-bc41-bc9e5f6f328b",
+          "ref": "CR-297"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:51:06Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T05:51:06Z",
+          "kind": "review",
+          "text": "CR-297: Templates in the language server, from the signatures the document can name",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ff5f211bc8",
@@ -3059,7 +3076,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3067,9 +3084,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-27T00:54:07Z",
+      "updated_at": "2026-12-03T05:51:07Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -3082,7 +3099,9 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 34
+      "number": 34,
+      "started_at": "2026-12-03T05:51:07Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
