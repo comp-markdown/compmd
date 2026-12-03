@@ -25160,7 +25160,7 @@
       "description": "Asked by the maintainer (2026-12-03), after CR-311: the implementation's release `v0.16.0` ([RELEASING.md](RELEASING.md)), which the VS Code extension's publishing (CMD-543) waits for.\n\n## What it holds since 0.15.0\n\n- The language server: templates (CMD-33), refactorings (CMD-35), the formatter (CMD-34), hover and completion for CEL's operators and literals (CMD-486), templates' snippets fixed for VS Code (CMD-542), and `compmd/blocks`' grammars with the wider token legend (CMD-25).\n- The processor: the syntax catalog (`compmd::syntax`), and the spec's draft 27 (W118 for a component that throws later).\n- The sandbox: CompMD's TextMate grammar in Shiki (CMD-31), and `uncaught` (W118, protocol 6).\n- The Developer Tools, the blog, the registry and the pack tool: their changes since.\n\n## Steps\n\n- `SPEC_VERSION` and the READMEs at `1.0-draft.27`.\n- Each package's README says what changed.\n- The version in every manifest, in one commit.\n- The sandbox on `@compmd/textmate` 0.4.0.\n- Checks: `cargo make ci`, and the Linux checks.\n- The push and the tag `v0.16.0` on the maintainer's go; the maintainer approves the staged packages and the crates.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/processor/src/lib.rs",
@@ -25168,7 +25168,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-03T10:40:04Z",
-      "updated_at": "2026-12-03T10:40:10Z",
+      "updated_at": "2026-12-03T18:09:59Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25180,7 +25180,44 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 544,
       "started_at": "2026-12-03T10:40:10Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "7ed78bedf546c87e742273aa703aae59af13eac0",
+      "code_reviews": [
+        {
+          "id": "01a23d13-b1ee-728c-a7a1-5daab3652776",
+          "ref": "CR-312"
+        }
+      ],
+      "review_requested_at": "2026-12-03T18:03:50Z",
+      "notes": [
+        {
+          "at": "2026-12-03T18:03:50Z",
+          "kind": "review",
+          "text": "CR-312: Release 0.16.0, with the spec’s draft 27",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T18:09:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-312 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T18:09:59Z",
+          "kind": "outcome",
+          "text": "Released 0.16.0 with the spec draft 27: npm packages, crates and the compmd-lsp binaries on the GitHub release. Approved in CR-312; the flaky observer test fix (7ed78be) awaits a push.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T18:03:50Z",
+          "to": "2026-12-03T18:09:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T18:09:59Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -4,6 +4,7 @@
   "description": "CompMD, Markdown with components: highlighting, the language server, a pack's own grammars for its blocks, and the preview in the browser.",
   "version": "0.1.0",
   "publisher": "comp-markdown",
+  "icon": "icon.png",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
