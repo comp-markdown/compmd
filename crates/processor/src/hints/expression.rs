@@ -191,6 +191,9 @@ pub(super) fn interpolation(place: &Place) -> Option<Found> {
 
 /// The hint in the expression `source`, a param's value without its parentheses, whose caret is at `at`.
 pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Found> {
+    if let Some(found) = super::syntax::syntax_at(source, at) {
+        return Some(found);
+    }
     let quotes = source[..at]
         .iter()
         .filter(|c| matches!(c, '"' | '\''))
@@ -218,7 +221,12 @@ pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Fo
     if called {
         return Some(function(source, start, end));
     }
-    Some(path(place, &sees, &source[..end], start, at, &locals))
+    let mut found = path(place, &sees, &source[..end], start, at, &locals);
+    // A first step is where a value starts, or an operator after one: the operators and literal forms are offered too.
+    if !source[start..at].contains(&'.') {
+        found.completions.extend(super::syntax::completions());
+    }
+    Some(found)
 }
 
 /// The names the macros around `at` bind in `source`, `b` in `md.data.books.exists(b, …)`, with the types of the

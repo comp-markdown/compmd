@@ -283,11 +283,12 @@ fn an_expression_names_its_paths_and_functions() {
     assert_eq!(unknown["subject"].get("function"), None);
     let text = books(&format!(":value[x]{{of=(\"a b{CARET}\")}}\n"));
     assert_eq!(
-        text["subject"]["kind"], "param",
-        "inside a string, the param's hint"
+        (&text["subject"]["kind"], &text["subject"]["syntax"]["id"]),
+        (&json!("syntax"), &json!("string")),
+        "inside a string, the string literal's hint"
     );
     let number = books(&format!(":value[x]{{of=(string(1{CARET}2))}}\n"));
-    assert_eq!(number["subject"]["kind"], "param");
+    assert_eq!(number["subject"]["syntax"]["id"], "int");
     let unclosed = books(&format!("::: if {{when=(md.input.si{CARET}nce"));
     assert_eq!(unclosed["subject"]["name"]["type"], "double");
     let quoted = books(&format!(

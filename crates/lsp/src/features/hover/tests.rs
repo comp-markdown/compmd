@@ -118,6 +118,25 @@ fn a_name_that_stands_for_nothing_with_its_diagnostic() {
 }
 
 #[test]
+fn operators_and_literals_in_an_expression() {
+    let (member, range) =
+        hovered("::: if {when=(\"a\" i|n [\"a\"])}\nYes.\n::: /if\n").expect("a hover");
+    assert!(
+        member.starts_with("**`in`**\n\n```cel\na in b\n```"),
+        "{member}"
+    );
+    assert!(
+        member.contains("`\"b\" in [\"a\", \"b\"]` gives `true`"),
+        "{member}"
+    );
+    assert_eq!((range.start.character, range.end.character), (18, 20));
+    let optional = text_at("::: box {padding=(md.doc|.?a.orValue(1))}\n::: /box\n");
+    assert!(optional.starts_with("**`.?`**"), "{optional}");
+    let raw = text_at("::: box {class=(r\"\\d|+\")}\n::: /box\n");
+    assert!(raw.starts_with("**`raw string`**"), "{raw}");
+}
+
+#[test]
 fn paths_functions_frontmatter_keys_and_types() {
     let path = text_at("Hello {{ md.do|c.title }}.\n");
     assert!(path.starts_with("`md.doc`"), "{path}");

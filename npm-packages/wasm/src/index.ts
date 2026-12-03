@@ -443,6 +443,8 @@ export type HintSubject =
   | { kind: "slot"; component: string; slot: string; slots: NonNullable<Signature["slots"]> }
   | { kind: "path"; path: string; name: NameHint }
   | { kind: "function"; name: string; function?: ExpressionFunction }
+  /** An operator or a literal in an expression. */
+  | { kind: "syntax"; syntax: ExpressionSyntax }
   | { kind: "frontmatter"; path: string[]; about?: string }
   | { kind: "type"; name: string; takes?: KindHint };
 
@@ -516,6 +518,25 @@ export interface ExpressionFunction {
   description: string;
   /** Calls of it, and what each gives at a render at 2026-10-21T10:00:00Z, in UTC, in English. */
   examples: FunctionExample[];
+  /** The spec's section that defines it: `8.2`. */
+  section: string;
+}
+
+/** An operator, or a form of literal, an expression is written with (spec §8.2). */
+export interface ExpressionSyntax {
+  /** What names it: the operator as written (`in`, `&&`, `?:`, `.?`), `negate` for the prefix `-`, or the literal's kind (`string`, `uint`). */
+  id: string;
+  kind: "operator" | "literal";
+  /** How it is written: `a in b`; a literal's forms, `"text"` and `'text'`. */
+  written: string[];
+  /** What it does, in one line. */
+  description: string;
+  /** What it takes and gives, each as `int + int → int`. */
+  types: string[];
+  /** Expressions written with it, and what each gives. */
+  examples: FunctionExample[];
+  /** What a completion inserts for it. */
+  inserted: string;
   /** The spec's section that defines it: `8.2`. */
   section: string;
 }

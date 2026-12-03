@@ -1,4 +1,4 @@
-import type { ExpressionFunction, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
+import type { ExpressionFunction, ExpressionSyntax, HintSubject, ParameterHint, PositionalHint } from "@compmd/processor";
 import { describe, expect, it } from "vitest";
 import { firstSentence, lineOf, runs, type HintLine } from "./hint.ts";
 
@@ -122,6 +122,21 @@ describe("lineOf", () => {
     ]);
     expect(written(lineOf(hintOf({ kind: "function", name: "exists", function: { ...function_, examples: [] } })))).toHaveLength(3);
     expect(written(lineOf(hintOf({ kind: "function", name: "nope" })))).toEqual(["**nope** is no function of the profile"]);
+  });
+
+  it("says how an operator or a literal is written, what it does, and its example", () => {
+    const syntax: ExpressionSyntax = {
+      id: "in",
+      kind: "operator",
+      written: ["a in b"],
+      description: "whether a list holds the value, or a map has the key",
+      types: ["A in list(A) → bool"],
+      examples: [{ expression: '"b" in ["a", "b"]', result: true }],
+      inserted: "in",
+      section: "8.2",
+    };
+    expect(written(lineOf(hintOf({ kind: "syntax", syntax })))).toEqual(["`a in b`", syntax.description, 'e.g. `"b" in ["a", "b"] → true`']);
+    expect(written(lineOf(hintOf({ kind: "syntax", syntax: { ...syntax, examples: [] } })))).toHaveLength(2);
   });
 
   it("says what a frontmatter key holds, and offers the type names", () => {

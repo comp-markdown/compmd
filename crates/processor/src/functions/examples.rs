@@ -23,7 +23,7 @@ pub(crate) fn assert_gives(example: &library::Example) {
 }
 
 /// Asserts that `example` evaluates to its result.
-fn assert_example(example: &Example) {
+pub(crate) fn assert_example(example: &Example) {
     let given = evaluate(&example.expression, &example.given);
     assert!(
         given

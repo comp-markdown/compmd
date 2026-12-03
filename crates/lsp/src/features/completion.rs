@@ -158,12 +158,25 @@ fn described(
                 ""
             };
             match function(&format!("{prefix}{}", completion.label)) {
-                (_, None) => (CompletionItemKind::FIELD, None),
+                (_, None) => syntax(completion).unwrap_or((CompletionItemKind::FIELD, None)),
                 found => found,
             }
         }
+        Some(Subject::Syntax { .. }) => {
+            syntax(completion).unwrap_or((CompletionItemKind::OPERATOR, None))
+        }
         None => (CompletionItemKind::TEXT, None),
     }
+}
+
+/// The operator or literal `completion` offers, with its documentation, when it offers one.
+fn syntax(completion: &Completion) -> Option<(CompletionItemKind, Option<String>)> {
+    let entry = markdown::syntax_labelled(&completion.label)?;
+    let kind = match entry.kind {
+        compmd::syntax::SyntaxKind::Operator => CompletionItemKind::OPERATOR,
+        compmd::syntax::SyntaxKind::Literal => CompletionItemKind::VALUE,
+    };
+    Some((kind, Some(markdown::syntax(&entry))))
 }
 
 /// The function written `name`, with its documentation, when the catalog has it.

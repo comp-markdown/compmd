@@ -53,6 +53,7 @@ mod reserved;
 mod resolve;
 mod settings;
 mod surrounding;
+pub mod syntax;
 pub mod tokens;
 pub mod tree;
 pub mod unresolved_references;

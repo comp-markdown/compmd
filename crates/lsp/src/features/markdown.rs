@@ -1,5 +1,5 @@
 //! What a hint is about, written as Markdown for hovers and completions' documentation: a component, a param, a
-//! function from the processor's catalog (`compmd::functions`). Writing to a `String` never fails, so `write!`'s result
+//! function from the processor's catalog (`compmd::functions`), an operator or a literal (`compmd::syntax`). Writing to a `String` never fails, so `write!`'s result
 //! is let go.
 
 use std::collections::HashMap;
@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use compmd::functions::{self, Function};
 use compmd::hints::{ComponentHint, ParameterHint};
+use compmd::syntax::{self, Syntax, SyntaxKind};
 use compmd::tree::{Signature, SlotDeclaration};
 
 use crate::pack_components::PackComponent;
@@ -45,6 +46,39 @@ pub(crate) fn function(function: &Function) -> String {
         );
     }
     let _ = write!(text, "\n\n(spec §{})", function.section);
+    text
+}
+
+/// The operator or literal form a completion's `label` offers (`in`, `?:`, `null`), from the catalog.
+pub(crate) fn syntax_labelled(label: &str) -> Option<Syntax> {
+    syntax::all().into_iter().find(|entry| {
+        entry.id != "negate"
+            && match entry.kind {
+                SyntaxKind::Operator => entry.id == label,
+                SyntaxKind::Literal => entry.written.first().is_some_and(|form| form == label),
+            }
+    })
+}
+
+/// An operator or a literal: how it is written, what it does, what it takes and gives, and its example.
+pub(crate) fn syntax(entry: &Syntax) -> String {
+    let mut text = format!(
+        "```cel\n{}\n```\n\n{}",
+        entry.written.join("\n"),
+        entry.description
+    );
+    if !entry.types.is_empty() {
+        let types: Vec<String> = entry.types.iter().map(|ty| format!("`{ty}`")).collect();
+        let _ = write!(text, "\n\n{}", types.join(", "));
+    }
+    if let Some(example) = entry.examples.first() {
+        let _ = write!(
+            text,
+            "\n\n`{}` gives `{}`",
+            example.expression, example.result
+        );
+    }
+    let _ = write!(text, "\n\n(spec §{})", entry.section);
     text
 }
 

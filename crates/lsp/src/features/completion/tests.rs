@@ -245,6 +245,21 @@ fn paths_and_functions_with_the_catalogs_documentation() {
 }
 
 #[test]
+fn operators_and_literals_with_the_catalogs_documentation() {
+    let member = item("::: if {when=(x i|)}\nYes.\n::: /if\n", "in");
+    assert_eq!(member.kind, Some(CompletionItemKind::OPERATOR));
+    assert!(
+        documentation(&member).contains("a in b"),
+        "{}",
+        documentation(&member)
+    );
+    let null = item("::: if {when=(x == n|)}\nYes.\n::: /if\n", "null");
+    assert_eq!(null.kind, Some(CompletionItemKind::VALUE));
+    let on_operator = item("::: if {when=(a &|& b)}\nYes.\n::: /if\n", "||");
+    assert_eq!(on_operator.kind, Some(CompletionItemKind::OPERATOR));
+}
+
+#[test]
 fn slots_frontmatter_keys_and_types() {
     assert!(
         completed("---\nmd:\n  la|\n---\n")

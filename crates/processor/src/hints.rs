@@ -11,6 +11,7 @@ mod frontmatter;
 mod invocation;
 mod language;
 mod signature;
+mod syntax;
 
 pub use definition::Defined;
 pub(crate) use definition::at as definition_at;
@@ -115,6 +116,11 @@ pub enum Subject {
         /// is no function.
         #[serde(skip_serializing_if = "Option::is_none")]
         function: Option<crate::functions::Function>,
+    },
+    /// An operator or a literal in an expression (spec §8.2).
+    Syntax {
+        /// Its entry in the catalog: how it is written, what it does for which types, and an example.
+        syntax: crate::syntax::Syntax,
     },
     /// A key in the frontmatter, or a value CompMD reads.
     Frontmatter {

@@ -1,7 +1,7 @@
 // The hint line above the diagnostics: what the processor's positional hint at the caret says, in a few short parts,
 // with the values it offers as buttons.
 
-import type { Completion, ComponentHint, Declaration, ExpressionFunction, ParameterHint, PositionalHint } from "@compmd/processor";
+import type { Completion, ComponentHint, Declaration, ExpressionFunction, ExpressionSyntax, ParameterHint, PositionalHint } from "@compmd/processor";
 import { paramText } from "./components.ts";
 
 /** A run of the line's text: plain, code, or the name the hint is about. */
@@ -54,6 +54,14 @@ function origin(component: ComponentHint): string {
 function functionParts(name: string, function_: ExpressionFunction): Run[][] {
   const parts: Run[][] = [[named(name)], listed(function_.signatures.map((signature) => signature.written)), runs(function_.description)];
   const example = function_.examples[0];
+  if (example) parts.push([{ text: "e.g. " }, code(`${example.expression} → ${JSON.stringify(example.result)}`)]);
+  return parts;
+}
+
+/** An operator's or a literal's forms, what it does, and its example with its result. */
+function syntaxParts(syntax: ExpressionSyntax): Run[][] {
+  const parts: Run[][] = [listed(syntax.written), runs(syntax.description)];
+  const example = syntax.examples[0];
   if (example) parts.push([{ text: "e.g. " }, code(`${example.expression} → ${JSON.stringify(example.result)}`)]);
   return parts;
 }
@@ -124,6 +132,8 @@ export function lineOf(hint: PositionalHint): HintLine | undefined {
       return subject.function
         ? line(functionParts(subject.name, subject.function))
         : line([[named(subject.name), { text: " is no function of the profile" }]]);
+    case "syntax":
+      return line(syntaxParts(subject.syntax));
     case "frontmatter":
       return line(subject.about ? [[named(subject.path.join("."))], runs(subject.about)] : [[named(subject.path.join("."))]]);
     case "type":

@@ -110,6 +110,9 @@ fn about(subject: &Subject) -> String {
             Some(function) => format!("**`{name}`**\n\n{}", markdown::function(function)),
             None => format!("**`{name}`** is no function"),
         },
+        Subject::Syntax { syntax } => {
+            format!("**`{}`**\n\n{}", syntax.id, markdown::syntax(syntax))
+        }
         Subject::Frontmatter { path, about } => {
             let key = path.join(".");
             about.as_ref().map_or_else(
