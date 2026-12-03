@@ -1,0 +1,2 @@
+# The parser tree-sitter generates from grammar.js, which builds tree-sitter-wireframe.wasm; not kept.
+src/

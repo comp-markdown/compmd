@@ -1,0 +1,20 @@
+{
+  "grammars": [
+    {
+      "name": "wireframe",
+      "camelcase": "Wireframe",
+      "scope": "source.wireframe",
+      "path": ".",
+      "file-types": ["wireframe"],
+      "highlights": "queries/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "Apache-2.0",
+    "description": "The wireframe language of @comp-markdown/wireframe, for highlighting",
+    "links": {
+      "repository": "https://github.com/comp-markdown/compmd"
+    }
+  }
+}

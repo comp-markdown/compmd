@@ -42,6 +42,25 @@ annotation "Shows an error under the field that failed" target="email" position=
 - **A source with a mistake** shows its code, and the host reports the first mistake as W118, with its line and column
   in the block (`line 2, column 3: no part `butn`: did you mean `button`?`).
 
+## In editors
+
+The pack ships grammars of the wireframe language, so an editor or a highlighter that reads a pack's content
+languages (`compmd.languages` in `package.json`) colours a ```` ```wireframe ```` block: a part's name, its strings,
+numbers, attributes and flags, and comments. A TextMate grammar (`grammars/wireframe.tmLanguage.json`, scope
+`source.wireframe`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-wireframe.wasm`, with
+`grammars/tree-sitter-wireframe/queries/highlights.scm`) for Neovim, Helix and Zed; the files `.wireframe` too. Both
+are written here from the language's grammar ([LANGUAGE.md](LANGUAGE.md)), and read a line at a time: the nesting is
+the parser's.
+
+The tree-sitter grammar's source is `grammars/tree-sitter-wireframe/grammar.js`. After a change to it, build the
+WebAssembly again with the tree-sitter CLI 0.27.2 (the grammars' `tree-sitter-cli`, with Docker or Emscripten), from
+the repository's root:
+
+```sh
+tree-sitter generate compmd-packs/wireframe/grammars/tree-sitter-wireframe/grammar.js --output compmd-packs/wireframe/grammars/tree-sitter-wireframe/src
+tree-sitter build --wasm --output compmd-packs/wireframe/grammars/tree-sitter-wireframe.wasm compmd-packs/wireframe/grammars/tree-sitter-wireframe
+```
+
 ## Size
 
 `dist/wireframe.js` is 28 KB, 9 KB gzipped (measured 2026-11-17): the parser, the drawing and its stylesheet, with no
@@ -79,3 +98,5 @@ The pack has its own version, for its language and its component's params.
 - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo
   and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from
   this version (MIT before). Nothing else changed.
+- **0.4.0:** grammars of the wireframe language for editors and highlighters, a TextMate and a tree-sitter one, in
+  `compmd.languages`. Nothing else changed.
