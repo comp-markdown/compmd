@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 542,
+    "next_number": 543,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -16728,14 +16728,14 @@
       "description": "Asked by the user in CR-168 (2026-11-26): the pull requests that make the drafts in `editors/neovim/` (CMD-26) part of Neovim's ecosystem, as decision 6 of [editor support](docs/editor-support.md) says.\n\n## The pull requests\n\n- Neovim, `runtime/lua/vim/filetype.lua`: `.comp.md` is `compmd` (`editors/neovim/filetype.lua`).\n- nvim-treesitter, `parsers.lua`: `compmd`, `compmd_inline` and `cel` (`editors/neovim/parsers.lua`, its `revision` and `maintainers` filled in), with the grammars' `queries/`.\n- nvim-lspconfig, `lsp/compmd.lua` (`editors/neovim/lsp/compmd.lua`).\n- mason-registry, `packages/compmd-lsp/package.yaml` (`editors/neovim/mason/package.yaml`, its version the released one).\n- nvim-treesitter-textobjects: the grammars' `textobjects.scm`.\n\n## When\n\nAfter the first release of `compmd-lsp` and `tree-sitter-compmd` (published, not only CMD-32's workflow). Each pull request needs the user's go. Once they are in, `compmd.nvim` keeps only what upstream doesn't have, or is retired.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
         "01a1ebb5-4120-7007-85a3-68fdcd069437"
       ],
       "files": [],
       "created_at": "2026-11-26T08:31:09Z",
-      "updated_at": "2026-12-03T08:15:39Z",
+      "updated_at": "2026-12-03T08:16:40Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -16747,7 +16747,13 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 432,
       "started_at": "2026-12-03T08:15:39Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "4514ddd805fe5a4f384629f41c81c6689b9099ef",
+      "waiting_on": "user",
+      "questions": [
+        "The drafts are filled in (4514ddd): grammars at v0.3.0, mason at @compmd/lsp 0.15.0, a self-contained lsp/compmd.lua for nvim-lspconfig. Go to open the five pull requests from your account: Neovim filetype.lua, nvim-treesitter parsers.lua (+ queries), nvim-lspconfig, mason-registry, nvim-treesitter-textobjects? Each upstream reviews them; I would fork each repo and open a draft PR first."
+      ],
+      "blocked_at": "2026-12-03T08:16:40Z"
     },
     {
       "id": "01a216fa-ddc3-72da-9a02-e6cdc7771f5d",
@@ -24877,6 +24883,39 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a23afd-e051-75c6-8c6d-515b354e61e8",
+      "name": "Templates' snippets show literal $ and braces in VS Code",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Reported by the user on 2026-12-03: VS Code's completions inserted `$`, `{`, `|` as text.\n\n## Cause\n\nVS Code's snippet parser (`snippetParser.ts`, `_parseChoiceElement`) rejects a choice with an empty option. The container template offered the optional params as `${N|,key=,…|}`, with an empty option first meaning *none*, so the whole choice was inserted as literal text. An object param's default `${N:{}}` also ended at its first `}`.\n\n## Fix\n\nIn `crates/lsp/src/features/templates/snippet.rs`:\n- the optional params leave the snippet, since the param completion inside the braces offers them;\n- `}` is escaped in placeholder text;\n- `\\`, `,` and `|` are escaped in choice options.\n\nThe design line in `docs/language-server.md` is updated, and there are tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "crates/lsp/src/features/templates/snippet.rs",
+        "crates/lsp/src/features/templates/tests.rs",
+        "docs/language-server.md"
+      ],
+      "created_at": "2026-12-03T08:20:46Z",
+      "updated_at": "2026-12-03T08:20:48Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T08:20:46Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 542,
+      "started_at": "2026-12-03T08:20:48Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

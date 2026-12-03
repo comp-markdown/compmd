@@ -1,5 +1,6 @@
-//! A component's params as a snippet: each required param with a value its type takes first as a tab stop, and the
-//! others offered in a choice, from its signature.
+//! A component's params as a snippet: each required param with a value its type takes first as a tab stop, from its
+//! signature. The others are left to the param completion inside the braces: a snippet's choice can't offer none of
+//! them (VS Code takes a choice with an empty option as literal text).
 
 use compmd::tree::{Declaration, DeclaredType, Signature, TypeName};
 
@@ -21,15 +22,31 @@ impl Stops {
 fn value(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
     let stop = stops.take();
     match declared {
-        DeclaredType::Enum { members } => format!("${{{stop}|{}|}}", members.join(",")),
+        DeclaredType::Enum { members } => {
+            let options: Vec<String> = members.iter().map(|member| option(member)).collect();
+            format!("${{{stop}|{}|}}", options.join(","))
+        }
         DeclaredType::Name(TypeName::Boolean) => format!("${{{stop}|true,false|}}"),
         DeclaredType::Name(TypeName::Number) => format!("${{{stop}:0}}"),
         DeclaredType::Name(TypeName::String) => format!("\"${{{stop}:{name}}}\""),
         DeclaredType::Name(TypeName::Array) => format!("(${{{stop}:[]}})"),
-        DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{}}}})"),
+        DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{\\}}}})"),
         DeclaredType::Name(TypeName::Space) => format!("${{{stop}|m,s,l,none|}}"),
         _ => format!("${{{stop}:{name}}}"),
     }
+}
+
+/// `member` as a choice's option, its `\`, `,` and `|` escaped.
+pub(super) fn option(member: &str) -> String {
+    member
+        .chars()
+        .flat_map(|c| {
+            matches!(c, '\\' | ',' | '|')
+                .then_some('\\')
+                .into_iter()
+                .chain([c])
+        })
+        .collect()
 }
 
 /// Whether a use must give the param: neither optional nor defaulted.
@@ -37,10 +54,9 @@ fn required(param: &Declaration) -> bool {
     !param.optional && param.default.is_none()
 }
 
-/// The params of `signature` as written inside a param list: the required ones with their values, then a choice of
-/// the others' keys, empty first; empty when it has neither.
+/// The required params of `signature` with their values, as written inside a param list; empty when it has none.
 pub(super) fn params(signature: &Signature, stops: &mut Stops) -> String {
-    let mut written: Vec<String> = signature
+    let written: Vec<String> = signature
         .params
         .iter()
         // A code renderer's `code` is its block's text, never written as a param.
@@ -53,15 +69,6 @@ pub(super) fn params(signature: &Signature, stops: &mut Stops) -> String {
             )
         })
         .collect();
-    let others: Vec<String> = signature
-        .params
-        .iter()
-        .filter(|param| !required(param))
-        .map(|param| format!("{}=", param.name))
-        .collect();
-    if !others.is_empty() {
-        written.push(format!("${{{}|,{}|}}", stops.take(), others.join(",")));
-    }
     written.join(" ")
 }
 

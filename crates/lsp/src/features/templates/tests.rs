@@ -43,13 +43,40 @@ const CARD: &str = "```compmd component=card\nparams:\n  title: string\n  tone: 
 const BADGE: &str = "```compmd component=badge\nparams:\n  count: number\n---\n{{count}}\n```\n\n";
 
 #[test]
-fn a_container_with_its_required_params_as_stops_and_the_others_in_a_choice() {
+fn a_container_with_its_required_params_as_stops() {
     let (text, start, end) = inserted(&format!("{CARD}ca§\n"), "::: card");
     assert_eq!(
         text,
-        "::: card {title=\"${1:title}\" tone=${2|info,warn|} ${3|,wide=|}}\n${4}\n\n:: #footer\n::: /card$0"
+        "::: card {title=\"${1:title}\" tone=${2|info,warn|}}\n${3}\n\n:: #footer\n::: /card$0"
     );
     assert_eq!((start, end), (0, 2));
+}
+
+#[test]
+fn an_object_s_braces_escaped_in_its_placeholder() {
+    let chart = "```compmd component=chart\nparams:\n  data: object\n---\nA chart.\n```\n\n";
+    assert_eq!(
+        inserted(&format!("{chart}§\n"), ":: chart").0,
+        ":: chart[${1}] {data=(${2:{\\}})}$0"
+    );
+}
+
+#[test]
+fn a_choice_s_options_escaped() {
+    assert_eq!(snippet::option("a|b,c\\d"), "a\\|b\\,c\\\\d");
+}
+
+/// VS Code takes a choice with an empty option (`${1|,a|}`) as literal text.
+#[test]
+fn no_choice_with_an_empty_option() {
+    for item in offered(&format!("{CARD}{BADGE}::§\n")) {
+        let Some(CompletionTextEdit::Edit(edit)) = item.text_edit else {
+            panic!("an edit");
+        };
+        for empty in ["|,", ",,", ",|}"] {
+            assert!(!edit.new_text.contains(empty), "{}", edit.new_text);
+        }
+    }
 }
 
 #[test]
