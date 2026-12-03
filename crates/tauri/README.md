@@ -15,6 +15,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **0.13.0:** serving the sandbox's 0.13.0 frames; nothing else changed.
 - **0.14.0:** serving the sandbox's 0.14.0 frames; nothing else changed.
 - **0.15.0:** under the Apache License 2.0 from this version (MIT before); serving the sandbox's 0.15.0 frames, which speak its protocol's version 5 (a use's box's language) and run `@compmd/basics`; an app's page and the frames are upgraded together. Nothing else changed.
+- **0.16.0:** serving the sandbox's 0.16.0 frames, which speak its protocol's version 6 (a framed component's error after it drew, W118); an app's page and the frames are upgraded together. Nothing else changed.
 - **0.12.0:** serving the sandbox's 0.12.0 frames. The scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
 
 ## Use

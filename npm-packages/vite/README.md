@@ -16,6 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
 It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
 
 **Versions:**
+- **0.16.0:** on the sandbox's 0.16.0, whose frames speak its protocol's version 6; nothing else changed.
 - **0.15.0:** under the Apache License 2.0 from this version (MIT before). The configuration's `editor.objectTypes`, the JSON file of a host's object types that an app writes out for an editor (spec §8.6). The configuration's `basics`: `true`, the default, gives every document `@compmd/basics`, the components the sandbox ships (`foldable`, `steps`, `tabs` and `tab`), without importing it; `false` leaves them out, so their uses show their fallbacks. A `package.json` whose `compmd` object has a pack's keys, such as `document` or `category`, describes a pack, and is no configuration. On the sandbox's 0.15.0, whose frames speak its protocol's version 5.
 - **0.14.0:** the release's version, on the sandbox's 0.14.0; nothing else changed.
 - **0.13.0:** the release's version, on the sandbox's 0.13.0; nothing else changed.

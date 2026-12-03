@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 544,
+    "next_number": 545,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -17904,7 +17904,7 @@
       "description": "T10 of [a document drawn in the editor](docs/editor-rendering.md): decorations for `insert`, `prefix` and `style`; `hide` and `replace` by CSS in `textDecoration` behind `compmd.render.vscodeHiding` (decision 8); a theme colour per style; `.md` files beside VS Code's own Markdown features, with the README saying which of them ours repeat. Its check in VS Code.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826ac0eefec8",
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
@@ -17914,7 +17914,7 @@
         "editors/vscode/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-12-03T10:25:06Z",
+      "updated_at": "2026-12-03T10:38:54Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -17927,7 +17927,7 @@
       "number": 447,
       "started_at": "2026-12-03T09:41:36Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "5b1ed02983726ebd4aedb07072887b3564c94236",
+      "commit": "20208409c94266e83508b9b8ad0dbd27416615cf",
       "code_reviews": [
         {
           "id": "01a23b6f-b60f-741a-8923-93bd6b006156",
@@ -17935,15 +17935,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T10:25:06Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T10:25:06Z",
           "kind": "review",
           "text": "CR-311: VS Code: the renderer, the server’s plan drawn by decorations",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T10:38:41Z",
+          "kind": "note",
+          "text": "Approved: in CR-311 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T10:38:54Z",
+          "kind": "outcome",
+          "text": "The VS Code renderer: the server’s plan drawn by decorations (insert, prefix, style; hide and replace by CSS behind render.vscodeHiding), theme colours per style, Markdown files served and drawn, padding kept with no-break spaces. Approved in CR-311.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T10:25:06Z",
+          "to": "2026-12-03T10:38:41Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T10:38:54Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a7e-adcc-7418-a299-82733588be01",
@@ -25128,6 +25148,39 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a23b7d-6a6e-70d5-b6cd-2725cf3e6a6d",
+      "name": "Release 0.16.0, with the spec's draft 27",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Asked by the maintainer (2026-12-03), after CR-311: the implementation's release `v0.16.0` ([RELEASING.md](RELEASING.md)), which the VS Code extension's publishing (CMD-543) waits for.\n\n## What it holds since 0.15.0\n\n- The language server: templates (CMD-33), refactorings (CMD-35), the formatter (CMD-34), hover and completion for CEL's operators and literals (CMD-486), templates' snippets fixed for VS Code (CMD-542), and `compmd/blocks`' grammars with the wider token legend (CMD-25).\n- The processor: the syntax catalog (`compmd::syntax`), and the spec's draft 27 (W118 for a component that throws later).\n- The sandbox: CompMD's TextMate grammar in Shiki (CMD-31), and `uncaught` (W118, protocol 6).\n- The Developer Tools, the blog, the registry and the pack tool: their changes since.\n\n## Steps\n\n- `SPEC_VERSION` and the READMEs at `1.0-draft.27`.\n- Each package's README says what changed.\n- The version in every manifest, in one commit.\n- The sandbox on `@compmd/textmate` 0.4.0.\n- Checks: `cargo make ci`, and the Linux checks.\n- The push and the tag `v0.16.0` on the maintainer's go; the maintainer approves the staged packages and the crates.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/lib.rs",
+        "npm-packages/wasm/src/index.ts",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-03T10:40:04Z",
+      "updated_at": "2026-12-03T10:40:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T10:40:04Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 544,
+      "started_at": "2026-12-03T10:40:10Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

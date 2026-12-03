@@ -1131,8 +1131,8 @@ importers:
         specifier: workspace:*
         version: link:../render
       '@compmd/textmate':
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.4.0
+        version: 0.4.0
       '@shikijs/core':
         specifier: 4.5.0
         version: 4.5.0
@@ -1705,8 +1705,8 @@ packages:
   '@chevrotain/utils@13.2.0':
     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
 
-  '@compmd/textmate@0.3.0':
-    resolution: {integrity: sha512-NKX7QufiAfIArOx9ktQ91HHnugnhPmXgFoUSSQWv4MDLVBE2VRJ6paBsbeYuWT8jY4Bi7sv8vfwOZ8iK3fknfg==}
+  '@compmd/textmate@0.4.0':
+    resolution: {integrity: sha512-YVadKfE3465IWW+Hl2OL1t/rdh56Ih3mwy43qBSICPYfEa0Qxb1GlForJP2XFYgX0oZRmoz81lFw1Q7wvk7R2w==}
 
   '@dagrejs/dagre@2.0.4':
     resolution: {integrity: sha512-J6vCWTNpicHF4zFlZG1cS5DkGzMr9941gddYkakjrg3ZNev4bbqEgLHFTWiFrcJm7UCRu7olO3K6IRDd9gSGhA==}
@@ -4100,7 +4100,7 @@ snapshots:
 
   '@chevrotain/utils@13.2.0': {}
 
-  '@compmd/textmate@0.3.0': {}
+  '@compmd/textmate@0.4.0': {}
 
   '@dagrejs/dagre@2.0.4':
     dependencies:
