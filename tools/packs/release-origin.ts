@@ -34,12 +34,13 @@ export const isImplementationPackage = (name: string): boolean => /^@compmd\/[a-
 /** The grammars' licence, in the submodule's checkout. */
 const GRAMMARS_LICENSE = "grammars/compmd-grammars/LICENSE";
 
-/** The grammars' packages: tree-sitter's on npm and crates.io, Lezer's on npm. */
+/** The grammars' packages: tree-sitter's on npm and crates.io, Lezer's and TextMate's on npm. */
 const GRAMMARS: readonly ReleaseOrigin[] = (
   [
     { registry: "npm", name: "tree-sitter-compmd", directory: "tree-sitter", keywords: ["compmd", "tree-sitter", "parser"] },
     { registry: "crates.io", name: "tree-sitter-compmd", directory: "tree-sitter", keywords: [] },
     { registry: "npm", name: "@compmd/lezer", directory: "lezer", keywords: ["compmd", "lezer", "codemirror"] },
+    { registry: "npm", name: "@compmd/textmate", directory: "textmate", keywords: ["compmd", "textmate", "shiki"] },
   ] as const
 ).map((origin) => ({ ...origin, repository: GRAMMARS_REPOSITORY, workflow: RELEASE_WORKFLOW, license: GRAMMARS_LICENSE }));
 

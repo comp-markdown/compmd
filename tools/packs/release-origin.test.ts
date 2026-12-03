@@ -25,7 +25,7 @@ describe("where a package is released from", () => {
     );
   });
 
-  it("is the grammars' repository for tree-sitter-compmd, on npm and crates.io, and @compmd/lezer", () => {
+  it("is the grammars' repository for tree-sitter-compmd, on npm and crates.io, @compmd/lezer and @compmd/textmate", () => {
     const grammar = (name: string) => originsOf(name).map(({ registry, repository, workflow, directory, license }) => ({ registry, repository, workflow, directory, license }));
     const grammars = { repository: "comp-markdown/compmd-grammars", workflow: "release.yml", license: "grammars/compmd-grammars/LICENSE" };
     assert.deepEqual(grammar("tree-sitter-compmd"), [
@@ -33,6 +33,7 @@ describe("where a package is released from", () => {
       { registry: "crates.io", directory: "tree-sitter", ...grammars },
     ]);
     assert.deepEqual(grammar("@compmd/lezer"), [{ registry: "npm", directory: "lezer", ...grammars }]);
+    assert.deepEqual(grammar("@compmd/textmate"), [{ registry: "npm", directory: "textmate", ...grammars }]);
   });
 
   it("is nowhere for any other name", () => {

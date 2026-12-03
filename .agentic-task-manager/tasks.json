@@ -2569,7 +2569,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:02:03Z",
+      "updated_at": "2026-12-03T05:23:55Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2601,7 +2601,7 @@
       ],
       "started_at": "2026-12-03T04:54:53Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "d1028777a6edd842ddc9c491bafe623fc4a57c37",
+      "commit": "04d2f5e4891bc1eba0b4f9cedeaf3b1bb73dc479",
       "code_reviews": [
         {
           "id": "01a23a47-f1c1-75e0-9676-ebdbc9e08b17",
@@ -2816,7 +2816,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md#who-uses-what): the TextMate grammar (CMD-21) in Shiki wherever CompMD is shown as code.\n\n- The site's and the guides' examples, at build time, and the books (PDF) with them.\n- The playground's and the Developer Tools' source, in the frames' Shiki.\n- A document's own ```` ```compmd ```` blocks, by the sandbox's code highlighting.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc"
       ],
@@ -2827,7 +2827,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:02:33Z",
+      "updated_at": "2026-12-03T05:28:26Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2843,13 +2843,30 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "number": 31,
-      "started_at": "2026-12-03T05:02:05Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "How does this repo’s Shiki get the TextMate grammar (CMD-21)? (a) Publish @compmd/textmate in compmd-grammars’ release (release.yml stages it; you create its npm placeholder), then depend on it; or (b) keep a copy here generated from the submodule, checked current, as @compmd/lezer copies syntax/. I recommend (a). Either way compmd-grammars is pushed first."
+      "blocks": [
+        {
+          "from": "2026-12-03T05:02:33Z",
+          "to": "2026-12-03T05:26:56Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-03T05:02:33Z"
+      "attempts": [
+        {
+          "from": "2026-12-03T05:02:05Z",
+          "to": "2026-12-03T05:02:33Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-03T05:26:56Z",
+          "kind": "answer",
+          "text": "How does this repo’s Shiki get the TextMate grammar (CMD-21)? (a) Publish @compmd/textmate in compmd-grammars’ release (release.yml stages it; you create its npm placeholder), then depend on it; or (b) keep a copy here generated from the submodule, checked current, as @compmd/lezer copies syntax/. I recommend (a). Either way compmd-grammars is pushed first. → Publish: @compmd/textmate joins compmd-grammars’ release, then this repository depends on it at a version (maintainer, 2026-12-03).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T05:28:26Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fdcd069437",
