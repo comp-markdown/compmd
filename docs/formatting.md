@@ -50,14 +50,14 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
 7. **Edits only where something changes**, line by line, so an editor keeps the cursor and the undo history; a range
    formats the lines it meets.
 
+8. **Markdown's own whitespace is left as written.** *Settled in the review (CR-298):* no trailing spaces trimmed
+   (they can mean a hard line break) and no final newline added. The formatter stays out of the writer's way.
+
 ## Open questions
 
 1. **Long lines.** §3.3 forbids splitting params across continuation lines, so a long opener stays one line. Should the
    formatter instead offer that as a code action (*Split params onto continuation lines*), at a width the writer sets,
    or leave it out?
-2. **Markdown's own whitespace.** Leave it as written (proposed), or also trim trailing spaces on every line and end the
-   file with one newline, as most formatters do? Trailing spaces can mean a hard line break in Markdown, so trimming
-   them could change meaning.
 
 ## Tests
 

@@ -3122,7 +3122,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:51:45Z",
+      "updated_at": "2026-12-03T06:04:03Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3140,7 +3140,7 @@
       "number": 34,
       "started_at": "2026-12-03T05:51:07Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "5b7973d90d92f882fdfe2dbc16df1c3c65c8311f",
+      "commit": "39d0c22629d8caf1f00a4ef6edfed1caddcab459",
       "code_reviews": [
         {
           "id": "01a23a75-727d-7191-b6f0-2e88136e455c",
@@ -14180,11 +14180,11 @@
       "description": "Two of the blog's watch tests failed in `cargo make ci` on 2026-11-24, with the machine's load average at 7–11. Both pass alone.\n\n- `src/blog-watch.test.ts`, \"says once that the pages changed, for the saves of a post that come together\": no change was reported at all (`expected [] to deeply equal [ 'page' ]`).\n- `test/reload.test.ts`, \"a post open in Chrome > follows a save of the post\": the page never showed the save (\"Matcher did not succeed in time\").\n\nCMD-400 gave the first test a wider window (`TOGETHER = 400`). The failure here is different: no event came within the test's wait, so the file system's events arrive later than the tests allow under load.\n\n## Change\nFind what the tests wait for. Wait for the watcher's own signal, or poll with a timeout that holds under load, rather than fixed times. Change the watcher only if it really drops a save.\n\n## Tests\nBoth tests pass in `cargo make ci` with other work running on the machine.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-24T20:42:56Z",
-      "updated_at": "2026-12-03T06:03:39Z",
+      "updated_at": "2026-12-03T06:04:15Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:b9a31f8c",
       "related": [
@@ -14200,7 +14200,23 @@
       "sprint": "Editors 2: VS Code and Zed",
       "started_at": "2026-12-03T06:00:05Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "3b3b5b73bb0aa9285348a5af2d8dda400b98bfeb"
+      "commit": "3b3b5b73bb0aa9285348a5af2d8dda400b98bfeb",
+      "code_reviews": [
+        {
+          "id": "01a23a80-e698-76d4-bf56-48855830271d",
+          "ref": "CR-302"
+        }
+      ],
+      "review_requested_at": "2026-12-03T06:04:15Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T06:04:15Z",
+          "kind": "review",
+          "text": "CR-302: The blog’s watch tests wait for the watcher and the page’s stream",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a20f99-b6e8-70c2-bdfa-bdd11eb4a222",
@@ -17614,7 +17630,7 @@
       "description": "T11 of [a document drawn in the editor](docs/editor-rendering.md): the extension gives `compmd-lsp` for Markdown too, with its settings (`lsp.compmd-lsp.settings`), in the README: what Markdown files get without drawing, and how to turn it off (decision 13).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
         "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
@@ -17623,9 +17639,9 @@
         "editors/zed/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-11-27T00:53:59Z",
+      "updated_at": "2026-12-03T06:04:21Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
@@ -17633,7 +17649,9 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 448
+      "number": 448,
+      "started_at": "2026-12-03T06:04:21Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabc731db0e7",
