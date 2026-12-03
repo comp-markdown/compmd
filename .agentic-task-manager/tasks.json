@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 540,
+    "next_number": 541,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -2023,11 +2023,11 @@
       "description": "Asked by the user (2026-11-17): a TextMate grammar for CompMD, for VS Code (and Shiki, which reads the same grammars), beside the tree-sitter grammar (CMD-20) for Neovim, Helix, Zed and Emacs.\n\n## First, the combined design\n\nOne design for both grammars, shown to the user before either is built (CMD-20's design, widened; it is now `docs/editor-support.md`): what they share (the syntax's tokens, the scope and capture names, the injected languages, the tests from the spec and conformance set), what each does on its own, and where they live and are published.\n\n## Then\n\nBuild it, extending a Markdown TextMate grammar, with tests from the shared set, so it highlights what the spec says.\n\n## Notes\n\nEach push needs the user's go.\n\n## From earlier work\n\nFrom CMD-37: a ` ```compmd ` block's text is CompMD (an example, spec §7.8, when it has `render=output` or `both`): embed the grammar in it, and highlight its param list as a rendered block's.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T02:36:43Z",
+      "updated_at": "2026-12-03T04:58:59Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2052,15 +2052,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T02:36:43Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T02:36:43Z",
           "kind": "review",
           "text": "CR-293: The TextMate grammar, generated from syntax/, in compmd-grammars",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T04:58:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-293 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T04:58:59Z",
+          "kind": "outcome",
+          "text": "Approved in CR-293: the TextMate grammar in compmd-grammars textmate/ (174a647 there); this repository’s submodule pointer follows once compmd-grammars is pushed.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T02:36:43Z",
+          "to": "2026-12-03T04:58:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T04:58:59Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f3362597b7",
@@ -2073,13 +2093,13 @@
       "description": "A part of [content-languages.md](docs/content-languages.md), decisions 2 and 3: `compmd.languages` in a pack's `package.json` (its `id`, `textmate`, `treeSitter`, and the optional `aliases`, `languageId`, `extensions`), checked by `compmd-pack check` (each grammar parses; its `id` is a language the pack's renderers `renders`). The Mermaid pack ships a Mermaid grammar as the first.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/pack/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T04:54:15Z",
+      "updated_at": "2026-12-03T05:00:54Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2106,6 +2126,24 @@
           "at": "2026-12-03T04:54:12Z",
           "kind": "failure",
           "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-03T04:54:52Z",
+          "kind": "review",
+          "text": "CR-294: The Mermaid pack ships its grammars for editors, in compmd.languages",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:00:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-294 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T05:00:54Z",
+          "kind": "outcome",
+          "text": "Approved in CR-294: the Mermaid pack (0.4.0) ships its TextMate and tree-sitter grammars in compmd.languages.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "attempts": [
@@ -2117,7 +2155,24 @@
         }
       ],
       "started_at": "2026-12-03T04:54:15Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5bcd49ba0cb6088c12521c681716e5835f8e9cdc",
+      "code_reviews": [
+        {
+          "id": "01a23a41-5e80-722a-b304-3197a722373a",
+          "ref": "CR-294"
+        }
+      ],
+      "review_requested_at": "2026-12-03T04:54:52Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T04:54:52Z",
+          "to": "2026-12-03T05:00:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T05:00:54Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f4dc43b1c6",
@@ -2499,7 +2554,7 @@
       "description": "Asked by the user (2026-11-17): `zed-compmd`, the tree-sitter grammar (CMD-20) with its queries and the language server, in its own repository as the editor-support design (`docs/editor-support.md`) says, listed in Zed's extensions with the user's go.\n\nThe browser preview (CMD-30) through the language server's code action, and a command where Zed's extensions can add one.\n\nThe language server (CMD-32's release) downloaded by the extension for the platform the first time a document opens, its sum checked.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f1c63d6537",
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
@@ -2512,7 +2567,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T02:11:00Z",
+      "updated_at": "2026-12-03T04:54:53Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2535,7 +2590,9 @@
           "text": "Settled with the maintainer (2026-12-03): built in `editors/zed/` as the other editors are; the agent creates `comp-markdown/zed-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. Listing in Zed’s extensions is the maintainer’s step.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-03T04:54:53Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fa0ba359f5",
@@ -24191,6 +24248,38 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 539
+    },
+    {
+      "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
+      "name": "The wireframe pack ships grammars for its language, in compmd.languages",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "editors"
+      ],
+      "description": "Asked by the maintainer in CR-294 (2026-12-03): as the Mermaid pack does (CMD-22), the wireframe pack ships grammars for ` ```wireframe ` blocks, so editors and highlighters colour them ([content languages](docs/content-languages.md), decision 2).\n\nThe wireframe language is CompMD's own (`compmd-packs/wireframe/LANGUAGE.md`), so there is no grammar to bundle: both are written here.\n\n## Work\n- A TextMate grammar (`grammars/wireframe.tmLanguage.json`, scope `source.wireframe`): the parts' names, their labels and options, as `LANGUAGE.md` describes them, line by line as the language is.\n- A tree-sitter grammar (`grammars/tree-sitter-wireframe.wasm`), with `highlights.scm`; its source where the pack keeps it, and how it is built again.\n- `compmd.languages` in the pack's `package.json` (`id: wireframe`), the grammars published, checked by `compmd-pack build`; the README's *In editors* and its release line; a new version in `compmd-packs/versions.json`.\n\n## Tests\nEach grammar on the examples of `LANGUAGE.md` and the demo: each kind of line gets its scope or capture.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/wireframe/grammars/",
+        "compmd-packs/wireframe/package.json",
+        "compmd-packs/wireframe/README.md"
+      ],
+      "created_at": "2026-12-03T05:00:26Z",
+      "updated_at": "2026-12-03T05:00:26Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T05:00:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 540
     }
   ]
 }

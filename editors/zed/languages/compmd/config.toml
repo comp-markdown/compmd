@@ -1,0 +1,12 @@
+name = "CompMD"
+grammar = "compmd"
+path_suffixes = ["comp.md"]
+block_comment = ["<!-- ", " -->"]
+word_characters = ["-"]
+brackets = [
+  { start = "{", end = "}", close = true, newline = false },
+  { start = "[", end = "]", close = true, newline = false },
+  { start = "(", end = ")", close = true, newline = false },
+  { start = "\"", end = "\"", close = false, newline = false },
+]
+tab_size = 2

@@ -1,0 +1,19 @@
+[package]
+name = "zed-compmd"
+version = "0.1.0"
+edition = "2024"
+description = "CompMD for Zed: the tree-sitter grammars with their queries, and the language server."
+license = "Apache-2.0"
+repository = "https://github.com/comp-markdown/zed-compmd"
+publish = false
+
+# A Zed extension is a workspace of its own, built to WebAssembly by Zed.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+sha2 = "0.10.9"
+zed_extension_api = "0.7.0"

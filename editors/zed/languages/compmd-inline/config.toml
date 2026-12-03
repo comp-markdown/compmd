@@ -1,0 +1,4 @@
+name = "CompMD-Inline"
+grammar = "compmd_inline"
+path_suffixes = []
+hidden = true

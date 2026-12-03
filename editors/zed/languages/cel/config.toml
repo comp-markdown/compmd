@@ -1,0 +1,10 @@
+name = "CEL"
+grammar = "cel"
+path_suffixes = ["cel"]
+line_comments = ["// "]
+brackets = [
+  { start = "(", end = ")", close = true, newline = false },
+  { start = "[", end = "]", close = true, newline = false },
+  { start = "{", end = "}", close = true, newline = false },
+  { start = "\"", end = "\"", close = true, newline = false },
+]
