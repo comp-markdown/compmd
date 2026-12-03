@@ -26,13 +26,17 @@ graph LR
 - **`theme`**: `auto` (the default) follows the page: Mermaid's dark theme on a dark page, its default theme on a light one. `default`, `dark`, `neutral` and `forest` are Mermaid's themes, as given: ```` ```mermaid {theme=forest} ````.
 - **A diagram Mermaid can't read** shows its code, and the host reports what Mermaid found as W118 (an editor shows it on the block); the diagram draws again once the code is fixed.
 
+## In editors
+
+The pack ships Mermaid's grammars, so an editor or a highlighter that reads a pack's content languages (`compmd.languages` in `package.json`) colours a ```` ```mermaid ```` block as Mermaid: a TextMate grammar (`grammars/mermaid.tmLanguage.json`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-mermaid.wasm`) for Neovim, Helix and Zed. They also name the language as editors know it: `mmd`, and the files `.mmd` and `.mermaid`.
+
 ## Size
 
 `dist/mermaid.js` is 5.2 MB minified; the published package is 1.5 MB gzipped (measured 2026-11-02): all of Mermaid's diagram types, with the ELK layout engine (2.5 MB of it before minifying), in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
 
 ## Licences
 
-The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles, each with its licence: Mermaid (MIT) and the libraries it uses.
+The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles, each with its licence: Mermaid (MIT) and the libraries it uses. Its grammars are MIT, unmodified: `grammars/THIRD-PARTY-NOTICES.md` says where each comes from, with its licence.
 
 ## Try it
 
@@ -50,6 +54,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params and forms; a new Mermaid is a new version of the pack. A tag `mermaid-v<version>` publishes it from CI (`RELEASING.md`).
 
+- **0.4.0:** Mermaid's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`. Nothing else changed.
 - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
 - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
 - **0.1.3:** a diagram's labels are in its box's type, its font and size (`font-family`, `font-size`), which Mermaid measures them in.

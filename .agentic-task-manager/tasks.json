@@ -728,9 +728,10 @@
       },
       {
         "id": "Editors 2: VS Code and Zed",
-        "state": "planned",
+        "state": "active",
         "goal": "From 2026-12-04. The TextMate grammar, CompMD in VS Code and Zed, Shiki highlighting CompMD, and the language server’s templates, formatter and refactorings; a post on it.",
-        "due": "2026-12-08"
+        "due": "2026-12-08",
+        "start": "2026-12-03T02:08:14Z"
       },
       {
         "id": "Packs 3: diagrams and code",
@@ -2022,13 +2023,13 @@
       "description": "Asked by the user (2026-11-17): a TextMate grammar for CompMD, for VS Code (and Shiki, which reads the same grammars), beside the tree-sitter grammar (CMD-20) for Neovim, Helix, Zed and Emacs.\n\n## First, the combined design\n\nOne design for both grammars, shown to the user before either is built (CMD-20's design, widened; it is now `docs/editor-support.md`): what they share (the syntax's tokens, the scope and capture names, the injected languages, the tests from the spec and conformance set), what each does on its own, and where they live and are published.\n\n## Then\n\nBuild it, extending a Markdown TextMate grammar, with tests from the shared set, so it highlights what the spec says.\n\n## Notes\n\nEach push needs the user's go.\n\n## From earlier work\n\nFrom CMD-37: a ` ```compmd ` block's text is CompMD (an example, spec §7.8, when it has `render=output` or `both`): embed the grammar in it, and highlight its param list as a rendered block's.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:03Z",
+      "updated_at": "2026-12-03T02:36:43Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2041,7 +2042,25 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 21
+      "number": 21,
+      "started_at": "2026-12-03T02:11:04Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a239c2-e473-7031-ab3b-d84da77b8360",
+          "ref": "CR-293"
+        }
+      ],
+      "review_requested_at": "2026-12-03T02:36:43Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T02:36:43Z",
+          "kind": "review",
+          "text": "CR-293: The TextMate grammar, generated from syntax/, in compmd-grammars",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f3362597b7",
@@ -2054,15 +2073,15 @@
       "description": "A part of [content-languages.md](docs/content-languages.md), decisions 2 and 3: `compmd.languages` in a pack's `package.json` (its `id`, `textmate`, `treeSitter`, and the optional `aliases`, `languageId`, `extensions`), checked by `compmd-pack check` (each grammar parses; its `id` is a language the pack's renderers `renders`). The Mermaid pack ships a Mermaid grammar as the first.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/pack/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:03Z",
+      "updated_at": "2026-12-03T04:54:15Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2075,7 +2094,30 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 22
+      "number": 22,
+      "notes": [
+        {
+          "at": "2026-12-03T02:11:01Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): the Mermaid pack bundles existing MIT-licensed Mermaid grammars (a TextMate grammar and tree-sitter-mermaid), unmodified, with their licence notices; check each one’s licence and upkeep first and name them in the review.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T04:54:12Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T02:36:47Z",
+          "to": "2026-12-03T02:36:47Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T04:54:15Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f4dc43b1c6",
@@ -2258,9 +2300,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-25T18:07:27Z",
+      "updated_at": "2026-12-03T02:10:59Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2273,7 +2315,15 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 25
+      "number": 25,
+      "notes": [
+        {
+          "at": "2026-12-03T02:10:59Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): built in `editors/vscode/` as the other editors are; the agent creates `comp-markdown/vscode-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. The Marketplace and Open VSX are the maintainer’s step.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
@@ -2462,9 +2512,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-25T18:07:28Z",
+      "updated_at": "2026-12-03T02:11:00Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2477,7 +2527,15 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 28
+      "number": 28,
+      "notes": [
+        {
+          "at": "2026-12-03T02:11:00Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): built in `editors/zed/` as the other editors are; the agent creates `comp-markdown/zed-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. Listing in Zed’s extensions is the maintainer’s step.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fa0ba359f5",
@@ -20235,7 +20293,7 @@
         "crates/lsp/src/features/hover.rs"
       ],
       "created_at": "2026-11-30T00:16:34Z",
-      "updated_at": "2026-11-30T00:16:34Z",
+      "updated_at": "2026-12-03T02:11:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -20245,7 +20303,15 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 486
+      "number": 486,
+      "notes": [
+        {
+          "at": "2026-12-03T02:11:02Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): completion offers the operators and the literals’ forms too, with their documentation, besides the hovers. The website’s reference page was not settled: leave it as it is.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a22a1d-8821-73d1-a1b6-4097ae749c68",
