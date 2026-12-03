@@ -11,7 +11,7 @@ mod frontmatter_keys;
 mod frontmatter_syntax;
 mod inline_use;
 mod language_imports;
-mod leaf_container;
+pub(crate) mod leaf_container;
 pub(crate) mod open_preview;
 mod organize_frontmatter;
 mod organize_imports;

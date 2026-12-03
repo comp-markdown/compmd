@@ -1,6 +1,6 @@
 # The formatter's rules
 
-- **Status:** Proposed (2026-12-03, CMD-34), for the maintainer's review before it is built.
+- **Status:** Approved (2026-12-03, CR-298), decisions 2, 3 and 5 kept; built in CMD-34. Open question 1 is not built.
 
 The language server's formatter (`textDocument/formatting`, and `rangeFormatting` for the lines a range meets) writes a
 document in one canonical form ([editor support](editor-support.md), decision 5). The spec's *Canonical form* (§3.3,
@@ -17,7 +17,7 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
    frontmatter* stay code actions, not formatting.
 
 2. **Inside a line, one space where the syntax allows space, and none where it allows none** (§3.1, §3.3):
-   - one space after `:::` and `::`, and after `::: +`: `:::   card` is `::: card`, `:::+  gap=l` is `::: + gap=l`;
+   - one space after `:::` and `::`, and after `::: +`: `:::   card` is `::: card`, `:::   +  gap=l` is `::: + gap=l`;
    - a closer as `::: /name`, a slot as `:: #name`;
    - on a block line, one space before `{`; on an inline component, none (`:badge[x]{tone=info}`);
    - inside a param list, no space after `{` or before `}`, and one between params: `{  title="A"   tone=warn }` is
@@ -45,7 +45,8 @@ to every CompMD construct; Markdown's own text stays as the writer wrote it.
    pattern over the text; it is idempotent (formatting twice changes nothing the second time), and a test formats every
    example of the spec, the guides and the conformance set and checks that the processor's result (the tree and the
    diagnostics, positions aside) is the same before and after. A line the processor marks as broken (a param list
-   that isn't closed, F016) is left as it is.
+   that isn't closed, F016) is left as it is, and so is any line whose rewrite would change more than its spaces
+   (a duplicate param, F017, which the tree holds once).
 
 7. **Edits only where something changes**, line by line, so an editor keeps the cursor and the undo history; a range
    formats the lines it meets.

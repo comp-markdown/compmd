@@ -101,7 +101,7 @@ fn takes_default_slot(signature: Option<&Signature>) -> bool {
 
 /// The first and last line (from 1) of a component line at `position` with `params`: its continuation lines, which
 /// only its params' positions reach, with it.
-pub(super) fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
+pub(crate) fn opener_lines(position: Option<Position>, params: &[Param]) -> Option<(usize, usize)> {
     let position = position?;
     let last = params
         .iter()
@@ -175,7 +175,7 @@ fn as_leaf(container: &Container, lines: &Lines) -> Option<Vec<String>> {
 }
 
 /// The column just past `name` in `line`, written after the colons that end at `from` and the spaces after them.
-fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
+pub(crate) fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
     let spaces = line
         .chars()
         .skip(from)
@@ -191,7 +191,7 @@ fn name_end(line: &str, from: usize, name: &str) -> Option<usize> {
 }
 
 /// The text inside the brackets that open at column `at` of `line`, and the column past them.
-fn bracketed(line: &str, at: usize) -> Option<(String, usize)> {
+pub(crate) fn bracketed(line: &str, at: usize) -> Option<(String, usize)> {
     let chars: Vec<char> = line.chars().collect();
     if chars.get(at) != Some(&'[') {
         return None;

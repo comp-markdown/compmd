@@ -2877,7 +2877,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md#who-uses-what): the TextMate grammar (CMD-21) in Shiki wherever CompMD is shown as code.\n\n- The site's and the guides' examples, at build time, and the books (PDF) with them.\n- The playground's and the Developer Tools' source, in the frames' Shiki.\n- A document's own ```` ```compmd ```` blocks, by the sandbox's code highlighting.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc"
       ],
@@ -2888,7 +2888,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T07:31:57Z",
+      "updated_at": "2026-12-03T07:36:56Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2956,11 +2956,25 @@
           "kind": "answer",
           "text": "CompMD’s grammar colours more of each example, so /blog/first-packs/ grows by 0.6 KB of HTML, to 100.6 KB gzipped against the 100 KB budget. It was already at ~100.0 KB live; the blog client script is 70.7 KB of it. Raise the posts’ budget (to 110 KB?), trim the client script (a task of its own), or something else? → Raise the limit (maintainer, 2026-12-03): a post’s budget becomes 110 KB gzipped.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:36:56Z",
+          "kind": "review",
+          "text": "CR-305: CompMD’s TextMate grammar in every Shiki: sandbox, spec page, blog and guides",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "3d783c16ca3847db9a9ea760d26facb9d57e3a7e",
+      "commit": "1211ec0d62b1735a1e15ac3ad65110f20ae719e9",
       "started_at": "2026-12-03T07:31:57Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a23ad5-c0ff-7058-9dcd-b27601eb182c",
+          "ref": "CR-305"
+        }
+      ],
+      "review_requested_at": "2026-12-03T07:36:56Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fdcd069437",
@@ -3141,7 +3155,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3149,7 +3163,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T06:49:09Z",
+      "updated_at": "2026-12-03T07:37:03Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3212,7 +3226,9 @@
           "to": "2026-12-03T06:10:20Z",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-03T07:37:03Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
