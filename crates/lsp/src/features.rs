@@ -27,6 +27,7 @@ pub(crate) mod semantic_tokens;
 mod signature_help;
 mod symbols;
 mod tables;
+mod templates;
 #[cfg(test)]
 pub(crate) mod testing;
 mod wiki_completion;
@@ -291,13 +292,14 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
             serde_json::to_value(semantic_tokens::encode(&tokens, text, encoding, *range))
         }
         DocumentRequest::Completion(position) => {
-            let items = asked
+            let mut items = asked
                 .links
                 .completes()
                 .then(|| link_completion::link_completions(*position, asked))
                 .flatten()
                 .or_else(|| hint_at(position).map(|hint| completion::completions(&hint, asked)))
                 .unwrap_or_default();
+            items.extend(templates::templates(*position, asked));
             serde_json::to_value(items)
         }
         DocumentRequest::Hover(position) => serde_json::to_value(

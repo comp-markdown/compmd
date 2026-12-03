@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 541,
+    "next_number": 542,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -2569,7 +2569,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:23:55Z",
+      "updated_at": "2026-12-03T05:45:46Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2597,18 +2597,61 @@
           "kind": "review",
           "text": "CR-295: The Zed extension: grammars, queries in Zed’s names, compmd-lsp checked by its sum",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:38:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-295 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T05:39:19Z",
+          "kind": "answer",
+          "text": "Approved in CR-295. Left: publishing. Go to create comp-markdown/zed-compmd (public, empty) with gh and push editors/zed to it by `git subtree split` (README, *Publishing*)? The listing in Zed’s extensions (a pull request to zed-industries/extensions) stays yours. → Go (maintainer, 2026-12-03): comp-markdown/zed-compmd created and editors/zed pushed to its main by git subtree split.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:45:46Z",
+          "kind": "review",
+          "text": "CR-296: The Zed extension, published as comp-markdown/zed-compmd",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-03T04:54:53Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "04d2f5e4891bc1eba0b4f9cedeaf3b1bb73dc479",
       "code_reviews": [
         {
           "id": "01a23a47-f1c1-75e0-9676-ebdbc9e08b17",
           "ref": "CR-295"
+        },
+        {
+          "id": "01a23a6f-f793-77db-b2a6-32599117c0d1",
+          "ref": "CR-296"
         }
       ],
-      "review_requested_at": "2026-12-03T05:02:03Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T05:02:03Z",
+          "to": "2026-12-03T05:38:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-03T05:38:22Z",
+          "to": "2026-12-03T05:39:19Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T05:38:22Z",
+          "to": "2026-12-03T05:38:22Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T05:39:20Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-03T05:45:46Z",
       "review_state": "waiting"
     },
     {
@@ -2816,7 +2859,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md#who-uses-what): the TextMate grammar (CMD-21) in Shiki wherever CompMD is shown as code.\n\n- The site's and the guides' examples, at build time, and the books (PDF) with them.\n- The playground's and the Developer Tools' source, in the frames' Shiki.\n- A document's own ```` ```compmd ```` blocks, by the sandbox's code highlighting.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc"
       ],
@@ -2827,7 +2870,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:28:26Z",
+      "updated_at": "2026-12-03T05:28:32Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2866,7 +2909,13 @@
         }
       ],
       "started_at": "2026-12-03T05:28:26Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "1be069299005e1331d572da49e422d091de0e1c0",
+      "waiting_on": "user",
+      "questions": [
+        "Waiting for @compmd/textmate 0.3.0 on npm: push compmd-grammars (TextMate grammar 174a647, 0.3.0 db7f57f), run `cargo make release-placeholders @compmd/textmate` here, push the tag v0.3.0 in compmd-grammars within 2 days, approve the staged packages. Then this task depends on it in the sandbox, the site and @compmd/blog."
+      ],
+      "blocked_at": "2026-12-03T05:28:32Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fdcd069437",
@@ -2973,16 +3022,16 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: snippets in completion and code actions that insert a construct ready to fill: a container, a multi-column `row`, a leaf or inline component with its signature's params, a slot, a component definition, and a signature block for a host-language component.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740"
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-25T18:07:29Z",
+      "updated_at": "2026-12-03T05:46:29Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2998,7 +3047,9 @@
       "number": 33,
       "from": [
         "IN-1"
-      ]
+      ],
+      "started_at": "2026-12-03T05:46:29Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ff5f211bc8",
@@ -24321,6 +24372,40 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "number": 540
+    },
+    {
+      "id": "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
+      "name": "Submit the Zed extension to Zed's extension registry",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Done with the maintainer (asked 2026-12-03): `comp-markdown/zed-compmd` (CMD-28) listed in Zed's extensions, by a pull request to `zed-industries/extensions`, after its [prerequisites](https://zed.dev/docs/extensions/publishing/prerequisites) are met.\n\n## Before submitting (changes in `editors/zed/`, published again)\n- **CEL as an injected language only**: the prerequisites take *only the language your extension targets, and its dialects*. CEL is CompMD's expression language, but a *CEL* language with `path_suffixes = [\"cel\"]` would claim `.cel` files: make it `hidden`, with no suffixes, as *CompMD-Inline* is.\n- **The README's links**: `../../docs/editor-support.md` and the test scripts' paths are this repository's; in `zed-compmd` they break. Absolute links to `comp-markdown/compmd`, and the *Check* and *Try it* sections said to run from it.\n- **The grammars at v0.3.0** (the release with `@compmd/textmate`) once it is out, in `extension.toml`'s `rev`.\n- **Authors** in the form Zed's example has (`Name <email>`), if the maintainer wants a contact there.\n- Already met: the ID `compmd` (kebab-case, no `zed` or `extension`, the language's name); the Apache 2.0 `LICENSE` at the extension's root; the language server downloaded or found on the `PATH`, never bundled; files only in the extension's work folder; a grammar in `extension.toml` for each language; Rust only for the language server.\n\n## Submitting, together\n1. Install it as a dev extension at the commit to submit, and try it (`cargo make zed-interactive`): the prerequisites ask for it to be tested in Zed at that commit.\n2. A fork of `zed-industries/extensions` (on the maintainer's personal account, as the guide recommends); `git submodule add https://github.com/comp-markdown/zed-compmd.git extensions/compmd` (HTTPS, a commit on `main`).\n3. `extensions.toml`: `[compmd]` with `submodule = \"extensions/compmd\"` and `version` the one in `extension.toml` at that commit; `pnpm sort-extensions`.\n4. The pull request: one extension; answer review within 3 weeks.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
+      ],
+      "files": [
+        "editors/zed/languages/cel/config.toml",
+        "editors/zed/README.md",
+        "editors/zed/extension.toml"
+      ],
+      "created_at": "2026-12-03T05:46:19Z",
+      "updated_at": "2026-12-03T05:46:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T05:46:19Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "with": "user",
+      "number": 541
     }
   ]
 }
