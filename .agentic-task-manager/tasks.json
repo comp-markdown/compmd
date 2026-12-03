@@ -16735,16 +16735,16 @@
       ],
       "files": [],
       "created_at": "2026-11-26T08:31:09Z",
-      "updated_at": "2026-12-03T08:16:40Z",
+      "updated_at": "2026-12-03T09:24:13Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
-          "from": "2026-11-26T08:31:09Z"
+          "from": "2026-11-26T08:31:09Z",
+          "to": "2026-12-03T09:24:13Z"
         }
       ],
-      "sprint": "Editors 2: VS Code and Zed",
       "number": 432,
       "started_at": "2026-12-03T08:15:39Z",
       "started_by": "claude:b9a31f8c",
@@ -16753,7 +16753,15 @@
       "questions": [
         "The drafts are filled in (4514ddd): grammars at v0.3.0, mason at @compmd/lsp 0.15.0, a self-contained lsp/compmd.lua for nvim-lspconfig. Go to open the five pull requests from your account: Neovim filetype.lua, nvim-treesitter parsers.lua (+ queries), nvim-lspconfig, mason-registry, nvim-treesitter-textobjects? Each upstream reviews them; I would fork each repo and open a draft PR first."
       ],
-      "blocked_at": "2026-12-03T08:16:40Z"
+      "blocked_at": "2026-12-03T08:16:40Z",
+      "notes": [
+        {
+          "at": "2026-12-03T09:24:12Z",
+          "kind": "note",
+          "text": "Delayed (2026-12-03): the upstreams are gated on maturity. lspconfig: 100 stars on the server repo or evidence of users. mason: 100 stars, 5000 VS Code installs, or lspconfig approval. Neovim filetype goes to Vim first, whose maintainer refuses young niche formats. nvim-treesitter needs that filetype and users. Retry once compmd has the stars/users; compmd.nvim covers it meanwhile.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a216fa-ddc3-72da-9a02-e6cdc7771f5d",
@@ -16766,16 +16774,16 @@
       "description": "Asked by the user in CR-168 (2026-11-26): the pull request to Helix that makes the drafts in `editors/helix/` (CMD-27) part of Helix, as decision 6 of [editor support](docs/editor-support.md) says. Helix has no plugins, so there is no repository to install from meanwhile: `editors/helix/README.md` says how to copy the entry and the queries into a writer's config.\n\n## The pull request\n\n- `languages.toml`: the languages `compmd` and `compmd-inline`, the language server `compmd-lsp`, and the grammars from `comp-markdown/compmd-grammars` at the release's commit (`rev`).\n- `runtime/queries/compmd/` and `runtime/queries/compmd-inline/`: the queries in `editors/helix/queries/`.\n- The languages' row in Helix's generated docs (`cargo xtask docgen`).\n\nAn expression's CEL is Helix's own `cel` language: ours can't be added under the same name.\n\n## When\n\nAfter the first release of `compmd-lsp` and `tree-sitter-compmd`. The pull request needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f88dfb60a2",
         "01a1ebb5-4120-7007-85a3-68fdcd069437"
       ],
       "files": [],
       "created_at": "2026-11-26T08:31:09Z",
-      "updated_at": "2026-11-26T08:31:09Z",
+      "updated_at": "2026-12-03T09:18:28Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
@@ -16783,7 +16791,9 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 433
+      "number": 433,
+      "started_at": "2026-12-03T09:18:28Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2191d-6d4c-72b9-b9d9-b7683718cc5a",

@@ -1,8 +1,11 @@
 # CompMD in Helix
 
 Helix needs no package of its own ([editor support](../../docs/editor-support.md), decision 6): CompMD comes through an
-entry in Helix's `languages.toml` and its queries, which these files draft. They are opened as a pull request to Helix
-after the first release of `compmd-lsp` and `tree-sitter-compmd`, with the maintainer's go (CMD-433).
+entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.3.0. They
+are opened as a pull request to Helix with the maintainer's go (CMD-433). Helix's documents set no bar of age or use
+for a language; its maintainers ask for a grammar repository with a LICENSE file (compmd-grammars has one), a `rev`
+that is a commit, queries that pass `cargo xtask query-check`, the docs written again with `cargo xtask docgen`, and the
+language server's installation on Helix's wiki.
 
 | File | Upstream | What it adds |
 |---|---|---|
