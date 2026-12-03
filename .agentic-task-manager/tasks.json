@@ -3076,7 +3076,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3084,7 +3084,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:51:07Z",
+      "updated_at": "2026-12-03T05:51:45Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3101,7 +3101,24 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 34,
       "started_at": "2026-12-03T05:51:07Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5b7973d90d92f882fdfe2dbc16df1c3c65c8311f",
+      "code_reviews": [
+        {
+          "id": "01a23a75-727d-7191-b6f0-2e88136e455c",
+          "ref": "CR-298"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:51:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T05:51:45Z",
+          "kind": "review",
+          "text": "CR-298: The formatter’s rules, for review before they are built",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
@@ -3111,7 +3128,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5, as code actions:\n\n- extract a component's definition into a file of its own, and import it;\n- inline a `compmd` component's use as what it expands to;\n- extract a selection into a new component;\n- rename a component across the document and the files that import it;\n- turn a leaf into a container, and back, where its slots allow.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3119,9 +3136,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-25T18:07:30Z",
+      "updated_at": "2026-12-03T05:52:50Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -3137,7 +3154,9 @@
       "number": 35,
       "from": [
         "IN-1"
-      ]
+      ],
+      "started_at": "2026-12-03T05:52:50Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebe8-7d85-70a4-9ef9-61a0377c13e1",
