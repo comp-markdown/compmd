@@ -1,6 +1,6 @@
 // Runs inside VS Code (its `--extensionTestsPath`), on the workspace `check.ts` sets up: a document of the language
 // `compmd`, its grammar's scopes, the server's semantic tokens with a Mermaid block's tokens from the Mermaid pack's own
-// grammar, and the preview's command. CommonJS, as VS Code requires a test runner.
+// grammar, the preview's command, and the drawing's decorations. CommonJS, as VS Code requires a test runner.
 
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -81,5 +81,20 @@ async function check(folder) {
   const typeAt = ({ line, character }) => legend.tokenTypes[tokens.find((token) => token.line === line && token.character === character)?.type];
   assert.equal(typeAt(card), "type", "the server's token for a component's name");
   assert.equal(typeAt(graph), "keyword", "the Mermaid pack's grammar's token for `graph`");
-  return "the language, the server's semantic tokens, a Mermaid block by its pack's grammar, the preview's command";
+
+  // The drawing: the cursor on the first line, so nothing below gives way.
+  const heading = at("# Harbour").line;
+  const bullet = at("- tides").line;
+  const inside = at("The flow:").line;
+  const drawn = await eventually(
+    () => extension.exports.drawn(document),
+    (decorations) => decorations.some((decoration) => decoration.kind === "text" && decoration.at.line === inside),
+    "the drawing",
+  );
+  const on = (kind, line) => drawn.filter((decoration) => decoration.kind === kind && (decoration.at ?? decoration.range.start).line === line);
+  assert.ok(on("hidden", heading).length > 0 && on("text", heading).length > 0, `the heading's #s hidden and its glyph drawn: ${JSON.stringify(drawn)}`);
+  assert.ok(on("styled", heading).some((decoration) => decoration.style === "compmd.heading.1"), "the heading in its style");
+  assert.ok(on("text", bullet).some((decoration) => decoration.style === "compmd.bullet.1"), "the bullet drawn as its glyph");
+  assert.ok(on("text", inside).some((decoration) => decoration.at.character === 0 && decoration.style === "compmd.container.border"), "the container's gutter before its line");
+  return "the language, the server's semantic tokens, a Mermaid block by its pack's grammar, the preview's command, the drawing";
 }

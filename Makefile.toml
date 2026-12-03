@@ -183,7 +183,7 @@ command = "emacs"
 args = ["-nw", "-Q", "-l", "editors/emacs/test/interactive.el", "${@}"]
 
 [tasks.vscode-check]
-description = "The VS Code extension (editors/vscode/) in a real VS Code, with a profile and extensions folder of its own, against local builds: the language, the server's semantic tokens, a Mermaid block by the Mermaid pack's grammar, the preview's command. Opens a VS Code window for a few seconds. `cargo make vscode-check [VS Code's executable]`, macOS's place without one; not part of ci"
+description = "The VS Code extension (editors/vscode/) in a real VS Code, with a profile and extensions folder of its own, against local builds: the language, the server's semantic tokens, a Mermaid block by the Mermaid pack's grammar, the preview's command, the drawing's decorations. Opens a VS Code window for a few seconds. `cargo make vscode-check [VS Code's executable]`, macOS's place without one; not part of ci"
 clear = true
 dependencies = ["vscode-build"]
 command = "node"

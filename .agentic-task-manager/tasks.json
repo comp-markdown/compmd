@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 543,
+    "next_number": 544,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -2341,7 +2341,7 @@
       "description": "Asked by the user (2026-11-17), and a part of [content-languages.md](docs/content-languages.md), decision 4: `vscode-compmd`, with the TextMate grammar (CMD-21), each imported pack's grammar embedded for its renderer's blocks, and the language server's client. In its own repository, as the editor-support design (`docs/editor-support.md`) says; published to the VS Code Marketplace and Open VSX with the user's go.\n\nThe browser preview (CMD-30) from the editor: a button in the editor's title bar and a command, beside VS Code's own Markdown preview.\n\nThe language server (CMD-32's release) comes in the extension: published once per platform with the binary in it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc",
         "01a1ebb5-4120-7007-85a3-68f3362597b7",
@@ -2355,7 +2355,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T05:02:27Z",
+      "updated_at": "2026-12-03T09:40:59Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2377,10 +2377,45 @@
           "kind": "note",
           "text": "Settled with the maintainer (2026-12-03): built in `editors/vscode/` as the other editors are; the agent creates `comp-markdown/vscode-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. The Marketplace and Open VSX are the maintainer’s step.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:29:48Z",
+          "kind": "review",
+          "text": "CR-310: A VS Code extension: the language, the server, a pack’s grammars for its blocks, the preview",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:40:04Z",
+          "kind": "note",
+          "text": "Approved: in CR-310 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T09:40:59Z",
+          "kind": "outcome",
+          "text": "The VS Code extension in editors/vscode/: the language, the server client, pack grammars for rendered blocks via semantic tokens (content-languages decision 7), the preview command; approved in CR-310. Its repository and publishing are CMD-543.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-03T05:02:27Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "f5654390a6d098b19a162c01808342d2788dbd0d",
+      "code_reviews": [
+        {
+          "id": "01a23b3d-151e-7498-b91f-d93d59d1e3d0",
+          "ref": "CR-310"
+        }
+      ],
+      "review_requested_at": "2026-12-03T09:29:48Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T09:29:48Z",
+          "to": "2026-12-03T09:40:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T09:40:59Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
@@ -9942,15 +9977,17 @@
       "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f60d5336b0",
-        "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
+        "01a1ebb5-4120-7007-85a3-68f99f7e17b0",
+        "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
+        "01a23b47-4d0b-76b5-a917-ed45b6eb29cd"
       ],
       "files": [
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-11-20T10:26:34Z",
+      "updated_at": "2026-12-03T09:41:35Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
@@ -9958,7 +9995,22 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 341
+      "number": 341,
+      "attempts": [
+        {
+          "from": "2026-12-03T09:41:05Z",
+          "to": "2026-12-03T09:41:35Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-03T09:41:35Z",
+          "kind": "handoff",
+          "text": "Waits for the extensions to be installable (CMD-541 Zed, CMD-543 VS Code): the post tells readers to install them.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef71a97a56a",
@@ -17852,7 +17904,7 @@
       "description": "T10 of [a document drawn in the editor](docs/editor-rendering.md): decorations for `insert`, `prefix` and `style`; `hide` and `replace` by CSS in `textDecoration` behind `compmd.render.vscodeHiding` (decision 8); a theme colour per style; `.md` files beside VS Code's own Markdown features, with the README saying which of them ours repeat. Its check in VS Code.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826ac0eefec8",
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
@@ -17862,9 +17914,9 @@
         "editors/vscode/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-11-27T00:53:59Z",
+      "updated_at": "2026-12-03T09:41:36Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
@@ -17872,7 +17924,9 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 447
+      "number": 447,
+      "started_at": "2026-12-03T09:41:36Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a7e-adcc-7418-a299-82733588be01",
@@ -25017,6 +25071,38 @@
       ],
       "completed_at": "2026-12-03T09:04:14Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23b47-4d0b-76b5-a917-ed45b6eb29cd",
+      "name": "Publish the VS Code extension: its repository, and the Marketplace and Open VSX",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Split off from CMD-25 by the maintainer (2026-12-03): the extension is built and approved (CR-310); this publishes it.\n\n## Steps\n\n- Create `comp-markdown/vscode-compmd` (empty, public) with `gh`, and push `editors/vscode/`'s history to it (`git subtree split`, as `zed-compmd`), on the maintainer's go.\n- After the implementation's release that holds the server changes the extension needs (`compmd/blocks`' grammars, the wider legend: v0.16.0), package one `.vsix` per platform with that release's `compmd-lsp` (`node scripts/package.ts <target> <binary>`).\n- The maintainer publishes them to the VS Code Marketplace and Open VSX: their step.\n\nCheck each registry's publishing prerequisites first (the publisher, its verification, any review), and say if one is gated.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f60d5336b0"
+      ],
+      "files": [
+        "editors/vscode/README.md"
+      ],
+      "created_at": "2026-12-03T09:40:58Z",
+      "updated_at": "2026-12-03T09:40:58Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T09:40:58Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "with": "user",
+      "number": 543
     }
   ]
 }

@@ -18,7 +18,7 @@
   },
   "categories": ["Programming Languages", "Linters", "Formatters"],
   "keywords": ["compmd", "markdown", "components"],
-  "activationEvents": ["onLanguage:compmd"],
+  "activationEvents": ["onLanguage:compmd", "onLanguage:markdown"],
   "main": "./dist/extension.cjs",
   "contributes": {
     "languages": [
@@ -55,14 +55,14 @@
       "editor/title": [
         {
           "command": "compmd.openPreview",
-          "when": "editorLangId == compmd",
+          "when": "editorLangId == compmd || editorLangId == markdown",
           "group": "navigation"
         }
       ],
       "commandPalette": [
         {
           "command": "compmd.openPreview",
-          "when": "editorLangId == compmd"
+          "when": "editorLangId == compmd || editorLangId == markdown"
         }
       ]
     },
@@ -73,9 +73,67 @@
           "type": "string",
           "default": "",
           "markdownDescription": "The `compmd-lsp` to run. Empty: the one this extension ships, else `compmd-lsp` on the `PATH`."
+        },
+        "compmd.render.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Draw documents in place: headings, lists, tables, quotes, code blocks, containers and components."
+        },
+        "compmd.render.vscodeHiding": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Hide and replace markup when drawing (a heading's `#`s, a bullet), by CSS in VS Code's decorations. It is undocumented in VS Code and may break in a release; off, the drawing only styles and adds text."
+        },
+        "compmd.markdown.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Serve `.md` files too: the drawing, tables, links and headings, and the preview. A `.md` file with an `md` key in its frontmatter is CompMD."
+        },
+        "compmd.render.markdownFiles": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Draw `.md` files in place (with `compmd.markdown.enabled`)."
+        },
+        "compmd.links.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Links and headings across the project: completion, go to definition, references, rename and broken-link warnings. VS Code's own Markdown features do these too: turn one of the two off."
         }
       }
-    }
+    },
+    "colors": [
+      { "id": "compmd.text", "description": "A drawn row's own text.", "defaults": { "dark": "editor.foreground", "light": "editor.foreground", "highContrast": "editor.foreground" } },
+      { "id": "compmd.heading1", "description": "A level 1 heading.", "defaults": { "dark": "editorWarning.foreground", "light": "editorWarning.foreground", "highContrast": "editorWarning.foreground" } },
+      { "id": "compmd.heading2", "description": "A level 2 heading.", "defaults": { "dark": "editorInfo.foreground", "light": "editorInfo.foreground", "highContrast": "editorInfo.foreground" } },
+      { "id": "compmd.heading3", "description": "A level 3 heading.", "defaults": { "dark": "terminal.ansiGreen", "light": "terminal.ansiGreen", "highContrast": "terminal.ansiGreen" } },
+      { "id": "compmd.heading4", "description": "A level 4 heading.", "defaults": { "dark": "terminal.ansiMagenta", "light": "terminal.ansiMagenta", "highContrast": "terminal.ansiMagenta" } },
+      { "id": "compmd.heading5", "description": "A level 5 heading.", "defaults": { "dark": "terminal.ansiCyan", "light": "terminal.ansiCyan", "highContrast": "terminal.ansiCyan" } },
+      { "id": "compmd.heading6", "description": "A level 6 heading.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
+      { "id": "compmd.heading.marker", "description": "A heading's level marker, H1 to H6, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
+      { "id": "compmd.code.language", "description": "A code block's language.", "defaults": { "dark": "textLink.foreground", "light": "textLink.foreground", "highContrast": "textLink.foreground" } },
+      { "id": "compmd.code.fence", "description": "A code block's fences, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
+      { "id": "compmd.code.inline", "description": "Inline code.", "defaults": { "dark": "textPreformat.foreground", "light": "textPreformat.foreground", "highContrast": "textPreformat.foreground" } },
+      { "id": "compmd.rule", "description": "A thematic break.", "defaults": { "dark": "editorLineNumber.foreground", "light": "editorLineNumber.foreground", "highContrast": "editorLineNumber.foreground" } },
+      { "id": "compmd.bullet1", "description": "A list bullet at depth 1.", "defaults": { "dark": "textLink.foreground", "light": "textLink.foreground", "highContrast": "textLink.foreground" } },
+      { "id": "compmd.bullet2", "description": "A list bullet at depth 2.", "defaults": { "dark": "terminal.ansiCyan", "light": "terminal.ansiCyan", "highContrast": "terminal.ansiCyan" } },
+      { "id": "compmd.bullet3", "description": "A list bullet at depth 3.", "defaults": { "dark": "terminal.ansiMagenta", "light": "terminal.ansiMagenta", "highContrast": "terminal.ansiMagenta" } },
+      { "id": "compmd.bullet4", "description": "A list bullet at depth 4.", "defaults": { "dark": "terminal.ansiGreen", "light": "terminal.ansiGreen", "highContrast": "terminal.ansiGreen" } },
+      { "id": "compmd.checkbox.checked", "description": "A checked task's checkbox.", "defaults": { "dark": "testing.iconPassed", "light": "testing.iconPassed", "highContrast": "testing.iconPassed" } },
+      { "id": "compmd.checkbox.unchecked", "description": "An unchecked task's checkbox.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
+      { "id": "compmd.quote", "description": "A block quote's bar.", "defaults": { "dark": "textBlockQuote.border", "light": "textBlockQuote.border", "highContrast": "textBlockQuote.border" } },
+      { "id": "compmd.callout.note", "description": "A note alert's title and bar.", "defaults": { "dark": "editorInfo.foreground", "light": "editorInfo.foreground", "highContrast": "editorInfo.foreground" } },
+      { "id": "compmd.callout.tip", "description": "A tip alert's title and bar.", "defaults": { "dark": "testing.iconPassed", "light": "testing.iconPassed", "highContrast": "testing.iconPassed" } },
+      { "id": "compmd.callout.important", "description": "An important alert's title and bar.", "defaults": { "dark": "terminal.ansiMagenta", "light": "terminal.ansiMagenta", "highContrast": "terminal.ansiMagenta" } },
+      { "id": "compmd.callout.warning", "description": "A warning alert's title and bar.", "defaults": { "dark": "editorWarning.foreground", "light": "editorWarning.foreground", "highContrast": "editorWarning.foreground" } },
+      { "id": "compmd.callout.caution", "description": "A caution alert's title and bar.", "defaults": { "dark": "editorError.foreground", "light": "editorError.foreground", "highContrast": "editorError.foreground" } },
+      { "id": "compmd.table.border", "description": "A table's pipes, delimiter row and borders.", "defaults": { "dark": "editorLineNumber.foreground", "light": "editorLineNumber.foreground", "highContrast": "editorLineNumber.foreground" } },
+      { "id": "compmd.container.border", "description": "A container's gutter and markers.", "defaults": { "dark": "editorLineNumber.foreground", "light": "editorLineNumber.foreground", "highContrast": "editorLineNumber.foreground" } },
+      { "id": "compmd.component", "description": "A component's name.", "defaults": { "dark": "symbolIcon.classForeground", "light": "symbolIcon.classForeground", "highContrast": "symbolIcon.classForeground" } },
+      { "id": "compmd.slot", "description": "A slot's name.", "defaults": { "dark": "symbolIcon.propertyForeground", "light": "symbolIcon.propertyForeground", "highContrast": "symbolIcon.propertyForeground" } },
+      { "id": "compmd.param", "description": "A component's params, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
+      { "id": "compmd.frontmatter.md", "description": "The frontmatter's md key, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } },
+      { "id": "compmd.frontmatter", "description": "The frontmatter, set back.", "defaults": { "dark": "descriptionForeground", "light": "descriptionForeground", "highContrast": "descriptionForeground" } }
+    ]
   },
   "scripts": {
     "build": "node scripts/build.ts",
