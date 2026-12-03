@@ -4,6 +4,7 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
 
 mod diagnostic_fixes;
+pub(crate) mod extract_definition;
 pub(crate) mod frontmatter;
 mod frontmatter_keys;
 mod frontmatter_syntax;
@@ -36,6 +37,7 @@ pub(crate) fn kinds() -> Vec<CodeActionKind> {
         CodeActionKind::new(organize_frontmatter::KIND),
         CodeActionKind::new(frontmatter_keys::KIND),
         CodeActionKind::REFACTOR_REWRITE,
+        CodeActionKind::REFACTOR_EXTRACT,
         CodeActionKind::new(open_preview::KIND),
     ]
 }
@@ -78,6 +80,7 @@ fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
     actions.extend(signatures::signature_action(range, asked));
     actions.extend(table_actions::table_actions(range, asked));
     actions.extend(leaf_container::leaf_container(range, asked));
+    actions.extend(extract_definition::extract_definition(range, asked));
     actions.push(open_preview::open_preview(asked));
     actions
 }

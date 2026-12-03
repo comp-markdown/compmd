@@ -108,5 +108,10 @@ impl Frontmatter {
     }
 }
 
+/// `value` written in YAML as the organize actions write it, for a new frontmatter: no comments, no fences.
+pub(super) fn written_yaml(value: &Map<String, Value>) -> String {
+    yaml_writer::write(value, &Comments::default())
+}
+
 #[cfg(test)]
 mod tests;

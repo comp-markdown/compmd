@@ -46,6 +46,7 @@ use crate::document_preview::PreviewSource;
 use crate::encoding::Encoding;
 use crate::error::ServerError;
 use crate::features::broken_links::is_broken_link;
+use crate::features::code_actions::extract_definition::WRITE_NEW_FILE;
 use crate::features::code_actions::{open_preview, registry_fix};
 use crate::features::drawing::{self, ClientDrawing, Planning, Refresh};
 use crate::features::{
@@ -54,6 +55,7 @@ use crate::features::{
 };
 use crate::files::OpenTexts;
 use crate::links::wiki_links::WikiLinks;
+use crate::new_file::write_new_file;
 use crate::object_types::{Declared, SettingTypes};
 use crate::own_packs::NPM;
 use crate::pack_index::INDEX;
@@ -203,6 +205,7 @@ fn capabilities(encoding: Encoding, draws: bool) -> ServerCapabilities {
             commands: vec![
                 open_preview::COMMAND.to_owned(),
                 registry_fix::COMMAND.to_owned(),
+                WRITE_NEW_FILE.to_owned(),
             ],
             ..ExecuteCommandOptions::default()
         }),
@@ -515,9 +518,10 @@ impl Server {
         self.respond(response);
     }
 
-    /// `workspace/executeCommand`, each command taking the URI of a document open in the editor: `compmd.preview`
-    /// goes to its document's worker, which opens its preview; `compmd.addRegistry` writes the registry of CompMD's own
-    /// packs into its project's configuration.
+    /// `workspace/executeCommand`: `compmd.writeNewFile` writes the file a refactoring makes, its URI and text the
+    /// arguments. The others take the URI of a document open in the editor: `compmd.preview` goes to its document's
+    /// worker, which opens its preview; `compmd.addRegistry` writes the registry of CompMD's own packs into its
+    /// project's configuration.
     fn command(&self, id: RequestId, params: Value) {
         let invalid = |message: String| {
             Response::new_err(id.clone(), ErrorCode::InvalidParams as i32, message)
@@ -527,6 +531,19 @@ impl Server {
             Err(error) => return self.respond(invalid(error.to_string())),
         };
         let command = params.command.as_str();
+        if command == WRITE_NEW_FILE {
+            let response = match write_new_file(&params.arguments) {
+                Ok(path) => {
+                    self.notify::<ShowMessage>(ShowMessageParams {
+                        typ: MessageType::INFO,
+                        message: format!("Wrote {}", path.display()),
+                    });
+                    Response::new_ok(id, Value::Null)
+                }
+                Err(why) => Response::new_err(id, ErrorCode::RequestFailed as i32, why),
+            };
+            return self.respond(response);
+        }
         if ![open_preview::COMMAND, registry_fix::COMMAND].contains(&command) {
             return self.respond(invalid(format!(
                 "`{command}` isn't a command this server runs"

@@ -27,7 +27,11 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
     let (client, initialized) = Client::start(settings);
     assert_eq!(
         initialized["capabilities"]["executeCommandProvider"]["commands"],
-        json!(["compmd.preview", "compmd.addRegistry"])
+        json!([
+            "compmd.preview",
+            "compmd.addRegistry",
+            "compmd.writeNewFile"
+        ])
     );
     client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": DOCUMENT } }));
     let url = preview(&client, 3, &uri)
@@ -86,5 +90,27 @@ fn a_command_this_server_doesnt_run_or_a_document_not_open_is_an_error() {
     let malformed = client.ask(5, "workspace/executeCommand", json!({ "arguments": 1 }));
     assert!(malformed.error.is_some());
     assert_eq!(*client.opened.lock().expect("recorded"), []);
+    client.stop();
+}
+
+#[test]
+fn a_refactorings_new_file_is_written_by_the_server_never_over_one() {
+    let dir = folder("new-file");
+    let uri = uri_of(&dir.join("card.comp.md"));
+    let (client, _) = Client::start(json!({ "capabilities": {} }));
+    let write = |id: i32| {
+        client.ask(
+            id,
+            "workspace/executeCommand",
+            json!({ "command": "compmd.writeNewFile", "arguments": [uri, "# Card\n"] }),
+        )
+    };
+    assert_eq!(write(3).result, Some(Value::Null));
+    assert_eq!(
+        fs::read_to_string(dir.join("card.comp.md")).expect("written"),
+        "# Card\n"
+    );
+    let again = write(4).error.expect("refused");
+    assert_eq!(again.code, ErrorCode::RequestFailed as i32);
     client.stop();
 }

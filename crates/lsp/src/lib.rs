@@ -19,6 +19,7 @@ mod fetched_packs;
 mod files;
 mod json_object;
 mod links;
+mod new_file;
 mod object_types;
 mod own_packs;
 mod pack_components;
