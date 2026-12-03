@@ -96,5 +96,8 @@ async function check(folder) {
   assert.ok(on("styled", heading).some((decoration) => decoration.style === "compmd.heading.1"), "the heading in its style");
   assert.ok(on("text", bullet).some((decoration) => decoration.style === "compmd.bullet.1"), "the bullet drawn as its glyph");
   assert.ok(on("text", inside).some((decoration) => decoration.at.character === 0 && decoration.style === "compmd.container.border"), "the container's gutter before its line");
+  // `Name` padded to `Low water`'s width: the spaces the extension draws as no-break spaces, which keep their width.
+  const header = at("| Name").line;
+  assert.ok(on("text", header).some((decoration) => /^ {3,}$/.test(decoration.text)), `the table's header cell padded: ${JSON.stringify(on("text", header))}`);
   return "the language, the server's semantic tokens, a Mermaid block by its pack's grammar, the preview's command, the drawing";
 }

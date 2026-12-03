@@ -51,5 +51,11 @@ export function decorationsOf(marks: readonly Mark[], cursorLine: number): Decor
   return marks.filter((mark) => !revealed(mark, cursorLine)).flatMap(decorationsOfMark);
 }
 
+/**
+ * `text` as a decoration draws it: its spaces as no-break spaces, which keep their width. VS Code draws a `before`
+ * attachment's text as HTML, where a run of spaces collapses to one, so a table's padding would be lost.
+ */
+export const shownText = (text: string): string => text.replaceAll(" ", " ");
+
 /** The primitives VS Code draws: `insert`, `prefix` and `style`, and `hide` and `replace` by CSS when `hiding` is on (decision 8). */
 export const primitivesDrawn = (hiding: boolean): string[] => ["insert", "prefix", "style", ...(hiding ? ["hide", "replace"] : [])];

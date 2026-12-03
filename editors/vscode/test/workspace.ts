@@ -23,9 +23,9 @@ export function codeOf(given: string | undefined): string {
   return code;
 }
 
-/** A sample document: a heading, a list, a container, and a Mermaid block of the Mermaid pack. */
+/** A sample document: a heading, a list, a container, a table not aligned, and a Mermaid block of the Mermaid pack. */
 const DOCUMENT =
-  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
+  '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n---\n\n# Harbour notes\n\n- tides\n- boats\n\n::: card {title="Steps"}\nThe flow:\n::: /card\n\n| Name | Tide |\n|---|---|\n| Low water | 06:10 |\n\n```mermaid\ngraph LR\n  A --> B\n```\n';
 
 /** A temporary folder holding a workspace (`work`) with the Mermaid pack, `notes.comp.md`, and `server` as compmd-lsp. */
 export function workspace(server: string): { root: string; work: string } {

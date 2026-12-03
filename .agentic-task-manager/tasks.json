@@ -17904,7 +17904,7 @@
       "description": "T10 of [a document drawn in the editor](docs/editor-rendering.md): decorations for `insert`, `prefix` and `style`; `hide` and `replace` by CSS in `textDecoration` behind `compmd.render.vscodeHiding` (decision 8); a theme colour per style; `.md` files beside VS Code's own Markdown features, with the README saying which of them ours repeat. Its check in VS Code.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826ac0eefec8",
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
@@ -17914,7 +17914,7 @@
         "editors/vscode/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-12-03T09:47:08Z",
+      "updated_at": "2026-12-03T10:25:06Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -17927,7 +17927,23 @@
       "number": 447,
       "started_at": "2026-12-03T09:41:36Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "614cdcd816effae1f3b62ad2d20b8490721f5319"
+      "commit": "5b1ed02983726ebd4aedb07072887b3564c94236",
+      "code_reviews": [
+        {
+          "id": "01a23b6f-b60f-741a-8923-93bd6b006156",
+          "ref": "CR-311"
+        }
+      ],
+      "review_requested_at": "2026-12-03T10:25:06Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T10:25:06Z",
+          "kind": "review",
+          "text": "CR-311: VS Code: the renderer, the server’s plan drawn by decorations",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a21a7e-adcc-7418-a299-82733588be01",
@@ -25092,7 +25108,7 @@
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-03T09:40:58Z",
-      "updated_at": "2026-12-03T09:40:58Z",
+      "updated_at": "2026-12-03T09:48:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25103,7 +25119,15 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "with": "user",
-      "number": 543
+      "number": 543,
+      "notes": [
+        {
+          "at": "2026-12-03T09:48:04Z",
+          "kind": "note",
+          "text": "Prerequisites (2026-12-03): no age/stars/review gate. Marketplace: create publisher comp-markdown by hand, publish within 60 days; first version uploaded by hand, then Trusted Publishing from Actions (vsce --oidc; global PATs end Dec 2026–Jan 2027); verified badge after 6 months. Needs a PNG icon ≥128px. Open VSX: eclipse.org account + publisher agreement + token; owning the namespace needs a 12-month-old GitHub ID.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

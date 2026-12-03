@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decorationsOf, primitivesDrawn } from "./decorations.ts";
+import { decorationsOf, primitivesDrawn, shownText } from "./decorations.ts";
 import type { Mark } from "./plan.ts";
 
 const at = (line: number, character: number) => ({ line, character });
@@ -41,6 +41,14 @@ describe("decorationsOf", () => {
       { kind: "block", lines: { first: 2, last: 3 }, rows: [] },
     ];
     expect(decorationsOf(marks, -1)).toEqual([]);
+  });
+});
+
+describe("shownText", () => {
+  it("keeps a table's padding: every space a no-break space, which HTML doesn't collapse", () => {
+    expect(shownText("│ ")).toBe("│ ");
+    expect(shownText("     ")).toBe(" ".repeat(5));
+    expect(shownText("H1")).toBe("H1");
   });
 });
 

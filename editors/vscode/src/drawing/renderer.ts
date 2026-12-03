@@ -10,7 +10,7 @@
 import * as vscode from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { colorOf, isHeading } from "./colors.ts";
-import { decorationsOf, type Decoration } from "./decorations.ts";
+import { decorationsOf, shownText, type Decoration } from "./decorations.ts";
 import type { Plan, Span, Spot } from "./plan.ts";
 
 /** How many lines around an editor's are asked for, so a scroll of a few lines needs no new plan. */
@@ -134,7 +134,7 @@ export class Renderer implements vscode.Disposable {
       range: new vscode.Range(at, at),
       renderOptions: {
         before: {
-          contentText: decoration.text,
+          contentText: shownText(decoration.text),
           color: color === undefined ? undefined : new vscode.ThemeColor(color),
           fontWeight: isHeading(decoration.style) ? "bold" : undefined,
         },
