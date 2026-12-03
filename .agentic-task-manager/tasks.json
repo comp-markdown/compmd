@@ -17914,7 +17914,7 @@
         "editors/vscode/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-12-03T09:41:36Z",
+      "updated_at": "2026-12-03T09:47:08Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -17926,7 +17926,8 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 447,
       "started_at": "2026-12-03T09:41:36Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "614cdcd816effae1f3b62ad2d20b8490721f5319"
     },
     {
       "id": "01a21a7e-adcc-7418-a299-82733588be01",

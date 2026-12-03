@@ -89,8 +89,7 @@ pnpm --dir editors/vscode lint     # the type check
 One package per platform, with that platform's `compmd-lsp` in it, which the Marketplace and Open VSX take per
 platform (editor-support.md, decision 9): `node scripts/package.ts <target> <compmd-lsp binary>`, after the build,
 writes the `.vsix`. The extension is developed here; `comp-markdown/vscode-compmd` is this folder's history split out,
-pushed with the maintainer's go, as `zed-compmd` is. Publishing to the Marketplace and Open VSX is the maintainer's
-step.
+pushed with the maintainer's go. Publishing to the Marketplace and Open VSX is the maintainer's step.
 
 ## License
 
