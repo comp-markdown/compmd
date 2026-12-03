@@ -121,6 +121,25 @@ The same two variants, with the renderer asking for one block's tokens at a time
 
 `?frames=12` (`frames-js`, `frames-wasm`): twelve frames, one after the other, each a `srcdoc` document that imports `frame.js` (`src/frame.ts`), makes the sandbox's highlighter, and highlights one TypeScript run, with the JavaScript engine or with Oniguruma (`&wasm=1`); the time is from importing to the first tokens. Three runs each, medians; `results-frames.json` has every run. The numbers and what they mean are in [WebAssembly in the frames](../../docs/webassembly-in-the-frames.md#open-points): Oniguruma costs about 85 ms a frame, compiled again in each, where the JavaScript engine's frames after the first take about 30 ms. The first frame is what frame mode's page frame pays for its first block, before CMD-260 and after: 660 ms with the JavaScript engine in WebKit, 56 ms with Oniguruma. These frames have no policy of their own, as `strict.html` has; the work is the same. Since CMD-260 the sandbox's highlighter runs the JavaScript engine in Chromium, so `frames-wasm` there measures it too.
 
+### The first block, measured again (CMD-249)
+
+CMD-249 asked for the first TypeScript block in WebKit to block the page for under 100 ms (it was 1.3 to 1.5 s). The
+same variants, measured again on 2026-12-03 with the sandbox as it is now: three runs each, `results-cmd-249.json` has
+every run.
+
+| | WebKit | Chromium |
+|---|---|---|
+| The host's page, Oniguruma (`sandbox-shared-wasm`): opening blocked / longest frame | 3–5 ms / 53–55 ms | 0 / 33–50 ms |
+| A frame with a Shiki of its own, its first block (`frames-wasm`) | 50–55 ms | 42–44 ms |
+
+- **It is met wherever the host's page compiles WebAssembly,** which it does when its policy has `'wasm-unsafe-eval'`
+  (`cspFor` adds it, CMD-257). Since `@compmd/sandbox` 0.9.0 the host's page tokenizes for its frames too
+  ([the host's code highlighter](../../docs/host-highlighter.md)), so its row is what both page modes pay; the
+  frame row is kept for comparison with CMD-260's. The opening is lower than CMD-259's 84 ms, which was before the
+  later changes to the renderer.
+- **A host page that refuses WebAssembly** keeps the JavaScript engine and its second-long first block in WebKit
+  (above): that is the host's choice, which the sandbox's README states.
+
 ### A page of frames: each frame's Shiki, or the page's for all (CMD-267)
 
 `?framepage=N` (`framepage-frame-1`, `-10`, `-40`; `framepage-host-1`, `-10`, `-40`): `N` frames live at once, each a

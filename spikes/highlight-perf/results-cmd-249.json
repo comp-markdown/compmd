@@ -1,0 +1,506 @@
+[
+  {
+    "browser": "webkit",
+    "variant": "sandbox-shared-wasm",
+    "repeat": 0,
+    "config": {
+      "shiki": "per-view",
+      "engine": "js",
+      "where": "main",
+      "schedule": "eager",
+      "cache": false
+    },
+    "runs": 440,
+    "openedAtMs": 85,
+    "open": {
+      "blockedMs": 5,
+      "longestMs": 55,
+      "longFrames": 1,
+      "runs": 6,
+      "medianWaitMs": 166,
+      "p95WaitMs": 189,
+      "loadToHighlightedMs": 333
+    },
+    "skim": {
+      "blockedMs": 16,
+      "longestMs": 66,
+      "longFrames": 1,
+      "runs": 435,
+      "medianWaitMs": 15,
+      "p95WaitMs": 32,
+      "toAllHighlightedMs": 11022
+    },
+    "revisit": {
+      "blockedMs": 0,
+      "longestMs": 38,
+      "longFrames": 0,
+      "runs": 434,
+      "medianWaitMs": 17,
+      "p95WaitMs": 32
+    },
+    "costs": {
+      "afterOpen": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "afterSkim": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "total": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      }
+    }
+  },
+  {
+    "browser": "webkit",
+    "variant": "sandbox-shared-wasm",
+    "repeat": 1,
+    "config": {
+      "shiki": "per-view",
+      "engine": "js",
+      "where": "main",
+      "schedule": "eager",
+      "cache": false
+    },
+    "runs": 440,
+    "openedAtMs": 31,
+    "open": {
+      "blockedMs": 4,
+      "longestMs": 54,
+      "longFrames": 1,
+      "runs": 6,
+      "medianWaitMs": 132,
+      "p95WaitMs": 154,
+      "loadToHighlightedMs": 200
+    },
+    "skim": {
+      "blockedMs": 0,
+      "longestMs": 38,
+      "longFrames": 0,
+      "runs": 435,
+      "medianWaitMs": 16,
+      "p95WaitMs": 35,
+      "toAllHighlightedMs": 11019
+    },
+    "revisit": {
+      "blockedMs": 0,
+      "longestMs": 34,
+      "longFrames": 0,
+      "runs": 434,
+      "medianWaitMs": 16,
+      "p95WaitMs": 32
+    },
+    "costs": {
+      "afterOpen": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "afterSkim": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "total": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      }
+    }
+  },
+  {
+    "browser": "webkit",
+    "variant": "sandbox-shared-wasm",
+    "repeat": 2,
+    "config": {
+      "shiki": "per-view",
+      "engine": "js",
+      "where": "main",
+      "schedule": "eager",
+      "cache": false
+    },
+    "runs": 440,
+    "openedAtMs": 31,
+    "open": {
+      "blockedMs": 3,
+      "longestMs": 53,
+      "longFrames": 1,
+      "runs": 6,
+      "medianWaitMs": 128,
+      "p95WaitMs": 150,
+      "loadToHighlightedMs": 196
+    },
+    "skim": {
+      "blockedMs": 17,
+      "longestMs": 67,
+      "longFrames": 1,
+      "runs": 435,
+      "medianWaitMs": 16,
+      "p95WaitMs": 32,
+      "toAllHighlightedMs": 11021
+    },
+    "revisit": {
+      "blockedMs": 0,
+      "longestMs": 39,
+      "longFrames": 0,
+      "runs": 434,
+      "medianWaitMs": 16,
+      "p95WaitMs": 33
+    },
+    "costs": {
+      "afterOpen": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "afterSkim": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "total": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      }
+    }
+  },
+  {
+    "browser": "webkit",
+    "variant": "frames-wasm",
+    "repeat": 0,
+    "config": {
+      "frames": 12,
+      "wasm": true
+    },
+    "firstFrameMs": 50,
+    "medianFrameMs": 87,
+    "longestFrameMs": 100,
+    "blockedMs": 216,
+    "longestMs": 91,
+    "longFrames": 9
+  },
+  {
+    "browser": "webkit",
+    "variant": "frames-wasm",
+    "repeat": 1,
+    "config": {
+      "frames": 12,
+      "wasm": true
+    },
+    "firstFrameMs": 55,
+    "medianFrameMs": 86,
+    "longestFrameMs": 99,
+    "blockedMs": 269,
+    "longestMs": 97,
+    "longFrames": 8
+  },
+  {
+    "browser": "webkit",
+    "variant": "frames-wasm",
+    "repeat": 2,
+    "config": {
+      "frames": 12,
+      "wasm": true
+    },
+    "firstFrameMs": 52,
+    "medianFrameMs": 87,
+    "longestFrameMs": 104,
+    "blockedMs": 282,
+    "longestMs": 105,
+    "longFrames": 8
+  },
+  {
+    "browser": "chromium",
+    "variant": "sandbox-shared-wasm",
+    "repeat": 0,
+    "config": {
+      "shiki": "per-view",
+      "engine": "js",
+      "where": "main",
+      "schedule": "eager",
+      "cache": false
+    },
+    "runs": 440,
+    "openedAtMs": 45,
+    "open": {
+      "blockedMs": 0,
+      "longestMs": 50,
+      "longFrames": 0,
+      "runs": 6,
+      "medianWaitMs": 119,
+      "p95WaitMs": 139,
+      "loadToHighlightedMs": 209
+    },
+    "skim": {
+      "blockedMs": 50,
+      "longestMs": 100,
+      "longFrames": 1,
+      "runs": 434,
+      "medianWaitMs": 8,
+      "p95WaitMs": 29,
+      "toAllHighlightedMs": 10472
+    },
+    "revisit": {
+      "blockedMs": 0,
+      "longestMs": 17,
+      "longFrames": 0,
+      "runs": 434,
+      "medianWaitMs": 8,
+      "p95WaitMs": 29
+    },
+    "costs": {
+      "afterOpen": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "afterSkim": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "total": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      }
+    }
+  },
+  {
+    "browser": "chromium",
+    "variant": "sandbox-shared-wasm",
+    "repeat": 1,
+    "config": {
+      "shiki": "per-view",
+      "engine": "js",
+      "where": "main",
+      "schedule": "eager",
+      "cache": false
+    },
+    "runs": 440,
+    "openedAtMs": 26,
+    "open": {
+      "blockedMs": 0,
+      "longestMs": 33,
+      "longFrames": 0,
+      "runs": 6,
+      "medianWaitMs": 101,
+      "p95WaitMs": 120,
+      "loadToHighlightedMs": 171
+    },
+    "skim": {
+      "blockedMs": 67,
+      "longestMs": 117,
+      "longFrames": 1,
+      "runs": 434,
+      "medianWaitMs": 8,
+      "p95WaitMs": 27,
+      "toAllHighlightedMs": 10468
+    },
+    "revisit": {
+      "blockedMs": 0,
+      "longestMs": 17,
+      "longFrames": 0,
+      "runs": 434,
+      "medianWaitMs": 8,
+      "p95WaitMs": 28
+    },
+    "costs": {
+      "afterOpen": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "afterSkim": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "total": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      }
+    }
+  },
+  {
+    "browser": "chromium",
+    "variant": "sandbox-shared-wasm",
+    "repeat": 2,
+    "config": {
+      "shiki": "per-view",
+      "engine": "js",
+      "where": "main",
+      "schedule": "eager",
+      "cache": false
+    },
+    "runs": 440,
+    "openedAtMs": 22,
+    "open": {
+      "blockedMs": 0,
+      "longestMs": 33,
+      "longFrames": 0,
+      "runs": 6,
+      "medianWaitMs": 102,
+      "p95WaitMs": 121,
+      "loadToHighlightedMs": 174
+    },
+    "skim": {
+      "blockedMs": 67,
+      "longestMs": 117,
+      "longFrames": 1,
+      "runs": 434,
+      "medianWaitMs": 8,
+      "p95WaitMs": 29,
+      "toAllHighlightedMs": 10474
+    },
+    "revisit": {
+      "blockedMs": 0,
+      "longestMs": 17,
+      "longFrames": 0,
+      "runs": 434,
+      "medianWaitMs": 7,
+      "p95WaitMs": 27
+    },
+    "costs": {
+      "afterOpen": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "afterSkim": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      },
+      "total": {
+        "setups": [],
+        "firstTokenizeMs": 0,
+        "tokenizeMs": 0,
+        "tokenized": 0,
+        "medianTokenizeMs": 0,
+        "drawMs": 0,
+        "cacheHits": 0
+      }
+    }
+  },
+  {
+    "browser": "chromium",
+    "variant": "frames-wasm",
+    "repeat": 0,
+    "config": {
+      "frames": 12,
+      "wasm": true
+    },
+    "firstFrameMs": 42,
+    "medianFrameMs": 28,
+    "longestFrameMs": 54,
+    "blockedMs": 0,
+    "longestMs": 33,
+    "longFrames": 0
+  },
+  {
+    "browser": "chromium",
+    "variant": "frames-wasm",
+    "repeat": 1,
+    "config": {
+      "frames": 12,
+      "wasm": true
+    },
+    "firstFrameMs": 44,
+    "medianFrameMs": 28,
+    "longestFrameMs": 55,
+    "blockedMs": 0,
+    "longestMs": 33,
+    "longFrames": 0
+  },
+  {
+    "browser": "chromium",
+    "variant": "frames-wasm",
+    "repeat": 2,
+    "config": {
+      "frames": 12,
+      "wasm": true
+    },
+    "firstFrameMs": 43,
+    "medianFrameMs": 27,
+    "longestFrameMs": 55,
+    "blockedMs": 0,
+    "longestMs": 33,
+    "longFrames": 0
+  }
+]
