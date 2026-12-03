@@ -182,6 +182,50 @@ dependencies = ["emacs-build"]
 command = "emacs"
 args = ["-nw", "-Q", "-l", "editors/emacs/test/interactive.el", "${@}"]
 
+[tasks.vscode-check]
+description = "The VS Code extension (editors/vscode/) in a real VS Code, with a profile and extensions folder of its own, against local builds: the language, the server's semantic tokens, a Mermaid block by the Mermaid pack's grammar, the preview's command. Opens a VS Code window for a few seconds. `cargo make vscode-check [VS Code's executable]`, macOS's place without one; not part of ci"
+clear = true
+dependencies = ["vscode-build"]
+command = "node"
+args = ["editors/vscode/test/check.ts", "target/debug/compmd-lsp", "${@}"]
+
+[tasks.vscode-interactive]
+description = "VS Code with the extension (editors/vscode/) against local builds, a profile of its own, on a workspace with the Mermaid pack and a sample document: `cargo make vscode-interactive [VS Code's executable]`"
+clear = true
+dependencies = ["vscode-build"]
+command = "node"
+args = ["editors/vscode/test/interactive.ts", "target/debug/compmd-lsp", "${@}"]
+
+[tasks.vscode-build]
+description = "What the VS Code extension is tried with: compmd-lsp with its preview's page built fresh, and the extension built (its grammar from grammars/compmd-grammars)"
+clear = true
+script = [
+  "pnpm --filter @compmd/lsp-preview... build",
+  "cargo build -p compmd-lsp",
+  "pnpm --dir editors/vscode build",
+]
+
+[tasks.zed-check]
+description = "The Zed extension (editors/zed/) without Zed: its Rust part's tests, its WebAssembly build as Zed builds it (needs `rustup target add wasm32-wasip2`), and every query compiled against its grammar with the tree-sitter CLI, its captures on a sample document; not part of ci"
+clear = true
+command = "node"
+args = ["editors/zed/test/check.ts", "grammars/compmd-grammars/tree-sitter"]
+
+[tasks.zed-interactive]
+description = "Zed on a workspace with a sample document, the local compmd-lsp named in its settings: install the extension once from Zed (`zed: install dev extension`, editors/zed). `cargo make zed-interactive`; needs Zed's `zed` command"
+clear = true
+dependencies = ["zed-build"]
+command = "node"
+args = ["editors/zed/test/interactive.ts", "target/debug/compmd-lsp"]
+
+[tasks.zed-build]
+description = "What the Zed extension is tried with: compmd-lsp with its preview's page built fresh"
+clear = true
+script = [
+  "pnpm --filter @compmd/lsp-preview... build",
+  "cargo build -p compmd-lsp",
+]
+
 [tasks.emacs-build]
 description = "What compmd-ts-mode is tried with: compmd-lsp with its preview's page built fresh, and the three grammars in target/emacs, named as Emacs loads them"
 clear = true

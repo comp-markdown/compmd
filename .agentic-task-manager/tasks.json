@@ -2341,7 +2341,7 @@
       "description": "Asked by the user (2026-11-17), and a part of [content-languages.md](docs/content-languages.md), decision 4: `vscode-compmd`, with the TextMate grammar (CMD-21), each imported pack's grammar embedded for its renderer's blocks, and the language server's client. In its own repository, as the editor-support design (`docs/editor-support.md`) says; published to the VS Code Marketplace and Open VSX with the user's go.\n\nThe browser preview (CMD-30) from the editor: a button in the editor's title bar and a command, beside VS Code's own Markdown preview.\n\nThe language server (CMD-32's release) comes in the extension: published once per platform with the binary in it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc",
         "01a1ebb5-4120-7007-85a3-68f3362597b7",
@@ -2355,7 +2355,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T02:10:59Z",
+      "updated_at": "2026-12-03T05:02:27Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2378,7 +2378,9 @@
           "text": "Settled with the maintainer (2026-12-03): built in `editors/vscode/` as the other editors are; the agent creates `comp-markdown/vscode-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. The Marketplace and Open VSX are the maintainer’s step.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-03T05:02:27Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
@@ -2554,7 +2556,7 @@
       "description": "Asked by the user (2026-11-17): `zed-compmd`, the tree-sitter grammar (CMD-20) with its queries and the language server, in its own repository as the editor-support design (`docs/editor-support.md`) says, listed in Zed's extensions with the user's go.\n\nThe browser preview (CMD-30) through the language server's code action, and a command where Zed's extensions can add one.\n\nThe language server (CMD-32's release) downloaded by the extension for the platform the first time a document opens, its sum checked.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f1c63d6537",
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
@@ -2567,7 +2569,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T04:54:53Z",
+      "updated_at": "2026-12-03T05:02:03Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2589,10 +2591,25 @@
           "kind": "note",
           "text": "Settled with the maintainer (2026-12-03): built in `editors/zed/` as the other editors are; the agent creates `comp-markdown/zed-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. Listing in Zed’s extensions is the maintainer’s step.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:02:03Z",
+          "kind": "review",
+          "text": "CR-295: The Zed extension: grammars, queries in Zed’s names, compmd-lsp checked by its sum",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-03T04:54:53Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d1028777a6edd842ddc9c491bafe623fc4a57c37",
+      "code_reviews": [
+        {
+          "id": "01a23a47-f1c1-75e0-9676-ebdbc9e08b17",
+          "ref": "CR-295"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:02:03Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fa0ba359f5",
@@ -2799,7 +2816,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md#who-uses-what): the TextMate grammar (CMD-21) in Shiki wherever CompMD is shown as code.\n\n- The site's and the guides' examples, at build time, and the books (PDF) with them.\n- The playground's and the Developer Tools' source, in the frames' Shiki.\n- A document's own ```` ```compmd ```` blocks, by the sandbox's code highlighting.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f25533b0bc"
       ],
@@ -2810,9 +2827,9 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:03Z",
+      "updated_at": "2026-12-03T05:02:33Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -2825,7 +2842,14 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 31
+      "number": 31,
+      "started_at": "2026-12-03T05:02:05Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "How does this repo’s Shiki get the TextMate grammar (CMD-21)? (a) Publish @compmd/textmate in compmd-grammars’ release (release.yml stages it; you create its npm placeholder), then depend on it; or (b) keep a copy here generated from the submodule, checked current, as @compmd/lezer copies syntax/. I recommend (a). Either way compmd-grammars is pushed first."
+      ],
+      "blocked_at": "2026-12-03T05:02:33Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68fdcd069437",
