@@ -48,4 +48,32 @@ fn only_at_a_compmd_definition() {
     assert!(extraction(DOCUMENT, 8).is_none(), "a heading");
     let host = "```jsx component=chart\nexport default () => null;\n```\n";
     assert!(extraction(host, 1).is_none(), "a host-language definition");
+    let flow = "---\nmd: {version: 1}\n---\n\n```compmd component=card\n---\nx\n```\n";
+    assert!(extraction(flow, 4).is_none(), "a frontmatter on one line");
+    let root = crate::features::testing::project_folder("extract-definition-file");
+    let taken = crate::features::testing::asking_in_project(
+        &root,
+        &[("card.comp.md", "# Taken\n")],
+        ("notes.comp.md", "```compmd component=card\n---\nx\n```\n"),
+        |asked| {
+            code_actions(caret_at(0, 0), None, asked)
+                .into_iter()
+                .any(|action| action.kind == Some(CodeActionKind::REFACTOR_EXTRACT))
+        },
+    );
+    assert!(!taken, "a file of its name");
+}
+
+#[test]
+fn the_new_file_takes_an_aliased_name_without_the_fonts() {
+    let text = "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [{ name: pill, as: badge }]\n      fonts: [serif]\n---\n\n```compmd component=card\n---\n:badge[new]{}\n```\n";
+    let action = extraction(text, 9).expect("offered");
+    let arguments = action
+        .command
+        .and_then(|command| command.arguments)
+        .expect("written");
+    assert_eq!(
+        arguments[1],
+        Value::String("---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names:\n        - name: pill\n          as: badge\n  export:\n    names: [card]\n---\n\n```compmd component=card\n---\n:badge[new]{}\n```\n".to_owned())
+    );
 }

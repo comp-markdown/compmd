@@ -131,6 +131,8 @@ fn an_exported_component_is_renamed_in_the_files_that_import_it() {
     let plain = "---\nmd:\n  version: 1\n  import:\n    - from: ./kit.comp.md\n      names: [card]\n---\n\n:: card[x]\n";
     let aliased = "---\nmd:\n  version: 1\n  import:\n    - from: ./kit.comp.md\n      names:\n        - name: card\n          as: promo\n---\n\n:: promo[x]\n";
     let all = "---\nmd:\n  version: 1\n  import:\n    - from: ../kit.comp.md\n      names: \"*\"\n---\n\n:: card[x]\n";
+    // Named by `name` alone; and an import of another file, a pack and a file with no frontmatter, left alone.
+    let named = "---\nmd:\n  version: 1\n  import:\n    - from: ./other.comp.md\n      names: [card]\n    - from: \"@kit/ui\"\n      names: [badge]\n    - from: ./kit.comp.md\n      names:\n        - name: card\n---\n\n:: card[x]\n";
     let at = source.rfind("card\n").expect("the definition");
     let renames = asking_in_project(
         &root,
@@ -138,6 +140,8 @@ fn an_exported_component_is_renamed_in_the_files_that_import_it() {
             ("plain.comp.md", plain),
             ("aliased.comp.md", aliased),
             ("notes/all.comp.md", all),
+            ("named.comp.md", named),
+            ("bare.md", "# Bare\n"),
         ],
         ("kit.comp.md", &source),
         |asked| {
@@ -161,6 +165,55 @@ fn an_exported_component_is_renamed_in_the_files_that_import_it() {
     assert_eq!(
         file("notes/all.comp.md"),
         all.replace(":: card", ":: panel")
+    );
+    assert_eq!(
+        file("named.comp.md"),
+        "---\nmd:\n  version: 1\n  import:\n    - from: ./other.comp.md\n      names: [card]\n    - from: \"@kit/ui\"\n      names: [badge]\n    - from: ./kit.comp.md\n      names: [panel]\n---\n\n:: panel[x]\n"
+    );
+    assert_eq!(file("bare.md"), "# Bare\n");
+}
+
+#[test]
+fn the_export_entry_follows_the_definition() {
+    let document = |export: &str, name: &str| {
+        format!(
+            "---\nmd:\n  version: 1\n{export}---\n\n```compmd component={name}\n---\n{{{{md.slot}}}}\n```\n"
+        )
+    };
+    let at = "ca|rd";
+    assert_eq!(
+        renamed(
+            &document("  export:\n    names: [{ name: card, as: tile }]\n", at),
+            "panel"
+        ),
+        Ok(document(
+            "  export:\n    names:\n      - name: panel\n        as: tile\n",
+            "panel"
+        )),
+        "its public name kept"
+    );
+    assert_eq!(
+        renamed(&document("  export:\n    names: \"*\"\n", at), "panel"),
+        Ok(document("  export:\n    names: \"*\"\n", "panel")),
+        "every name exported"
+    );
+    assert_eq!(
+        renamed(&document("  export:\n    pack: \"@kit/cards\"\n    names: \"*\"\n", at), "panel"),
+        Err("the document is published by name and exports `names: \"*\"`: list `card` in `md.export` to rename it".to_owned())
+    );
+    assert_eq!(
+        renamed(&document("", at), "panel"),
+        Ok(document("", "panel")),
+        "not exported"
+    );
+    assert_eq!(
+        renamed(&document("", at), "card"),
+        Ok(document("", "card")),
+        "the same name"
+    );
+    assert_eq!(
+        renamed(":: no|where[x]\n", "panel"),
+        Err("`nowhere` is no component the document defines or imports".to_owned())
     );
 }
 

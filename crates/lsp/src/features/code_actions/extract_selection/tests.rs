@@ -123,6 +123,46 @@ fn vs_code_renames_the_new_name_at_once() {
     assert_eq!(arguments[1], json!({ "line": 8, "character": 3 }));
     let plain = extractions("# Notes\n\nA paragraph.\n", (2, 0), (2, 12), false);
     assert_eq!(plain[0].command, None, "another editor renames by hand");
+    // A definition placed below the use leaves its line where it is.
+    let below = extractions(
+        "A paragraph.\n\n```compmd component=card\n---\n{{md.slot}}\n```\n",
+        (0, 0),
+        (0, 12),
+        true,
+    );
+    let arguments = below[0]
+        .command
+        .as_ref()
+        .and_then(|command| command.arguments.clone())
+        .expect("its place");
+    assert_eq!(arguments[1], json!({ "line": 0, "character": 3 }));
+}
+
+#[test]
+fn a_file_of_that_name_or_a_frontmatter_on_one_line_leaves_only_the_document() {
+    let root = crate::features::testing::project_folder("extract-selection-file");
+    let titles = crate::features::testing::asking_in_project(
+        &root,
+        &[("myComponent.comp.md", "# Taken\n")],
+        ("notes.comp.md", "# Notes\n\nA paragraph.\n"),
+        |asked| {
+            let range = Range::new(Position::new(2, 0), Position::new(2, 12));
+            code_actions(range, None, asked)
+                .into_iter()
+                .filter(|action| action.title.starts_with("Extract into"))
+                .map(|action| action.title)
+                .collect::<Vec<_>>()
+        },
+    );
+    assert_eq!(titles, ["Extract into `myComponent`"]);
+    let flow = extractions(
+        "---\nmd: {version: 1}\n---\n\nA paragraph.\n",
+        (4, 0),
+        (4, 12),
+        false,
+    );
+    let titles: Vec<&str> = flow.iter().map(|action| action.title.as_str()).collect();
+    assert_eq!(titles, ["Extract into `myComponent`"]);
 }
 
 #[test]

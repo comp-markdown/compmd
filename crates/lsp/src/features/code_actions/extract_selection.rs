@@ -33,29 +33,26 @@ pub(crate) const RENAME_AT: &str = "compmd.renameAt";
 
 /// The extractions of the selection `range`: into the document, and into a file of its own.
 pub(super) fn extract_selection(range: Range, asked: &Asked) -> Vec<CodeAction> {
-    let Some(processor) = asked.processor else {
-        return Vec::new();
-    };
-    if range.start == range.end {
-        return Vec::new();
-    }
-    let Some(selection) = Selection::of(range, processor, asked) else {
-        return Vec::new();
-    };
+    extractions(range, asked).unwrap_or_default()
+}
+
+fn extractions(range: Range, asked: &Asked) -> Option<Vec<CodeAction>> {
+    let processor = asked.processor.filter(|_| range.start != range.end)?;
+    let selection = Selection::of(range, processor, asked)?;
     let name = new_name(processor);
     if selection.text.contains("md.doc") || selection.text.contains("md.data") {
-        return vec![CodeAction {
+        return Some(vec![CodeAction {
             title: format!("Extract into `{name}`"),
             kind: Some(CodeActionKind::REFACTOR_EXTRACT),
             disabled: Some(CodeActionDisabled {
                 reason: "the selection reads the document's own data (`md.doc`, `md.data`), which a component would read as its own".to_owned(),
             }),
             ..CodeAction::default()
-        }];
+        }]);
     }
     let mut actions = vec![into_document(&selection, &name, processor, asked)];
     actions.extend(into_file(&selection, &name, processor, asked));
-    actions
+    Some(actions)
 }
 
 /// What is selected, and how it is used once extracted.

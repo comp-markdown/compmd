@@ -323,29 +323,36 @@ fn rename_in_importers(
         return Ok(());
     };
     let files: Vec<PathBuf> = index.files().keys().cloned().collect();
-    for file in files.iter().filter(|file| file.as_path() != asked.path) {
-        let Some(text) = text_of(file, asked) else {
-            continue;
-        };
-        let processor = processed_alone(file, &text, false);
-        let Some(frontmatter) = Frontmatter::of_text(&text, processor.tree(), asked.encoding)
-        else {
-            continue;
-        };
-        let mut value = frontmatter.value.clone();
-        let Some(uses_it) = rename_imported_from(&mut value, file, asked.path, name, new_name)
-        else {
-            continue;
-        };
-        let Some(uri) = uri_of(file) else { continue };
-        if value != frontmatter.value {
-            edits.frontmatter(&uri, &frontmatter, &value)?;
-        }
-        if uses_it {
-            edits.uses(&uri, &text, &processor, name, new_name);
-        }
+    files
+        .iter()
+        .filter(|file| file.as_path() != asked.path)
+        .filter_map(|file| rename_in_importer(edits, file, name, new_name, asked))
+        .collect()
+}
+
+/// The renames in `file`, when it imports the document by path.
+fn rename_in_importer(
+    edits: &mut Edits,
+    file: &Path,
+    name: &str,
+    new_name: &str,
+    asked: &Asked,
+) -> Option<Result<(), Refusal>> {
+    let text = text_of(file, asked)?;
+    let processor = processed_alone(file, &text, false);
+    let frontmatter = Frontmatter::of_text(&text, processor.tree(), asked.encoding)?;
+    let mut value = frontmatter.value.clone();
+    let uses_it = rename_imported_from(&mut value, file, asked.path, name, new_name)?;
+    let uri = uri_of(file)?;
+    if uses_it {
+        edits.uses(&uri, &text, &processor, name, new_name);
     }
-    Ok(())
+    // An import of every name (`"*"`) is left as written.
+    Some(if value == frontmatter.value {
+        Ok(())
+    } else {
+        edits.frontmatter(&uri, &frontmatter, &value)
+    })
 }
 
 /// In the frontmatter `value` of `importer`, the imports of `source` that take `name` renamed: an entry under the
@@ -395,13 +402,12 @@ fn rename_imported_from(
 /// `path` with its `.` and `..` resolved, as written.
 fn normalized(path: &Path) -> PathBuf {
     let mut resolved = PathBuf::new();
+    // An absolute path's components have no `.` past its start.
     for part in path.components() {
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                resolved.pop();
-            }
-            other => resolved.push(other),
+        if part == Component::ParentDir {
+            resolved.pop();
+        } else {
+            resolved.push(part);
         }
     }
     resolved

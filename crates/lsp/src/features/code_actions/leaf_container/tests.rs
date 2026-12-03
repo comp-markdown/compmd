@@ -51,6 +51,30 @@ fn a_leaf_becomes_a_container_its_fallback_the_body() {
 }
 
 #[test]
+fn brackets_in_a_fallback_and_a_leaf_without_one() {
+    assert_eq!(
+        rewritten(
+            ":: card[See [the tides](t.md) \\] now]\n",
+            0,
+            "Turn into a container"
+        ),
+        "::: card\nSee [the tides](t.md) \\] now\n::: /card\n"
+    );
+    assert_eq!(
+        rewritten(":: card {title=\"A\"}\n", 0, "Turn into a container"),
+        "::: card {title=\"A\"}\n::: /card\n"
+    );
+    assert_eq!(
+        rewritten(
+            "::: card\nAn escaped \\[ bracket.\n::: /card\n",
+            0,
+            "Turn into a leaf"
+        ),
+        ":: card[An escaped \\[ bracket.]\n"
+    );
+}
+
+#[test]
 fn a_leafs_continuation_lines_stay_with_its_opener() {
     assert_eq!(
         rewritten(

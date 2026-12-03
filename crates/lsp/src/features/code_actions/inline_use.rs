@@ -40,7 +40,7 @@ pub(super) fn inline_use(range: Range, asked: &Asked) -> Option<CodeAction> {
     let source = DefinitionSource::of(used.name(), asked)?;
     let title = format!("Inline `{}`", used.name());
     let inlined = match Inlining::new(&used, &source, asked) {
-        Ok(inlining) => inlining.edit(processor.tree().children.as_slice(), asked),
+        Ok(inlining) => inlining.edit(asked),
         Err(reason) => Err(reason),
     };
     Some(match inlined {
@@ -79,6 +79,15 @@ impl Use<'_> {
             Self::Leaf(leaf) | Self::Inline(leaf) => &leaf.params,
             Self::Container(container) => &container.params,
         }
+    }
+
+    /// The line (from 1) it starts on.
+    fn first_line(&self) -> usize {
+        match self {
+            Self::Leaf(leaf) | Self::Inline(leaf) => leaf.position,
+            Self::Container(container) => container.position,
+        }
+        .map_or(1, |at| at.start.line)
     }
 }
 
@@ -214,7 +223,6 @@ struct Inlining<'a> {
     body: String,
     /// The box's params as written, the fence's first, when there are any.
     box_params: Vec<String>,
-    headings: Headings,
 }
 
 impl<'a> Inlining<'a> {
@@ -266,6 +274,14 @@ impl<'a> Inlining<'a> {
                 })
                 .unwrap_or_default()
         };
+        // The body's own headings are shifted before the slots go in: the caller wrote theirs (spec §7.2).
+        let level = match signature.headings {
+            Headings::Relative => asked.processor.map_or(0, |processor| {
+                heading_level_before(&processor.tree().children, used.first_line())
+            }),
+            Headings::Absolute => 0,
+        };
+        let body = shifted(&body, level).join("\n");
         let slot = |name: Option<&str>| slot_text(used, name, asked).unwrap_or_default();
         let fallback = match used {
             Use::Leaf(leaf) | Use::Inline(leaf) => nodes_text(&leaf.fallback, asked.text),
@@ -312,12 +328,11 @@ impl<'a> Inlining<'a> {
             used,
             body,
             box_params,
-            headings: signature.headings,
         })
     }
 
-    /// The edit that writes the use as its body, in `nodes`' document.
-    fn edit(self, nodes: &[Node], asked: &Asked) -> Result<TextEdit, String> {
+    /// The edit that writes the use as its body.
+    fn edit(self, asked: &Asked) -> Result<TextEdit, String> {
         let lines: Vec<&str> = asked.text.split('\n').collect();
         if let Use::Inline(inline) = self.used {
             let position = inline.position.ok_or("the use has no place")?;
@@ -334,7 +349,8 @@ impl<'a> Inlining<'a> {
             });
         }
         let (first, last, column) = match self.used {
-            Use::Leaf(leaf) => {
+            // An inline use is written above.
+            Use::Leaf(leaf) | Use::Inline(leaf) => {
                 let (first, last) = leaf_lines(leaf).ok_or("the use has no place")?;
                 (first, last, leaf.position.map_or(1, |at| at.start.column))
             }
@@ -346,16 +362,11 @@ impl<'a> Inlining<'a> {
                     container.position.map_or(1, |at| at.start.column),
                 )
             }
-            Use::Inline(_) => unreachable!("written above"),
         };
         let prefix: String = lines.get(first - 1).map_or(String::new(), |line| {
             line.chars().take(column - 1).collect()
         });
-        let level = match self.headings {
-            Headings::Relative => heading_level_before(nodes, first),
-            Headings::Absolute => 0,
-        };
-        let mut body: Vec<String> = shifted(&self.body, level);
+        let mut body: Vec<String> = self.body.split('\n').map(str::to_owned).collect();
         if !self.box_params.is_empty() {
             body.insert(0, format!("::: box {{{}}}", self.box_params.join(" ")));
             body.push("::: /box".to_owned());
@@ -456,8 +467,9 @@ fn value_text(value: &ParamValue) -> String {
 fn default_text(default: &DefaultValue) -> String {
     match default {
         DefaultValue::Param(value) => value_text(value),
-        DefaultValue::Yaml(Value::String(text)) => text.clone(),
-        DefaultValue::Yaml(value) => value.to_string(),
+        DefaultValue::Yaml(value) => value
+            .as_str()
+            .map_or_else(|| value.to_string(), str::to_owned),
     }
 }
 
