@@ -66,5 +66,8 @@ describe("code highlighted in a host's page", () => {
     expect(colorOf(allowed.lines, "Promise")).toEqual({ light: "#6F42C1", dark: "#B392F0" });
     expect(colorOf(allowed.lines, "// done")).toEqual({ light: "#6A737D", dark: "#6A737D" });
     expect(colorOf(refused.lines, "async")).toEqual({ light: "#D73A49", dark: "#F97583" });
+    // In WebKit the JavaScript engine's (refused) against Oniguruma's (allowed): its first compile there passed Shiki's
+    // default time limit for a line, which cut the line short in one theme and not the other (CMD-261).
+    expect(refused.lines).toEqual(allowed.lines);
   });
 });
