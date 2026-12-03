@@ -2888,7 +2888,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T07:15:32Z",
+      "updated_at": "2026-12-03T07:31:57Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -2914,6 +2914,11 @@
           "from": "2026-12-03T05:28:32Z",
           "to": "2026-12-03T07:15:19Z",
           "on": "user"
+        },
+        {
+          "from": "2026-12-03T07:29:27Z",
+          "to": "2026-12-03T07:31:57Z",
+          "on": "user"
         }
       ],
       "attempts": [
@@ -2925,6 +2930,11 @@
         {
           "from": "2026-12-03T05:28:26Z",
           "to": "2026-12-03T05:28:32Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-03T07:15:32Z",
+          "to": "2026-12-03T07:29:27Z",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -2940,10 +2950,16 @@
           "kind": "answer",
           "text": "Waiting for @compmd/textmate 0.3.0 on npm: push compmd-grammars (TextMate grammar 174a647, 0.3.0 db7f57f), run `cargo make release-placeholders @compmd/textmate` here, push the tag v0.3.0 in compmd-grammars within 2 days, approve the staged packages. Then this task depends on it in the sandbox, the site and @compmd/blog. → @compmd/textmate 0.3.0 is on npm (compmd-grammars v0.3.0, released 2026-12-03, approved by the maintainer).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:31:57Z",
+          "kind": "answer",
+          "text": "CompMD’s grammar colours more of each example, so /blog/first-packs/ grows by 0.6 KB of HTML, to 100.6 KB gzipped against the 100 KB budget. It was already at ~100.0 KB live; the blog client script is 70.7 KB of it. Raise the posts’ budget (to 110 KB?), trim the client script (a task of its own), or something else? → Raise the limit (maintainer, 2026-12-03): a post’s budget becomes 110 KB gzipped.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "1be069299005e1331d572da49e422d091de0e1c0",
-      "started_at": "2026-12-03T07:15:32Z",
+      "commit": "3d783c16ca3847db9a9ea760d26facb9d57e3a7e",
+      "started_at": "2026-12-03T07:31:57Z",
       "started_by": "claude:b9a31f8c"
     },
     {
