@@ -7,6 +7,7 @@ pub(crate) mod blocks;
 pub(crate) mod broken_links;
 pub(crate) mod code_actions;
 mod completion;
+mod component_rename;
 mod definition;
 pub(crate) mod drawing;
 pub(crate) mod file_renames;
@@ -277,8 +278,8 @@ impl Asked<'_> {
     }
 }
 
-/// The answer to `request`, from what `asked` holds.
-pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
+/// The answer to `request`, from what `asked` holds; or why it can't be given, for the writer (a rename refused).
+pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Result<Value, String> {
     let Asked {
         processor,
         text,
@@ -338,12 +339,8 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
         } else {
             Vec::new()
         }),
-        DocumentRequest::PrepareRename(position) => {
-            serde_json::to_value(rename::prepare_rename(*position, asked))
-        }
-        DocumentRequest::Rename { position, new_name } => {
-            serde_json::to_value(rename::rename(*position, new_name, asked))
-        }
+        DocumentRequest::PrepareRename(position) => prepared_rename(*position, asked)?,
+        DocumentRequest::Rename { position, new_name } => renamed(*position, new_name, asked)?,
         DocumentRequest::Symbols => serde_json::to_value(
             processor
                 .map(|processor| symbols::symbols(&processor.tree().children, text, encoding))
@@ -375,5 +372,26 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Value {
             serde_json::to_value(inlay_hints::inlay_hints(*range, asked))
         }
     };
-    answer.unwrap_or(Value::Null)
+    Ok(answer.unwrap_or(Value::Null))
+}
+
+/// What is renamed at `position`: a component, or else a heading or a label; or why the component can't be.
+fn prepared_rename(position: Position, asked: &Asked) -> Result<serde_json::Result<Value>, String> {
+    Ok(match component_rename::prepare(position, asked) {
+        Some(prepared) => serde_json::to_value(prepared?),
+        None => serde_json::to_value(rename::prepare_rename(position, asked)),
+    })
+}
+
+/// The edits that rename what is at `position` to `new_name`: a component, or else a heading or a label; or why the
+/// component can't be.
+fn renamed(
+    position: Position,
+    new_name: &str,
+    asked: &Asked,
+) -> Result<serde_json::Result<Value>, String> {
+    Ok(match component_rename::rename(position, new_name, asked) {
+        Some(renamed) => serde_json::to_value(renamed?),
+        None => serde_json::to_value(rename::rename(position, new_name, asked)),
+    })
 }

@@ -52,26 +52,35 @@ impl IndexedFile {
     /// The file at `path` with `text`, processed alone (no packs, no project), as the index reads a file that isn't
     /// open: a `.md` file as plain Markdown unless it has an `md` key, with wiki links when `markdown_wiki_links`.
     pub(crate) fn read(path: &Path, text: &str, markdown_wiki_links: bool) -> Self {
-        let context = RenderContext {
-            now: 0,
-            tz: "UTC".into(),
-            time: Rc::new(()),
-            inputs: serde_json::Map::new(),
-        };
-        let name = path
-            .file_name()
-            .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-        let processor = Processor::new(name, text)
-            .parse(&parse_options(path, markdown_wiki_links))
-            .resolve((), (), &Ambient::default())
-            .validate(&[])
-            .load(context, (), ())
-            .expand(&compmd::expand::Options {
-                origins: true,
-                ..compmd::expand::Options::default()
-            });
-        Self::of(&processor)
+        Self::of(&processed_alone(path, text, markdown_wiki_links))
     }
+}
+
+/// The file at `path` with `text`, processed alone (no packs, no project): a `.md` file as plain Markdown unless it
+/// has an `md` key, with wiki links when `markdown_wiki_links`.
+pub(crate) fn processed_alone(
+    path: &Path,
+    text: &str,
+    markdown_wiki_links: bool,
+) -> Processor<Expanded> {
+    let context = RenderContext {
+        now: 0,
+        tz: "UTC".into(),
+        time: Rc::new(()),
+        inputs: serde_json::Map::new(),
+    };
+    let name = path
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    Processor::new(name, text)
+        .parse(&parse_options(path, markdown_wiki_links))
+        .resolve((), (), &Ambient::default())
+        .validate(&[])
+        .load(context, (), ())
+        .expand(&compmd::expand::Options {
+            origins: true,
+            ..compmd::expand::Options::default()
+        })
 }
 
 /// A root's index, shared by its documents' workers and the server.

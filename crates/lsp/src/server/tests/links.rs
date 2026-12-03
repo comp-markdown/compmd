@@ -170,6 +170,33 @@ fn headings_labels_and_files_are_renamed_until_links_rename_is_off() {
 }
 
 #[test]
+fn a_component_is_renamed_or_refused_with_the_reason() {
+    let dir = folder("component-rename");
+    let notes = dir.join("notes.comp.md");
+    let text = "```compmd component=card\n---\n{{md.slot}}\n```\n\n::: card\nText.\n::: /card\n\n::: box\n::: /box\n";
+    let (client, _) = Client::start(json!({ "capabilities": {} }));
+    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri_of(&notes), "languageId": "compmd", "version": 1, "text": text } }));
+    let _ = client.diagnostics();
+    let at = |line: u32| json!({ "textDocument": { "uri": uri_of(&notes) }, "position": { "line": line, "character": 5 } });
+    let refused = client.ask(2, "textDocument/prepareRename", at(9));
+    let error = refused.error.expect("refused");
+    assert_eq!(error.code, ErrorCode::RequestFailed as i32);
+    assert_eq!(error.message, "`box` is built in, and keeps its name");
+    let mut params = at(5);
+    params["newName"] = json!("panel");
+    let edit = client
+        .ask(3, "textDocument/rename", params)
+        .result
+        .expect("an edit");
+    assert_eq!(
+        edit["changes"][uri_of(&notes)].as_array().map(Vec::len),
+        Some(3),
+        "its definition, opener and closer: {edit}"
+    );
+    client.stop();
+}
+
+#[test]
 fn the_index_answers_workspace_symbols_and_definitions_across_files() {
     let dir = folder("links");
     fs::write(dir.join("tides.md"), "# Tides\n\n## High water\n").expect("written");

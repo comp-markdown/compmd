@@ -1,6 +1,6 @@
 # Refactorings in the language server
 
-- **Status:** Proposed (2026-12-03, CMD-35), for the maintainer's review before it is built.
+- **Status:** Approved (2026-12-03, CR-299), with each open question settled as proposed.
 
 [The language server](language-server.md) lists five refactorings ([editor support](editor-support.md), decision 5;
 *Templates, code actions, refactorings*): rename a component, inline a `compmd` component's use, turn a leaf into a
@@ -73,6 +73,8 @@ the reason (`CodeAction.disabled`).
    name (`export.pack`) has importers the server can't see, so see *Open question 1*.
 
 ## Open questions
+
+*Settled in the review (CR-299), each as proposed.*
 
 1. **Renaming an exported component.** Proposed: rename it everywhere in the project. Each project file that imports
    it by path has its import entry renamed (an entry with `as` keeps its local name, so its uses don't change), and

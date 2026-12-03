@@ -4,10 +4,11 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#templates-code-actions-refactorings-in-1
 
 mod diagnostic_fixes;
-mod frontmatter;
+pub(crate) mod frontmatter;
 mod frontmatter_keys;
 mod frontmatter_syntax;
 mod language_imports;
+mod leaf_container;
 pub(crate) mod open_preview;
 mod organize_frontmatter;
 mod organize_imports;
@@ -76,6 +77,7 @@ fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
     actions.extend(frontmatter_syntax::convert(range, asked));
     actions.extend(signatures::signature_action(range, asked));
     actions.extend(table_actions::table_actions(range, asked));
+    actions.extend(leaf_container::leaf_container(range, asked));
     actions.push(open_preview::open_preview(asked));
     actions
 }

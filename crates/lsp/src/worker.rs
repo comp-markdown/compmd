@@ -709,10 +709,13 @@ pub(crate) fn run(
                     pack_components: worker.pack_components.as_deref().unwrap_or_default(),
                     unregistered: worker.unregistered.as_ref(),
                 };
-                let answer = features::answer(&request, &asked);
-                let _ = worker
-                    .output
-                    .send(Output::Response(Response::new_ok(id, answer)));
+                let response = match features::answer(&request, &asked) {
+                    Ok(answer) => Response::new_ok(id, answer),
+                    Err(why) => {
+                        Response::new_err(id, lsp_server::ErrorCode::RequestFailed as i32, why)
+                    }
+                };
+                let _ = worker.output.send(Output::Response(response));
             }
             Job::Close => break,
         }

@@ -11,20 +11,21 @@ mod yaml_writer;
 use std::collections::HashMap;
 
 use compmd::frontmatter::{Syntax, Written};
-use compmd::tree::Node;
+use compmd::tree::{Node, Root};
 use lsp_types::{Position, Range, TextEdit};
 use serde_json::{Map, Value};
 
 use super::Asked;
+use crate::encoding::Encoding;
 use comments::Comments;
-pub(super) use toml_writer::Unwritable;
+pub(crate) use toml_writer::Unwritable;
 
 /// A document's frontmatter, as written, with its comments and where it is.
-pub(super) struct Frontmatter {
+pub(crate) struct Frontmatter {
     /// What it is written in.
-    pub(super) syntax: Syntax,
+    pub(crate) syntax: Syntax,
     /// Its value, each mapping's keys in written order.
-    pub(super) value: Map<String, Value>,
+    pub(crate) value: Map<String, Value>,
     /// The line each key is on, from 0 as the client counts, by JSON pointer.
     pub(super) key_lines: HashMap<String, u32>,
     comments: Comments,
@@ -36,13 +37,18 @@ impl Frontmatter {
     /// The frontmatter of the document `asked` is about; `None` when it has none, or one that isn't a mapping or
     /// doesn't read.
     pub(super) fn of(asked: &Asked) -> Option<Self> {
-        let position = match asked.processor?.tree().children.first()? {
+        Self::of_text(asked.text, asked.processor?.tree(), asked.encoding)
+    }
+
+    /// The frontmatter of the document whose text is `text` and tree `tree`, its ranges as `encoding` counts them.
+    pub(crate) fn of_text(text: &str, tree: &Root, encoding: Encoding) -> Option<Self> {
+        let position = match tree.children.first()? {
             Node::Yaml(frontmatter) | Node::Toml(frontmatter) => frontmatter.position?,
             _ => return None,
         };
-        let written = Written::of(asked.text)?;
+        let written = Written::of(text)?;
         let comments = Comments::of(
-            asked.text,
+            text,
             &written,
             position.start.line + 1,
             position.end.line - 1,
@@ -60,7 +66,7 @@ impl Frontmatter {
             value,
             key_lines,
             comments,
-            range: asked.encoding.span(asked.text, &position),
+            range: encoding.span(text, &position),
         })
     }
 
@@ -86,7 +92,7 @@ impl Frontmatter {
 
     /// The edit that writes `value` in `syntax` in its place, with its comments; an error for a value `syntax` can't
     /// hold.
-    pub(super) fn rewritten(
+    pub(crate) fn rewritten(
         &self,
         syntax: Syntax,
         value: &Map<String, Value>,

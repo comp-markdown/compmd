@@ -3114,7 +3114,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3122,7 +3122,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T06:04:52Z",
+      "updated_at": "2026-12-03T06:10:20Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3138,7 +3138,7 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "number": 34,
-      "started_at": "2026-12-03T05:51:07Z",
+      "started_at": "2026-12-03T06:10:20Z",
       "started_by": "claude:b9a31f8c",
       "commit": "493cd9fbb01c5259b8fba11f389ed2af2dd1a59f",
       "code_reviews": [
@@ -3147,16 +3147,32 @@
           "ref": "CR-298"
         }
       ],
-      "review_requested_at": "2026-12-03T05:51:45Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T05:51:45Z",
           "kind": "review",
           "text": "CR-298: The formatter’s rules, for review before they are built",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:10:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-298 (round 3)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:51:45Z",
+          "to": "2026-12-03T06:10:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "The formatter’s rules are approved (CR-298). One question is left from c4: keep decisions 2, 3 and 5 (the spaces inside component lines, their indentation, the info string’s spaces), or drop them? Dropping them leaves only aligning tables and adding §3.3’s blank line where W108 would apply."
+      ],
+      "blocked_at": "2026-12-03T06:10:20Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
@@ -3166,7 +3182,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5, as code actions:\n\n- extract a component's definition into a file of its own, and import it;\n- inline a `compmd` component's use as what it expands to;\n- extract a selection into a new component;\n- rename a component across the document and the files that import it;\n- turn a leaf into a container, and back, where its slots allow.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3174,9 +3190,9 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T06:05:51Z",
+      "updated_at": "2026-12-03T06:06:58Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editor support",
@@ -3193,7 +3209,7 @@
       "from": [
         "IN-1"
       ],
-      "started_at": "2026-12-03T05:52:50Z",
+      "started_at": "2026-12-03T06:06:58Z",
       "started_by": "claude:b9a31f8c",
       "commit": "d3f23f47afe92a1773f3b40557143733b981ad8f",
       "code_reviews": [
@@ -3202,8 +3218,6 @@
           "ref": "CR-299"
         }
       ],
-      "review_requested_at": "2026-12-03T05:54:35Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-03T05:54:35Z",
@@ -3218,7 +3232,13 @@
           "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-03T06:05:51Z"
+      "reviews": [
+        {
+          "from": "2026-12-03T05:54:35Z",
+          "to": "2026-12-03T06:05:51Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a1ebe8-7d85-70a4-9ef9-61a0377c13e1",
@@ -3306,11 +3326,11 @@
       "description": "In WebKit (Safari, and the atm app's WKWebView), the first code block of a language on a page takes about **1.3 to 1.5 s** to highlight, and the page is blocked meanwhile; Chromium takes a few ms. Found measuring a large review in the atm app (atm's ATM-587, CR-1 there): of every run highlighted, the first TypeScript one (662 characters) took 2.2 s to render; the rest a few ms each.\n\n## Likely cause\nShiki readying the TypeScript grammar's regular expressions with the Oniguruma (WASM) engine, which WebKit compiles slowly the first time. Confirm first: a page with one TypeScript block, in Safari, timed with and without the grammar already loaded.\n\n## What could change, in order of preference\n1. Highlight in a **Web Worker**, so a slow grammar never blocks the page: the block shows as written and is coloured when ready.\n2. Shiki's **JavaScript regex engine** for the grammars it supports, which starts without compiling WASM: measure whether it is faster in WebKit.\n3. Ready the grammars a page needs **in idle time**, before its first block needs them.\n\n## Done when\nThe first TypeScript block in WebKit blocks the page for under 100 ms, measured the same way.\n\n## To reproduce\natm's `dashboard/tests/e2e/real-review.spec.ts` measures a real review in WebKit and Chromium (its *opening* line names each long frame and when the grammars arrived).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-18T03:40:29Z",
-      "updated_at": "2026-12-03T05:58:22Z",
+      "updated_at": "2026-12-03T06:09:46Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 249,
@@ -3331,15 +3351,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T05:58:22Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T05:58:22Z",
           "kind": "review",
           "text": "CR-300: WebKit’s first highlight, measured again: under 100 ms",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:09:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-300 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:09:46Z",
+          "kind": "outcome",
+          "text": "WebKit’s first block blocks 3–5 ms (longest frame 53–55 ms) where the host page compiles WebAssembly; measured again in the spike, approved in CR-300.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:58:22Z",
+          "to": "2026-12-03T06:09:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:09:46Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f065-c028-7345-9484-b544d2ee9eab",
@@ -4105,14 +4145,14 @@
       "description": "In CMD-257's browser test (`npm-packages/sandbox/test/highlight-policy.test.ts`), the frames' highlighter with Shiki's JavaScript engine gave wrong tokens in WebKit for one TypeScript block:\n\n```ts\nexport async function load(url: string): Promise<number> {\n  return (await fetch(url)).status; // done\n}\n```\n\nIts light theme's colours disagreed with its dark theme's on the same tokens (`Promise` `#005CC5` in the light theme, a constant's colour, where the dark theme gave a type's, `#B392F0`; `return` and `await` a function's colour), and some tokens were split differently (`(url)).status; ` as one token). Oniguruma's tokens were right, in WebKit as in Chromium, and the JavaScript engine's were right in Chromium. Seen in one run; not looked into.\n\nThe frames highlight with the JavaScript engine until CMD-260, and a host-mode page whose policy refuses WebAssembly does always, so their code may show in wrong colours in WebKit.\n\n## To do\n- Reproduce it: the block above, with the JavaScript engine, in WebKit, in a test; find whether it is the same each time, or depends on what was tokenized before (the two themes are tokenized one after the other).\n- Find the cause: a grammar pattern the forgiving engine turns into a regex WebKit runs differently, or the engine's own state between runs.\n- Fix it where it is ours, or report it upstream (Shiki, or WebKit) with the smallest case, and record what was found here.\n\n## Tests\nA browser test in WebKit and Chrome: the JavaScript engine's tokens for the block above are Oniguruma's.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/highlight/highlight.ts",
         "npm-packages/sandbox/test/highlight-policy.test.ts"
       ],
       "created_at": "2026-11-19T08:51:25Z",
-      "updated_at": "2026-12-03T05:59:54Z",
+      "updated_at": "2026-12-03T06:09:55Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 261,
@@ -4133,15 +4173,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T05:59:54Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T05:59:54Z",
           "kind": "review",
           "text": "CR-301: The JavaScript engine’s WebKit tokens: Shiki’s time limit, tested",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:09:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-301 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:09:55Z",
+          "kind": "outcome",
+          "text": "Cause: Shiki’s per-line time limit cut WebKit’s first line in one theme; fixed since 0.14 (tokenizeTimeLimit: 0), now tested (CR-301).",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:59:54Z",
+          "to": "2026-12-03T06:09:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:09:55Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f328-b4f9-7563-a426-a1b0b5a0ead4",
@@ -14187,11 +14247,11 @@
       "description": "Two of the blog's watch tests failed in `cargo make ci` on 2026-11-24, with the machine's load average at 7–11. Both pass alone.\n\n- `src/blog-watch.test.ts`, \"says once that the pages changed, for the saves of a post that come together\": no change was reported at all (`expected [] to deeply equal [ 'page' ]`).\n- `test/reload.test.ts`, \"a post open in Chrome > follows a save of the post\": the page never showed the save (\"Matcher did not succeed in time\").\n\nCMD-400 gave the first test a wider window (`TOGETHER = 400`). The failure here is different: no event came within the test's wait, so the file system's events arrive later than the tests allow under load.\n\n## Change\nFind what the tests wait for. Wait for the watcher's own signal, or poll with a timeout that holds under load, rather than fixed times. Change the watcher only if it really drops a save.\n\n## Tests\nBoth tests pass in `cargo make ci` with other work running on the machine.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-24T20:42:56Z",
-      "updated_at": "2026-12-03T06:04:15Z",
+      "updated_at": "2026-12-03T06:14:17Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:b9a31f8c",
       "related": [
@@ -14215,15 +14275,35 @@
         }
       ],
       "review_requested_at": "2026-12-03T06:04:15Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-03T06:04:15Z",
           "kind": "review",
           "text": "CR-302: The blog’s watch tests wait for the watcher and the page’s stream",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:13:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-302 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:14:17Z",
+          "kind": "outcome",
+          "text": "The blog’s watch tests wait for the watcher and the page’s stream, and hold under load (3b3b5b7), approved in CR-302.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T06:04:15Z",
+          "to": "2026-12-03T06:13:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:14:17Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a20f99-b6e8-70c2-bdfa-bdd11eb4a222",
@@ -17637,7 +17717,7 @@
       "description": "T11 of [a document drawn in the editor](docs/editor-rendering.md): the extension gives `compmd-lsp` for Markdown too, with its settings (`lsp.compmd-lsp.settings`), in the README: what Markdown files get without drawing, and how to turn it off (decision 13).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a21a7e-adcc-7418-a299-826bffb4fd3e",
         "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
@@ -17646,7 +17726,7 @@
         "editors/zed/"
       ],
       "created_at": "2026-11-27T00:53:59Z",
-      "updated_at": "2026-12-03T06:04:21Z",
+      "updated_at": "2026-12-03T06:13:47Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -17658,7 +17738,44 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 448,
       "started_at": "2026-12-03T06:04:21Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "23903e4af7dad816ea04c7652869c8f3472c5cbf",
+      "code_reviews": [
+        {
+          "id": "01a23a83-4ed6-7650-9744-3bb6c99d199c",
+          "ref": "CR-303"
+        }
+      ],
+      "review_requested_at": "2026-12-03T06:06:53Z",
+      "notes": [
+        {
+          "at": "2026-12-03T06:06:53Z",
+          "kind": "review",
+          "text": "CR-303: Zed: compmd-lsp for Markdown files, with lsp.compmd-lsp.settings",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:13:21Z",
+          "kind": "note",
+          "text": "Approved: in CR-303 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:13:47Z",
+          "kind": "outcome",
+          "text": "compmd-lsp for Zed’s Markdown with lsp.compmd-lsp.settings (23903e4), approved in CR-303; Markdown kept, argued in the listing PR (CMD-541).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T06:06:53Z",
+          "to": "2026-12-03T06:13:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:13:47Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a21a97-12bc-7798-a919-fabc731db0e7",
@@ -24553,7 +24670,7 @@
         "editors/zed/extension.toml"
       ],
       "created_at": "2026-12-03T05:46:19Z",
-      "updated_at": "2026-12-03T05:46:19Z",
+      "updated_at": "2026-12-03T06:13:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24564,7 +24681,15 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "with": "user",
-      "number": 541
+      "number": 541,
+      "notes": [
+        {
+          "at": "2026-12-03T06:13:41Z",
+          "kind": "note",
+          "text": "From CR-303 (2026-12-03): the extension’s server also serves Zed’s built-in Markdown. Zed’s prerequisites allow only “the language your extension targets, as well as any dialects that are directly associated with that language”. The listing PR says CompMD is a Markdown flavor and a `.md` file with an `md` key is CompMD, so the server reads Markdown files as the spec does. If the reviewers object, drop `\"Markdown\"` from `extension.toml`.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }
