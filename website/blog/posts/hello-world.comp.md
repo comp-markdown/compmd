@@ -4,6 +4,7 @@ date: 2026-11-19
 updated: 2026-11-20
 summary: Markdown with components, which still reads as Markdown everywhere else. A first look, and what this blog will hold.
 tags: [about]
+socialImage: { url: "hello-world/social.png", alt: "Hello, world: introducing CompMD. A book club's page with a shelf of book covers, drawn from a CSV file." }
 ---
 
 [CompMD](https://compmd.dev) is Markdown with components. You write a post, a newsletter or your notes as you would in any Markdown, and

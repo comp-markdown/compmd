@@ -3,6 +3,7 @@ title: "CompMD is coming to your editor"
 date: 2026-11-29
 summary: A tree-sitter grammar, a language server, and CompMD in Neovim, Emacs and Helix, drawn in place as you write, with a live preview beside it. VS Code and Zed are next.
 tags: [editors, tools]
+socialImage: { url: "compmd-is-coming-to-your-editor/social.png", alt: "CompMD is coming to your editor: a CompMD document in Neovim, with its live preview beside it." }
 md:
   import:
     - from: "@comp-markdown/figure@0"
