@@ -263,6 +263,9 @@ pub(crate) struct Asked<'a> {
     pub(crate) version: i32,
     /// How the client counts positions.
     pub(crate) encoding: Encoding,
+    /// Whether the client runs `editor.action.rename` from a code action, so an extraction starts the rename of the
+    /// name it gave.
+    pub(crate) editor_renames: bool,
     /// Where the files the processor names are.
     pub(crate) places: &'a Places,
     /// The components the project's packs export, for auto-import.

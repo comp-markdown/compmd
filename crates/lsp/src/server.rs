@@ -42,6 +42,7 @@ use serde_json::Value;
 
 use crate::add_registry::AddRegistry;
 use crate::browser::open_in_browser;
+use crate::client::Client;
 use crate::document_preview::PreviewSource;
 use crate::encoding::Encoding;
 use crate::error::ServerError;
@@ -77,7 +78,7 @@ struct Open {
 /// The server between `initialize` and `shutdown`.
 struct Server {
     sender: Sender<Message>,
-    encoding: Encoding,
+    client: Client,
     workspace_folders: Vec<PathBuf>,
     settings: Settings,
     /// Whether the client answers `workspace/configuration`.
@@ -640,7 +641,7 @@ impl Server {
                 &renames,
                 self.indexes.values().map(AsRef::as_ref),
                 &self.open,
-                self.encoding,
+                self.client.encoding,
             )
         });
         self.respond(Response::new_ok(id, edit));
@@ -741,14 +742,14 @@ impl Server {
             setting_types: self.setting_types.clone(),
         };
         let (jobs, received) = unbounded();
-        let (encoding, open, output) = (self.encoding, self.open.clone(), self.output.clone());
+        let (client, open, output) = (self.client, self.open.clone(), self.output.clone());
         let (sender, registry, previews) = (jobs.clone(), self.registry.clone(), self.previews);
         thread::spawn(move || {
             let queue = Queue {
                 jobs: &received,
                 sender,
             };
-            worker::run(document, encoding, open, queue, output, registry, previews);
+            worker::run(document, client, open, queue, output, registry, previews);
         });
         self.documents.insert(
             text_document.uri.as_str().to_owned(),
@@ -854,7 +855,7 @@ fn serve_with(
         .unwrap_or_default();
     let mut server = Server {
         sender: connection.sender.clone(),
-        encoding,
+        client: Client::new(encoding, initialize.client_info.as_ref()),
         workspace_folders,
         settings: Settings::default(),
         pulls_settings: initialize

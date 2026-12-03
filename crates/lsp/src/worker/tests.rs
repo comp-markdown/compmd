@@ -63,7 +63,7 @@ fn worker_with(
         };
         run(
             document,
-            Encoding::Utf16,
+            crate::client::Client::new(Encoding::Utf16, None),
             OpenTexts::default(),
             queue,
             output,

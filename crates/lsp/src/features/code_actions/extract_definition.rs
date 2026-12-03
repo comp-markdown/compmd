@@ -10,7 +10,7 @@
 use std::collections::HashSet;
 
 use compmd::tokens::TokenKind;
-use compmd::tree::{Definition, Node};
+use compmd::tree::Node;
 use lsp_types::{CodeAction, CodeActionKind, Command, Range, TextEdit};
 use serde_json::{Map, Value, json};
 
@@ -57,7 +57,7 @@ pub(super) fn extract_definition(range: Range, asked: &Asked) -> Option<CodeActi
         position.start.line,
         position.end.line,
     );
-    let new_text = component_file(definition, &fence, asked, &used);
+    let new_text = component_file(&definition.name, &fence, asked, &used);
     let import = adding_import(
         asked.text,
         processor.tree(),
@@ -97,7 +97,7 @@ pub(super) fn extract_definition(range: Range, asked: &Asked) -> Option<CodeActi
 }
 
 /// The component names written on lines `first` to `last` (from 1) of `text`, which `processor` processed.
-fn used_in(
+pub(super) fn used_in(
     processor: &compmd::Processor<compmd::processor::Expanded>,
     text: &str,
     first: usize,
@@ -118,10 +118,10 @@ fn used_in(
         .collect()
 }
 
-/// The text of the component file: a frontmatter that exports the definition and imports what its body uses of the
-/// document's imports, then the fence.
-fn component_file(
-    definition: &Definition,
+/// The text of the component file of `name`: a frontmatter that exports it and imports what its body uses of the
+/// document's imports (`used`), then its definition `fence`.
+pub(super) fn component_file(
+    name: &str,
     fence: &str,
     asked: &Asked,
     used: &HashSet<String>,
@@ -146,7 +146,7 @@ fn component_file(
     if !imports.is_empty() {
         md.insert("import".into(), Value::Array(imports));
     }
-    md.insert("export".into(), json!({ "names": [definition.name] }));
+    md.insert("export".into(), json!({ "names": [name] }));
     let frontmatter =
         super::frontmatter::written_yaml(&Map::from_iter([("md".to_owned(), Value::Object(md))]));
     format!("---\n{frontmatter}---\n\n{fence}\n")

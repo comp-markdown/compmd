@@ -5,6 +5,7 @@
 
 mod diagnostic_fixes;
 pub(crate) mod extract_definition;
+pub(crate) mod extract_selection;
 pub(crate) mod frontmatter;
 mod frontmatter_keys;
 mod frontmatter_syntax;
@@ -81,6 +82,7 @@ fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
     actions.extend(table_actions::table_actions(range, asked));
     actions.extend(leaf_container::leaf_container(range, asked));
     actions.extend(extract_definition::extract_definition(range, asked));
+    actions.extend(extract_selection::extract_selection(range, asked));
     actions.push(open_preview::open_preview(asked));
     actions
 }

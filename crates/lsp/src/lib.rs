@@ -10,6 +10,7 @@
 
 mod add_registry;
 mod browser;
+mod client;
 mod diagnostics;
 mod document_preview;
 mod encoding;

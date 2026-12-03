@@ -55,6 +55,27 @@ pub(super) fn applied(text: &str, action: &CodeAction) -> String {
     format!("{}{}{}", &text[..start], edit.new_text, &text[end..])
 }
 
+/// `text` with every edit of `action` made (positions in a text of ASCII).
+pub(super) fn applied_all(text: &str, action: &CodeAction) -> String {
+    let offset = |position: Position| {
+        text.split_inclusive('\n')
+            .take(position.line as usize)
+            .map(str::len)
+            .sum::<usize>()
+            + position.character as usize
+    };
+    let mut changes = edits(action);
+    changes.sort_by_key(|edit| std::cmp::Reverse(offset(edit.range.start)));
+    let mut text = text.to_owned();
+    for edit in changes {
+        text.replace_range(
+            offset(edit.range.start)..offset(edit.range.end),
+            &edit.new_text,
+        );
+    }
+    text
+}
+
 pub(super) fn at(line: u32, character: u32) -> Position {
     Position { line, character }
 }

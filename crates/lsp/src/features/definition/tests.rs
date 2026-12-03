@@ -28,6 +28,7 @@ fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
         text,
         version: 1,
         encoding: Encoding::Utf16,
+        editor_renames: false,
         places: &places,
         pack_components: &[],
         unregistered: None,

@@ -26,6 +26,7 @@ use lsp_types::{Diagnostic as LspDiagnostic, TextDocumentContentChangeEvent, Uri
 use serde_json::json;
 
 use crate::add_registry::AddRegistry;
+use crate::client::Client;
 use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
 use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
 use crate::encoding::Encoding;
@@ -260,6 +261,8 @@ fn process(
 struct Worker {
     document: Document,
     encoding: Encoding,
+    /// Whether the client runs `editor.action.rename` from a code action.
+    editor_renames: bool,
     open: OpenTexts,
     output: Sender<Output>,
     processor: Option<Processor<Expanded>>,
@@ -453,6 +456,7 @@ impl Worker {
             text: &self.document.text,
             version: self.document.version,
             encoding: self.encoding,
+            editor_renames: self.editor_renames,
             places: &self.places,
             pack_components: &[],
             unregistered: None,
@@ -633,7 +637,7 @@ pub(crate) struct Queue<'q> {
 /// and asking `registry` for the packs nothing holds; its preview, when opened, from `previews`.
 pub(crate) fn run(
     document: Document,
-    encoding: Encoding,
+    client: Client,
     open: OpenTexts,
     queue: Queue<'_>,
     output: Sender<Output>,
@@ -643,7 +647,8 @@ pub(crate) fn run(
     open.set(document.path.clone(), document.text.clone());
     let mut worker = Worker {
         document,
-        encoding,
+        encoding: client.encoding,
+        editor_renames: client.renames,
         open,
         output,
         processor: None,
@@ -705,6 +710,7 @@ pub(crate) fn run(
                     text: &worker.document.text,
                     version: worker.document.version,
                     encoding: worker.encoding,
+                    editor_renames: worker.editor_renames,
                     places: &worker.places,
                     pack_components: worker.pack_components.as_deref().unwrap_or_default(),
                     unregistered: worker.unregistered.as_ref(),
