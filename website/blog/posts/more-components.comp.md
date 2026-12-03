@@ -1,5 +1,5 @@
 ---
-title: "More CompMD components"
+title: "CompMD gets charts, calendars, weather forecasts and data tables"
 date: 2026-12-02
 summary: Tabs, foldable sections and steps in every document, and charts, calendars, sortable tables, weather forecasts and word clouds as packs, each drawn from a file of data beside the post.
 tags: [packs, components]

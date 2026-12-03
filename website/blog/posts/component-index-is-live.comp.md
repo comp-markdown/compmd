@@ -1,5 +1,5 @@
 ---
-title: "The Component Index is live!"
+title: "Every CompMD component in one place: params, live demos and the playground"
 date: 2026-12-03
 summary: Every component a CompMD document can name, the built-ins, our packs and anyone's, now has a card at compmd.dev/components, with its params, its README and a live demo you can open in the playground. And listing your own pack is one pull request.
 tags: [packs, components, index]
