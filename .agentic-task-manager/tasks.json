@@ -3003,10 +3003,17 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-18T03:40:29Z",
-      "updated_at": "2026-11-18T03:40:29Z",
+      "updated_at": "2026-12-03T02:07:26Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
-      "number": 249
+      "updated_by": "claude:b9a31f8c",
+      "number": 249,
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T02:07:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed"
     },
     {
       "id": "01a1f065-c028-7345-9484-b544d2ee9eab",
@@ -3779,10 +3786,17 @@
         "npm-packages/sandbox/test/highlight-policy.test.ts"
       ],
       "created_at": "2026-11-19T08:51:25Z",
-      "updated_at": "2026-11-19T08:51:25Z",
+      "updated_at": "2026-12-03T02:07:26Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
-      "number": 261
+      "updated_by": "claude:b9a31f8c",
+      "number": 261,
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T02:07:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed"
     },
     {
       "id": "01a1f328-b4f9-7563-a426-a1b0b5a0ead4",
@@ -13832,13 +13846,20 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-24T20:42:56Z",
-      "updated_at": "2026-11-24T20:42:56Z",
+      "updated_at": "2026-12-03T02:07:26Z",
       "created_by": "claude:e419ca2a",
-      "updated_by": "claude:e419ca2a",
+      "updated_by": "claude:b9a31f8c",
       "related": [
         "01a20e91-09bb-7167-b5ee-bd3a71f298a7"
       ],
-      "number": 403
+      "number": 403,
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T02:07:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed"
     },
     {
       "id": "01a20f99-b6e8-70c2-bdfa-bdd11eb4a222",
