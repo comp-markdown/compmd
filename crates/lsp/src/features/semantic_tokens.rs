@@ -12,8 +12,12 @@ use lsp_types::{
 
 use crate::encoding::Encoding;
 
-/// The types the tokens are given, in the legend's order.
-const TYPES: [SemanticTokenType; 8] = [
+/// The types in the legend, in its order: those the server gives CompMD's tokens, then those an editor package gives a
+/// rendered block's tokens from its pack's own grammar ([content languages], decision 7), which can only use the
+/// server's legend.
+///
+/// [content languages]: https://github.com/comp-markdown/compmd/blob/main/docs/content-languages.md
+const TYPES: [SemanticTokenType; 15] = [
     SemanticTokenType::OPERATOR,
     SemanticTokenType::TYPE,
     SemanticTokenType::PARAMETER,
@@ -22,6 +26,13 @@ const TYPES: [SemanticTokenType; 8] = [
     SemanticTokenType::STRING,
     SemanticTokenType::VARIABLE,
     SemanticTokenType::NAMESPACE,
+    SemanticTokenType::KEYWORD,
+    SemanticTokenType::COMMENT,
+    SemanticTokenType::NUMBER,
+    SemanticTokenType::FUNCTION,
+    SemanticTokenType::REGEXP,
+    SemanticTokenType::CLASS,
+    SemanticTokenType::ENUM_MEMBER,
 ];
 
 /// A name that stands for no component (F002), which themes can dim or underline.

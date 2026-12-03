@@ -1,0 +1,98 @@
+{
+  "name": "compmd",
+  "displayName": "CompMD",
+  "description": "CompMD, Markdown with components: highlighting, the language server, a pack's own grammars for its blocks, and the preview in the browser.",
+  "version": "0.1.0",
+  "publisher": "comp-markdown",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/comp-markdown/vscode-compmd"
+  },
+  "homepage": "https://compmd.dev/",
+  "bugs": "https://github.com/comp-markdown/compmd/issues",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": ["Programming Languages", "Linters", "Formatters"],
+  "keywords": ["compmd", "markdown", "components"],
+  "activationEvents": ["onLanguage:compmd"],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "languages": [
+      {
+        "id": "compmd",
+        "aliases": ["CompMD", "compmd"],
+        "extensions": [".comp.md"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "compmd",
+        "scopeName": "text.html.markdown.compmd",
+        "path": "./syntaxes/compmd.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.frontmatter": "yaml",
+          "meta.embedded.block.frontmatter.toml": "toml",
+          "meta.embedded.block.yaml": "yaml",
+          "meta.embedded.json": "json",
+          "source.cel": "cel"
+        }
+      }
+    ],
+    "commands": [
+      {
+        "command": "compmd.openPreview",
+        "title": "Open Preview in the Browser",
+        "category": "CompMD",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "compmd.openPreview",
+          "when": "editorLangId == compmd",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "compmd.openPreview",
+          "when": "editorLangId == compmd"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CompMD",
+      "properties": {
+        "compmd.server.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The `compmd-lsp` to run. Empty: the one this extension ships, else `compmd-lsp` on the `PATH`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "package": "node scripts/package.ts"
+  },
+  "dependencies": {
+    "vscode-languageclient": "11.0.0",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/vscode": "1.100.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

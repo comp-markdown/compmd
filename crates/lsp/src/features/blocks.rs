@@ -1,8 +1,9 @@
-//! `compmd/blocks` ([the language server], *Blocks, symbols, folding*; [content languages], decision 3): each code
-//! block a code renderer renders, with its language, its renderer and the range of its text, for an editor package to
-//! hand the requests inside it to the writer's server for that language; and the language's other names, from the
-//! manifest of the pack the renderer comes from (`compmd.languages`, the companion §2), so the package finds that
-//! server.
+//! `compmd/blocks` ([the language server], *Blocks, symbols, folding*; [content languages], decisions 3 and 7): each
+//! code block a code renderer renders, with its language, its renderer and the range of its text, for an editor
+//! package to hand the requests inside it to the writer's server for that language; the language's other names, from
+//! the manifest of the pack the renderer comes from (`compmd.languages`, the companion §2), so the package finds that
+//! server; and the pack's `TextMate` grammar for it, a file on this machine, for an editor that highlights the block with
+//! it.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#blocks-symbols-folding
 //! [content languages]: https://github.com/comp-markdown/compmd/blob/main/docs/content-languages.md
@@ -30,6 +31,17 @@ pub(crate) struct Block {
     /// The language's other names, as its pack lists them.
     #[serde(flatten)]
     pub(crate) names: Names,
+    /// The pack's `TextMate` grammar for the language, its path on this machine, when the pack is on the disk and has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) textmate: Option<String>,
+}
+
+/// A pack's entry for a language in its `compmd.languages`: its other names, and its `TextMate` grammar's path in the pack.
+#[derive(Debug, Default, Deserialize)]
+struct Entry {
+    #[serde(flatten)]
+    names: Names,
+    textmate: Option<String>,
 }
 
 /// The names other tools know a language by (the companion §2): none when its pack lists none.
@@ -50,23 +62,28 @@ pub(crate) fn blocks(processor: &Processor<Expanded>, asked: &Asked) -> Vec<Bloc
         .rendered_blocks()
         .into_iter()
         .map(|block| {
-            let names = block
-                .pack
-                .as_ref()
-                .and_then(|release| names_in(asked, &release.to_string(), &block.language))
+            let release = block.pack.as_ref().map(ToString::to_string);
+            let entry = release
+                .as_deref()
+                .and_then(|release| entry_in(asked, release, &block.language))
                 .unwrap_or_default();
+            let textmate = release.zip(entry.textmate).and_then(|(release, grammar)| {
+                let path = asked.places.path_of(&format!("{release}/{grammar}"))?;
+                path.is_file().then(|| path.to_string_lossy().into_owned())
+            });
             Block {
                 range: asked.encoding.span(asked.text, &block.range),
                 language: block.language,
                 component: block.component,
-                names,
+                names: entry.names,
+                textmate,
             }
         })
         .collect()
 }
 
-/// The names of `language` that the manifest of the pack `release` lists, when the pack is on the disk.
-fn names_in(asked: &Asked, release: &str, language: &str) -> Option<Names> {
+/// The entry for `language` that the manifest of the pack `release` lists, when the pack is on the disk.
+fn entry_in(asked: &Asked, release: &str, language: &str) -> Option<Entry> {
     let path = asked.places.path_of(&format!("{release}/package.json"))?;
     let manifest: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
     let entry = manifest

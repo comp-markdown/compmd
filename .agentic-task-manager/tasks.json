@@ -16774,26 +16774,40 @@
       "description": "Asked by the user in CR-168 (2026-11-26): the pull request to Helix that makes the drafts in `editors/helix/` (CMD-27) part of Helix, as decision 6 of [editor support](docs/editor-support.md) says. Helix has no plugins, so there is no repository to install from meanwhile: `editors/helix/README.md` says how to copy the entry and the queries into a writer's config.\n\n## The pull request\n\n- `languages.toml`: the languages `compmd` and `compmd-inline`, the language server `compmd-lsp`, and the grammars from `comp-markdown/compmd-grammars` at the release's commit (`rev`).\n- `runtime/queries/compmd/` and `runtime/queries/compmd-inline/`: the queries in `editors/helix/queries/`.\n- The languages' row in Helix's generated docs (`cargo xtask docgen`).\n\nAn expression's CEL is Helix's own `cel` language: ours can't be added under the same name.\n\n## When\n\nAfter the first release of `compmd-lsp` and `tree-sitter-compmd`. The pull request needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f88dfb60a2",
         "01a1ebb5-4120-7007-85a3-68fdcd069437"
       ],
       "files": [],
       "created_at": "2026-11-26T08:31:09Z",
-      "updated_at": "2026-12-03T09:18:28Z",
+      "updated_at": "2026-12-03T09:27:02Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
-          "from": "2026-11-26T08:31:09Z"
+          "from": "2026-11-26T08:31:09Z",
+          "to": "2026-12-03T09:27:02Z"
         }
       ],
-      "sprint": "Editors 2: VS Code and Zed",
       "number": 433,
       "started_at": "2026-12-03T09:18:28Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "07a915d7d67f67a2eba3726a3f8119379bdb8bae",
+      "waiting_on": "user",
+      "questions": [
+        "Helix has no age or stars rule; its maintainers ask for a LICENSE in the grammar repo (present), a commit rev (now v0.3.0, 07a915d), queries passing cargo xtask query-check, docgen, and a wiki entry for the server. helix-check passes. Go to fork helix-editor/helix and open the PR from your account?"
+      ],
+      "blocked_at": "2026-12-03T09:24:27Z",
+      "notes": [
+        {
+          "at": "2026-12-03T09:27:02Z",
+          "kind": "note",
+          "text": "Held by the maintainer (2026-12-03): the Helix PR is opened together with the other upstream entries (CMD-432), later.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2191d-6d4c-72b9-b9d9-b7683718cc5a",

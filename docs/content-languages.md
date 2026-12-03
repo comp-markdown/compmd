@@ -45,8 +45,8 @@ is the first example: `renders: mermaid` already says its blocks are Mermaid.)
 
 4. **Who reads them: the playground, a VS Code extension, and the tree-sitter grammar, all three.** The playground and
    the Developer Tools load a pack's TextMate grammar into the frames' Shiki for its renderer's blocks; a VS Code
-   extension's CompMD grammar embeds each imported pack's grammar for its fences, found from the document's imports and
-   the installed packs, and hands the blocks to the language servers the writer has; the tree-sitter grammar injects by
+   extension colours each imported pack's fences by the pack's grammar (decision 7), found from the document's imports
+   and the installed packs, and hands the blocks to the language servers the writer has; the tree-sitter grammar injects by
    the fence's language, as Markdown's does, so an editor with a grammar for it highlights it, from the pack or
    elsewhere. Each is a task of its own when its turn comes, in whatever order they are taken.
 
@@ -58,6 +58,14 @@ is the first example: `renders: mermaid` already says its blocks are Mermaid.)
    backtracks for ever on some text. Highlighting with a pack's grammar happens in its frame (the playground's Shiki is
    there already), with the frame's timeout, so a grammar can stall at most its own block. In an editor it runs in the
    editor's own highlighter, as any grammar the writer installs does.
+
+7. **In VS Code, a block is coloured by its pack's grammar through the server's semantic tokens** (proposed with
+   CMD-25, 2026-12-03). VS Code reads an extension's grammars from its manifest when it is installed, so the extension
+   can't embed the grammar of a pack a document imports (decision 4's way). Instead the server's `compmd/blocks` gives
+   each rendered block with its pack's TextMate grammar, a file on this machine; the extension tokenizes the block with
+   it (`vscode-textmate`, as VS Code itself would) and puts those tokens in place of the server's on the block's lines,
+   in the types of the server's legend, which has the types a grammar's scopes map to (keyword, comment, number,
+   string, function, …). The grammar runs in the editor, as decision 6 says.
 
 ## What it changes
 

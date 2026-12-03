@@ -189,3 +189,21 @@ fn tokens_are_relative_in_the_encodings_units_and_a_range_takes_those_starting_i
         [SemanticTokenModifier::new("unknown")]
     );
 }
+
+#[test]
+fn the_legend_has_the_types_a_packs_grammar_colours_a_block_with() {
+    let types = legend().token_types;
+    for wanted in [
+        SemanticTokenType::KEYWORD,
+        SemanticTokenType::COMMENT,
+        SemanticTokenType::NUMBER,
+        SemanticTokenType::FUNCTION,
+    ] {
+        assert!(types.contains(&wanted), "{wanted:?}");
+    }
+    // CompMD's own types keep their places, which a client may have cached.
+    assert_eq!(
+        types[..2],
+        [SemanticTokenType::OPERATOR, SemanticTokenType::TYPE]
+    );
+}

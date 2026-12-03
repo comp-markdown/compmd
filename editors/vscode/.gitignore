@@ -1,0 +1,5 @@
+# What the build and the packaging write: the bundle, the grammar copied from compmd-grammars, a platform's server, the package.
+dist/
+syntaxes/
+server/
+*.vsix

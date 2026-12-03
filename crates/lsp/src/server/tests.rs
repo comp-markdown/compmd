@@ -583,7 +583,12 @@ fn a_rendered_block_has_its_languages_other_names_from_its_pack() {
     .expect("written");
     fs::write(
         dir.join("diagrams/package.json"),
-        r#"{"name": "@site/diagrams", "version": "1.0.0", "compmd": {"document": "index.comp.md", "languages": [{"id": "flow", "aliases": ["flowchart"], "languageId": "flow", "extensions": [".flow"]}]}}"#,
+        r#"{"name": "@site/diagrams", "version": "1.0.0", "compmd": {"document": "index.comp.md", "languages": [{"id": "flow", "aliases": ["flowchart"], "languageId": "flow", "extensions": [".flow"], "textmate": "flow.tmLanguage.json"}]}}"#,
+    )
+    .expect("written");
+    fs::write(
+        dir.join("diagrams/flow.tmLanguage.json"),
+        r#"{"scopeName": "source.flow", "patterns": []}"#,
     )
     .expect("written");
     fs::write(dir.join("diagrams/index.comp.md"), "---\nmd:\n  export:\n    names: \"*\"\n---\n\n```compmd component=flow-diagram\nrenders: flow\n---\n{{code}}\n```\n").expect("written");
@@ -601,7 +606,7 @@ fn a_rendered_block_has_its_languages_other_names_from_its_pack() {
         .expect("blocks");
     assert_eq!(
         blocks,
-        json!([{ "language": "flow", "component": "flow-diagram", "aliases": ["flowchart"], "languageId": "flow", "extensions": [".flow"], "range": { "start": { "line": 8, "character": 0 }, "end": { "line": 8, "character": 6 } } }])
+        json!([{ "language": "flow", "component": "flow-diagram", "aliases": ["flowchart"], "languageId": "flow", "extensions": [".flow"], "textmate": dir.join("diagrams/flow.tmLanguage.json").to_string_lossy(), "range": { "start": { "line": 8, "character": 0 }, "end": { "line": 8, "character": 6 } } }])
     );
     client.stop();
 }
