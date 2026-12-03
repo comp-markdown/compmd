@@ -59,8 +59,8 @@ is the first example: `renders: mermaid` already says its blocks are Mermaid.)
    there already), with the frame's timeout, so a grammar can stall at most its own block. In an editor it runs in the
    editor's own highlighter, as any grammar the writer installs does.
 
-7. **In VS Code, a block is coloured by its pack's grammar through the server's semantic tokens** (proposed with
-   CMD-25, 2026-12-03). VS Code reads an extension's grammars from its manifest when it is installed, so the extension
+7. **In VS Code, a block is coloured by its pack's grammar through the server's semantic tokens** (decided
+   2026-12-03, CR-310). VS Code reads an extension's grammars from its manifest when it is installed, so the extension
    can't embed the grammar of a pack a document imports (decision 4's way). Instead the server's `compmd/blocks` gives
    each rendered block with its pack's TextMate grammar, a file on this machine; the extension tokenizes the block with
    it (`vscode-textmate`, as VS Code itself would) and puts those tokens in place of the server's on the block's lines,
