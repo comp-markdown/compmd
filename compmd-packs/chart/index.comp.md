@@ -5,7 +5,7 @@ md:
       names: [chart]
   export:
     pack: "@comp-markdown/chart"
-    version: "0.1.1"
+    version: "0.1.2"
     names: [chart]
 ---
 
