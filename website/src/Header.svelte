@@ -21,8 +21,8 @@
       <a href="{root}spec/" aria-current={current === "spec" ? "page" : undefined}>Spec</a>
       <a href="{root}guides/" aria-current={current === "guides" ? "page" : undefined}>Guides</a>
       <a href="{root}components/" aria-current={current === "components" ? "page" : undefined}>Components</a>
-      <a href="{root}blog/" aria-current={current === "blog" ? "page" : undefined}>Blog</a>
       <a href="{root}playground/" aria-current={current === "playground" ? "page" : undefined}>Playground</a>
+      <a href="{root}blog/" aria-current={current === "blog" ? "page" : undefined}>Blog</a>
       <button type="button" class="search" data-root={root} aria-label="Search the site" title="Search (/)">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m12.5 12.5 4.5 4.5" /></svg>
       </button>

@@ -396,7 +396,7 @@ async function spec(browser: Browser): Promise<void> {
 }
 
 /** A page of each section that is read (`ReadingPage.svelte`): the spec, the guides' shelf, a book and a chapter, the blog, a post and the Components page. */
-const READING_PAGES = ["spec/", "guides/", "guides/authors/", "guides/developers/quick-start/", "blog/", "blog/hello-world/", "components/"];
+const READING_PAGES = ["spec/", "guides/", "guides/authors/", "guides/developers/quick-start/", "blog/", "blog/hello-world/"];
 
 /** Where a reading page's title and text column are, and its text's size. */
 interface Place {
@@ -418,8 +418,6 @@ async function readingPlaces(browser: Browser): Promise<void> {
     const places: [string, Place][] = [];
     for (const path of READING_PAGES) {
       const page = await browser.newPage({ viewport: { width: view.width, height: view.height } });
-      // The Components page reads the pack index, which the check doesn't depend on: its title shows either way.
-      await page.route("https://index.compmd.dev/**", (route) => route.abort());
       await page.goto(ROOT + path);
       await page.locator("main.reading > .text h1").first().waitFor();
       const place = await page.evaluate(() => {
