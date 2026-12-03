@@ -145,10 +145,11 @@ vim.api.nvim_set_hl(0, 'CompmdHeading1', { fg = '#e0af68', bold = true })
 
 ## Upstream
 
-The entries that will replace the plugin, drafted in [`upstream/`](upstream): `parsers.lua` for nvim-treesitter and
-`mason/package.yaml` for mason-registry; the file type for Neovim's `runtime/lua/vim/filetype.lua` is
-`ftdetect/compmd.lua`'s pattern, and `lsp/compmd.lua` is nvim-lspconfig's. They are opened as pull requests after the
-first release of `compmd-lsp` and the grammars, each with the maintainer's go. Text objects (`textobjects.scm`, a
+The entries that will replace the plugin, drafted in [`upstream/`](upstream): `parsers.lua` for nvim-treesitter (the
+grammars at their release v0.3.0), `mason/package.yaml` for mason-registry (`@compmd/lsp` 0.15.0) and `lsp/compmd.lua`
+for nvim-lspconfig (the server without the drawing, which stays this plugin's); the file type for Neovim's
+`runtime/lua/vim/filetype.lua` is `ftdetect/compmd.lua`'s pattern. They are opened as pull requests now that
+`compmd-lsp` and the grammars are released, each with the maintainer's go. Text objects (`textobjects.scm`, a
 component and its params) go to nvim-treesitter-textobjects the same way.
 
 ## Check

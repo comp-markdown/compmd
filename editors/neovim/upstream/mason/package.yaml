@@ -12,7 +12,7 @@ categories:
   - LSP
 
 source:
-  id: pkg:npm/%40compmd/lsp@0.11.0
+  id: pkg:npm/%40compmd/lsp@0.15.0
 
 bin:
   compmd-lsp: npm:compmd-lsp

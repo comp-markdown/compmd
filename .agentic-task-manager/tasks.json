@@ -3175,7 +3175,7 @@
       "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f5234f8107",
         "01a213e2-b119-7415-ab12-36dfe9a09740",
@@ -3183,7 +3183,7 @@
       ],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T07:49:18Z",
+      "updated_at": "2026-12-03T08:15:53Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3234,12 +3234,29 @@
           "kind": "review",
           "text": "CR-306: The formatter: component lines in their canonical form, from the tree",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T08:15:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-306 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T08:15:53Z",
+          "kind": "outcome",
+          "text": "The formatter, from the tree: component lines in their canonical form, blank lines by rule 4, tables aligned; idempotent and meaning-preserving over the conformance set. Approved in CR-306.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-03T05:51:45Z",
           "to": "2026-12-03T06:10:01Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-03T07:49:18Z",
+          "to": "2026-12-03T08:15:40Z",
           "outcome": "approved"
         }
       ],
@@ -3260,7 +3277,8 @@
       "started_at": "2026-12-03T07:37:03Z",
       "started_by": "claude:b9a31f8c",
       "review_requested_at": "2026-12-03T07:49:18Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-03T08:15:53Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
@@ -16710,16 +16728,16 @@
       "description": "Asked by the user in CR-168 (2026-11-26): the pull requests that make the drafts in `editors/neovim/` (CMD-26) part of Neovim's ecosystem, as decision 6 of [editor support](docs/editor-support.md) says.\n\n## The pull requests\n\n- Neovim, `runtime/lua/vim/filetype.lua`: `.comp.md` is `compmd` (`editors/neovim/filetype.lua`).\n- nvim-treesitter, `parsers.lua`: `compmd`, `compmd_inline` and `cel` (`editors/neovim/parsers.lua`, its `revision` and `maintainers` filled in), with the grammars' `queries/`.\n- nvim-lspconfig, `lsp/compmd.lua` (`editors/neovim/lsp/compmd.lua`).\n- mason-registry, `packages/compmd-lsp/package.yaml` (`editors/neovim/mason/package.yaml`, its version the released one).\n- nvim-treesitter-textobjects: the grammars' `textobjects.scm`.\n\n## When\n\nAfter the first release of `compmd-lsp` and `tree-sitter-compmd` (published, not only CMD-32's workflow). Each pull request needs the user's go. Once they are in, `compmd.nvim` keeps only what upstream doesn't have, or is retired.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
         "01a1ebb5-4120-7007-85a3-68fdcd069437"
       ],
       "files": [],
       "created_at": "2026-11-26T08:31:09Z",
-      "updated_at": "2026-11-26T08:31:09Z",
+      "updated_at": "2026-12-03T08:15:39Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
@@ -16727,7 +16745,9 @@
         }
       ],
       "sprint": "Editors 2: VS Code and Zed",
-      "number": 432
+      "number": 432,
+      "started_at": "2026-12-03T08:15:39Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a216fa-ddc3-72da-9a02-e6cdc7771f5d",
@@ -24777,7 +24797,7 @@
       "description": "Asked by the maintainer in CR-294 (2026-12-03): as the Mermaid pack does (CMD-22), the wireframe pack ships grammars for ` ```wireframe ` blocks, so editors and highlighters colour them ([content languages](docs/content-languages.md), decision 2).\n\nThe wireframe language is CompMD's own (`compmd-packs/wireframe/LANGUAGE.md`), so there is no grammar to bundle: both are written here.\n\n## Work\n- A TextMate grammar (`grammars/wireframe.tmLanguage.json`, scope `source.wireframe`): the parts' names, their labels and options, as `LANGUAGE.md` describes them, line by line as the language is.\n- A tree-sitter grammar (`grammars/tree-sitter-wireframe.wasm`), with `highlights.scm`; its source where the pack keeps it, and how it is built again.\n- `compmd.languages` in the pack's `package.json` (`id: wireframe`), the grammars published, checked by `compmd-pack build`; the README's *In editors* and its release line; a new version in `compmd-packs/versions.json`.\n\n## Tests\nEach grammar on the examples of `LANGUAGE.md` and the demo: each kind of line gets its scope or capture.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/wireframe/grammars/",
@@ -24785,7 +24805,7 @@
         "compmd-packs/wireframe/README.md"
       ],
       "created_at": "2026-12-03T05:00:26Z",
-      "updated_at": "2026-12-03T08:11:55Z",
+      "updated_at": "2026-12-03T08:15:36Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24797,7 +24817,24 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 540,
       "started_at": "2026-12-03T08:11:55Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "4f9fcc66e85473069bff0e17c5a3cc7266d5a482",
+      "code_reviews": [
+        {
+          "id": "01a23af9-25c9-76b2-96bc-9d007b8009d6",
+          "ref": "CR-308"
+        }
+      ],
+      "review_requested_at": "2026-12-03T08:15:36Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-03T08:15:36Z",
+          "kind": "review",
+          "text": "CR-308: The wireframe pack’s grammars: TextMate and tree-sitter, in compmd.languages",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
