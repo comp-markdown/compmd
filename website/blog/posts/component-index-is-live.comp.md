@@ -3,6 +3,10 @@ title: "The Component Index is live!"
 date: 2026-12-03
 summary: Every component a CompMD document can name, the built-ins, our packs and anyone's, now has a card at compmd.dev/components, with its params, its README and a live demo you can open in the playground. And listing your own pack is one pull request.
 tags: [packs, components, index]
+md:
+  import:
+    - from: "@comp-markdown/mermaid@0"
+      names: [mermaid]
 socialImage: { url: "component-index-is-live/social.png", alt: "The Component Index is live: the Components page, each component a card with a picture of its demo." }
 ---
 
@@ -20,18 +24,16 @@ need? The answer is live today: the **Component Index**, at [compmd.dev/componen
 The index lists every component a document can name: the built-ins every document has, such as `tabs`, `foldable`,
 `steps`, `grid` and `if`, and every listed pack, ours and anyone's.
 
-Each component has a card of its own, grouped by what it is for: layout, logic, data, diagrams and more. A component
-that lives inside another, like a `tab` in its `tabs`, is shown with its parent. Type in the filter and it searches
-names, descriptions and keywords, so "bar" finds `chart`.
+Each component has a card of its own, grouped by what it is for: layout, logic, data, diagrams and more. Type in the
+filter and it searches names, descriptions and keywords, so "bar" finds `chart`.
 
 Open a card and you get everything you need to use the component:
 
-- its params, each with its type, its default and what it does;
-- its pack's README;
-- the lines that import it, ready to copy into your frontmatter;
-- its demo, drawn live in the sandbox, with the pack fetched from npm as a reader's page would fetch it.
-
-**Try it** opens the demo in the playground, where you can change the params and the data, and see what happens.
+- its params;
+- a live demo;
+- how to use it;
+- examples;
+- and a **Try it** link, to change it in the playground.
 
 ## What is behind it
 
@@ -39,6 +41,21 @@ The page reads the pack index, at [index.compmd.dev](https://index.compmd.dev/).
 every version of every listed pack, and lists of packs and names for tools to read. A job builds them every hour from
 the packs themselves, from their `package.json`, their components' signatures, their README, demo and picture, without
 running any pack's code.
+
+```mermaid {alt="Packs are published to npm. Every hour, the index's builder reads them and writes the index's JSON files, which the Components page, the language server and the Developer Tools read."}
+flowchart LR
+  npm[("npm<br/>the packs")] -->|every hour| builder["The index's builder"]
+  builder --> index[("index.compmd.dev<br/>JSON files")]
+  index --> page["Components page"]
+  index --> lsp["Language server"]
+  index --> devtools["Developer Tools"]
+  classDef store fill:#e8edfb,stroke:#3557c4,color:#1b2430
+  classDef step fill:#3557c4,stroke:#3557c4,color:#ffffff
+  classDef reader fill:#fbfcfd,stroke:#9aa6b5,color:#1b2430
+  class npm,index store
+  class builder step
+  class page,lsp,devtools reader
+```
 
 There is no server and no account. Packs stay on npm, and the index only describes them. Being listed grants a pack
 no trust either: a host still runs its components in the sandbox, as it would any other pack's.

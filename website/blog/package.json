@@ -15,6 +15,7 @@
     "@comp-markdown/figure": "workspace:*",
     "@comp-markdown/gallery": "workspace:*",
     "@comp-markdown/link-card": "workspace:*",
+    "@comp-markdown/mermaid": "workspace:*",
     "@comp-markdown/rating": "workspace:*",
     "@comp-markdown/sticky-note": "workspace:*",
     "@comp-markdown/timeline": "workspace:*",

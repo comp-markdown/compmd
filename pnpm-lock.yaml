@@ -1585,6 +1585,9 @@ importers:
       '@comp-markdown/link-card':
         specifier: workspace:*
         version: link:../../compmd-packs/link-card
+      '@comp-markdown/mermaid':
+        specifier: workspace:*
+        version: link:../../compmd-packs/mermaid
       '@comp-markdown/rating':
         specifier: workspace:*
         version: link:../../compmd-packs/rating
