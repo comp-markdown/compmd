@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-03T01:50:50Z",
+    "archived_at": "2026-12-04T08:51:01Z",
     "format": 2
   },
   "tasks": [
@@ -12522,6 +12522,1176 @@
         }
       ],
       "completed_at": "2026-11-18T21:42:04Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68e7d6fc0e9a",
+      "name": "Research which components authors expect first",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "Asked by the user (2026-11-08): a research of existing components, to define the first list CompMD should have soon to be attractive to authors.\n\n## Research\n- **MDX:** the components docs frameworks ship and authors use most (Docusaurus, Nextra, Starlight, Mintlify, Fumadocs and others: tabs, callouts, cards, steps, code groups, file trees, embeds…).\n- **React, Svelte and plain JS/TS:** widely used component packages that make sense in a document (charts, maps, diagrams, media, data tables, timelines, math, code playgrounds…), with their weekly downloads and licences.\n- What CompMD covers already (`@compmd/core`, layout, callouts, code renderers, Mermaid), so the list holds only what is missing.\n\n## Result\nA document in `docs/` with sources, and a ranked first list: each component's name, the package it wraps (or written in CompMD), its binding, and why it is on the list. Reviewed with the user.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/first-components.md"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-11-20T06:52:16Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "with": "user",
+      "number": 10,
+      "sprint_history": [
+        {
+          "sprint": "Packs & Blog",
+          "from": "2026-11-19T16:36:50Z"
+        }
+      ],
+      "sprint": "Packs & Blog",
+      "started_at": "2026-11-19T19:03:49Z",
+      "started_by": "claude:79612601",
+      "commit": "ce4e215512a2b095a0448b5cabc15355563ae705",
+      "code_reviews": [
+        {
+          "id": "01a1f4ea-defb-703c-adf7-610af8737886",
+          "ref": "CR-19"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-19T17:46:35Z",
+          "kind": "review",
+          "text": "CR-19: The first components: research and a ranked list",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T19:01:44Z",
+          "kind": "rejection",
+          "text": "CR-19 round 1: 8 open comments",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-19T20:20:56Z",
+          "kind": "review",
+          "text": "CR-19: round 2",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T21:22:19Z",
+          "kind": "note",
+          "text": "Approved: in CR-19 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-20T06:52:16Z",
+          "kind": "outcome",
+          "text": "Approved in CR-19: docs/first-components.md, decisions 1–9 and the ranked list; G10 is CMD-268.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T17:46:35Z",
+          "to": "2026-11-19T19:01:44Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-11-19T20:20:56Z",
+          "to": "2026-11-19T21:22:19Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-19T20:20:56Z",
+      "completed_at": "2026-11-20T06:52:16Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
+      "name": "Website: a blog section",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the user (2026-11-08): a blog on the CompMD website.\n\n- **First, a design shown to the user:** where it sits, the list of posts and a post's page, dates and authors, a feed (RSS or Atom), and how a post is written (a CompMD document in the repository, prerendered like the guides).\n- Then build it with tests, the site's budgets, its checks, the sitemap and search, and run the site check after the work.\n\nEach push needs the user's go.\n\n## From earlier work\n\nThe design is approved: `website/docs/blog.md` (compmd `5ad391e`, `6ef1899`, `c71b41c`, `7718ec5`). Posts are CompMD documents rendered at build, with a list, a page per post and an Atom feed, in the header, the sitemap and search, within the landing page's budgets. Build it on `@compmd/blog` (made earlier), with giscus for comments, and tags from the start.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/src/",
+        "website/build/",
+        "website/blog/"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-11-20T06:52:18Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-19T10:12:52Z"
+        },
+        {
+          "sprint": "Packs & Blog",
+          "from": "2026-11-19T10:12:52Z"
+        }
+      ],
+      "sprint": "Packs & Blog",
+      "with": "user",
+      "number": 13,
+      "started_at": "2026-11-19T19:40:59Z",
+      "started_by": "claude:79612601",
+      "commit": "0e3173e0476d35275d22e72032a2900790b94d7d",
+      "code_reviews": [
+        {
+          "id": "01a1f526-12a2-7353-a254-f28756dcb5b5",
+          "ref": "CR-20"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-19T18:51:15Z",
+          "kind": "review",
+          "text": "CR-20: The blog at /blog/, on @compmd/blog, in the site layout",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T19:09:30Z",
+          "kind": "rejection",
+          "text": "CR-20 round 1: 2 open comments",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-19T19:16:52Z",
+          "kind": "review",
+          "text": "CR-20: round 2",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T19:40:17Z",
+          "kind": "rejection",
+          "text": "CR-20 round 2: 3 open comments",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-19T20:18:22Z",
+          "kind": "review",
+          "text": "CR-20: round 3",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T20:58:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-20 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-20T06:52:18Z",
+          "kind": "outcome",
+          "text": "Approved in CR-20: the blog at /blog/ on @compmd/blog, its first post Hello, world, giscus comments.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T18:51:15Z",
+          "to": "2026-11-19T19:09:30Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-11-19T19:16:52Z",
+          "to": "2026-11-19T19:40:17Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-11-19T20:18:22Z",
+          "to": "2026-11-19T20:58:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-19T20:18:22Z",
+      "completed_at": "2026-11-20T06:52:18Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f065-c028-7345-9484-b544d2ee9eab",
+      "name": "Highlighters give tokens, and the renderer draws them",
+      "type": "refactor",
+      "priority": "P2",
+      "description": "A highlighter (`CodeHighlighter`, `@compmd/render`) writes DOM into the renderer's `<code>`, so it has to know how the renderer draws a block: since CMD-250, that each line is an element of its own, whose attributes it must keep. That is the renderer's private detail (the line elements, `data-line`, how lines are numbered), which may change (CMD-250's option 3), and a host's own highlighter shouldn't break when it does.\n\n## Change\n\n- `CodeHighlighter` gives tokens instead of writing DOM: `(code, language) => Promise<lines | undefined>`, each line a list of tokens with their text and their style (a colour per theme, and the font style), `undefined` for a language it doesn't highlight.\n- The renderer draws them into its own line elements, after checking that they are the block's text, and drops tokens that come after a newer text (as `highlightWith` does today).\n- `@compmd/sandbox`'s Shiki highlighter (`shikiHighlight`, `highlightWith`) gives Shiki's tokens as they are; its `draw` moves into the renderer.\n- Nothing about lines is exported for highlighters (`CODE_LINE` is the renderer's own).\n- The READMEs give the new contract; the release notes name the break: a host's own highlighter returns tokens.\n\n## Tests\n\n- The renderer draws a highlighter's tokens into a block's lines, keeping the lines' numbers, and keeps the text when the tokens aren't its text or don't come.\n- Shiki's highlighter gives tokens for a language it highlights, and none for one it doesn't.\n- The browser tests of code blocks, in both page modes, light and dark, as today.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1eda3-72cc-74dd-9a87-b21dd98dd410"
+      ],
+      "files": [
+        "npm-packages/render/src/render.ts",
+        "npm-packages/render/src/code-lines.ts",
+        "npm-packages/sandbox/src/highlight/highlight.ts"
+      ],
+      "created_at": "2026-11-18T20:42:42Z",
+      "updated_at": "2026-11-19T08:16:50Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-18T20:42:42Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 251,
+      "started_at": "2026-11-19T07:25:25Z",
+      "started_by": "claude:79612601",
+      "commit": "86c5c448343d3b3ac4f787fd4163b13952a5316c",
+      "code_reviews": [
+        {
+          "id": "01a1f2c3-198f-762d-86ae-9bc7e2bf7683",
+          "ref": "CR-9"
+        }
+      ],
+      "review_requested_at": "2026-11-19T07:43:54Z",
+      "notes": [
+        {
+          "at": "2026-11-19T07:43:54Z",
+          "kind": "review",
+          "text": "CR-9: Highlighters give tokens, and the renderer draws them",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:49Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-9).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:50Z",
+          "kind": "outcome",
+          "text": "Highlighters give tokens; the renderer draws them into its own lines. Breaking for a host’s own highlighter.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T07:43:54Z",
+          "to": "2026-11-19T08:16:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T08:16:50Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f0f9-76de-73fc-b8ae-e07bc47777fc",
+      "name": "Spike: code highlighting's cost in WebKit, and what lowers it",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "spike",
+        "performance"
+      ],
+      "description": "A host that shows many code blocks (a diff viewer: hundreds of short runs, each its own view) reports that in WebKit highlighting blocks the page for seconds, while Chromium is smooth: one frame of over a second when the first block's grammar loads, then about 24 ms per run, piled into frames of 100 ms to 1 s. This spike measures it on a test page of our own and tries each way to lower it; the results decide what goes into the packages, as tasks of their own. Nothing here changes the packages.\n\n## The test page\n\n`spikes/highlight-perf/`: a page of many short TypeScript runs, each a page of its own (`@compmd/render`'s `createPage`), as a diff viewer has them, with the highlighter swapped per variant; a script that opens it in Playwright's WebKit and Chromium, scrolls through it as a reader skims, and reports.\n\n## What is measured\n\n- **Blocked:** the time in frames over 50 ms, from the gaps between animation frames (WebKit has no long-task API), and the longest frame, on opening and over the skim.\n- **Waiting:** from a run's page rendering to its block highlighted, median and 95th percentile.\n- **Where the time goes:** Shiki's setup, tokenizing, and drawing the tokens.\n\n## Variants\n\n1. Today's: a Shiki per view, every block highlighted as it renders.\n2. One Shiki for the page, shared by its views.\n3. Sliced: a block per task, yielding between, the blocks on screen first.\n4. Grammars prepared ahead: Shiki's precompiled languages with its raw JavaScript engine.\n5. Tokenizing in a worker (host mode; a strict frame's policy refuses workers).\n6. Oniguruma as WebAssembly (host mode; a strict frame's policy refuses WebAssembly).\n7. A cache of tokens by text and language, for a run seen again.\n8. The combinations that the single variants suggest.\n\n## Done when\n\nThe results, with each variant's numbers in both browsers and what they mean for the packages, are in `spikes/highlight-perf/README.md`, and the variants worth carrying over are proposed as tasks.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spikes/highlight-perf/"
+      ],
+      "created_at": "2026-11-18T23:24:03Z",
+      "updated_at": "2026-11-19T07:25:56Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-18T23:24:03Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 252,
+      "started_at": "2026-11-18T23:24:07Z",
+      "started_by": "claude:79612601",
+      "commit": "51a973f82cdc8531fe19344a5aee7683e5cf2c7d",
+      "code_reviews": [
+        {
+          "id": "01a1f1ab-7170-7533-84d4-1b47a32c9911",
+          "ref": "CR-7"
+        }
+      ],
+      "review_requested_at": "2026-11-19T02:38:27Z",
+      "notes": [
+        {
+          "at": "2026-11-19T02:38:27Z",
+          "kind": "review",
+          "text": "CR-7: Spike: code highlighting's cost in WebKit",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T07:25:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-7 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-19T07:25:56Z",
+          "kind": "outcome",
+          "text": "The spike measured highlighting in WebKit and Chromium; its README proposes what to carry over (CMD-253 and CMD-256 to CMD-259).",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T02:38:27Z",
+          "to": "2026-11-19T07:25:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T07:25:56Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f272-b584-7767-aae6-7e59371fdc9c",
+      "name": "One base-rules stylesheet per document, shared by its pages",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "performance"
+      ],
+      "description": "A host that opens many pages in one document (a diff viewer: a page per run) pays, per page, costs that belong to the document. Each one restyles the whole host document, about 1 s each on a large page in WebKit:\n\n- `createPage` makes a `Stylesheet` of its own (`npm-packages/render/src/page.ts`), which assigns `document.adoptedStyleSheets` on open and again on destroy, and holds the whole `BASE_RULES` (`npm-packages/render/src/styles.ts`);\n- `new Schemes(root)` then reads `getComputedStyle(root).colorScheme` (`npm-packages/render/src/scheme.ts`), which forces the recalculation at once; the page reads it again at every render, and so does the sandbox's view (`followScheme` in `npm-packages/sandbox/src/sandbox.ts`), which tracks the scheme a second time in host mode.\n\nThe spike CMD-252 ([its README](spikes/highlight-perf/README.md)) measured the first with every page kept mounted (43 s blocked over a skim in WebKit, highlighting off); its page's host document is small, so it missed the cost of each open.\n\n## Change\n\n- **One stylesheet per document**, shared by every page and region in it without an option: made with the document's first page, adopted once, removed with its last. The base rules are in it once.\n- **Block class names are unique in a document and never used again**, also after a page is destroyed. Today each page counts from `compmd-b0`, so one page's rules match another's blocks.\n- **A destroyed page's rules leave the sheet.**\n- **A page whose blocks have no rules writes nothing to the sheet.** The sheet is still written as a whole when its text changed; writing rule by rule is a task of its own.\n- **The colour scheme is read when something needs it**: when the first follower (a component, a frame) is there, and from then on as now (each render, the reader's preference, printing, `scheme()`). A page with no follower never calls `getComputedStyle`. The scheme stays the element's own (spec §7.4), never one per document.\n- **Host mode tracks the scheme once**, not in the view and in the page both.\n- **The value guard stays** (`safe` in `styles.ts`).\n- **Docs:** `@compmd/render`'s and `@compmd/sandbox`'s READMEs say what a page costs, what a document shares, and that many pages in one document is a supported use.\n\n## Tests\n\n- Unit (`styles.test.ts`, `scheme.test.ts`, `page.test.ts`): two pages, one adopted sheet, assigned once; destroying one keeps the sheet and the other's rules and removes its own; destroying both removes the sheet; two documents, two sheets; names not used again after a destroy; a page with no follower never calls `getComputedStyle`, at open or at render; a follower gets the scheme at mount and its changes.\n- Browser (Chrome and WebKit): two pages in one document whose blocks style differently, each styled as its own; a component follows a scheme switch in both modes.\n- **Measured** on the spike's page, with a large host document (about 20,000 elements) and 100 pages opened and closed: the assignments to `adoptedStyleSheets`, the calls to `getComputedStyle` and `replaceSync`, and the frames blocked, before and after, in WebKit and Chromium. Account for every `getComputedStyle` call on that page. The numbers go in the spike's README.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/render/src/styles.ts",
+        "npm-packages/render/src/page.ts",
+        "npm-packages/render/src/styles.test.ts",
+        "npm-packages/render/src/scheme.ts",
+        "npm-packages/sandbox/src/sandbox.ts",
+        "spikes/highlight-perf/README.md"
+      ],
+      "created_at": "2026-11-19T06:16:06Z",
+      "updated_at": "2026-11-19T07:29:55Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T06:16:06Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 253,
+      "started_at": "2026-11-19T07:02:19Z",
+      "started_by": "claude:79612601",
+      "commit": "0c7b63bfacbbff84ea10378b07c596ec64dc759f",
+      "code_reviews": [
+        {
+          "id": "01a1f2ae-e64a-7756-8bf6-93781ac1920a",
+          "ref": "CR-8"
+        }
+      ],
+      "review_requested_at": "2026-11-19T07:21:51Z",
+      "notes": [
+        {
+          "at": "2026-11-19T07:21:51Z",
+          "kind": "review",
+          "text": "CR-8: One stylesheet per document, and the scheme read on need",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T07:29:52Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-8).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T07:29:55Z",
+          "kind": "outcome",
+          "text": "One stylesheet per document and the scheme read on need: in WebKit, 100 opens in a 20,000-element host went from 2.6 s blocked to 0.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T07:21:51Z",
+          "to": "2026-11-19T07:29:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T07:29:55Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f29c-e577-7274-b7b7-a9ed8c29b6ee",
+      "name": "The document's stylesheet: a block's rules written without restyling the document",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "performance"
+      ],
+      "description": "After CMD-253 a document's pages share one stylesheet, and `Stylesheet.flush()` still writes its whole text with `replaceSync` whenever a block's rules changed (`npm-packages/render/src/styles.ts`). In a host document with many pages of styled blocks (rows, grids, breakpoints), each such write may restyle the whole document.\n\n## Measure first\nOn the spike's page with a large host document (`spikes/highlight-perf`, as CMD-253 left it), with pages whose blocks have rules: what a `replaceSync` of the whole sheet costs against `insertRule` and `deleteRule` of one block's rules, in WebKit and Chromium. Whether `insertRule` avoids a document-wide restyle in WebKit is not known; the numbers decide.\n\n## Change\nWhat the numbers support: rules inserted and deleted per block, or the writes of every page in one animation frame joined into one, or both. Breakpoint rules keep their order, so wider ones win. Each rule passes the value guard (`safe`) as now.\n\n## Tests\nUnit tests for the order of rules and for a destroyed page's rules leaving the sheet; the measurement's numbers in the spike's README.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f272-b584-7767-aae6-7e59371fdc9c"
+      ],
+      "files": [
+        "npm-packages/render/src/styles.ts",
+        "npm-packages/render/src/styles.test.ts",
+        "spikes/highlight-perf/README.md"
+      ],
+      "created_at": "2026-11-19T07:02:11Z",
+      "updated_at": "2026-11-19T08:16:51Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T07:02:11Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 254,
+      "started_at": "2026-11-19T07:54:59Z",
+      "started_by": "claude:79612601",
+      "commit": "f636d81d6147074d8a27ac9f82459213a593a34c",
+      "code_reviews": [
+        {
+          "id": "01a1f2d0-025a-7202-a7b6-388d074bea02",
+          "ref": "CR-11"
+        }
+      ],
+      "review_requested_at": "2026-11-19T07:58:00Z",
+      "notes": [
+        {
+          "at": "2026-11-19T07:58:00Z",
+          "kind": "review",
+          "text": "CR-11: Writing a block’s rules: measured, no change",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:49Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-11).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:51Z",
+          "kind": "outcome",
+          "text": "Measured: writing the sheet whole costs no more than rule by rule; no change.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T07:58:00Z",
+          "to": "2026-11-19T08:16:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T08:16:51Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f29c-e577-7274-b7b7-a9eed7234af3",
+      "name": "Settling: the document's waits shared by its views",
+      "type": "refactor",
+      "priority": "P2",
+      "labels": [
+        "performance"
+      ],
+      "description": "Each view has a settle loop of its own (`npm-packages/sandbox/src/settling.ts`), which at every change lists the document's `link[rel=stylesheet]` elements and awaits `document.fonts.ready`. Those are the document's facts: with many views in one document, each pays for them.\n\n## Change\nThe document-wide waits (stylesheets loaded, fonts ready) are shared by the views settling at the same time: one scan for all of them. What a view waits for of its own (its drawing, its frames, its images, a still animation frame) stays its own, and `settled` means what it does now ([the protocol's *Settled*](docs/sandbox-protocol.md#settled)).\n\n## Tests\nUnit tests: many views changing together scan the links once; a view still settles after its own latest change. The existing settling tests pass unchanged.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f272-b584-7767-aae6-7e59371fdc9c"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/settling.ts",
+        "npm-packages/sandbox/src/settling.test.ts"
+      ],
+      "created_at": "2026-11-19T07:02:11Z",
+      "updated_at": "2026-11-19T08:16:51Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T07:02:11Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 255,
+      "started_at": "2026-11-19T07:58:11Z",
+      "started_by": "claude:79612601",
+      "commit": "1cbc7eb02743a67dcfab4d02348d79f307bd2484",
+      "code_reviews": [
+        {
+          "id": "01a1f2d6-8037-7099-8967-15488c1007bd",
+          "ref": "CR-12"
+        }
+      ],
+      "review_requested_at": "2026-11-19T08:05:06Z",
+      "notes": [
+        {
+          "at": "2026-11-19T08:05:06Z",
+          "kind": "review",
+          "text": "CR-12: Settling reads the page’s links, not the whole page",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:50Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-12).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:51Z",
+          "kind": "outcome",
+          "text": "Settling reads the page’s links from a live list, never the whole page.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T08:05:06Z",
+          "to": "2026-11-19T08:16:50Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T08:16:51Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f2b1-fd0d-721c-bf49-5ed9548584bf",
+      "name": "Code highlighting: one Shiki for a page's views",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "performance"
+      ],
+      "description": "In host mode every view makes a highlighter of its own: `hostPage` calls `framesHighlight(options.base)` per view (`npm-packages/sandbox/src/pages.ts`, `npm-packages/sandbox/src/from-frames.ts`), and each `shikiHighlight()` makes its own Shiki (`npm-packages/sandbox/src/highlight/highlight.ts`), which Shiki warns about. Each then pays for its grammar again: in WebKit, with a view per run of code, 5.9 s blocked over a skim against 0.9 s with one Shiki, and a run tokenized in 14 ms against 1 ms (the spike CMD-252, [its README](spikes/highlight-perf/README.md), *today* against *shared*).\n\n## Change\n- One Shiki for the views of a page that load the frames' `highlight.js` from the same `base`: made with the first code block, shared by every view after it, with the languages loaded so far.\n- A language loaded for one view is there for the others; two views asking for one at once load it once.\n- In frame mode nothing changes: a frame is a page of its own, with one Shiki already.\n- `shikiHighlight()` keeps giving a highlighter of its own to a host that calls it itself; its docs say to make one and share it.\n\n## Tests\n- Unit: two highlighters from `framesHighlight` of one base share one Shiki (it is made once); a language is loaded once for both.\n- Browser (Chrome and WebKit, host mode): two views with code blocks are both highlighted, light and dark, as today.\n- Measured with the spike's page (`today` against a variant that goes through the sandbox's own highlighter, if the page needs one): the numbers in the task's note.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f0f9-76de-73fc-b8ae-e07bc47777fc"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/from-frames.ts",
+        "npm-packages/sandbox/src/highlight/highlight.ts",
+        "npm-packages/sandbox/src/pages.ts",
+        "npm-packages/sandbox/README.md"
+      ],
+      "created_at": "2026-11-19T07:25:13Z",
+      "updated_at": "2026-11-19T08:18:09Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T07:25:13Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 256,
+      "started_at": "2026-11-19T07:44:05Z",
+      "started_by": "claude:79612601",
+      "commit": "0ae5da92809441f11ac521d8ba1a32d2324dc002",
+      "code_reviews": [
+        {
+          "id": "01a1f2cd-29ca-7647-ad57-f6513e9729d5",
+          "ref": "CR-10"
+        }
+      ],
+      "review_requested_at": "2026-11-19T07:54:54Z",
+      "notes": [
+        {
+          "at": "2026-11-19T07:54:54Z",
+          "kind": "review",
+          "text": "CR-10: One highlighter for a page’s views",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:18:08Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-10).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:18:09Z",
+          "kind": "outcome",
+          "text": "One highlighter for a page’s views: WebKit’s skim from 4.2 s to 0.8 s blocked.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T07:54:54Z",
+          "to": "2026-11-19T08:18:08Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T08:18:09Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f2b1-fd0d-721c-bf49-5eda0057a136",
+      "name": "Code highlighting: Oniguruma where the page allows WebAssembly (host mode)",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "performance"
+      ],
+      "description": "WebKit's cost in highlighting is Shiki's JavaScript engine compiling a grammar's regexes the first time each runs: a 1.1 s frame for the first TypeScript block, and later long frames as new rules first match. With Oniguruma, as WebAssembly, the first tokenizing takes 30 ms and nothing after it is long: with one Shiki for the page, 83 ms blocked on opening and 10 ms over a skim, where the JavaScript engine has 1.2 s and 0.9 s (the spike CMD-252, [its README](spikes/highlight-perf/README.md), *shared + oniguruma*). In Chromium the two are as fast.\n\n## Change\n- In host mode the shared Shiki (the task before this one) uses Oniguruma (`@shikijs/engine-oniguruma`) when the page can compile WebAssembly, and the JavaScript engine, as today, when it can't: a page whose policy has no `'wasm-unsafe-eval'` refuses it, and highlighting must still work there.\n- The WebAssembly ships once, with the frames' files beside `highlight.js` (622 KB, 232 KB gzipped), loaded with the first code block; the site's check that Shiki ships once covers it.\n- `@compmd/vite`'s `cspFor` (`npm-packages/vite/src/csp.ts`) adds `'wasm-unsafe-eval'` to the host page's `script-src`, so a host that takes its policy from it gets Oniguruma; the docs say what it allows (compiling WebAssembly, in the host's own page, which runs the host's own code) and that a host may leave it out.\n- **The frames stay on the JavaScript engine:** their policy refuses WebAssembly, and whether it should allow it is a design of its own (its own task).\n\n## Tests\n- Unit: the engine chosen when WebAssembly compiles and when it is refused.\n- Browser (Chrome and WebKit, host mode): code highlighted under a policy with `'wasm-unsafe-eval'` and under one without, the same tokens.\n- `cspFor`'s tests; the hosting check and the Tauri example still pass (`cargo make tauri-check`).\n- Measured with the spike's page, before and after, in the task's note.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f2b1-fd0d-721c-bf49-5ed9548584bf"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/highlight/highlight.ts",
+        "npm-packages/sandbox/scripts/frames.ts",
+        "npm-packages/vite/src/csp.ts",
+        "npm-packages/sandbox/README.md",
+        "docs/hosting.md"
+      ],
+      "created_at": "2026-11-19T07:25:13Z",
+      "updated_at": "2026-11-19T08:52:59Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T07:25:13Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 257,
+      "started_at": "2026-11-19T08:18:12Z",
+      "started_by": "claude:79612601",
+      "commit": "d1dea32ae034ebca68aa0edcbef8198eb7d99331",
+      "code_reviews": [
+        {
+          "id": "01a1f2fb-b4ee-71b9-a099-c82d641a3ef7",
+          "ref": "CR-14"
+        }
+      ],
+      "review_requested_at": "2026-11-19T08:45:44Z",
+      "notes": [
+        {
+          "at": "2026-11-19T08:45:44Z",
+          "kind": "review",
+          "text": "CR-14: Oniguruma in host mode, where the page allows WebAssembly",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:52:58Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-14).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:52:59Z",
+          "kind": "outcome",
+          "text": "Oniguruma in host mode where the page compiles WebAssembly; WebKit opening from about 1.2 s to 0.25 s blocked.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T08:45:44Z",
+          "to": "2026-11-19T08:52:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T08:52:59Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f2b1-fd0d-721c-bf49-5edb17e6e4f3",
+      "name": "Design: WebAssembly in the frames, for code highlighting",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "performance",
+        "security"
+      ],
+      "description": "In frame mode the page's frame highlights its own code blocks, with Shiki's JavaScript engine, which in WebKit blocks for about a second on the first TypeScript block (the spike CMD-252, [its README](spikes/highlight-perf/README.md)). Oniguruma, as WebAssembly, doesn't; but the frames' policy refuses WebAssembly (`npm-packages/sandbox/build/policy.ts`: no `'wasm-unsafe-eval'`, `worker-src 'none'`), and a strict frame runs code from documents.\n\n## The design\nA design document in `docs/`, its decisions first, for the maintainer to decide. It answers:\n- What `'wasm-unsafe-eval'` in a strict frame's `script-src` lets a component's code do that JavaScript there can't: against each threat of [the sandbox's design](docs/running-components-in-the-sandbox.md) (T1 to T10), and spec §15's five rules. Stopping a component that runs too long (rule 5, T9) and timing side channels are looked at in particular.\n- The alternatives: the host's page tokenizing for its frames and sending tokens (after CMD-251, a highlighter gives tokens), a frame of its own for highlighting, a worker (`worker-src`), or staying with the JavaScript engine in frames, with what each costs and measures (the spike has the worker's numbers).\n- What changes in the frames' policies, the protocol and the spec's informative note on browsers, if anything.\n\nNo code. Its follow-up tasks are added once it is decided.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f0f9-76de-73fc-b8ae-e07bc47777fc"
+      ],
+      "files": [
+        "docs/README.md",
+        "npm-packages/sandbox/build/policy.ts"
+      ],
+      "created_at": "2026-11-19T07:25:13Z",
+      "updated_at": "2026-11-19T08:16:51Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T07:25:13Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "review": "blocker",
+      "number": 258,
+      "started_at": "2026-11-19T08:05:21Z",
+      "started_by": "claude:79612601",
+      "commit": "a3541795ea8d940ea2e0d6f200667897dbfc1c37",
+      "code_reviews": [
+        {
+          "id": "01a1f2d8-2491-732f-8283-85204fc820ea",
+          "ref": "CR-13"
+        }
+      ],
+      "review_requested_at": "2026-11-19T08:06:53Z",
+      "notes": [
+        {
+          "at": "2026-11-19T08:06:53Z",
+          "kind": "review",
+          "text": "CR-13: Design: WebAssembly in the frames",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:50Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-13).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T08:16:51Z",
+          "kind": "outcome",
+          "text": "Design accepted: WebAssembly in the frames; follow-up CMD-260.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T08:06:53Z",
+          "to": "2026-11-19T08:16:50Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T08:16:51Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f2b1-fd0d-721c-bf49-5edc8890af56",
+      "name": "Code highlighting: a block a task, those on screen first",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "performance"
+      ],
+      "description": "Each code block is tokenized as it renders, so a render with many blocks tokenizes them all in one frame. Tokenizing a block a task, those on screen first, bounds a frame to one block: in the spike CMD-252 ([its README](spikes/highlight-perf/README.md), the *sliced* variants) it took opening's last 83 ms blocked to 0 with Oniguruma, and the JavaScript engine's opening frame in WebKit from 1.2 s to 0.6 s (it can't split one block's first compile).\n\n## Change\n- The sandbox's highlighter queues the blocks it is asked for and tokenizes one a task, yielding to the page between them; a block on screen goes before one that isn't, and a block whose text changed or that is gone is dropped from the queue.\n- After CMD-251 a highlighter gives tokens and the renderer draws them, so the queue is the highlighter's own and the renderer needs no change.\n- A view's `settled` still waits for its blocks' highlighting, as today.\n\n## Tests\n- Unit: the order (on screen first), one block a task, a dropped block; a block of a newer text isn't drawn with older tokens.\n- Browser tests of code blocks as today, both modes.\n- Measured with the spike's page, before and after, in the task's note.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f2b1-fd0d-721c-bf49-5ed9548584bf",
+        "01a1f065-c028-7345-9484-b544d2ee9eab"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/highlight/highlight.ts",
+        "npm-packages/sandbox/README.md"
+      ],
+      "created_at": "2026-11-19T07:25:13Z",
+      "updated_at": "2026-11-19T09:31:03Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T07:25:13Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 259,
+      "blocks": [
+        {
+          "from": "2026-11-19T08:46:20Z",
+          "to": "2026-11-19T08:48:53Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-19T08:48:53Z",
+          "kind": "answer",
+          "text": "The queue can’t be the highlighter’s: since CMD-251 a highlighter gets only (code, language), not the block, so it can’t know what is on screen or gone. Proposed: the renderer queues the blocks of a document and asks the highlighter for one at a time, waiting for its tokens and drawing them before the next, a task apart; blocks an IntersectionObserver reports on screen first (no layout read); a changed or removed block dropped. Works for any highlighter, no contract change. OK? → Yes: the renderer queues the blocks, one at a time, on screen first by an IntersectionObserver, changed or removed blocks dropped; no contract change.; Highlighting isn’t part of settling today (drawn() doesn’t wait for it). Should a page’s drawn(), and so a view’s settled, now wait for its blocks’ tokens? Proposed: yes, so tests, printing and scrolling to a link see highlighted code. → Yes: drawn(), and so settled, waits for the blocks’ tokens.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T09:03:57Z",
+          "kind": "review",
+          "text": "CR-15: A block at a time, those on screen first",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T09:31:03Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-15).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T09:31:03Z",
+          "kind": "outcome",
+          "text": "A block at a time, on screen first; drawn() waits for highlighting. WebKit with Oniguruma: opening 84 ms blocked, skim 8 ms.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-19T08:48:54Z",
+      "started_by": "claude:79612601",
+      "commit": "3cc0eff4df666de83f9d14f531db18b6cabfb28f",
+      "code_reviews": [
+        {
+          "id": "01a1f30c-6298-72e2-960b-b2caf23680bf",
+          "ref": "CR-15"
+        }
+      ],
+      "review_requested_at": "2026-11-19T09:03:57Z",
+      "reviews": [
+        {
+          "from": "2026-11-19T09:03:57Z",
+          "to": "2026-11-19T09:31:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T09:31:03Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f2df-0550-7070-8958-7ecfa358d7e5",
+      "name": "Code highlighting: Oniguruma in the frames",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "performance",
+        "security"
+      ],
+      "description": "Builds [WebAssembly in the frames](docs/webassembly-in-the-frames.md) (accepted, decision 2 revised 2026-11-19): the frame documents allow compiling WebAssembly, and the highlighter uses Oniguruma except in Chromium, in the frames and in a host-mode page alike.\n\n## Change\n- `'wasm-unsafe-eval'` in both frame documents' `script-src` (`common` in `npm-packages/sandbox/src/build/policy.ts`), and nothing else in their policies; `policy.test.ts` says so.\n- **One rule for the engine** (`npm-packages/sandbox/src/highlight/highlight.ts`, `engineFor`): the JavaScript engine in Chromium, told by `navigator.userAgentData` (only Chromium's browsers have it; never the user agent string); Oniguruma elsewhere, where the page compiles WebAssembly; the JavaScript engine where it doesn't. The frames' runtime and `framesHighlight` both use it; `shikiHighlight({ webAssembly })` keeps its meaning for a host that calls it itself, with the same rule.\n- Spec §15's informative note on browsers gains one line: the frames allow WebAssembly, which reaches no more than their scripts; with its changelog entry under *Unreleased*. No rule changes.\n- The sandbox's design (`docs/running-components-in-the-sandbox.md`, Q3's table) names `'wasm-unsafe-eval'` in the first policy; the sandbox's README says which engine runs where.\n\n## Tests\n- Unit: the engine for each of Chromium, another browser, and a page that refuses WebAssembly.\n- Browser (Chrome and WebKit): a strict component that compiles and runs WebAssembly given `fetch` reaches no origin (T1); the frames' code blocks highlighted, light and dark, as today; the engine each browser runs (JavaScript in Chrome, Oniguruma in WebKit).\n- Measured on the spike's page: frame mode's first block in WebKit, before and after.\n\nThe cost per frame is measured already (the design's open point 1, 833e565).\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f2b1-fd0d-721c-bf49-5eda0057a136",
+        "01a1f2b1-fd0d-721c-bf49-5edb17e6e4f3"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/build/policy.ts",
+        "npm-packages/sandbox/src/build/policy.test.ts",
+        "npm-packages/sandbox/src/highlight/highlight.ts",
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "docs/running-components-in-the-sandbox.md",
+        "docs/webassembly-in-the-frames.md",
+        "npm-packages/sandbox/src/from-frames.ts",
+        "npm-packages/sandbox/src/frame/runtime.ts",
+        "npm-packages/sandbox/README.md"
+      ],
+      "created_at": "2026-11-19T08:14:24Z",
+      "updated_at": "2026-11-19T10:12:36Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T08:14:24Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 260,
+      "commit": "3c853f45e6862530c902d321d2546414480e0c51",
+      "blocks": [
+        {
+          "from": "2026-11-19T09:17:17Z",
+          "to": "2026-11-19T09:35:02Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-19T09:35:02Z",
+          "kind": "answer",
+          "text": "Oniguruma costs each frame about 85 ms, against about 30 ms for the JavaScript engine’s frames after the first; in WebKit it blocks less for a few frames, more from about 35 (docs/webassembly-in-the-frames.md, open point 1). Go on with A (frame mode has one frame per document), switch to B (the host’s page tokenizes for its frames), or A now with B as a task? → The JavaScript engine in Chromium (told by navigator.userAgentData), Oniguruma elsewhere, one rule for frames and host mode; B as CMD-262 in the backlog. Design decision 2 revised.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T09:45:50Z",
+          "kind": "review",
+          "text": "CR-16: Oniguruma in the frames, the JavaScript engine in Chromium",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T10:12:36Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-16).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T10:12:36Z",
+          "kind": "outcome",
+          "text": "Oniguruma in the frames, the JavaScript engine in Chromium; WebKit frame mode first block 660 ms to 56 ms.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-19T09:36:12Z",
+      "started_by": "claude:79612601",
+      "code_reviews": [
+        {
+          "id": "01a1f332-b998-770d-aaed-d866e39003ea",
+          "ref": "CR-16"
+        }
+      ],
+      "review_requested_at": "2026-11-19T09:45:50Z",
+      "reviews": [
+        {
+          "from": "2026-11-19T09:45:50Z",
+          "to": "2026-11-19T10:12:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T10:12:36Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f34b-d7aa-7785-bd1e-e697a34044a4",
+      "name": "Release 0.8.0",
+      "type": "infra",
+      "priority": "P1",
+      "description": "Release CompMD 0.8.0 as [releases](docs/releases.md) and `RELEASING.md` say: every npm package and the crates at one version. A minor version, since it breaks (below).\n\n## Before the tag\n- **The spec's revision:** the spec is dirty (§15's note, CMD-260), so `cargo make spec-revision` cuts `1.0-draft.16`, and `SPEC_VERSION` (crate and `@compmd/processor`) and the packages' READMEs name it.\n- **Every npm package's `repository.directory`** names its folder since CMD-246 (`npm-packages/blog`, `compmd-packs/mermaid`, …), not the old top-level one (`blog`): npm links to it.\n- **The new packages:** `@compmd/blog`, `@compmd/create-blog`, `@compmd/host` and `@comp-markdown/wireframe` are on npm as 0.0.0 placeholders, each with its trusted publisher; `@compmd/host` (`npm-packages/host-js`) is added to `release.yml` (its version check, its pack and its stage, in dependency order) and to `RELEASING.md`'s lists. The wireframe pack is released by `release-wireframe.yml` (`wireframe-v0.1.0`), within two days of its trusted publisher. Deprecate each placeholder once its first version is out.\n- **Release notes**, in each package's README version list:\n  - Breaking: a highlighter gives tokens, `(code, language) => lines`, and the renderer draws them (CMD-251); the frame protocol is version 5 (`lineHeights`, CMD-250), so a host's page and the frame documents it serves are upgraded together.\n  - New: a code block's lines are elements, with `view.lineHeights` and their boxes in `lines()` (CMD-250); one stylesheet per document and the colour scheme read only when needed, so many views in one page are cheap (CMD-253, CMD-255); one highlighter for a page's views (CMD-256); Oniguruma where the page compiles WebAssembly, outside Chromium, with `'wasm-unsafe-eval'` in `cspFor` and in the frames' policies (CMD-257, CMD-260); a block highlighted at a time, those on screen first, and `drawn()`/`settled` waiting for it (CMD-259).\n  - The repository's new layout (CMD-246) changes no package.\n- `cargo make ci` green on `main`, the Tauri check on Linux CI and `cargo make tauri-check` by hand on macOS.\n\n## The release\nThe version in every `package.json`, `crates/processor/Cargo.toml` and `crates/tauri/Cargo.toml` in one commit; the tag `v0.8.0`; the release workflow stages the npm packages and waits for the crates' approval.\n\nEvery push and every publish needs the user's go; the push order is the markdown-rs fork (if it changed), then `compmd`, with `--follow-tags` for the spec's tag.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f34e-94e0-75eb-921a-452c66f8215a"
+      ],
+      "files": [
+        "RELEASING.md",
+        "spec/CHANGELOG.md",
+        ".github/workflows/release.yml"
+      ],
+      "created_at": "2026-11-19T10:13:16Z",
+      "updated_at": "2026-11-19T16:27:30Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T10:13:16Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 263,
+      "notes": [
+        {
+          "at": "2026-11-19T10:16:16Z",
+          "kind": "note",
+          "text": "Found while preparing it: every npm package’s `repository.directory` still names the folder before CMD-246 (`blog`, not `npm-packages/blog`): fix before the tag. New on npm: `@compmd/blog`, `@compmd/create-blog`, `@compmd/host`, `@comp-markdown/wireframe` (0.0.0 placeholders by hand first); `@compmd/host` isn’t in `release.yml`, and the wireframe pack has no release workflow yet. No new crates.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T15:17:32Z",
+          "kind": "failure",
+          "text": "lease expired (claude:79612601)"
+        },
+        {
+          "at": "2026-11-19T16:26:21Z",
+          "kind": "review",
+          "text": "CR-18: Release 0.8.0",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T16:26:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-18 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-19T16:27:30Z",
+          "kind": "outcome",
+          "text": "0.8.0 released (CR-18). Left to the maintainer: deprecating the four 0.0.0 placeholders.",
+          "by": "claude:79612601"
+        }
+      ],
+      "commit": "4afcc8fe8a22e5dc2ca4c9c8ee020c230f13b107",
+      "started_at": "2026-11-19T15:17:43Z",
+      "started_by": "claude:79612601",
+      "code_reviews": [
+        {
+          "id": "01a1f4a1-67f1-70a4-b6e8-94081df25518",
+          "ref": "CR-18"
+        }
+      ],
+      "review_requested_at": "2026-11-19T16:26:21Z",
+      "reviews": [
+        {
+          "from": "2026-11-19T16:26:21Z",
+          "to": "2026-11-19T16:26:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T16:27:30Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f34e-94e0-75eb-921a-452c66f8215a",
+      "name": "Before 0.8.0: the website, the playground, the spec and the guides, checked against what changed",
+      "type": "docs",
+      "priority": "P1",
+      "description": "Before the 0.8.0 release (CMD-263), go through what readers see and list what is missing or out of date since 0.7.1, then fix it or add a task for it. With the user: what to change is theirs to decide.\n\n## What changed since 0.7.1\n- A code block's lines are elements, with `view.lineHeights` and their boxes in `lines()`; the frame protocol is version 5 (CMD-250).\n- A highlighter gives tokens, and the renderer draws them, a block at a time, those on screen first; `drawn()` and `settled` wait for it (CMD-251, CMD-259).\n- Many views in one page: one stylesheet per document, the colour scheme read only when needed, one highlighter for a page's views (CMD-253, CMD-255, CMD-256).\n- Oniguruma where the page compiles WebAssembly, outside Chromium; `'wasm-unsafe-eval'` in `cspFor` and in the frames' policies; the spec's §15 note (CMD-257, CMD-258, CMD-260).\n- The repository's new layout (CMD-246).\n\n## What to check\n- **The landing page:** what it says about safety, speed and hosting; its install line and snippets.\n- **The playground:** code blocks highlighted in both modes and both schemes, in Chrome and Safari; nothing slower.\n- **The spec page:** §15's note shows; the draft's revision and changelog.\n- **The guides:** the Developer's Guide's chapters on rendering, highlighting, hosting, the policy and Tauri (a host's own highlighter now returns tokens; `cspFor`'s `'wasm-unsafe-eval'`; `lineHeights`); the Author's Guide where it shows code blocks; their examples still tested; the PDFs build.\n- **Links** to files that moved with the new layout.\n\n## Outcome\nThe list of what was found, each fixed here or in a task of its own, in the task's note.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f2df-0550-7070-8958-7ecfa358d7e5"
+      ],
+      "files": [
+        "website/",
+        "guides/",
+        "spec/compmd-spec-v1.md"
+      ],
+      "created_at": "2026-11-19T10:16:15Z",
+      "updated_at": "2026-11-19T10:43:33Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-19T10:16:15Z"
+        }
+      ],
+      "sprint": "Rendering optimizations",
+      "number": 264,
+      "started_at": "2026-11-19T10:25:56Z",
+      "started_by": "claude:79612601",
+      "commit": "f33a23fd75f2778331ca6ae01b35bd5c66bf5934",
+      "code_reviews": [
+        {
+          "id": "01a1f366-a672-7145-90dd-d970aeefa9f4",
+          "ref": "CR-17"
+        }
+      ],
+      "review_requested_at": "2026-11-19T10:42:33Z",
+      "notes": [
+        {
+          "at": "2026-11-19T10:42:33Z",
+          "kind": "review",
+          "text": "CR-17: Before 0.8.0: the landing page, the guides and the link check",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T10:43:33Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (CR-17); the playground checked by hand in Safari and Chrome.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T10:43:33Z",
+          "kind": "outcome",
+          "text": "Landing page links and lists, the Developer’s Guide (chapters 5, 7, 8, 11), and the link check reading Svelte; the playground checked by hand.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T10:42:33Z",
+          "to": "2026-11-19T10:43:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-19T10:43:33Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f58e-3f17-745f-a6cf-bb3826b73142",
+      "name": "Design: the host's code highlighter, in both page modes",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "highlighting",
+        "security"
+      ],
+      "description": "A design, decisions first, reviewed with the user before CMD-262 builds it: the sandbox takes the code highlighter from its host, in both page modes, with Shiki staying the default.\n\n## Why\n- A host whose editor highlights with its own engine (Lezer, for one) wants the same colours in its rendered pages, and languages Shiki doesn't ship.\n- WebKit's cost: about a second on a first TypeScript block with the JavaScript engine, 60 ms with Oniguruma plus its 230 KB chunk, and about 85 ms per frame to compile Oniguruma (the open point of [WebAssembly in the frames](docs/webassembly-in-the-frames.md)).\n- Today the renderer takes tokens from any highlighter (`CodeHighlighter`), but the sandbox has no option: its frames and host-mode pages always use its own Shiki, and only `createPage` lets a host choose, without the sandbox.\n\n## Decide\n- **The option:** its name and type; in host mode a function, `(code, language) => lines`.\n- **Frame mode, (b):** the frame sends a block's text to the host's page, which highlights it and sends the tokens back; only data crosses, and the frames' code stays fixed. Why not (a), a highlighter module the host names by URL, loaded into the frames.\n- **The messages** of the frame protocol's next version: a frame's request for a block's tokens and the answer; the host's page answers only blocks of trees it sent that frame, as it does for images, so a frame can't make it tokenize anything else.\n- **A host that never answers:** a time limit, after which the block keeps its text, so `settled()` doesn't hang.\n- **The threats:** grammars running on untrusted text in the host's realm (as in host mode already), a frame's highlighting waiting on the host's thread, tokens that aren't the block's text (the renderer keeps the text).\n- **Shiki as the default, explained in full with examples, comparisons and measurements:** the default staying in each frame (as today) against the default moving to the host's page through the same messages. For each: what a page of one frame, of ten and of many frames costs in Chrome and WebKit (first block, a page's worth of blocks, memory), what each frame then needs (`'wasm-unsafe-eval'`, the 230 KB chunk), and worked examples of a page in each mode. Measured, as the [highlighting spike](spikes/highlight-perf/README.md) measured, not estimated.\n- Batching blocks in one round trip, if the measurements ask for it.\n\n## Result\nA section of [the frame protocol](docs/sandbox-protocol.md) and of [running components in the sandbox](docs/running-components-in-the-sandbox.md) (or a design of its own, linked from both), reviewed with the user.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/sandbox-protocol.md",
+        "docs/running-components-in-the-sandbox.md",
+        "docs/webassembly-in-the-frames.md",
+        "spikes/highlight-perf/"
+      ],
+      "created_at": "2026-11-19T20:45:02Z",
+      "updated_at": "2026-11-20T06:52:18Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs & Blog",
+          "from": "2026-11-19T20:45:02Z"
+        }
+      ],
+      "sprint": "Packs & Blog",
+      "number": 267,
+      "started_at": "2026-11-19T20:45:21Z",
+      "started_by": "claude:79612601",
+      "commit": "f134fcce6fd50b3a4220eb64e87892b8a5cf4367",
+      "code_reviews": [
+        {
+          "id": "01a1f597-d1bf-7045-991e-3cca1132f76c",
+          "ref": "CR-21"
+        }
+      ],
+      "review_requested_at": "2026-11-19T20:55:30Z",
+      "notes": [
+        {
+          "at": "2026-11-19T20:55:30Z",
+          "kind": "review",
+          "text": "CR-21: The host’s code highlighter, and where the default Shiki runs",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-19T21:58:23Z",
+          "kind": "note",
+          "text": "Approved: in CR-21 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-20T06:52:18Z",
+          "kind": "outcome",
+          "text": "Approved in CR-21: docs/host-highlighter.md; the build is CMD-262.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-19T20:55:30Z",
+          "to": "2026-11-19T21:58:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-20T06:52:18Z",
       "completed_by": "claude:79612601"
     }
   ]
