@@ -8795,20 +8795,18 @@
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef68304fc5f",
-      "name": "Blog: CompMD in VS Code and Zed",
+      "name": "Blog: CompMD in VS Code",
       "type": "docs",
       "priority": "P2",
       "labels": [
         "website"
       ],
-      "description": "A post on writing CompMD in VS Code and Zed: the extensions, highlighting, the preview, and the language server's templates, formatter and refactorings, with screenshots. Written as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
+      "description": "A post on writing CompMD in VS Code: the extension (`comp-markdown.compmd`, on the Marketplace), highlighting, the document drawn in place, the preview, and the language server's templates, formatter and refactorings, with screenshots. Written as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published.\n\nSplit by the maintainer (2026-12-04): Zed gets a post of its own once its listing is merged (the Zed post task, after the listing's follow-up).\n\nPublishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
       "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f60d5336b0",
-        "01a1ebb5-4120-7007-85a3-68f99f7e17b0",
-        "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
         "01a23b47-4d0b-76b5-a917-ed45b6eb29cd"
       ],
       "files": [
@@ -23846,7 +23844,7 @@
     },
     {
       "id": "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
-      "name": "Submit the Zed extension to Zed's extension registry",
+      "name": "Prepare and submit the Zed extension to Zeds extension registry",
       "type": "infra",
       "priority": "P2",
       "labels": [
@@ -23855,7 +23853,7 @@
       "description": "Done with the maintainer (asked 2026-12-03): `comp-markdown/zed-compmd` (CMD-28) listed in Zed's extensions, by a pull request to `zed-industries/extensions`, after its [prerequisites](https://zed.dev/docs/extensions/publishing/prerequisites) are met.\n\n## Before submitting (changes in `editors/zed/`, published again)\n- **CEL as an injected language only**: the prerequisites take *only the language your extension targets, and its dialects*. CEL is CompMD's expression language, but a *CEL* language with `path_suffixes = [\"cel\"]` would claim `.cel` files: make it `hidden`, with no suffixes, as *CompMD-Inline* is.\n- **The README's links**: `../../docs/editor-support.md` and the test scripts' paths are this repository's; in `zed-compmd` they break. Absolute links to `comp-markdown/compmd`, and the *Check* and *Try it* sections said to run from it.\n- **The grammars at v0.3.0** (the release with `@compmd/textmate`) once it is out, in `extension.toml`'s `rev`.\n- **Authors** in the form Zed's example has (`Name <email>`), if the maintainer wants a contact there.\n- Already met: the ID `compmd` (kebab-case, no `zed` or `extension`, the language's name); the Apache 2.0 `LICENSE` at the extension's root; the language server downloaded or found on the `PATH`, never bundled; files only in the extension's work folder; a grammar in `extension.toml` for each language; Rust only for the language server.\n\n## Submitting, together\n1. Install it as a dev extension at the commit to submit, and try it (`cargo make zed-interactive`): the prerequisites ask for it to be tested in Zed at that commit.\n2. A fork of `zed-industries/extensions` (on the maintainer's personal account, as the guide recommends); `git submodule add https://github.com/comp-markdown/zed-compmd.git extensions/compmd` (HTTPS, a commit on `main`).\n3. `extensions.toml`: `[compmd]` with `submodule = \"extensions/compmd\"` and `version` the one in `extension.toml` at that commit; `pnpm sort-extensions`.\n4. The pull request: one extension; answer review within 3 weeks.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
       ],
@@ -23865,7 +23863,7 @@
         "editors/zed/extension.toml"
       ],
       "created_at": "2026-12-03T05:46:19Z",
-      "updated_at": "2026-12-04T09:40:15Z",
+      "updated_at": "2026-12-04T10:16:12Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23925,14 +23923,15 @@
         }
       ],
       "review_requested_at": "2026-12-04T09:40:15Z",
-      "review_state": "waiting",
       "reviews": [
         {
           "from": "2026-12-04T09:40:15Z",
           "to": "2026-12-04T10:15:58Z",
           "outcome": "approved"
         }
-      ]
+      ],
+      "completed_at": "2026-12-04T10:16:12Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23afd-e051-75c6-8c6d-515b354e61e8",
@@ -24205,14 +24204,14 @@
       "description": "Asked by the maintainer (2026-12-04). Zed's extension registry builds grammars with the extension CLI its CI pins, whose wasi-sdk has clang 19.1.5. Compiling `tree-sitter/compmd`'s parser to WebAssembly with it takes 100 s and 6.3 GB, against 1.5 s and 350 MB with clang 23, so Zed's 8 GB runner kills it and [zed-industries/extensions#8563](https://github.com/zed-industries/extensions/pull/8563) can't pass its `package` check. The generated `ts_lex` is one function of about 31,000 lines in both `compmd` and `compmd-inline`; [tree-sitter#3496](https://github.com/tree-sitter/tree-sitter/issues/3496) traced the same blowup to character classes with exceptions.\n\n## Change\n- Find the tokens that make clang 19 blow up (measure each change: regenerate, compile with wasi-sdk 24, peak memory), and change the grammars so they compile in well under the runner's memory, keeping what they parse (the corpus tests and the shared cases pass).\n- A check in `comp-markdown/compmd-grammars` that compiles each tree-sitter grammar with wasi-sdk 24's clang and fails above a memory budget, so it can't come back.\n- Release the grammars, point `editors/zed/extension.toml` and the other editors' pins at it, publish `zed-compmd`, and move the submission's submodule to it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "grammars/compmd-grammars",
         "editors/zed/extension.toml"
       ],
       "created_at": "2026-12-04T09:54:09Z",
-      "updated_at": "2026-12-04T09:54:13Z",
+      "updated_at": "2026-12-04T10:13:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24251,7 +24250,71 @@
           "to": "2026-12-04T10:13:32Z",
           "outcome": "approved"
         }
-      ]
+      ],
+      "commit": "1e4c40896c62bb7ef05f38fdf747c143d6d636f9",
+      "code_reviews": [
+        {
+          "id": "01a2408a-8d03-733f-bed0-90d915d759a9",
+          "ref": "CR-315"
+        }
+      ],
+      "review_requested_at": "2026-12-04T10:12:31Z",
+      "completed_at": "2026-12-04T10:13:41Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2408d-45b5-74ef-98d1-3f925c17c0a2",
+      "name": "Follow up the Zed extension's listing until it is merged",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Split from CMD-541 by the maintainer (2026-12-04). The extension is submitted to Zed's registry: [zed-industries/extensions#8563](https://github.com/zed-industries/extensions/pull/8563), from the maintainer's fork (`hakanserce/extensions`, branch `add-compmd`), its submodule at `zed-compmd` b4873ad (grammars v0.4.1). All its checks pass.\n\n## Steps\n- Follow the PR until Zed's maintainers merge it. Zed closes a PR whose feedback goes unanswered for 3 weeks.\n- The maintainer writes every comment and reply ([AI_POLICY.md](https://github.com/zed-industries/extensions/blob/main/AI_POLICY.md)); changes they ask for are made here, in `editors/zed/`, published to `zed-compmd`, and the submodule moved on the branch.\n- If the reviewers object to the server attaching to Markdown, drop `\"Markdown\"` from `editors/zed/extension.toml` (CMD-541's note).\n- Once merged: check that CompMD installs from Zed's extensions, and say so in `editors/zed/README.md` (*Install*).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a23a70-79c8-7625-94ae-fd3ea7adcdee"
+      ],
+      "files": [],
+      "created_at": "2026-12-04T10:15:29Z",
+      "updated_at": "2026-12-04T10:15:29Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-04T10:15:29Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "with": "user",
+      "number": 547
+    },
+    {
+      "id": "01a2408d-45b5-74ef-98d1-3f938b9caa5a",
+      "name": "Blog: CompMD in Zed",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Split from CMD-341 by the maintainer (2026-12-04). A post on writing CompMD in Zed, once its extension installs from Zed's extensions: the extension, highlighting and injections, the language server's diagnostics, hover, code actions and the preview, Markdown files too, with screenshots. Written as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2408d-45b5-74ef-98d1-3f925c17c0a2"
+      ],
+      "files": [
+        "website/blog/"
+      ],
+      "created_at": "2026-12-04T10:15:29Z",
+      "updated_at": "2026-12-04T10:15:29Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 548
     }
   ]
 }
