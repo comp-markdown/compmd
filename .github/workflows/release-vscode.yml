@@ -1,0 +1,123 @@
+# The VS Code extension's releases (editors/vscode/README.md, *Publishing*): a tag `vscode-v<version>`, the version in
+# editors/vscode/package.json, packages the extension once per platform with the `compmd-lsp` release its `compmdLsp`
+# names, and publishes the six packages to the VS Code Marketplace and to Open VSX, each once the author approves it in
+# its environment. Run by hand, it is a dry run: it checks and packages, and publishes nothing.
+#
+# The build runs the extension's dependencies' scripts, so it has no `id-token` and no secret: it uploads the packages,
+# and each publishing job, with no checkout of the repository and no install of its dependencies, downloads them and
+# publishes them (as release.yml does, audit S25). The Marketplace's trusted publishing names this workflow and the
+# environment `vscode-marketplace`; Open VSX takes the token `OVSX_TOKEN` of the environment `open-vsx` until its trusted
+# publishing, which needs the namespace's verified owner, replaces it.
+name: Release the VS Code extension
+
+on:
+  push:
+    tags: ["vscode-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, and none cut off halfway.
+concurrency:
+  group: release-vscode
+  cancel-in-progress: false
+
+env:
+  VSCE: "@vscode/vsce@4.1.0"
+  OVSX: "ovsx@1.4.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      node: ${{ steps.node.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The extension's grammar comes from compmd-grammars.
+          submodules: recursive
+      - uses: ./.github/actions/setup
+      - run: pnpm install --frozen-lockfile
+      # A tag names the version the extension's manifest has.
+      - name: The tag is the extension's version
+        if: github.event_name == 'push'
+        run: test "vscode-v$(jq -r .version editors/vscode/package.json)" = "$GITHUB_REF_NAME"
+      - run: pnpm --dir editors/vscode lint
+      - run: pnpm --dir editors/vscode test
+      - run: pnpm --dir editors/vscode build
+      # The language server the extension ships: the release its manifest names, each binary checked by its sum.
+      - name: The language server's binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .compmdLsp editors/vscode/package.json)
+          mkdir "$RUNNER_TEMP/lsp"
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/lsp" --pattern "compmd-lsp-$version-*" --pattern SHA256SUMS
+          (cd "$RUNNER_TEMP/lsp" && sha256sum --check SHA256SUMS)
+      - name: Package, one per platform
+        run: |
+          version=$(jq -r .compmdLsp editors/vscode/package.json)
+          lsp="$RUNNER_TEMP/lsp/compmd-lsp-$version"
+          node editors/vscode/scripts/package.ts darwin-arm64 "$lsp-aarch64-apple-darwin"
+          node editors/vscode/scripts/package.ts darwin-x64 "$lsp-x86_64-apple-darwin"
+          node editors/vscode/scripts/package.ts linux-arm64 "$lsp-aarch64-unknown-linux-musl"
+          node editors/vscode/scripts/package.ts linux-x64 "$lsp-x86_64-unknown-linux-musl"
+          node editors/vscode/scripts/package.ts win32-arm64 "$lsp-aarch64-pc-windows-msvc.exe"
+          node editors/vscode/scripts/package.ts win32-x64 "$lsp-x86_64-pc-windows-msvc.exe"
+      # The Node the publishing jobs run on, as package.json's devEngines names it.
+      - id: node
+        run: echo "version=$(jq -r .devEngines.runtime.version package.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vsix
+          path: editors/vscode/*.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only this job can prove to the Marketplace that it is this workflow: it runs nothing of the repository's, and its
+  # one tool is installed without its install scripts.
+  marketplace:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    environment: vscode-marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+          path: ${{ runner.temp }}/vsix
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ needs.build.outputs.node }}
+      - run: npm install --global --ignore-scripts "$VSCE"
+      # A version the Marketplace has is skipped, so a run that stopped halfway can run again.
+      - name: Publish
+        working-directory: ${{ runner.temp }}/vsix
+        run: vsce publish --oidc --skip-duplicate --packagePath ./*.vsix
+
+  # The same packages to Open VSX, with the environment's token.
+  open-vsx:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    environment: open-vsx
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+          path: ${{ runner.temp }}/vsix
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ needs.build.outputs.node }}
+      - run: npm install --global --ignore-scripts "$OVSX"
+      - name: Publish
+        working-directory: ${{ runner.temp }}/vsix
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_TOKEN }}
+        run: ovsx publish --skip-duplicate --packagePath ./*.vsix

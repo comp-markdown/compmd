@@ -86,10 +86,24 @@ pnpm --dir editors/vscode lint     # the type check
 
 ## Publishing
 
-One package per platform, with that platform's `compmd-lsp` in it, which the Marketplace and Open VSX take per
-platform (editor-support.md, decision 9): `node scripts/package.ts <target> <compmd-lsp binary>`, after the build,
-writes the `.vsix`. The extension is developed here; `comp-markdown/vscode-compmd` is this folder's history split out,
-pushed with the maintainer's go. Publishing to the Marketplace and Open VSX is the maintainer's step.
+The extension is published as `comp-markdown.compmd`, on the VS Code Marketplace and on Open VSX, one package per
+platform with that platform's `compmd-lsp` in it: the release of `compmd-lsp` that `package.json`'s `compmdLsp`
+names. `node scripts/package.ts <target> <compmd-lsp binary>`, after the build, writes one package.
+
+A release is a tag `vscode-v<version>`, the version in `package.json`, in `comp-markdown/compmd`:
+`.github/workflows/release-vscode.yml` checks and builds the extension, downloads `compmdLsp`'s six binaries from its
+GitHub release and checks them against its `SHA256SUMS`, packages them, and publishes the six packages to the
+Marketplace (by its trusted publishing, the environment `vscode-marketplace`) and to Open VSX (with the token of the
+environment `open-vsx`), each once the maintainer approves its environment. Run by hand, the workflow is a dry run.
+Version 0.1.0 was uploaded by hand.
+
+The extension is developed here; `comp-markdown/vscode-compmd` is this folder's history split out, pushed with the
+maintainer's go:
+
+```sh
+git subtree split --prefix=editors/vscode --branch vscode-compmd
+git push git@github.com:comp-markdown/vscode-compmd.git vscode-compmd:main
+```
 
 ## License
 
