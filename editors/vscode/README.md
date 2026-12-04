@@ -93,9 +93,9 @@ names. `node scripts/package.ts <target> <compmd-lsp binary>`, after the build, 
 A release is a tag `vscode-v<version>`, the version in `package.json`, in `comp-markdown/compmd`:
 `.github/workflows/release-vscode.yml` checks and builds the extension, downloads `compmdLsp`'s six binaries from its
 GitHub release and checks them against its `SHA256SUMS`, packages them, and publishes the six packages to the
-Marketplace (by its trusted publishing, the environment `vscode-marketplace`) and to Open VSX (with the token of the
-environment `open-vsx`), each once the maintainer approves its environment. Run by hand, the workflow is a dry run.
-Version 0.1.0 was uploaded by hand.
+Marketplace and to Open VSX, each by its trusted publishing (the environments `vscode-marketplace` and `open-vsx`), each
+once the maintainer approves its environment. Run by hand, the workflow is a dry run. Version 0.1.0 was uploaded by
+hand.
 
 The extension is developed here; `comp-markdown/vscode-compmd` is this folder's history split out, pushed with the
 maintainer's go:

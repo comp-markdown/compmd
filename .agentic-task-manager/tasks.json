@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 547,
+    "next_number": 549,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -8804,7 +8804,7 @@
       "description": "A post on writing CompMD in VS Code and Zed: the extensions, highlighting, the preview, and the language server's templates, formatter and refactorings, with screenshots. Written as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f60d5336b0",
         "01a1ebb5-4120-7007-85a3-68f99f7e17b0",
@@ -8815,7 +8815,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-03T09:41:35Z",
+      "updated_at": "2026-12-04T10:17:05Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -8839,8 +8839,25 @@
           "kind": "handoff",
           "text": "Waits for the extensions to be installable (CMD-541 Zed, CMD-543 VS Code): the post tells readers to install them.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T10:17:05Z",
+          "kind": "review",
+          "text": "CR-316: The VS Code post, drafted",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-04T10:15:44Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "d8facb622c90b3c92a2ad1d942bd36ffa69b4245",
+      "code_reviews": [
+        {
+          "id": "01a2408e-bbf4-7299-aa7b-116f7fb9f801",
+          "ref": "CR-316"
+        }
+      ],
+      "review_requested_at": "2026-12-04T10:17:05Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef71a97a56a",
@@ -23878,6 +23895,24 @@
           "kind": "review",
           "text": "CR-314: The Zed extension, ready for Zed’s registry, and submitted",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T10:15:39Z",
+          "kind": "note",
+          "text": "Split by the maintainer (2026-12-04): this task is the extension prepared and submitted ([#8563](https://github.com/zed-industries/extensions/pull/8563), all checks passing after CMD-546). Following the PR until it is merged is CMD-547; the Zed post is CMD-548.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T10:15:58Z",
+          "kind": "note",
+          "text": "Approved: in CR-314 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-04T10:16:12Z",
+          "kind": "outcome",
+          "text": "Zed extension prepared (grammars v0.4.1, CEL hidden, absolute links, authors) and submitted as zed-industries/extensions#8563, all checks passing (CR-314); the merge is followed in CMD-547",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-04T08:48:03Z",
@@ -23890,7 +23925,14 @@
         }
       ],
       "review_requested_at": "2026-12-04T09:40:15Z",
-      "review_state": "waiting"
+      "review_state": "waiting",
+      "reviews": [
+        {
+          "from": "2026-12-04T09:40:15Z",
+          "to": "2026-12-04T10:15:58Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a23afd-e051-75c6-8c6d-515b354e61e8",
@@ -24133,11 +24175,11 @@
       "description": "The extension `comp-markdown.compmd` isn't listed on Open VSX: the namespace `comp-markdown` exists but holds no extension, and its manual 0.1.0 upload never appeared. The maintainer claimed the namespace on 2026-12-04, with a commit in `comp-markdown/vscode-compmd` as evidence: [EclipseFdn/open-vsx.org#16725](https://github.com/EclipseFdn/open-vsx.org/issues/16725).\n\n## Steps\n- Follow the claim until Eclipse's staff decide it; answer their questions.\n- Once the namespace is owned: check whether 0.1.0 is listed (`https://open-vsx.org/api/comp-markdown/compmd`); if not, upload it again, or let the first `vscode-v*` release publish it (the `open-vsx` job of `.github/workflows/release-vscode.yml`).\n- With a verified namespace, see whether Open VSX's trusted publishing can replace the environment's `OVSX_TOKEN` ([docs/releases.md](docs/releases.md), decision 11).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-04T09:21:13Z",
-      "updated_at": "2026-12-04T09:21:13Z",
+      "updated_at": "2026-12-04T23:41:03Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24148,7 +24190,9 @@
       ],
       "sprint": "Editors 2: VS Code and Zed",
       "with": "user",
-      "number": 545
+      "number": 545,
+      "started_at": "2026-12-04T23:41:03Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24079-bc12-71d7-a4e5-95409445c368",
@@ -24180,7 +24224,34 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 546,
       "started_at": "2026-12-04T09:54:13Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "notes": [
+        {
+          "at": "2026-12-04T10:12:31Z",
+          "kind": "review",
+          "text": "CR-315: Grammars clang 19 compiles to WebAssembly within Zed’s runner",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T10:13:32Z",
+          "kind": "note",
+          "text": "Approved: in CR-315 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-04T10:13:41Z",
+          "kind": "outcome",
+          "text": "Grammars v0.4.1: string_content stops at &, lexers a quarter the size; clang 19 compiles each in ~1 GB; CI budget check with wasi-sdk 24; Zed PR #8563 package passes (CR-315)",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-04T10:12:31Z",
+          "to": "2026-12-04T10:13:32Z",
+          "outcome": "approved"
+        }
+      ]
     }
   ]
 }
