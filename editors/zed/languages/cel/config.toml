@@ -1,6 +1,7 @@
 name = "CEL"
 grammar = "cel"
-path_suffixes = ["cel"]
+path_suffixes = []
+hidden = true
 line_comments = ["// "]
 brackets = [
   { start = "(", end = ")", close = true, newline = false },
