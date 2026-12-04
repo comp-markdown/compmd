@@ -24174,11 +24174,11 @@
       "description": "The extension `comp-markdown.compmd` isn't listed on Open VSX: the namespace `comp-markdown` exists but holds no extension, and its manual 0.1.0 upload never appeared. The maintainer claimed the namespace on 2026-12-04, with a commit in `comp-markdown/vscode-compmd` as evidence: [EclipseFdn/open-vsx.org#16725](https://github.com/EclipseFdn/open-vsx.org/issues/16725).\n\n## Steps\n- Follow the claim until Eclipse's staff decide it; answer their questions.\n- Once the namespace is owned: check whether 0.1.0 is listed (`https://open-vsx.org/api/comp-markdown/compmd`); if not, upload it again, or let the first `vscode-v*` release publish it (the `open-vsx` job of `.github/workflows/release-vscode.yml`).\n- With a verified namespace, see whether Open VSX's trusted publishing can replace the environment's `OVSX_TOKEN` ([docs/releases.md](docs/releases.md), decision 11).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-04T09:21:13Z",
-      "updated_at": "2026-12-04T23:41:03Z",
+      "updated_at": "2026-12-04T23:52:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24191,7 +24191,44 @@
       "with": "user",
       "number": 545,
       "started_at": "2026-12-04T23:41:03Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "a3053895e2f8d0a6380c223380cf546acc9462cb",
+      "code_reviews": [
+        {
+          "id": "01a24375-a1b7-756f-964b-4280cc02cd9f",
+          "ref": "CR-317"
+        }
+      ],
+      "review_requested_at": "2026-12-04T23:48:32Z",
+      "notes": [
+        {
+          "at": "2026-12-04T23:48:32Z",
+          "kind": "review",
+          "text": "CR-317: Open VSX: the namespace granted, and trusted publishing",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T23:51:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-317 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-04T23:52:01Z",
+          "kind": "outcome",
+          "text": "Open VSX namespace granted; 0.1.0 listed, verified; release workflow publishes there by trusted publishing (CR-317). After the first vscode-v release publishes, delete OVSX_TOKEN.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-04T23:48:32Z",
+          "to": "2026-12-04T23:51:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-04T23:52:01Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24079-bc12-71d7-a4e5-95409445c368",
