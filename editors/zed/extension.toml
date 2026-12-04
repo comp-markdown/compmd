@@ -3,7 +3,7 @@ name = "CompMD"
 description = "CompMD, Markdown with components: the tree-sitter grammars with their highlights and injections, and the language server, compmd-lsp."
 version = "0.1.0"
 schema_version = 1
-authors = ["The CompMD authors"]
+authors = ["The CompMD authors <support@compmd.dev>"]
 repository = "https://github.com/comp-markdown/zed-compmd"
 
 # The grammars of comp-markdown/compmd-grammars, at its release v0.4.0.
