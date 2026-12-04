@@ -25120,7 +25120,7 @@
       "description": "Split off from CMD-25 by the maintainer (2026-12-03): the extension is built and approved (CR-310); this publishes it.\n\n## Steps\n\n- Create `comp-markdown/vscode-compmd` (empty, public) with `gh`, and push `editors/vscode/`'s history to it (`git subtree split`, as `zed-compmd`), on the maintainer's go.\n- After the implementation's release that holds the server changes the extension needs (`compmd/blocks`' grammars, the wider legend: v0.16.0), package one `.vsix` per platform with that release's `compmd-lsp` (`node scripts/package.ts <target> <binary>`).\n- The maintainer publishes them to the VS Code Marketplace and Open VSX: their step.\n\nCheck each registry's publishing prerequisites first (the publisher, its verification, any review), and say if one is gated.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f60d5336b0"
       ],
@@ -25128,7 +25128,7 @@
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-03T09:40:58Z",
-      "updated_at": "2026-12-03T09:48:04Z",
+      "updated_at": "2026-12-04T03:55:20Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25147,7 +25147,10 @@
           "text": "Prerequisites (2026-12-03): no age/stars/review gate. Marketplace: create publisher comp-markdown by hand, publish within 60 days; first version uploaded by hand, then Trusted Publishing from Actions (vsce --oidc; global PATs end Dec 2026–Jan 2027); verified badge after 6 months. Needs a PNG icon ≥128px. Open VSX: eclipse.org account + publisher agreement + token; owning the namespace needs a 12-month-old GitHub ID.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "commit": "b45f7796a5629d50c576fece2b926327fee3c4d9",
+      "started_at": "2026-12-04T03:55:20Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23b7d-6a6e-70d5-b6cd-2725cf3e6a6d",

@@ -1,0 +1,11 @@
+# What a .vsix holds: the manifest and its files, the bundle the build writes (its dependencies inside it), the grammar,
+# and a platform's server. Sources, tests and scripts stay out.
+**
+!package.json
+!README.md
+!LICENSE
+!icon.png
+!language-configuration.json
+!dist/**
+!syntaxes/**
+!server/**

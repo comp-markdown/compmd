@@ -1,7 +1,7 @@
 # CompMD for VS Code
 
 `vscode-compmd`, the [VS Code](https://code.visualstudio.com) extension for [CompMD](https://compmd.dev), Markdown with
-components ([editor support](../../docs/editor-support.md), decision 6):
+components ([editor support](https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md), decision 6):
 
 - **The language** *CompMD* for `.comp.md` files, coloured by CompMD's TextMate grammar (`@compmd/textmate`, from
   [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars)). YAML and TOML frontmatter, JSON
@@ -9,10 +9,10 @@ components ([editor support](../../docs/editor-support.md), decision 6):
 - **The language server**, `compmd-lsp`: diagnostics, completion, hover, signature help, go to definition, rename,
   symbols, folding, formatting, semantic tokens and code actions, the refactorings among them.
 - **A pack's own grammars**: a block a pack renders (a ```` ```mermaid ```` block, with `@comp-markdown/mermaid`) is
-  coloured by the grammar the pack ships (`compmd.languages`, [content languages](../../docs/content-languages.md)),
+  coloured by the grammar the pack ships (`compmd.languages`, [content languages](https://github.com/comp-markdown/compmd/blob/main/docs/content-languages.md)),
   merged into the server's semantic tokens.
 - **The preview in the browser**: the button in the editor's title bar, or *CompMD: Open Preview in the Browser*.
-- **The document drawn in place** ([a document drawn in the editor](../../docs/editor-rendering.md)), below.
+- **The document drawn in place** ([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md)), below.
 - **Markdown files too**, below.
 
 ## The drawing
@@ -36,7 +36,7 @@ off ([its README](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/R
 ## Markdown files
 
 The server serves `.md` files as well as `.comp.md` ones, beside VS Code's own Markdown support, whose highlighting
-and preview stay ([a document drawn in the editor](../../docs/editor-rendering.md), decision 13). It reads a `.md`
+and preview stay ([a document drawn in the editor](https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md), decision 13). It reads a `.md`
 file as the spec does: with an `md` key in its frontmatter it is CompMD, and gets everything a `.comp.md` file does.
 Without one it is CommonMark and GFM, where `:::`, `{…}` and `{{…}}` stay text, and it gets Markdown's features: the
 drawing, tables aligned as they are typed and their code actions, links and headings, the preview in the browser, and
