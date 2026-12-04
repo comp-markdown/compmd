@@ -6,7 +6,7 @@ server into Zed, and adds nothing of its own:
 
 - **The languages**: *CompMD* for `.comp.md` files, its inline grammar (*CompMD-Inline*) and *CEL* for the
   expressions, both hidden and only injected into CompMD, each a grammar of
-  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.4.0`
+  [`comp-markdown/compmd-grammars`](https://github.com/comp-markdown/compmd-grammars) at its release `v0.4.1`
   (`extension.toml`).
 - **Highlights, injections, brackets and the outline** (`languages/`): the grammars' own queries with Zed's capture
   names. YAML and TOML frontmatter, JSON params, HTML and a fenced block's language are injected as Zed's languages,

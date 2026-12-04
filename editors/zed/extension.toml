@@ -6,20 +6,20 @@ schema_version = 1
 authors = ["The CompMD authors <support@compmd.dev>"]
 repository = "https://github.com/comp-markdown/zed-compmd"
 
-# The grammars of comp-markdown/compmd-grammars, at its release v0.4.0.
+# The grammars of comp-markdown/compmd-grammars, at its release v0.4.1.
 [grammars.compmd]
 repository = "https://github.com/comp-markdown/compmd-grammars"
-rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
+rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
 path = "tree-sitter/compmd"
 
 [grammars.compmd_inline]
 repository = "https://github.com/comp-markdown/compmd-grammars"
-rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
+rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
 path = "tree-sitter/compmd-inline"
 
 [grammars.cel]
 repository = "https://github.com/comp-markdown/compmd-grammars"
-rev = "84ab5ee587ced9e7adeff5d6c2fe4091f9533d18"
+rev = "3ce31945cf6bc807cbc5016546c72557f14cd635"
 path = "tree-sitter/cel"
 
 # Markdown files too: the server reads a `.md` file as the spec does, CompMD with an `md` key and Markdown without one

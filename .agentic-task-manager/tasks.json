@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 545,
+    "next_number": 547,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23838,7 +23838,7 @@
       "description": "Done with the maintainer (asked 2026-12-03): `comp-markdown/zed-compmd` (CMD-28) listed in Zed's extensions, by a pull request to `zed-industries/extensions`, after its [prerequisites](https://zed.dev/docs/extensions/publishing/prerequisites) are met.\n\n## Before submitting (changes in `editors/zed/`, published again)\n- **CEL as an injected language only**: the prerequisites take *only the language your extension targets, and its dialects*. CEL is CompMD's expression language, but a *CEL* language with `path_suffixes = [\"cel\"]` would claim `.cel` files: make it `hidden`, with no suffixes, as *CompMD-Inline* is.\n- **The README's links**: `../../docs/editor-support.md` and the test scripts' paths are this repository's; in `zed-compmd` they break. Absolute links to `comp-markdown/compmd`, and the *Check* and *Try it* sections said to run from it.\n- **The grammars at v0.3.0** (the release with `@compmd/textmate`) once it is out, in `extension.toml`'s `rev`.\n- **Authors** in the form Zed's example has (`Name <email>`), if the maintainer wants a contact there.\n- Already met: the ID `compmd` (kebab-case, no `zed` or `extension`, the language's name); the Apache 2.0 `LICENSE` at the extension's root; the language server downloaded or found on the `PATH`, never bundled; files only in the extension's work folder; a grammar in `extension.toml` for each language; Rust only for the language server.\n\n## Submitting, together\n1. Install it as a dev extension at the commit to submit, and try it (`cargo make zed-interactive`): the prerequisites ask for it to be tested in Zed at that commit.\n2. A fork of `zed-industries/extensions` (on the maintainer's personal account, as the guide recommends); `git submodule add https://github.com/comp-markdown/zed-compmd.git extensions/compmd` (HTTPS, a commit on `main`).\n3. `extensions.toml`: `[compmd]` with `submodule = \"extensions/compmd\"` and `version` the one in `extension.toml` at that commit; `pnpm sort-extensions`.\n4. The pull request: one extension; answer review within 3 weeks.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
       ],
@@ -23848,7 +23848,7 @@
         "editors/zed/extension.toml"
       ],
       "created_at": "2026-12-03T05:46:19Z",
-      "updated_at": "2026-12-04T08:48:50Z",
+      "updated_at": "2026-12-04T09:40:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23866,11 +23866,31 @@
           "kind": "note",
           "text": "From CR-303 (2026-12-03): the extension’s server also serves Zed’s built-in Markdown. Zed’s prerequisites allow only “the language your extension targets, as well as any dialects that are directly associated with that language”. The listing PR says CompMD is a Markdown flavor and a `.md` file with an `md` key is CompMD, so the server reads Markdown files as the spec does. If the reviewers object, drop `\"Markdown\"` from `extension.toml`.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T09:22:40Z",
+          "kind": "note",
+          "text": "Branch `add-compmd` on the maintainer’s fork `hakanserce/extensions` (commit 3a87af1): submodule `extensions/compmd` at zed-compmd fa6943b, `[compmd]` version 0.1.0, sorted. Zed’s AI_POLICY.md asks that a human opens the PR and writes its body and replies: the maintainer opens it.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-04T09:40:15Z",
+          "kind": "review",
+          "text": "CR-314: The Zed extension, ready for Zed’s registry, and submitted",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-04T08:48:03Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "ff95b741cb6b7b65a4f3dc05ad0b4cc5679f4fdd"
+      "commit": "f35f9a086419c9675c0cf2d1d84dd487ef78d8cd",
+      "code_reviews": [
+        {
+          "id": "01a2406d-0248-7262-8126-e69e2c705f0b",
+          "ref": "CR-314"
+        }
+      ],
+      "review_requested_at": "2026-12-04T09:40:15Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a23afd-e051-75c6-8c6d-515b354e61e8",
@@ -24101,6 +24121,66 @@
       ],
       "completed_at": "2026-12-03T18:09:59Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2405b-96d2-72b5-b5d0-e79b6b1beaf0",
+      "name": "Follow up the Open VSX namespace claim, and publish there",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "The extension `comp-markdown.compmd` isn't listed on Open VSX: the namespace `comp-markdown` exists but holds no extension, and its manual 0.1.0 upload never appeared. The maintainer claimed the namespace on 2026-12-04, with a commit in `comp-markdown/vscode-compmd` as evidence: [EclipseFdn/open-vsx.org#16725](https://github.com/EclipseFdn/open-vsx.org/issues/16725).\n\n## Steps\n- Follow the claim until Eclipse's staff decide it; answer their questions.\n- Once the namespace is owned: check whether 0.1.0 is listed (`https://open-vsx.org/api/comp-markdown/compmd`); if not, upload it again, or let the first `vscode-v*` release publish it (the `open-vsx` job of `.github/workflows/release-vscode.yml`).\n- With a verified namespace, see whether Open VSX's trusted publishing can replace the environment's `OVSX_TOKEN` ([docs/releases.md](docs/releases.md), decision 11).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-04T09:21:13Z",
+      "updated_at": "2026-12-04T09:21:13Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-04T09:21:13Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "with": "user",
+      "number": 545
+    },
+    {
+      "id": "01a24079-bc12-71d7-a4e5-95409445c368",
+      "name": "Tree-sitter grammars that clang 19 compiles to WebAssembly",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the maintainer (2026-12-04). Zed's extension registry builds grammars with the extension CLI its CI pins, whose wasi-sdk has clang 19.1.5. Compiling `tree-sitter/compmd`'s parser to WebAssembly with it takes 100 s and 6.3 GB, against 1.5 s and 350 MB with clang 23, so Zed's 8 GB runner kills it and [zed-industries/extensions#8563](https://github.com/zed-industries/extensions/pull/8563) can't pass its `package` check. The generated `ts_lex` is one function of about 31,000 lines in both `compmd` and `compmd-inline`; [tree-sitter#3496](https://github.com/tree-sitter/tree-sitter/issues/3496) traced the same blowup to character classes with exceptions.\n\n## Change\n- Find the tokens that make clang 19 blow up (measure each change: regenerate, compile with wasi-sdk 24, peak memory), and change the grammars so they compile in well under the runner's memory, keeping what they parse (the corpus tests and the shared cases pass).\n- A check in `comp-markdown/compmd-grammars` that compiles each tree-sitter grammar with wasi-sdk 24's clang and fails above a memory budget, so it can't come back.\n- Release the grammars, point `editors/zed/extension.toml` and the other editors' pins at it, publish `zed-compmd`, and move the submission's submodule to it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "grammars/compmd-grammars",
+        "editors/zed/extension.toml"
+      ],
+      "created_at": "2026-12-04T09:54:09Z",
+      "updated_at": "2026-12-04T09:54:13Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-04T09:54:09Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 546,
+      "started_at": "2026-12-04T09:54:13Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }
