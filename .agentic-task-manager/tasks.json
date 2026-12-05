@@ -8059,7 +8059,7 @@
       "description": "Item 20 of [the first list](docs/first-components.md#:~:text=A%20link%20on%20paper): a link on paper (newsletters, posters, slides), a leaf wrapping `qrcode` (MIT, 9 KB), strict; its fallback is the link.\n\n## Do\nThe pack, print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -8068,9 +8068,9 @@
         "compmd-packs/qr-code/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:02Z",
+      "updated_at": "2026-12-05T10:12:49Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 331,
       "sprint_history": [
         {
@@ -8078,7 +8078,9 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T10:12:49Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dbe40450cc",
@@ -24397,14 +24399,14 @@
       "description": "Asked by the maintainer (2026-12-05): a single-page host showing many documents, a review's two revisions side by side among them, gives each view its document's base. A page has one base URL, and the processor writes relative destinations relative to the processed document (spec §12.3), so each view needs its own.\n\nToday `createPage` takes `images` (each image's URL, or a refusal) and `fonts`, but no resolver for links: a relative `href` resolves against the page's URL, wrong in such a host.\n\n## Change\n- `@compmd/render`: one option, `resolve(destination, kind)` (`kind`: `link`, `image`, `font`), used for every relative destination a page shows (Markdown and raw HTML links, images by reference, a font's files), an example's too; without it, destinations stay as written. `images` still decides how an image is fetched or refused, from the resolved URL; a pack's file still goes through `packFile`.\n- The README and the Developer's Guide: a host with several views gives each its document's base, with a review's two revisions as the example.\n- Tests: two pages on one document with different bases, each link, image and font resolved against its own; `#anchor` links and URLs with a scheme untouched.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/render/src",
         "npm-packages/render/README.md"
       ],
       "created_at": "2026-12-05T06:46:38Z",
-      "updated_at": "2026-12-05T10:09:15Z",
+      "updated_at": "2026-12-05T10:12:48Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24416,7 +24418,24 @@
       "sprint": "Packs 3: diagrams and code",
       "number": 569,
       "started_at": "2026-12-05T10:09:15Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "fc80fc09cd700e1ae6cc2cc224144d34cf064a5f",
+      "code_reviews": [
+        {
+          "id": "01a245b1-2b28-70d8-b3ba-237c88110522",
+          "ref": "CR-332"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:12:48Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T10:12:48Z",
+          "kind": "review",
+          "text": "CR-332: The renderer resolves relative destinations by the host’s resolver",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2450d-b586-75f9-96c0-da73b9b61535",

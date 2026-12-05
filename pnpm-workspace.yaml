@@ -24,6 +24,7 @@ packages:
   - compmd-packs/graphviz
   - compmd-packs/link-card
   - compmd-packs/mermaid
+  - compmd-packs/qr-code
   - compmd-packs/rating
   - compmd-packs/sticky-note
   - compmd-packs/timeline
