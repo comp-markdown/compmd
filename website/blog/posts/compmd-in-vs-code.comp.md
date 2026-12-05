@@ -14,8 +14,9 @@ A week ago [CompMD came to Neovim, Emacs and Helix](https://compmd.dev/blog/comp
 VS Code was next. It's here now: CompMD for VS Code is on the
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=comp-markdown.compmd), and on
 [Open VSX](https://open-vsx.org/extension/comp-markdown/compmd) for the editors built on VS Code that install from
-there, such as VSCodium and Cursor. It comes with something the other editors are getting at the same time: the
-language server now has templates for components, formatting and refactorings.
+there, such as VSCodium and Cursor. On top of what the other editors already have, such as tables drawn in place and
+the live preview, it comes with something they are getting at the same time: the language server now has templates
+for components, formatting and refactorings.
 
 ## Getting started
 
