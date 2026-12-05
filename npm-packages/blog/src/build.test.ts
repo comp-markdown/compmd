@@ -120,6 +120,25 @@ describe("buildSite", () => {
     }
   });
 
+  it("leaves a scheduled post out of every page and list until its day, and shows it marked with the drafts", async () => {
+    const scheduled = await writeBlog({ ...BLOG, "posts/next.comp.md": post({ title: "Next", date: "2026-11-26", tags: ["later"] }), "posts/next/plan.svg": "<svg/>" });
+    try {
+      const before = await buildSite(scheduled, { drafts: false, now: NOW });
+      expect([...before.files.keys()].filter((path) => path.includes("next") || path.includes("later"))).toEqual([]);
+      for (const path of ["index.html", "feed.xml", "posts.json", "sitemap.xml", "tags/index.html", "second/index.html"]) expect(before.files.get(path), path).not.toContain("Next");
+      const shown = await buildSite(scheduled, { drafts: true, now: NOW });
+      expect(shown.files.get("next/index.html")).toContain('<strong class="post-scheduled">Scheduled</strong> for <time datetime="2026-11-26">');
+      expect(shown.files.get("second/index.html")).not.toContain("post-scheduled");
+      const onItsDay = await buildSite(scheduled, { drafts: false, now: "2026-11-26T00:00:00Z" });
+      expect(onItsDay.files.has("next/index.html")).toBe(true);
+      expect(onItsDay.files.has("next/plan.svg")).toBe(true);
+      expect(onItsDay.files.get("next/index.html")).not.toContain("post-scheduled");
+      expect(onItsDay.files.get("feed.xml")).toContain("<title>Next</title>");
+    } finally {
+      await rm(scheduled, { recursive: true, force: true });
+    }
+  });
+
   it("gives every page the blog's default social image, and a post with its own that one, and none without either", async () => {
     expect(page("index.html").querySelector('meta[property="og:image"]')).toBeNull();
     const config = { title: "N", url: "https://example.com/blog/", author: "A", defaultSocialImage: { url: "card.png", alt: "The <card>" } };

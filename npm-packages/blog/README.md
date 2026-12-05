@@ -10,7 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the 
 script. Its tests open a live post in Chrome and WebKit.
 
 **Versions:**
-- **0.17.0:** Breaking, for code that imports its types: `Rendered` is `RenderedPost`, `Given` `RequestSettings`, `Placing` `PostLocation`.
+- **0.17.0:** a post dated after the build's day, in the blog's `timezone` (new, `UTC` by default), is scheduled: `cblo build` leaves it out of every page and list until a build on its day, and `cblo dev` shows it with the drafts, marked *Scheduled* (`Post.scheduled`, `isPublished`; `readPosts` takes the build's `now`). Breaking, for code that imports its types: `Rendered` is `RenderedPost`, `Given` `RequestSettings`, `Placing` `PostLocation`.
 - **0.16.0:** the list of posts shows each post's own social image beside it, when it has one other than the blog's default. `cblo dev` builds the blog once for a page and serves the files that page asks for from that build (`SharedBuild`, `isPagePath`), where it built it again for each, so a post with framed examples no longer runs dozens of builds at once. CompMD and Markdown are highlighted by CompMD's own grammar. On the other packages' 0.16.0.
 - **0.15.0:** under the Apache License 2.0 from this version (MIT before); the release's version, on the other packages' 0.15.0; nothing else changed.
 - **0.14.0:** the release's version, on the other packages' 0.14.0; nothing else changed.
@@ -59,6 +59,7 @@ my-blog/
   "url": "https://example.com/blog/",
   "author": "Ada Lovelace",
   "lang": "en",
+  "timezone": "Europe/London",
   "description": "Things written down.",
   "comments": { "giscus": { "repo": "ada/notes", "repoId": "R_…", "category": "Blog", "categoryId": "DIC_…" } },
   "defaultSocialImage": { "url": "card.png", "alt": "Notes, by Ada Lovelace" }
@@ -74,6 +75,12 @@ card): its own `socialImage`, in its frontmatter. `defaultSocialImage` is option
 and a post without its own. Each has a `url`, an http(s) address or one in the blog (`card.png` is `posts/card.png`,
 written at the blog's root), and an `alt`.
 
+A post dated after today is scheduled: `cblo build` leaves it out of every page, the list, the tags, the feed, the
+sitemap and `posts.json`, and `cblo dev` shows it with the drafts, marked *Scheduled*. Today is the day in the blog's
+`timezone`, an IANA name, `UTC` when it has none. A static site changes only when it is built, so a scheduled post
+appears with the first build on its day or after: a host that builds the blog can build it daily, such as a GitHub
+Actions workflow with a `schedule` (the Author's Guide's chapter on a blog has one).
+
 `comments` is optional, and names its provider: with `giscus`, the one there is so far, each post's comments are a
 discussion of the repository's GitHub Discussions, through [giscus](https://giscus.app) (its page gives the ids), one
 per post, loaded when a reader scrolls to them.
@@ -83,7 +90,7 @@ A post's frontmatter:
 ```yaml
 ---
 title: Why CompMD
-date: 2026-11-20             # a day
+date: 2026-11-20             # a day; one still to come schedules it
 summary: Markdown with the components it was missing.
 tags: [design, intro]        # optional
 author: Grace Hopper         # optional: the blog's author otherwise

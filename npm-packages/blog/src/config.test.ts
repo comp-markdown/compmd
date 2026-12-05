@@ -7,7 +7,7 @@ import { slugOf } from "./slug.ts";
 
 describe("configOf", () => {
   it("takes a title, an address and an author, with English when no language is given", () => {
-    expect(configOf({ title: "Notes", url: "https://example.com/blog/", author: "Ada" })).toEqual({ title: "Notes", url: "https://example.com/blog/", author: "Ada", lang: "en" });
+    expect(configOf({ title: "Notes", url: "https://example.com/blog/", author: "Ada" })).toEqual({ title: "Notes", url: "https://example.com/blog/", author: "Ada", lang: "en", timezone: "UTC" });
     const comments = { giscus: { repo: "a/b", repoId: "R_1", category: "Blog", categoryId: "C_1" } };
     expect(configOf({ title: "N", url: "https://example.com/", author: "A", lang: "de", description: "D", comments })).toMatchObject({ lang: "de", description: "D", comments });
   });
@@ -25,6 +25,8 @@ describe("configOf", () => {
     expect(() => configOf(null)).toThrow(/`title` is missing/);
     expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", lang: "en_US!" })).toThrow(new BlogError("blog.config.json: `lang` is a language tag (BCP 47), such as `en` or `pt-BR`"));
     expect(configOf({ title: "N", url: "https://example.com/", author: "A", lang: "pt-BR" }).lang).toBe("pt-BR");
+    expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", timezone: "Mars/Olympus" })).toThrow(new BlogError("blog.config.json: `timezone` is a time zone's IANA name, such as `Europe/Istanbul` or `UTC`"));
+    expect(configOf({ title: "N", url: "https://example.com/", author: "A", timezone: "Europe/Istanbul" }).timezone).toBe("Europe/Istanbul");
     for (const defaultSocialImage of [{ url: "card.png" }, { url: "javascript:alert(1)", alt: "A" }, "card.png"]) {
       expect(() => configOf({ title: "N", url: "https://example.com/", author: "A", defaultSocialImage })).toThrow(/`defaultSocialImage` has a `url` \(an http\(s\) address, or one in the blog\) and an `alt`/);
     }

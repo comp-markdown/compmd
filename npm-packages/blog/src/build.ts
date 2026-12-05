@@ -15,7 +15,7 @@ import { POST_DATA, POST_FOLDER } from "./client-data.ts";
 import type { ClientCache } from "./client-cache.ts";
 import { buildClient, packsOf, type Client } from "./live.ts";
 import { blogOrigins } from "./origins.ts";
-import { EXTENSION, POSTS, readPosts, type Post } from "./posts.ts";
+import { EXTENSION, isPublished, POSTS, readPosts, type Post } from "./posts.ts";
 import { renderPost } from "./render.ts";
 import { SiteFiles } from "./site-files.ts";
 import { socialImageTags } from "./social-image.ts";
@@ -25,7 +25,7 @@ export const THEME = "theme.css";
 
 /** What a build takes. */
 export interface BuildOptions {
-  /** Whether drafts are built too: `cblo dev`'s default. */
+  /** Whether drafts and scheduled posts are built too: `cblo dev`'s default. */
   drafts: boolean;
   /** The render time, RFC 3339: now when not given. */
   now?: string;
@@ -74,7 +74,7 @@ function headOf(config: BlogConfig, page: Page): string {
 
 /**
  * The files of the posts' folder that aren't posts, by their `/`-separated path there, as bytes: never a dot file, nor
- * the folder of a post left out, `hidden` (a draft's, audit S29).
+ * the folder of a post left out, `hidden` (a draft's or a scheduled post's, audit S29).
  */
 async function postFiles(dir: string, hidden: readonly Post[]): Promise<Map<string, Uint8Array>> {
   const folder = join(dir, POSTS);
@@ -99,8 +99,8 @@ function liveOf(post: Post, script: string, origins: string[] | "any"): string {
 /** The blog in `dir`, built. @throws BlogError for what is wrong with it, a post's errors among them. */
 export async function buildSite(dir: string, { drafts, now = new Date().toISOString(), clients, layout, sharedFiles = {} }: BuildOptions): Promise<Site> {
   const config = await readConfig(dir);
-  const every = await readPosts(dir, config, { drafts: true, sharedFiles });
-  const posts = every.filter((post) => drafts || !post.draft);
+  const every = await readPosts(dir, config, { drafts: true, now, sharedFiles });
+  const posts = every.filter((post) => drafts || isPublished(post));
   const pageLayout = layout ?? (existsSync(join(dir, LAYOUT)) ? await readFile(join(dir, LAYOUT), "utf8") : defaultLayout(config));
   const theme = [await readFile(DEFAULT_THEME, "utf8"), existsSync(join(dir, THEME)) ? await readFile(join(dir, THEME), "utf8") : ""].join("\n");
   const highlight = await highlighter();

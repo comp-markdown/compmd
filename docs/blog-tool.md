@@ -31,6 +31,12 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
    `tags` (a list of names), `draft` (shown by `dev`, left out of `build`) and `socialImage` (the blog's default
    otherwise). Anything else is the post's own, as `md.doc` (spec §2.1).
 
+   A post dated after the build's day is **scheduled** (decided 2026-12-05): left out of `build`'s every page and list
+   (the list, the tags, the feed, the sitemap, `posts.json`, its neighbours' links) as a draft is, and shown by `dev`
+   with the drafts, marked *Scheduled*. The day is the one in `timezone` of `blog.config.json`, an IANA name, `UTC` by
+   default. `cblo` has no daily run of its own, as Hugo, Jekyll and Eleventy have none: a scheduled post appears with
+   the first build on its day, and the Author's Guide shows a daily GitHub Actions build.
+
    A **social image** is the image a link to a page shows on social sites and in chats (its Open Graph image): a
    `url`, an http(s) address or one relative to the blog's address, and an `alt`. A post's is its own `socialImage`;
    `defaultSocialImage` in `blog.config.json` is every other page's, and a post's without one.
@@ -59,7 +65,7 @@ Anyone who writes in CompMD gets a blog from it in a few minutes; the CompMD web
        seconds, so it is built once, and built again when what it is made from changes: `compmd.config.json`, the
        blog's `package.json` or lock file, or a folder pack's files. A site that serves its blog in its own dev server
        keeps one too, and reloads its pages in its own way.
-   - `cblo build`: the static site, into `dist/`, without drafts.
+   - `cblo build`: the static site, into `dist/`, without drafts or scheduled posts.
 
    `npm create @compmd/blog` writes a new blog's folder with one post, as `npm create @compmd/pack` writes a pack.
 

@@ -38,10 +38,11 @@ const dayOf = (config: BlogConfig, day: string): string =>
 const tagsOf = (config: BlogConfig, post: Post): string =>
   post.tags.length === 0 ? "" : ` · <span class="tags">${post.tags.map((tag) => `<a href="${href(config, tagPath(tag))}">${escape(tag)}</a>`).join(" ")}</span>`;
 
-/** A post's date, author and tags, as the list and its page show them. */
+/** A post's date, author and tags, as the list and its page show them; "Scheduled" before a scheduled one's date. */
 function metaOf(config: BlogConfig, post: Post): string {
   const updated = post.updated === undefined ? "" : `, updated <time datetime="${post.updated}">${escape(dayOf(config, post.updated))}</time>`;
-  return `<p class="post-meta"><time datetime="${post.date}">${escape(dayOf(config, post.date))}</time>${updated} · ${escape(post.author)}${tagsOf(config, post)}</p>`;
+  const scheduled = post.scheduled ? '<strong class="post-scheduled">Scheduled</strong> for ' : "";
+  return `<p class="post-meta">${scheduled}<time datetime="${post.date}">${escape(dayOf(config, post.date))}</time>${updated} · ${escape(post.author)}${tagsOf(config, post)}</p>`;
 }
 
 /**

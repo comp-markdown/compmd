@@ -49,6 +49,7 @@ Each `.comp.md` file in `posts/` is a post, and its file's name is its address: 
 
 - **`title`**, **`url`** and **`author`** are needed. `url` is where the blog will be published, ending in `/`: the feed and the links people share are made from it.
 - **`lang`** is the posts' language, `en` when it doesn't say, and **`description`** a sentence on what the blog is, shown in the feed.
+- **`timezone`** is the time zone the blog's days are in, such as `Europe/London`: `UTC` when it doesn't say. It decides when a post dated ahead comes out (below).
 
 ## A post
 
@@ -91,7 +92,7 @@ The fleece is in the tool shed, on the shelf by the door. Take what you need, an
 | Key | What it is |
 | --- | --- |
 | `title` | the post's title; its page shows it as the heading above the post, so the post starts with its first paragraph |
-| `date` | the day it is published, `2026-11-20` |
+| `date` | the day it is published, `2026-11-20`; a day still to come keeps it out until then |
 | `summary` | a sentence or two, for the list of posts and the feed |
 | `tags` | optional: a few words it is about; each tag gets a page of its posts |
 | `author` | optional: who wrote it, when it isn't the blog's `author` |
@@ -116,6 +117,43 @@ cblo build                   # the blog as a site, in dist/, without drafts
 - **`cblo build`** writes the published blog into `dist/`: every post that isn't a draft, the list, the tags' pages, the feed (`feed.xml`) and a sitemap. A post with a mistake stops the build and says where it is, so nothing broken is published. `--out public` writes it somewhere else.
 
 To publish, put what is in `dist/` on any web host that serves files, at the address `url` names: GitHub Pages, Netlify, or your own server. The site is plain pages; it needs nothing running on the host.
+
+## A post for a later day
+
+A post dated after today is scheduled: `cblo build` leaves it out of every page, the list, the tags, the feed and the sitemap, and `cblo dev` shows it with the drafts, marked *Scheduled*. Today is the day in the blog's `timezone`. So a post can be written, finished and put with the others ahead of time, with `date` set to the day it should come out.
+
+The site is plain pages, so a scheduled post appears once the blog is built again on its day or after. A host that builds the blog from its repository can build it every day. On GitHub, a workflow with a daily `schedule` does that for GitHub Pages:
+
+```yaml
+# .github/workflows/blog.yml
+name: Publish the blog
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "10 0 * * *" # every day at 00:10 UTC
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - uses: actions/deploy-pages@v5
+```
+
+Set the hour to just after midnight in the blog's time zone (`cron` is in UTC). Scheduled runs are free for a public repository; GitHub may start them some minutes late at busy times, and stops them after 60 days without a commit to the repository.
 
 ## Packs in a post
 

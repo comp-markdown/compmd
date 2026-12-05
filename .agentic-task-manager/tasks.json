@@ -7740,7 +7740,7 @@
       "description": "Item 13 of [the first list](docs/first-components.md#:~:text=The%20other%20text%2Dto%2Ddiagram%20language): a code renderer for ` ```dot `, wrapping `@viz-js/viz` (MIT, 486 KB, WebAssembly), strict, no network, as the Mermaid pack is for Mermaid. Its own pack, `@comp-markdown/graphviz` in `compmd-packs/graphviz/` ([decision 10](docs/first-components.md#:~:text=One%20pack%20per%20component)).\n\n## Do\n- **The frames compile WebAssembly again** ([decision 11](docs/first-components.md#:~:text=The%20frames%20compile%20WebAssembly%20again)): `'wasm-unsafe-eval'` back in both frame documents' policies (`npm-packages/sandbox/src/build/policy.ts` and its test), the strict frame's browser test turned back to compiling WebAssembly that reaches nothing (`test/strict.test.ts`), and [WebAssembly in the frames](docs/webassembly-in-the-frames.md)'s status. `jq` (CMD-326) relies on it too.\n- The pack with CMD-9's command, `alt` required as Mermaid's, the scheme followed, a demo, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7751,7 +7751,7 @@
         "npm-packages/sandbox/test/strict.test.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T08:25:14Z",
+      "updated_at": "2026-12-05T09:40:44Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 324,
@@ -7764,7 +7764,7 @@
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T06:38:16Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c93ab223819a01d2c43729cbbd9d59faad8fc673",
+      "commit": "ec4f3c8cdf8858c7b152bbcb6dda3ca4d1071a0e",
       "code_reviews": [
         {
           "id": "01a2452e-eff2-76c8-87f7-41d37b7e733d",
@@ -7772,15 +7772,35 @@
         }
       ],
       "review_requested_at": "2026-12-05T07:50:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T07:50:33Z",
           "kind": "review",
           "text": "CR-322: The graphviz pack, and WebAssembly in the frames again",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:40:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-322 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T09:40:44Z",
+          "kind": "outcome",
+          "text": "Approved in CR-322 (round 3: the DOT grammars); the pack lints and its 17 tests pass.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T07:50:33Z",
+          "to": "2026-12-05T09:40:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T09:40:44Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d4c23094f6",
@@ -22779,7 +22799,7 @@
       "description": "Asked by the maintainer on 2026-12-03: a post whose `date` is after the day of the build is left out until that day, so a post can be written, committed and pushed ahead and appear on its date.\n\nToday only `draft: true` holds a post back (`readPosts` in `npm-packages/blog/src/posts.ts`); a post dated tomorrow is published at once, with tomorrow's date.\n\n## Settle first, with the maintainer\n- **Whose day:** the build's local day (`localDay`), UTC, or a `timezone` in the blog's config.\n- **The dev server and `cblo build --drafts`:** show scheduled posts as drafts are shown, marked as scheduled.\n- **What appears on the day:** a static site changes only when it is built again, so the site's Pages workflow needs a daily scheduled run for a post to appear on its date; whether to add one, and when in the day it runs.\n- Whether the feed, the sitemap, the tags' pages and the next/previous links leave it out too (they should: one rule for every list).\n\n## Then\n- The rule in `posts.ts`, from `buildSite`'s `now`; the CLI's `build` and `dev` pass it.\n- Tests in `posts.test.ts` and `build.test.ts`: a post dated tomorrow is left out of every list and page, appears with `now` on its day, and shows with `--drafts`.\n- The package's README and its guide chapter say how to schedule a post.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/blog/src/posts.ts",
@@ -22787,7 +22807,7 @@
         "npm-packages/blog/README.md"
       ],
       "created_at": "2026-12-03T00:29:29Z",
-      "updated_at": "2026-12-05T06:06:34Z",
+      "updated_at": "2026-12-05T09:39:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22811,7 +22831,9 @@
           "text": "Settled 2026-12-05, as Hugo, Jekyll and Eleventy do: cblo leaves a future-dated post out of the build, and has no daily run of its own; its README and guide chapter say how to schedule a rebuild, with a GitHub Actions example (free for public repositories; scheduled runs stop after 60 days without activity, and may be delayed at busy times). The website’s own daily run is CMD-568.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-05T09:39:56Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
@@ -24749,11 +24771,11 @@
       "description": "Apply [*Types are concrete nouns*](AGENTS.md#:~:text=Types%20are%20concrete%20nouns) to the whole codebase: every struct, enum, class, interface and type alias named for what its data is, never for what happened to it.\n\n## Scan\n\n- `crates/` (the processor, the language server, host, project, components, pack-types, macros, tauri), `npm-packages/` (TypeScript and the `wasm/` and `host-js/` crates), `compmd-packs/`, `tools/`, `website/`, `guides/` code, and the `compmd-index` submodule's builder.\n- Look for past participles and adjectives as type names (`Validated`, `Resolved`, `Made`, `Seen`, `Found`, `Spliced`, `Checked…`, `Listed`, …), structs wrapping a flag named after an adjective, and doc comments that only restate a type's name.\n- Keep a past participle only where it names a zero-sized typestate marker used as a type parameter (`Processor<Expanded>`).\n\n## Do\n\n- A list of what breaks the rule, each with its new name, in the review's summary first; names in a public API (the crates' and the npm packages' exports) called out, since renaming them is a breaking change noted in the package's README.\n- Rename each, with its uses, docs and tests; rewrite each tautological doc comment to say the type's invariants or lifecycle, or drop it.\n- Names the spec or the parse tree's JSON fixes (a node type, a JSON key) are left as they are: this is about code names, not the format.\n\n## Tests\n\n`cargo make ci` green; the packages' lint and tests; the index builder's tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T08:35:32Z",
-      "updated_at": "2026-12-05T09:39:31Z",
+      "updated_at": "2026-12-05T09:40:11Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 587,
@@ -24774,15 +24796,35 @@
         }
       ],
       "review_requested_at": "2026-12-05T09:39:31Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T09:39:31Z",
           "kind": "review",
           "text": "CR-327: Types named for what their data is, across the codebase",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:39:59Z",
+          "kind": "note",
+          "text": "Approved: in CR-327 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T09:40:11Z",
+          "kind": "outcome",
+          "text": "Approved in CR-327; ci green.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T09:39:31Z",
+          "to": "2026-12-05T09:39:59Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T09:40:11Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
