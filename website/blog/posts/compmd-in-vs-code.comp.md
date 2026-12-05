@@ -56,10 +56,8 @@ The line the cursor is on shows its plain text again.
 
 :: figure[**Figure 2.** VS Code: the frontmatter, headings, a table and a container drawn in place, with the preview beside it.] {src="compmd-in-vs-code/drawn.png"}
 
-VS Code draws with decorations, which can colour and add text but can't draw a line of their own, so a code block's
-language sits on its fence rather than on a rule above it. Each style is a theme colour (`compmd.heading1`,
-`compmd.component`, …) that your theme or `workbench.colorCustomizations` can change, and `compmd.render.enabled`
-turns the drawing off if you'd rather see the text alone.
+The colours come from your theme, so it fits right in, and if you'd rather see the plain text, one setting turns the
+drawing off.
 
 ### Templates
 
