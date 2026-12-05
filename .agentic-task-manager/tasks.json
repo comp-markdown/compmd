@@ -23275,13 +23275,13 @@
       "description": "Found by the maintainer (2026-12-05): the tag `vscode-v0.1.1` also started `release.yml`, whose trigger is `v*`; it read the release as `scode-v0.1.1` and failed at its first check, publishing nothing.\n\n## Change\n- `.github/workflows/release.yml`: tags `v[0-9]*`, a `v` and a digit, so `v0.16.1` runs it and `vscode-v…` doesn't.\n- `docs/releases.md` (decision 11) and `RELEASING.md` say the implementation's tags start with a digit after `v`, if they name the pattern.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         ".github/workflows/release.yml"
       ],
       "created_at": "2026-12-05T05:19:21Z",
-      "updated_at": "2026-12-05T05:19:23Z",
+      "updated_at": "2026-12-05T05:21:30Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23293,7 +23293,44 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 551,
       "started_at": "2026-12-05T05:19:23Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "4e6816ba17cc6a91034539f62c684d2871766e0e",
+      "code_reviews": [
+        {
+          "id": "01a244a4-d1ed-7125-97c2-e130ef8b267c",
+          "ref": "CR-320"
+        }
+      ],
+      "review_requested_at": "2026-12-05T05:19:42Z",
+      "notes": [
+        {
+          "at": "2026-12-05T05:19:42Z",
+          "kind": "review",
+          "text": "CR-320: The implementation’s release runs on its own tags only",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T05:21:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-320 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T05:21:30Z",
+          "kind": "outcome",
+          "text": "release.yml runs on v[0-9]* only, so vscode-v tags no longer start it (CR-320); the crates-io environment rule to v[0-9]* is the maintainer setting.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T05:19:42Z",
+          "to": "2026-12-05T05:21:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T05:21:30Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
