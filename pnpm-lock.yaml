@@ -471,6 +471,9 @@ importers:
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
+      '@compmd/processor':
+        specifier: workspace:*
+        version: link:../../npm-packages/wasm
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5

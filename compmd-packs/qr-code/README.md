@@ -22,6 +22,27 @@ md:
 - **`level`**, `L`, `M` (the default), `Q` or `H`, is how much of the code may be damaged or covered and still read, about 7, 15, 25 or 30%; a higher level makes a denser code.
 - **A value too long for a code**, more than about 2,000 characters at `M`, shows the fallback, and the host reports why as W118.
 - **On paper** it prints as itself, as it is for.
+- **`caption`** prints fine print under the code, what a reader types when a camera can't read it: `label`, the text in `[…]`, or `value`, what the code holds, an address without its `https://`. The code keeps its size; the caption adds to the box's height.
+
+## A code for each kind of content
+
+A phone does more with some text than show it. Each of these components writes its text in the exact form a phone acts on, escaping what needs it, from plain params a writer gives or takes from the document's data: no joining strings by hand. Each is a `compmd` definition over `qr-code`, with its size, `level` and `caption`; `caption=value` shows the fields, written for people.
+
+| Component | A phone… | Params |
+|---|---|---|
+| `qr-wifi` | joins the network | `network`, `password`, `security` (`WPA`, `WEP` or `none`), `hidden` |
+| `qr-contact` | offers to save the contact (vCard 3.0) | `name`, and `organization`, `title`, `phone`, `email`, `url`, `address`, `note` |
+| `qr-phone` | calls the number | `number` |
+| `qr-sms` | starts a text message, its text written in | `number`, `message` |
+| `qr-event` | offers to add the event to its calendar | `title`, `start`, `end` (a day, or a day and a time), `location`, `description` |
+| `qr-place` | opens the place in its maps (not every phone's camera does: a maps address in `qr-code` reaches every one) | `latitude`, `longitude` |
+
+```md
+:: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026" caption=value}
+:: qr-contact[Harbour Rowing Club, +44 1632 960123] {name=(md.doc.club) phone=(md.doc.phone)}
+```
+
+Their fallback should say what the code holds, the network and its password, the number, for a reader who can't scan it.
 
 ## Size
 
@@ -41,7 +62,7 @@ pnpm --dir compmd-packs/qr-code test    # the build, the component in happy-dom,
 pnpm --dir compmd-packs/qr-code lint    # the type check
 ```
 
-The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/qr-code.ts`, on `draw`), its signature, `demo.comp.md` and its tests.
+The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its one component in code (`src/qr-code.ts`, on `draw`), its signature, the other components as `compmd` definitions over it, `demo.comp.md` and its tests.
 
 ## Releases
 

@@ -17,7 +17,13 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["WebKit", webkit, {}],
 ];
 
-const LABELS = ["compmd.dev", "The harbour festival's programme", "The club's contact card"];
+const LABELS = [
+  "compmd.dev",
+  "The harbour festival's programme",
+  "The club's contact card",
+  "Wi-Fi: Harbour Guests, password tides2026",
+  "The regatta, 14 June 2027, 10:00 at the north quay",
+];
 
 let server: ViteDevServer;
 
@@ -84,6 +90,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(Math.abs(small - 7 * rem)).toBeLessThanOrEqual(1);
     await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 qr-code shows its fallback in frame \d+: .*too big/)]);
     expect(problems).toEqual([]);
+    await page.close();
+  }, 60_000);
+
+  it("prints the fine print under a code, which keeps its size", async () => {
+    const { page } = await open("light");
+    const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const poster = await frameWith(page, code(LABELS[1] ?? ""));
+    expect(await poster.locator(".qr-code-caption").textContent()).toBe("example.com/festival");
+    const [width = 0, height = 0] = await sizeOf(page, LABELS[1] ?? "");
+    expect(Math.abs(width - 7 * rem)).toBeLessThanOrEqual(1);
+    expect(height).toBe(width);
+    const below = await poster.locator(".qr-code-caption").evaluate((caption) => caption.getBoundingClientRect().top);
+    const bottom = await poster.locator(code(LABELS[1] ?? "")).evaluate((svg) => svg.getBoundingClientRect().bottom);
+    expect(below).toBeGreaterThanOrEqual(bottom - 1);
+    const wifi = await frameWith(page, code(LABELS[3] ?? ""));
+    expect(await wifi.locator(".qr-code-caption").textContent()).toBe("Network: Harbour Guests · Password: tides2026");
     await page.close();
   }, 60_000);
 

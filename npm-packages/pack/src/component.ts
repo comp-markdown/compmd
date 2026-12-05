@@ -44,6 +44,8 @@ export interface DrawContext {
   scheme: Scheme;
   /** How the drawing sits in the box (spec §7.4): `draw` fits an SVG, an `img` or a `canvas` by it, so most draws ignore it. */
   fit: Fit;
+  /** The use's fallback as text (spec §7.4), for a drawing that shows it, as a caption; a `role` labels it already. */
+  fallback: string;
   /** The box's type (spec §7.4), for a drawing whose text a library sets itself; absent from a renderer before it. */
   type?: TypeStyle;
   /** The box's language (spec §7.4), a BCP 47 tag, to write dates and numbers in; absent from a renderer before it. */
@@ -108,7 +110,7 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
         // A draw waiting its turn may be overtaken before it starts.
         own.signal.throwIfAborted();
         const { type, lang } = context as Partial<MountContext>;
-        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), ...(type ? { type } : {}), ...(lang ? { lang } : {}), signal: own.signal });
+        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), signal: own.signal });
         if (own.signal.aborted) return;
         if (options.role !== undefined) drawing.setAttribute("aria-label", context.fallback.text);
         if (typeof drawn === "string") {

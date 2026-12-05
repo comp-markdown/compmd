@@ -2,7 +2,7 @@
 md:
   import:
     - from: "@comp-markdown/qr-code@0"
-      names: [qr-code]
+      names: [qr-code, qr-wifi, qr-contact, qr-event]
 ---
 
 Each example of `qr-code` shows its source, then what it draws.
@@ -24,7 +24,7 @@ md:
 
 # On a poster
 
-Beside what it is for, smaller, in a row.
+Beside what it is for, smaller, in a row, the address printed under it for a reader to type.
 
 ````compmd {render=both}
 ---
@@ -35,27 +35,57 @@ md:
 ---
 
 ::: row {gap=m align-items=center}
-:: qr-code[[The harbour festival's programme](https://example.com/festival)] {value="https://example.com/festival" width=7rem}
+:: qr-code[[The harbour festival's programme](https://example.com/festival)] {value="https://example.com/festival" width=7rem caption=value}
 
 **The harbour festival**, 14 June. Scan for the programme, the ferry times and the map.
 ::: /row
 ````
 
-# From the document's data
+# A contact card, from the document's data
 
-Its `value` computed: here a contact card, which a phone offers to save.
+`qr-contact` writes a contact card a phone offers to save, from plain params, here from the frontmatter.
 
 ````compmd {render=both}
 ---
 md:
   import:
     - from: "@comp-markdown/qr-code@0"
-      names: [qr-code]
+      names: [qr-contact]
 club: Harbour Rowing Club
 phone: "+44 1632 960123"
 ---
 
-:: qr-code[The club's contact card] {value=("BEGIN:VCARD\nVERSION:3.0\nFN:" + md.doc.club + "\nTEL:" + md.doc.phone + "\nEND:VCARD") level=Q}
+:: qr-contact[The club's contact card] {name=(md.doc.club) phone=(md.doc.phone) email="crew@example.org" level=Q}
+````
+
+# A Wi-Fi network
+
+`qr-wifi` joins the network. The fallback and the fine print give its name and password, for a reader who can't scan it.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/qr-code@0"
+      names: [qr-wifi]
+---
+
+:: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026" caption=value}
+````
+
+# An event
+
+`qr-event` adds the regatta to the reader's calendar.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/qr-code@0"
+      names: [qr-event]
+---
+
+:: qr-event[The regatta, 14 June 2027, 10:00 at the north quay] {title="The regatta" start="2027-06-14T10:00" end="2027-06-14T16:00" location="North quay" caption=label}
 ````
 
 # More than a code can hold

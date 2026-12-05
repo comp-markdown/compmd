@@ -3,11 +3,22 @@
 // browser tests draw it in the strict sandbox.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
-import component, { MODULES, QUIET_ZONE, qrSvg, type Level } from "./qr-code.ts";
+import component, { captionOf, MODULES, QUIET_ZONE, qrSvg, type Caption, type Level } from "./qr-code.ts";
 
-/** The component drawing `value` at `level`, in `scheme`. */
-const drawing = (value: string, level: Level = "M", scheme: "light" | "dark" = "light") =>
-  mountForTest(component, { params: { value, level }, fallback: "compmd.dev", scheme });
+/** The component drawing `value` at `level`, in `scheme`, with `caption`. */
+const drawing = (value: string, level: Level = "M", scheme: "light" | "dark" = "light", caption: Caption = "none") =>
+  mountForTest(component, { params: { value, level, caption }, fallback: "compmd.dev", scheme });
+
+describe("captionOf", () => {
+  it("is the fallback's text, or the value as a reader types it, or none", () => {
+    const params = { value: "https://compmd.dev/festival", level: "M" as const };
+    expect(captionOf({ ...params, caption: "none" }, "Our site")).toBeUndefined();
+    expect(captionOf({ ...params, caption: "label" }, "Our site")).toBe("Our site");
+    expect(captionOf({ ...params, caption: "value" }, "Our site")).toBe("compmd.dev/festival");
+    expect(captionOf({ ...params, caption: "value", readable: "Network: Harbour" }, "")).toBe("Network: Harbour");
+    expect(captionOf({ ...params, caption: "label" }, "")).toBeUndefined();
+  });
+});
 
 /** The number of modules across a code, its quiet zone included, from its SVG's `viewBox`. */
 const modulesAcross = (svg: string) => Number(/viewBox="0 0 (\d+) \1"/.exec(svg)?.[1]);
@@ -52,12 +63,28 @@ describe("qr-code", () => {
     dark.destroy();
   });
 
+  it("shows the caption as text under the code, the code fitted above it", async () => {
+    const shown = drawing("https://compmd.dev/festival", "M", "light", "value");
+    await shown.settled();
+    const figure = shown.target.querySelector("[role=img] > div");
+    expect(figure?.firstElementChild?.localName).toBe("svg");
+    expect(figure?.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
+    expect(figure?.querySelector(".qr-code-caption")?.textContent).toBe("compmd.dev/festival");
+    shown.update({ value: "https://compmd.dev/festival", level: "M", caption: "label" });
+    await shown.settled();
+    expect(shown.target.querySelector(".qr-code-caption")?.textContent).toBe("compmd.dev");
+    shown.update({ value: "https://compmd.dev/festival", level: "M", caption: "none" });
+    await shown.settled();
+    expect(shown.target.querySelector(".qr-code-caption")).toBeNull();
+    shown.destroy();
+  });
+
   it("fails on a value it can't hold, shows the fallback, and draws once it can", async () => {
     const shown = drawing("x".repeat(3_000), "H");
     await shown.settled();
     expect(shown.failures).toEqual([expect.stringMatching(/too big/)]);
     expect(shown.target.textContent).toBe("compmd.dev");
-    shown.update({ value: "https://compmd.dev/", level: "H" });
+    shown.update({ value: "https://compmd.dev/", level: "H", caption: "none" });
     await shown.settled();
     expect(shown.target.querySelector("svg")).not.toBeNull();
     shown.destroy();

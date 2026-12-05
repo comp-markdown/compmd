@@ -1421,7 +1421,7 @@
       "description": "A post comparing MDX and CompMD fairly, with the same document written in both: syntax, how each degrades in a plain renderer, security (code in the document against the sandbox), frameworks, and when MDX is the better choice. Written as a CompMD document, drafted and reviewed with the user.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ea9d5906c3"
       ],
@@ -1429,7 +1429,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-05T10:24:29Z",
+      "updated_at": "2026-12-05T10:25:50Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1452,7 +1452,24 @@
       "number": 16,
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T10:24:29Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "b5a298af0d26ef84a1c223dbf5d0df171747518a",
+      "code_reviews": [
+        {
+          "id": "01a245bd-19fb-73cb-9687-302e48bd1fe3",
+          "ref": "CR-335"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:25:50Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T10:25:50Z",
+          "kind": "review",
+          "text": "CR-335: Blog draft: MDX and CompMD",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ee6b325353",
@@ -23418,13 +23435,13 @@
       "description": "Split from CMD-541 by the maintainer (2026-12-04). The extension is submitted to Zed's registry: [zed-industries/extensions#8563](https://github.com/zed-industries/extensions/pull/8563), from the maintainer's fork (`hakanserce/extensions`, branch `add-compmd`), its submodule at `zed-compmd` b4873ad (grammars v0.4.1). All its checks pass.\n\n## Steps\n- Follow the PR until Zed's maintainers merge it. Zed closes a PR whose feedback goes unanswered for 3 weeks.\n- The maintainer writes every comment and reply ([AI_POLICY.md](https://github.com/zed-industries/extensions/blob/main/AI_POLICY.md)); changes they ask for are made here, in `editors/zed/`, published to `zed-compmd`, and the submodule moved on the branch.\n- If the reviewers object to the server attaching to Markdown, drop `\"Markdown\"` from `editors/zed/extension.toml` (CMD-541's note).\n- Once merged: check that CompMD installs from Zed's extensions, and say so in `editors/zed/README.md` (*Install*).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a23a70-79c8-7625-94ae-fd3ea7adcdee"
       ],
       "files": [],
       "created_at": "2026-12-04T10:15:29Z",
-      "updated_at": "2026-12-05T05:23:35Z",
+      "updated_at": "2026-12-05T10:25:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23440,7 +23457,14 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "with": "user",
-      "number": 547
+      "number": 547,
+      "started_at": "2026-12-05T10:25:53Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "zed-industries/extensions#8563 is open with no review from Zed’s maintainers yet (checked 2026-12-05; only the CLA bot has commented, and the CLA check was re-run). Nothing is ours to do until they review it: when they comment, the replies are yours to write (their AI policy), and I make any change they ask for in `editors/zed/`. Should it wait in the next sprint, or stay here?"
+      ],
+      "blocked_at": "2026-12-05T10:25:58Z"
     },
     {
       "id": "01a2408d-45b5-74ef-98d1-3f938b9caa5a",
