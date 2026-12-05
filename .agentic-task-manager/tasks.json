@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 569,
+    "next_number": 572,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7740,7 +7740,7 @@
       "description": "Item 13 of [the first list](docs/first-components.md#:~:text=The%20other%20text%2Dto%2Ddiagram%20language): a code renderer for ` ```dot `, wrapping `@viz-js/viz` (MIT, 486 KB, WebAssembly), strict, no network, as the Mermaid pack is for Mermaid. Its own pack, `@comp-markdown/graphviz` in `compmd-packs/graphviz/` ([decision 10](docs/first-components.md#:~:text=One%20pack%20per%20component)).\n\n## Do\n- **The frames compile WebAssembly again** ([decision 11](docs/first-components.md#:~:text=The%20frames%20compile%20WebAssembly%20again)): `'wasm-unsafe-eval'` back in both frame documents' policies (`npm-packages/sandbox/src/build/policy.ts` and its test), the strict frame's browser test turned back to compiling WebAssembly that reaches nothing (`test/strict.test.ts`), and [WebAssembly in the frames](docs/webassembly-in-the-frames.md)'s status. `jq` (CMD-326) relies on it too.\n- The pack with CMD-9's command, `alt` required as Mermaid's, the scheme followed, a demo, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7751,9 +7751,9 @@
         "npm-packages/sandbox/test/strict.test.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:20:49Z",
+      "updated_at": "2026-12-05T06:38:16Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 324,
       "sprint_history": [
         {
@@ -7761,7 +7761,9 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T06:38:16Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d4c23094f6",
@@ -23724,7 +23726,7 @@
       "labels": [
         "promotion"
       ],
-      "description": "[Promoting CompMD](docs/promotion.md), step 7: *This Week in Rust* (a pull request adding a post to its *Project/Tooling Updates*) and r/rust, for what is made in Rust: the processor, the language server, the tree-sitter grammars and their WebAssembly. Best with a post on how it is built; check their rules first; the maintainer opens and posts them.",
+      "description": "[Promoting CompMD](docs/promotion.md), step 9: *This Week in Rust* (a pull request adding a post to its *Project/Tooling Updates*) and r/rust, for what is made in Rust: the processor, the language server, the tree-sitter grammars and their WebAssembly. Best with a post on how it is built; check their rules first; the maintainer opens and posts them.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -23733,7 +23735,7 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:14:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23754,7 +23756,7 @@
       "labels": [
         "promotion"
       ],
-      "description": "[Promoting CompMD](docs/promotion.md), step 8: awesome-markdown, awesome-tree-sitter, awesome-neovim and others where CompMD fits. Check each list's rules first (stars, age, a project's maturity) and delay those it doesn't meet yet; draft each entry, the maintainer opens the pull requests.",
+      "description": "[Promoting CompMD](docs/promotion.md), step 10: awesome-markdown, awesome-tree-sitter, awesome-neovim and others where CompMD fits. Check each list's rules first (stars, age, a project's maturity) and delay those it doesn't meet yet; draft each entry, the maintainer opens the pull requests.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -23763,7 +23765,7 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:14:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23784,7 +23786,7 @@
       "labels": [
         "promotion"
       ],
-      "description": "[Promoting CompMD](docs/promotion.md), step 9: Console.dev, Changelog News, JavaScript Weekly and Frontend Focus take submissions of new tools. Draft a short submission for each, with its angle (a tool, Markdown with components, the sandbox); the maintainer sends them, a problem-led post (CMD-16) first where one fits.",
+      "description": "[Promoting CompMD](docs/promotion.md), step 11: Console.dev, Changelog News, JavaScript Weekly and Frontend Focus take submissions of new tools. Draft a short submission for each, with its angle (a tool, Markdown with components, the sandbox); the maintainer sends them, a problem-led post (CMD-16) first where one fits.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -23793,7 +23795,7 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:14:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23814,7 +23816,7 @@
       "labels": [
         "promotion"
       ],
-      "description": "[Promoting CompMD](docs/promotion.md), decision 2 and step 10: once HN's moderators say the domain and the account may submit, one Show HN of something a reader tries in a minute (the playground or the repository), at a time its readers are about; a first comment in the maintainer's words on what it is and why. Draft it; the maintainer posts it and answers its comments.",
+      "description": "[Promoting CompMD](docs/promotion.md), decision 2 and step 12: once HN's moderators say the domain and the account may submit, one Show HN of something a reader tries in a minute (the playground or the repository), at a time its readers are about; a first comment in the maintainer's words on what it is and why. Draft it; the maintainer posts it and answers its comments.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -23824,7 +23826,7 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:14:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23845,7 +23847,7 @@
       "labels": [
         "promotion"
       ],
-      "description": "[Promoting CompMD](docs/promotion.md), decision 6 and step 11: the problem-led posts (first CMD-16, MDX and CompMD) copied to dev.to and Hashnode with the blog's address as their canonical one; the maintainer's accounts.",
+      "description": "[Promoting CompMD](docs/promotion.md), decision 6 and step 13: the problem-led posts (first CMD-16, MDX and CompMD) copied to dev.to and Hashnode with the blog's address as their canonical one; the maintainer's accounts.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -23855,7 +23857,7 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:14:09Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23993,6 +23995,97 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 568
+    },
+    {
+      "id": "01a244f4-6c90-7248-a921-f35517779f89",
+      "name": "The renderer resolves a page's relative destinations by the host's resolver",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "render"
+      ],
+      "description": "Asked by the maintainer (2026-12-05): a single-page host showing many documents, a review's two revisions side by side among them, gives each view its document's base. A page has one base URL, and the processor writes relative destinations relative to the processed document (spec §12.3), so each view needs its own.\n\nToday `createPage` takes `images` (each image's URL, or a refusal) and `fonts`, but no resolver for links: a relative `href` resolves against the page's URL, wrong in such a host.\n\n## Change\n- `@compmd/render`: one option, `resolve(destination, kind)` (`kind`: `link`, `image`, `font`), used for every relative destination a page shows (Markdown and raw HTML links, images by reference, a font's files), an example's too; without it, destinations stay as written. `images` still decides how an image is fetched or refused, from the resolved URL; a pack's file still goes through `packFile`.\n- The README and the Developer's Guide: a host with several views gives each its document's base, with a review's two revisions as the example.\n- Tests: two pages on one document with different bases, each link, image and font resolved against its own; `#anchor` links and URLs with a scheme untouched.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/render/src",
+        "npm-packages/render/README.md"
+      ],
+      "created_at": "2026-12-05T06:46:38Z",
+      "updated_at": "2026-12-05T06:46:38Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T06:46:38Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 569
+    },
+    {
+      "id": "01a2450d-b586-75f9-96c0-da73b9b61535",
+      "name": "Promotion: the Markdown announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 6 (added in CR-321): Markdown's own communities, r/Markdown, CommonMark's forum (talk.commonmark.org) and the Markdown Guide's list of tools. Check each one's rules first; draft for its readers: Markdown with components that still reads as Markdown, in any renderer; the maintainer posts it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a7b80e85c96"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:14:16Z",
+      "updated_at": "2026-12-05T07:14:16Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T07:14:16Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "with": "user",
+      "number": 570
+    },
+    {
+      "id": "01a2450d-b586-75f9-96c0-da7404405a84",
+      "name": "Promotion: the Markdown tooling announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 8 (added in CR-321): the communities of MDX and the other Markdown tools, MDX's and unified's GitHub Discussions (their *show and tell*), Markdoc's and MyST's. With the MDX post (CMD-16), as related work in their space, never as a rival's pitch on their own forum. Check each one's rules first; the maintainer posts it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2450d-b586-75f9-96c0-da73b9b61535",
+        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:14:16Z",
+      "updated_at": "2026-12-05T07:14:16Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T07:14:16Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "with": "user",
+      "number": 571
     }
   ]
 }

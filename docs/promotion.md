@@ -9,8 +9,9 @@ way to grow interest.
 ## Decisions
 
 1. **The places people already gather for what CompMD gives them, one at a time.** Each editor's community first
-   (Neovim, Emacs, VS Code, Helix and Zed), where CompMD's support is a tool its readers can use today; then the
-   communities of what CompMD is made with (Rust, tree-sitter, Markdown); then newsletters and curated lists. One
+   (Neovim, Emacs, VS Code, Helix and Zed), where CompMD's support is a tool its readers can use today; then
+   Markdown's own communities, and those of MDX and the other Markdown tools, where people already want more from
+   Markdown; then the communities of what CompMD is made with (Rust, tree-sitter); then newsletters and curated lists. One
    announcement in each place, a few days apart, each written for that place's readers, never the same text everywhere.
 2. **Hacker News once, as a Show HN, and only when it is allowed.** First the answer of HN's moderators
    (hn@ycombinator.com) on whether `compmd.dev` or the account is penalised, and what lifts it; no submission from the
@@ -41,13 +42,15 @@ way to grow interest.
 | 2 | Hacker News | the moderators' answer | following up the flags |
 | 3 | r/neovim | compmd.nvim, the document drawn in place, the preview | the Neovim announcement |
 | 4 | Emacs News, r/emacs | compmd-ts-mode | the Emacs announcement |
-| 5 | r/vscode | the extension, on the Marketplace and Open VSX | the VS Code announcement |
-| 6 | the blog | MDX and CompMD (CMD-16) | (CMD-16) |
-| 7 | This Week in Rust, r/rust | the processor, the language server, the grammars | the Rust announcement |
-| 8 | curated lists | awesome-markdown, awesome-tree-sitter, awesome-neovim, and others whose rules CompMD meets | the lists |
-| 9 | newsletters | Console.dev, Changelog News, JavaScript Weekly, Frontend Focus | the newsletters |
-| 10 | Hacker News | a Show HN of the playground | the Show HN |
-| 11 | dev.to, Hashnode | the problem-led posts, canonical to the blog | cross-posting |
+| 5 | VS Code's communities: r/vscode, VSCodium's discussions, the VS Code community Discord | the extension, on the Marketplace and Open VSX | the VS Code announcement |
+| 6 | Markdown's communities: r/Markdown, CommonMark's forum (talk.commonmark.org), the Markdown Guide's tools | Markdown with components that reads as Markdown | the Markdown announcement |
+| 7 | the blog | MDX and CompMD (CMD-16) | (CMD-16) |
+| 8 | MDX's and Markdown tooling's communities: MDX's and unified's GitHub Discussions (*show and tell*), Markdoc's and MyST's | the MDX post, as related work, not as a rival's pitch | the Markdown tooling announcement |
+| 9 | This Week in Rust, r/rust | the processor, the language server, the grammars | the Rust announcement |
+| 10 | curated lists | awesome-markdown, awesome-tree-sitter, awesome-neovim, and others whose rules CompMD meets | the lists |
+| 11 | newsletters | Console.dev, Changelog News, JavaScript Weekly, Frontend Focus | the newsletters |
+| 12 | Hacker News | a Show HN of the playground | the Show HN |
+| 13 | dev.to, Hashnode | the problem-led posts, canonical to the blog | cross-posting |
 
 Helix and Zed get theirs with Zed's listing (CMD-547) and Helix's entry (CMD-433), when CompMD installs there as it
 does elsewhere.
