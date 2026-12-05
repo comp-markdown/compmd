@@ -17,7 +17,7 @@
         "properties": {
           "name": { "type": "string", "pattern": "^@[a-z0-9][a-z0-9._~-]*/[a-z0-9][a-z0-9._~-]*$" },
           "builtIn": { "const": true },
-          "category": { "enum": ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] },
+          "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
           "summary": { "type": "string" },
           "components": { "type": "array", "items": { "type": "string" } },
           "preview": { "type": "string", "description": "The newest version's picture, a path under the root." },

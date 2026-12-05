@@ -40,11 +40,13 @@ describe("checkPack", () => {
     expect(await problems()).toEqual(["index.comp.md's export.version is 0.2.0, package.json's version is 0.1.0: write the same in both (F022 otherwise)"]);
   });
 
-  it("finds a category the companion doesn't name, which tools would list as other", async () => {
-    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "charts" } } });
-    expect(await problems()).toEqual(['package.json\'s `compmd.category` is "charts", which tools list as other: give one of text, layout, media, data, diagrams, music, embeds, other']);
-    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "data" } } });
-    expect(await problems()).toEqual([]);
+  it("finds a category that isn't a label, which tools would list as other, and takes any label", async () => {
+    await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category: "Charts & maps" } } });
+    expect(await problems()).toEqual(['package.json\'s `compmd.category` is "Charts & maps", which tools list as other: give a short label of lowercase words joined by -, such as data or maps']);
+    for (const category of ["data", "charts", "sheet-music"]) {
+      await write(dir, { "package.json": { ...PACK["package.json"], compmd: { document: "./index.comp.md", category } } });
+      expect(await problems()).toEqual([]);
+    }
   });
 
   it("finds a module that isn't built, and one `files` doesn't publish", async () => {

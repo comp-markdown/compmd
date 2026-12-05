@@ -5,7 +5,7 @@
      over names, words and keywords. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
      with no styles of its own. -->
 <script lang="ts">
-  import { cardGroupLabel, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
+  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root. */
@@ -59,7 +59,7 @@
   {/if}
   <!-- Each group's cards are the text's own list, so they are the guides' shelf's cards. -->
   {#each sections as section (section.group)}
-    <h2 id="group-{section.group}">{cardGroupLabel(section.group)}</h2>
+    <h2 id="group-{section.group}">{categoryHeading(section.group)}</h2>
     <ul>
       {#each section.cards as card (`${card.pack} ${card.name}`)}
         <li class="card">

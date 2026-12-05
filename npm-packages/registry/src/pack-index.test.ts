@@ -61,17 +61,20 @@ describe("a pack index", () => {
     expect(importYaml("@acme/chart", "1.2.0", ["chart", "legend"])).toBe('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
   });
 
-  it("groups packs by category in the companion's order, kept by every word of a filter", () => {
-    expect(listedCategory(odd)).toBe("other");
-    expect(listedCategory({ name: "@acme/plain", components: [], versions: ["1.0.0"] })).toBe("other");
-    const all = [odd, chart, tabs];
+  it("groups packs by category, the known ones first, then any other by name, then `other`, kept by every word of a filter", () => {
+    const plain: Listed = { name: "@acme/plain", category: "Maps & places", components: ["plain"], versions: ["1.0.0"] };
+    expect(listedCategory(odd)).toBe("maps");
+    expect(listedCategory(plain)).toBe("other");
+    expect(listedCategory({ name: "@acme/none", components: [], versions: ["1.0.0"] })).toBe("other");
+    const all = [plain, odd, chart, tabs];
     expect(groupListed(all, "")).toEqual([
       { category: "layout", packs: [tabs] },
       { category: "data", packs: [chart] },
-      { category: "other", packs: [odd] },
+      { category: "maps", packs: [odd] },
+      { category: "other", packs: [plain] },
     ]);
     expect(groupListed(all, " LEGEND  rows ")).toEqual([{ category: "data", packs: [chart] }]);
-    expect(groupListed(all, "other")).toEqual([{ category: "other", packs: [odd] }]);
+    expect(groupListed(all, "Maps")).toEqual([{ category: "maps", packs: [odd] }]);
     expect(groupListed(all, "nothing")).toEqual([]);
   });
 });

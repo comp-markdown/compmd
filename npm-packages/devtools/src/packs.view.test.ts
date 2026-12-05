@@ -1,4 +1,4 @@
-// The Packs tab: a pack index's packs by category, with a filter; each its picture or component names, its demo to
+// The Packs tab: a pack index's packs by category, any label, with a filter; each its picture or component names, its demo to
 // open and its import to copy; the index unreachable said with its root.
 
 import type { Listed } from "@compmd/registry";
@@ -12,6 +12,7 @@ const PACKS: Listed[] = [
   { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], preview: "packs/@acme/chart/1.2.0/preview.png", versions: ["1.2.0"] },
   { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab", "foldable", "steps"], versions: ["0.15.0"] },
   { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] },
+  { name: "@acme/loose", category: "Maps & places", components: ["loose"], versions: ["1.0.0"] },
 ];
 
 const targets: HTMLElement[] = [];
@@ -41,10 +42,10 @@ const headings = (target: HTMLElement) => [...target.querySelectorAll("h2")].map
 const names = (target: HTMLElement) => [...target.querySelectorAll(".pack-card strong")].map((name) => name.textContent);
 
 describe("the Packs tab", () => {
-  it("lists the index's packs by category in the companion's order, an unknown one under Other", async () => {
+  it("lists the index's packs by category, the known ones first, then any other label, then one that isn't a label under Other", async () => {
     const target = await packsView(new Response(listed()));
-    expect(headings(target)).toEqual(["Layout", "Data", "Other"]);
-    expect(names(target)).toEqual(["@compmd/basics", "@acme/chart", "@acme/odd"]);
+    expect(headings(target)).toEqual(["Layout", "Data", "Maps", "Other"]);
+    expect(names(target)).toEqual(["@compmd/basics", "@acme/chart", "@acme/odd", "@acme/loose"]);
     expect(target.querySelector<HTMLImageElement>(".pack-card img")?.getAttribute("src")).toBe(`${ROOT}packs/@acme/chart/1.2.0/preview.png`);
     expect(target.querySelector(".pack-card .no-picture")?.textContent).toBe("tabs · tab · foldable");
   });

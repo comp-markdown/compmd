@@ -2,7 +2,7 @@
 // entry, and the files of a version's demo. The website's Components page, the playground's `?pack=` and the Developer
 // Tools' Packs read it in the reader's browser.
 
-import { isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
+import { categoryHeading, compareCategories, isCategory } from "./category.ts";
 
 /** CompMD's pack index, its root (the registry companion, section 6.1). */
 export const PACK_INDEX = "https://index.compmd.dev/v1/";
@@ -84,15 +84,6 @@ export interface ComponentCard {
   keywords: string[];
 }
 
-/** The groups a list knows, in its order (decided in CR-286): any other comes after them by name, then `other`. */
-export const CARD_GROUPS: readonly string[] = ["layout", "logic", "data", "text", "media", "diagrams", "music", "embeds"];
-
-/** A group's heading: the known ones' own, any other's label capitalized. */
-export function cardGroupLabel(group: string): string {
-  const known: Readonly<Record<string, string>> = { ...PACK_CATEGORY_LABELS, logic: "Logic" };
-  return known[group] ?? `${group.charAt(0).toUpperCase()}${group.slice(1)}`;
-}
-
 /** The packs' own keywords that say nothing of a component. */
 const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
 
@@ -113,7 +104,7 @@ export function cardsOf(entry: Entry): ComponentCard[] {
         ...(summary ? { summary } : {}),
         pack: entry.name,
         version: entry.version,
-        group: component.category ?? entry.category ?? "other",
+        group: [component.category, entry.category].find(isCategory) ?? "other",
         ...(picture === undefined ? {} : { picture: under(picture) }),
         parts: entry.components.filter((part) => part.parent === component.name).map((part) => part.name),
         keywords: [...new Set([...(component.keywords ?? []), ...packKeywords])],
@@ -127,12 +118,6 @@ export interface CardSection {
   cards: ComponentCard[];
 }
 
-/** Where `group` comes in a list: the known ones in their order, any other by name, `other` last. */
-function groupOrder(a: string, b: string): number {
-  const rank = (group: string) => (group === "other" ? CARD_GROUPS.length + 1 : CARD_GROUPS.includes(group) ? CARD_GROUPS.indexOf(group) : CARD_GROUPS.length);
-  return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
-}
-
 /**
  * The cards a filter keeps, by group in the list's order, each group's by name, a group with none left out. A card is
  * kept when each of `filter`'s words is in its name, summary, pack, group, parts or keywords, ignoring case.
@@ -140,10 +125,10 @@ function groupOrder(a: string, b: string): number {
 export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const kept = cards.filter((card) => {
-    const text = [card.name, card.summary ?? "", card.pack, card.group, cardGroupLabel(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
+    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
-  const groups = [...new Set(kept.map((card) => card.group))].sort(groupOrder);
+  const groups = [...new Set(kept.map((card) => card.group))].sort(compareCategories);
   return groups.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) }));
 }
 
@@ -219,24 +204,26 @@ export function importYaml(name: string, version: string, components: readonly s
   return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
 }
 
-/** The category a list shows `listed` under: its own, or `other` for another value or none (the companion). */
-export const listedCategory = (listed: Listed): PackCategory => (isPackCategory(listed.category) ? listed.category : "other");
+/** The category a list shows `listed` under: its own, or `other` for a value that isn't a category or none (the companion). */
+export const listedCategory = (listed: Listed): string => (isCategory(listed.category) ? listed.category : "other");
 
 /** A category's packs, as a list shows them. */
 export interface ListedGroup {
-  category: PackCategory;
+  category: string;
   packs: Listed[];
 }
 
 /**
- * The packs a filter keeps, by category in the companion's order, a category with none left out. A pack is kept
- * when each of `filter`'s words is in its name, summary, components or category, ignoring case.
+ * The packs a filter keeps, by category, the known ones in their order, then any other by name, then `other`; a
+ * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components or
+ * category, ignoring case.
  */
 export function groupListed(packs: readonly Listed[], filter: string): ListedGroup[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const kept = packs.filter((pack) => {
-    const text = [pack.name, pack.summary ?? "", listedCategory(pack), ...pack.components].join(" ").toLowerCase();
+    const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
-  return PACK_CATEGORIES.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) })).filter((group) => group.packs.length > 0);
+  const categories = [...new Set(kept.map(listedCategory))].sort(compareCategories);
+  return categories.map((category) => ({ category, packs: kept.filter((pack) => listedCategory(pack) === category) }));
 }

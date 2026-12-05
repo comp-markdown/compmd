@@ -3,7 +3,7 @@
      and one that copies the frontmatter that imports it. A built-in pack has neither: a document never imports it from
      npm. -->
 <script lang="ts">
-  import { groupListed, importYaml, PACK_CATEGORY_LABELS, readLists, type Listed } from "@compmd/registry";
+  import { categoryHeading, groupListed, importYaml, readLists, type Listed } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root, ending in `/`. */
@@ -55,7 +55,7 @@
     </label>
     {#each groups as group (group.category)}
       <section aria-labelledby="packs-{group.category}">
-        <h2 id="packs-{group.category}">{PACK_CATEGORY_LABELS[group.category]}</h2>
+        <h2 id="packs-{group.category}">{categoryHeading(group.category)}</h2>
         <ul class="pack-cards">
           {#each group.packs as pack (pack.name)}
             <li class="pack-card">

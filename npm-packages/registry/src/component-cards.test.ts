@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardGroupLabel, cardsOf, groupCards, type Entry } from "./pack-index.ts";
+import { cardsOf, groupCards, type Entry } from "./pack-index.ts";
 
 const signature = (doc?: string) => ({ params: [], ...(doc === undefined ? {} : { doc }) });
 
@@ -97,9 +97,5 @@ describe("groupCards", () => {
     expect(names("tab")).toEqual(["tabs"]);
     expect(names("logic")).toEqual(["if"]);
     expect(names("nothing at all")).toEqual([]);
-  });
-
-  it("heads a group by its label: the known ones', any other's capitalized", () => {
-    expect([cardGroupLabel("layout"), cardGroupLabel("logic"), cardGroupLabel("maps")]).toEqual(["Layout", "Logic", "Maps"]);
   });
 });

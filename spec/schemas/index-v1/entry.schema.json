@@ -18,7 +18,7 @@
     "repository": { "type": "string" },
     "homepage": { "type": "string" },
     "keywords": { "type": "array", "items": { "type": "string" } },
-    "category": { "enum": ["text", "layout", "media", "data", "diagrams", "music", "embeds", "other"] },
+    "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "languages": { "type": "array", "description": "The registry companion's compmd.languages." },
     "peerDependencies": { "type": "object", "additionalProperties": { "type": "string" } },
     "components": {

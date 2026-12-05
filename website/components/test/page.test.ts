@@ -63,7 +63,7 @@ function indexFiles(): Record<string, Buffer | string> {
   const component = (name: string, doc: string, more: Record<string, unknown> = {}) => ({ name, kind: "compmd", signature: { params: [], slots: null, headings: "relative", doc }, ...more });
   // A pack of two components with no picture, and a built-in with a picture of one of its components, its components
   // each with a category and keywords, and one meaningful only inside another.
-  const notes = { format: 1, name: "@kit/notes", version: "1.0.0", category: "text", components: [component("note", "A note in the margin."), component("aside", "A remark beside the text.")] };
+  const notes = { format: 1, name: "@kit/notes", version: "1.0.0", category: "text", components: [component("note", "A note in the margin."), component("aside", "A remark beside the text.", { category: "margin-notes" })] };
   const core = {
     format: 1,
     name: "@compmd/core",
@@ -176,12 +176,13 @@ describe("the page's look", () => {
 });
 
 describe("the list of components", () => {
-  it("is a card per component, by its category, else its pack's, and filters them", async () => {
+  it("is a card per component, by its category, else its pack's, the known ones first, and filters them", async () => {
     const page = await opened("");
     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
-    expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams"]);
+    expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams", "Margin notes"]);
     expect(await page.locator("#group-layout + ul .card strong").allTextContents()).toEqual(["box", "tabs"]);
-    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["aside", "note"]);
+    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note"]);
+    expect(await page.locator("#group-margin-notes + ul .card strong").allTextContents()).toEqual(["aside"]);
     const card = page.locator(".card", { hasText: NAME });
     expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}#component-mermaid`);
     expect(await card.textContent()).toContain("Draws a Mermaid diagram.");

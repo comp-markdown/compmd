@@ -2,10 +2,8 @@
 // (docs/resolving-registry-packs.md); and a pack index, read (the registry companion, section 6).
 
 export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./cache.ts";
-export { categoryOf, isPackCategory, PACK_CATEGORIES, PACK_CATEGORY_LABELS, type PackCategory } from "./category.ts";
+export { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEGORIES } from "./category.ts";
 export {
-  CARD_GROUPS,
-  cardGroupLabel,
   cardsOf,
   groupCards,
   type CardSection,
