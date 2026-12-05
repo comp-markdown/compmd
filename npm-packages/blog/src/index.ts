@@ -7,6 +7,6 @@ export { SharedBuild } from "./shared-build.ts";
 export { BlogError, configOf, readConfig, type BlogConfig, type Comments } from "./config.ts";
 export { CONTENT_MARKER } from "./layout.ts";
 export { newPost } from "./new.ts";
-export { readPosts, type Post } from "./posts.ts";
+export { isPublished, readPosts, type Post } from "./posts.ts";
 export { fileFor, isPagePath, outputFolder, sendBlogFile, serve, writeSite } from "./serve.ts";
 export { contentTypeOf, isFromThisMachine, requestedPath, sendBadRequest, sendFile } from "./static-site.ts";

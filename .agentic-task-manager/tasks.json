@@ -22807,7 +22807,7 @@
         "npm-packages/blog/README.md"
       ],
       "created_at": "2026-12-03T00:29:29Z",
-      "updated_at": "2026-12-05T09:39:56Z",
+      "updated_at": "2026-12-05T09:43:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22833,7 +22833,8 @@
         }
       ],
       "started_at": "2026-12-05T09:39:56Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "1602ae80d65848e94b32e13ebc52a45ff8ff1714"
     },
     {
       "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
