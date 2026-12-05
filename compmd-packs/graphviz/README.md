@@ -30,13 +30,15 @@ digraph {
 - **Its size** is the one Graphviz lays it out at, so the labels of every graph are one size: a small graph stays small in a wide box, and a graph wider than its box shrinks to fit it.
 - **A graph Graphviz can't read** shows its code, and the host reports what Graphviz found as W118 (an editor shows it on the block); the graph draws again once the code is fixed.
 
+The pack ships DOT's grammars, so an editor or a highlighter that reads a pack's content languages (`compmd.languages` in `package.json`) colours a ```` ```dot ```` block as DOT: a TextMate grammar (`grammars/dot.tmLanguage.json`) for VS Code and Shiki, and a tree-sitter grammar (`grammars/tree-sitter-dot.wasm`) for Neovim, Helix and Zed. They also name the language as editors know it: `gv` and `graphviz`, and the files `.dot` and `.gv`.
+
 ## Size
 
 `dist/graphviz.js` is 1.36 MB minified (measured 2026-12-05): Graphviz's WebAssembly, inlined, with its JavaScript, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
 
 ## Licences
 
-The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: `@viz-js/viz` (MIT). That module holds two programs compiled to WebAssembly: Graphviz, under the Eclipse Public License 2.0, and Expat, under the MIT License. `THIRD-PARTY-NOTICES.md` says where each comes from and where Graphviz's source is, with their licences in `LICENSE-graphviz.txt` and `LICENSE-expat.txt`.
+The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: `@viz-js/viz` (MIT). That module holds two programs compiled to WebAssembly: Graphviz, under the Eclipse Public License 2.0, and Expat, under the MIT License. `THIRD-PARTY-NOTICES.md` says where each comes from and where Graphviz's source is, with their licences in `LICENSE-graphviz.txt` and `LICENSE-expat.txt`. Its grammars are MIT: `grammars/THIRD-PARTY-NOTICES.md` says where each comes from, with its licence.
 
 ## Try it
 
@@ -54,4 +56,4 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params and forms; a new Graphviz is a new version of the pack. `cargo make release-packs` tags it `graphviz-v<version>` and publishes it from CI (`RELEASING.md`).
 
-- **0.1.0:** the first version.
+- **0.1.0:** the first version, with DOT's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`.
