@@ -24,10 +24,11 @@ pub(crate) fn workspace_symbols<'a>(
                 .unwrap_or(file)
                 .to_string_lossy()
                 .replace('\\', "/");
+            // A heading that says nothing yet has nothing to find it by, and LSP refuses a blank name.
             for heading in indexed
                 .headings
                 .iter()
-                .filter(|heading| matches(query, &heading.text))
+                .filter(|heading| !heading.text.trim().is_empty() && matches(query, &heading.text))
             {
                 let start = Position {
                     line: line_of(&heading.position),
@@ -94,5 +95,20 @@ mod tests {
         };
         assert_eq!(location.range.start.line, 2);
         assert_eq!(workspace_symbols("", [index.as_ref()]).len(), 2);
+    }
+
+    #[test]
+    fn a_heading_that_says_nothing_yet_is_no_symbol() {
+        let index = ProjectIndex::new(PathBuf::from("/site"));
+        let file = PathBuf::from("/site/notes.md");
+        index.set(
+            file.clone(),
+            IndexedFile::read(&file, "#\n\n##   \n\n## Tides\n", false),
+        );
+        let names: Vec<_> = workspace_symbols("", [index.as_ref()])
+            .into_iter()
+            .map(|symbol| symbol.name)
+            .collect();
+        assert_eq!(names, ["Tides"]);
     }
 }

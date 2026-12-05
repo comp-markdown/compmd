@@ -46,7 +46,7 @@ impl Outline<'_> {
                 open.push(Open {
                     depth: heading.depth,
                     symbol: symbol(
-                        text_of(&heading.children),
+                        heading_name(&heading.children, heading.depth),
                         None,
                         SymbolKind::STRING,
                         range,
@@ -187,6 +187,17 @@ fn symbol(
         range,
         selection_range,
         children: (!children.is_empty()).then_some(children),
+    }
+}
+
+/// A heading's symbol name: what it says, or its markers (`##`) while it says nothing yet, since LSP refuses an empty or
+/// blank name and VS Code drops the whole outline for one.
+fn heading_name(children: &[Node], depth: u8) -> String {
+    let text = text_of(children);
+    if text.trim().is_empty() {
+        "#".repeat(usize::from(depth))
+    } else {
+        text
     }
 }
 
