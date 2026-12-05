@@ -23200,7 +23200,7 @@
         "npm-packages/lsp/README.md"
       ],
       "created_at": "2026-12-05T02:13:47Z",
-      "updated_at": "2026-12-05T02:13:52Z",
+      "updated_at": "2026-12-05T02:15:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23212,7 +23212,8 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 550,
       "started_at": "2026-12-05T02:13:52Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2dada36781cd6d38c743fd602d55c5014bc32cae"
     }
   ]
 }
