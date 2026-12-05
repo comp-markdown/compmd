@@ -3,6 +3,7 @@
 import { CodeFrame } from "./code-frame.ts";
 import { drawCodeLines } from "./code-lines.ts";
 import { dropHighlight, highlightCode } from "./highlight-queue.ts";
+import { resolveDestination, type DestinationKind } from "./destination.ts";
 import type { ImageSource } from "./images.ts";
 import { safeUrl } from "./html.ts";
 import { lookup } from "./lookup.ts";
@@ -43,10 +44,30 @@ interface Rendering {
 
 const ALERT_TITLES: Record<string, string> = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
 
-/** A link's or an image's URL: a pack's file (`pack`) where the host serves it, spec §12.3; `undefined` for none. */
-function urlOf(surface: Surface, node: MarkdownNode): string | undefined {
+/**
+ * A link's or an image's URL: a pack's file (`pack`) where the host serves it, spec §12.3, `undefined` for none; any
+ * other relative one as the host resolves it.
+ */
+function urlOf(surface: Surface, node: MarkdownNode, kind: DestinationKind): string | undefined {
   const url = textOf(node.url);
-  return node.pack === true ? surface.packFile?.(url) : url;
+  return node.pack === true ? surface.packFile?.(url) : resolveDestination(url, kind, surface.resolve);
+}
+
+/**
+ * Raw HTML's attributes with a link's `href` and an image's `src` resolved by the host, each dropped when what it
+ * resolves to isn't a URL a page may follow or show (`safeUrl`).
+ */
+function htmlAttributes(surface: Surface, tag: string, attributes: Record<string, string>): Record<string, string> {
+  if (surface.resolve === undefined) return attributes;
+  const resolved: Record<string, string> = {};
+  for (const [name, value] of Object.entries(attributes)) {
+    if (name !== "href" && name !== "src") resolved[name] = value;
+    else {
+      const url = safeUrl(resolveDestination(value, tag === "img" ? "image" : "link", surface.resolve), surface.ownSchemes);
+      if (url !== undefined) resolved[name] = url;
+    }
+  }
+  return resolved;
 }
 
 /**
@@ -133,16 +154,18 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
       return { tag: "li", attributes: { class: "compmd-task" }, children: [box, ...children] };
     }
     case "link":
-      return linkOrText(inRoot(urlOf(surface, node), pass), node.title, children, surface.ownSchemes);
+      return linkOrText(inRoot(urlOf(surface, node, "link"), pass), node.title, children, surface.ownSchemes);
     case "image":
-      return image(urlOf(surface, node), node.alt, node.title, surface.ownSchemes);
+      return image(urlOf(surface, node, "image"), node.alt, node.title, surface.ownSchemes);
     case "linkReference": {
       const definition = pass.definitions.get(textOf(node.identifier));
-      return definition ? linkOrText(inRoot(definition.url, pass), definition.title, children, surface.ownSchemes) : plain("span");
+      const url = definition && resolveDestination(definition.url, "link", surface.resolve);
+      return definition ? linkOrText(inRoot(url, pass), definition.title, children, surface.ownSchemes) : plain("span");
     }
     case "imageReference": {
       const definition = pass.definitions.get(textOf(node.identifier));
-      return definition ? image(definition.url, node.alt, definition.title, surface.ownSchemes) : { tag: "span", attributes: {}, text: textOf(node.alt) };
+      const url = definition && resolveDestination(definition.url, "image", surface.resolve);
+      return definition ? image(url, node.alt, definition.title, surface.ownSchemes) : { tag: "span", attributes: {}, text: textOf(node.alt) };
     }
     case "table":
       return table(node);
@@ -163,7 +186,9 @@ function renderingOf(surface: Surface, node: MarkdownNode, pass: Pass): Renderin
     case "compmdElement":
     case "compmdHtml": {
       const own = node as unknown as ElementNode;
-      return { tag: own.tag, attributes: own.attributes ?? {}, ...(own.text === undefined ? { children: own.children ?? [] } : { text: own.text }) };
+      // The renderer's own elements' URLs are the page's (a footnote's `#fn-1`); raw HTML's are the document's.
+      const attributes = node.type === "compmdHtml" ? htmlAttributes(surface, own.tag, own.attributes ?? {}) : (own.attributes ?? {});
+      return { tag: own.tag, attributes, ...(own.text === undefined ? { children: own.children ?? [] } : { text: own.text }) };
     }
     case "componentPending":
       // A use of a component whose pack is on its way (spec §4.5): its fallback, busy, until the pack arrives.

@@ -55,7 +55,7 @@ export class ExampleView implements View {
     const number = example.document?.example ?? 0;
     const ids = `compmd-example-${String(number)}-`;
     this.#blocks = new Blocks(this.#content, exampleSurface(surface, number), ids, ids);
-    this.#fonts = new FontFaces(this.#content, surface.packFile, surface.fonts);
+    this.#fonts = new FontFaces(this.#content, surface.packFile, surface.fonts, surface.resolve);
     this.update(node, pass);
   }
 

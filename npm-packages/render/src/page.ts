@@ -156,7 +156,7 @@ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
   const schemes = new Schemes(root);
   const surface = surfaceOf(root.ownerDocument, stylesheet, schemes, options);
   const blocks = new Blocks(root, surface);
-  const fonts = new FontFaces(root, surface.packFile, surface.fonts);
+  const fonts = new FontFaces(root, surface.packFile, surface.fonts, surface.resolve);
   /** The fonts of the tree, or of the last splice: the page waits for their rules to be written as it waits to draw. */
   const setFonts = (next: ExpandedRoot["fonts"]) => {
     surface.busy.add(fonts.set(next ?? []));

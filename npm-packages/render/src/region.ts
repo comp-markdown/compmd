@@ -2,6 +2,7 @@
 // components through the component layer. A page is the region at the root; an editor can put regions in its widgets.
 import { Busy } from "./busy.ts";
 import type { ComponentError, ComponentRecovered, Mount, RenderError } from "./contract.ts";
+import type { DestinationKind } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import type { FontSource } from "./fonts.ts";
 import type { CodeHighlighter } from "./highlight.ts";
@@ -56,6 +57,14 @@ export interface SurfaceOptions {
    * from a pack's definition names one (spec §12.3). Without an answer the link shows its text, the image its alt.
    */
   packFile?(place: string): string | undefined;
+  /**
+   * The URL a relative destination of the document stands for (spec §12.3): every link, image and font file a page
+   * shows whose destination has no scheme and isn't a `#` fragment, in Markdown and raw HTML, an example's too, with
+   * what it is for (`kind`). A host showing several documents in one page gives each view its own document's base:
+   * `(to) => new URL(to, revisionUrl).href`. Without it, destinations stay as written, relative to the page's URL.
+   * `images` and `fonts` then get the resolved URL; a pack's file still goes through `packFile`.
+   */
+  resolve?(destination: string, kind: DestinationKind): string;
   /**
    * The host's own URL schemes, such as `app` for its own pages and files (spec §15): links, wiki links and images, in
    * Markdown and raw HTML, may use them as well as `https:`, `http:` and `mailto:`. A click on such a link is the host's
@@ -154,6 +163,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
     highlight: options.highlight,
     wikiLink: options.wikiLink?.bind(options),
     packFile: options.packFile?.bind(options),
+    resolve: options.resolve?.bind(options),
     ownSchemes: ownSchemes(options.ownSchemes ?? []),
     printsFallback: options.printsFallback?.bind(options) ?? (() => false),
     images: options.images,

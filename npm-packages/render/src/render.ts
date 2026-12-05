@@ -6,6 +6,7 @@ import type { Busy } from "./busy.ts";
 import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
 import { lookup } from "./lookup.ts";
 import type { ComponentError, ComponentRecovered, Mount } from "./contract.ts";
+import type { DestinationResolver } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import { ExampleView } from "./example-view.ts";
 import type { FontSource } from "./fonts.ts";
@@ -79,6 +80,8 @@ export interface Surface {
   wikiLink?: ((target: string) => string | undefined) | undefined;
   /** The URL the host serves a pack's file at, from its place (spec §12.3); without an answer it has none. */
   packFile?: ((place: string) => string | undefined) | undefined;
+  /** The URL a relative destination stands for (`SurfaceOptions.resolve`); without it, destinations stay as written. */
+  resolve?: DestinationResolver | undefined;
   /** The host's own URL schemes, checked: links, wiki links and images may use them (spec §15). */
   ownSchemes: readonly string[];
   /** Whether a component's uses print their fallback (spec §7.3, §14). */

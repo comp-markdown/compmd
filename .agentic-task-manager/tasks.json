@@ -24253,14 +24253,14 @@
       "description": "Asked by the maintainer (2026-12-05): a chapter in Part VII, *Your editor*, beside Neovim's, Emacs's and Helix's (chapters 20 to 22, whose shape it follows).\n\n- Installing: the Extensions view, or `code --install-extension comp-markdown.compmd`; VSCodium, Cursor and the others from Open VSX; the language server comes with it.\n- What you get: highlighting (a pack's block by its grammar), the document drawn in place and its settings, completion with each component's documentation, templates, hover, diagnostics and their fixes, refactorings and formatting, the preview, Markdown files.\n- Its settings, and turning one of two Markdown supports off (the extension's README has the table).\n- Chapter 23, `23-writing-in-vs-code.md`: the appendices move to 25 and 26, with every link to them (the guides, the website, the README's contents); its example tested as the others.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "guides/authors/23-writing-in-vs-code.md",
         "guides/authors/README.md"
       ],
       "created_at": "2026-12-05T05:46:43Z",
-      "updated_at": "2026-12-05T09:52:15Z",
+      "updated_at": "2026-12-05T10:09:14Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24272,7 +24272,24 @@
       "sprint": "Packs 3: diagrams and code",
       "number": 565,
       "started_at": "2026-12-05T09:52:15Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "e57e6c3a6646f23324e2e23b535c78e6cec4690f",
+      "code_reviews": [
+        {
+          "id": "01a245ad-e6f0-7605-882c-c477e02185f7",
+          "ref": "CR-331"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:09:14Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T10:09:14Z",
+          "kind": "review",
+          "text": "CR-331: Author’s Guide: Writing in VS Code",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244bd-8e34-750e-bc10-669140ecfae6",
@@ -24380,14 +24397,14 @@
       "description": "Asked by the maintainer (2026-12-05): a single-page host showing many documents, a review's two revisions side by side among them, gives each view its document's base. A page has one base URL, and the processor writes relative destinations relative to the processed document (spec §12.3), so each view needs its own.\n\nToday `createPage` takes `images` (each image's URL, or a refusal) and `fonts`, but no resolver for links: a relative `href` resolves against the page's URL, wrong in such a host.\n\n## Change\n- `@compmd/render`: one option, `resolve(destination, kind)` (`kind`: `link`, `image`, `font`), used for every relative destination a page shows (Markdown and raw HTML links, images by reference, a font's files), an example's too; without it, destinations stay as written. `images` still decides how an image is fetched or refused, from the resolved URL; a pack's file still goes through `packFile`.\n- The README and the Developer's Guide: a host with several views gives each its document's base, with a review's two revisions as the example.\n- Tests: two pages on one document with different bases, each link, image and font resolved against its own; `#anchor` links and URLs with a scheme untouched.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/render/src",
         "npm-packages/render/README.md"
       ],
       "created_at": "2026-12-05T06:46:38Z",
-      "updated_at": "2026-12-05T06:46:38Z",
+      "updated_at": "2026-12-05T10:09:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24397,7 +24414,9 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 569
+      "number": 569,
+      "started_at": "2026-12-05T10:09:15Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2450d-b586-75f9-96c0-da73b9b61535",

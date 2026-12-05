@@ -3,6 +3,7 @@
 // `font-family` names the font through a custom property (`styles.ts`), set on the element the document renders in,
 // which holds the font and its fallback's: so a page and an example in it, each with a font of the same name, keep
 // their own.
+import { resolveDestination, type DestinationResolver } from "./destination.ts";
 import type { ExpandedFont, ExpandedFontFile } from "./tree.ts";
 
 /**
@@ -37,13 +38,18 @@ const urlCss = (url: string): string => `url("${url.replace(/["\\\n]/g, (c) => `
 
 /**
  * The `src` of every file of `fonts`, as the renderer asks a {@link FontSource} for it: a pack's file by the URL
- * `packFile` gives its place, none without it.
+ * `packFile` gives its place, none without it; any other relative one as `resolve` gives it, as the page has it.
  *
  * @example
  * fontSources(tree.fonts ?? [], (place) => `/packs/${place}`); // ["./fonts/serif.woff2", "/packs/@acme/look@1.0.0/fonts/sans.woff2"]
  */
-export function fontSources(fonts: readonly ExpandedFont[], packFile?: (place: string) => string | undefined): string[] {
-  return fonts.flatMap((font) => font.files.flatMap((file) => (file.pack === true ? packFile?.(file.url) : file.url) ?? []));
+export function fontSources(fonts: readonly ExpandedFont[], packFile?: (place: string) => string | undefined, resolve?: DestinationResolver): string[] {
+  return fonts.flatMap((font) => font.files.flatMap((file) => srcOf(file, packFile, resolve) ?? []));
+}
+
+/** The URL a font's file loads from: a pack's by `packFile`, any other relative one by `resolve`. */
+function srcOf(file: ExpandedFontFile, packFile: ((place: string) => string | undefined) | undefined, resolve: DestinationResolver | undefined): string | undefined {
+  return file.pack === true ? packFile?.(file.url) : resolveDestination(file.url, "font", resolve);
 }
 
 /** A file of a face a page declared: the face's name, the URL it loads from, its format, weight and style. */
@@ -89,6 +95,7 @@ export class FontFaces {
   readonly #document: Document;
   readonly #packFile: ((place: string) => string | undefined) | undefined;
   readonly #source: FontSource | undefined;
+  readonly #resolve: DestinationResolver | undefined;
   /** What names this set's faces apart: `compmd-font-<n>-<family>`. */
   readonly #prefix = `compmd-font-${String(made++)}`;
   #sheet: CSSStyleSheet | HTMLStyleElement | undefined;
@@ -101,11 +108,12 @@ export class FontFaces {
   /** The names of the faces this set declared, in `DECLARED`. */
   #declared: string[] = [];
 
-  constructor(element: HTMLElement, packFile?: (place: string) => string | undefined, source?: FontSource) {
+  constructor(element: HTMLElement, packFile?: (place: string) => string | undefined, source?: FontSource, resolve?: DestinationResolver) {
     this.#element = element;
     this.#document = element.ownerDocument;
     this.#packFile = packFile;
     this.#source = source;
+    this.#resolve = resolve;
   }
 
   /** Writes the rules of `fonts`, once their files' URLs are known; resolves when they are written. */
@@ -168,9 +176,9 @@ export class FontFaces {
     return faces.filter((face) => face !== undefined);
   }
 
-  /** The URL a file loads from: a pack's by `packFile`, then through the source, when there is one. */
+  /** The URL a file loads from: a pack's by `packFile`, another by `resolve`, then through the source, when there is one. */
   #url(file: ExpandedFontFile): Promise<string | undefined> {
-    const src = file.pack === true ? this.#packFile?.(file.url) : file.url;
+    const src = srcOf(file, this.#packFile, this.#resolve);
     if (src === undefined) return Promise.resolve(undefined);
     if (!this.#source) return Promise.resolve(src);
     let url = this.#urls.get(src);
