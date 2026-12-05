@@ -89,7 +89,7 @@ export function renderer(page: Page, mode: Mode, withDiagnostics = true): (rende
 }
 
 /** A mounted component, as the test sees it. */
-export interface Mounted {
+export interface MountedForTest {
   label: string;
   clicks: () => number;
   destroyed: boolean;
@@ -100,12 +100,12 @@ function placeItems(target: Element, items: readonly SlotItem[]): void {
 }
 
 /** The identity document's components: counters, a notes field, a card with a slot, and a board with a template slot. */
-export function components(log: Mounted[]): Record<string, Mount> {
+export function components(log: MountedForTest[]): Record<string, Mount> {
   return {
     counter(target, { params }) {
       let clicks = 0;
       const button = target.appendChild(target.ownerDocument.createElement("button"));
-      const entry: Mounted = { label: String(params.label), clicks: () => clicks, destroyed: false };
+      const entry: MountedForTest = { label: String(params.label), clicks: () => clicks, destroyed: false };
       log.push(entry);
       const show = () => {
         button.textContent = `${entry.label}: ${String(clicks)}`;
@@ -128,7 +128,7 @@ export function components(log: Mounted[]): Record<string, Mount> {
     notes(target) {
       const area = target.appendChild(target.ownerDocument.createElement("textarea"));
       area.dataset.notes = "";
-      const entry: Mounted = { label: "notes", clicks: () => 0, destroyed: false };
+      const entry: MountedForTest = { label: "notes", clicks: () => 0, destroyed: false };
       log.push(entry);
       return {
         destroy() {

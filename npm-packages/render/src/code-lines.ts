@@ -4,7 +4,7 @@
 // what is before the block moves them, and fills them with a highlighter's tokens (`highlight.ts`). All of it is the renderer's own:
 // a host sizes lines by their line in the text (`Page.lineHeights`) and finds them with `Page.lines`, never by these
 // elements, so how they are drawn and numbered can change.
-import type { Placed } from "./source.ts";
+import type { PlacedNode } from "./source.ts";
 
 /** The class of a code block's line. */
 export const CODE_LINE = "compmd-line";
@@ -37,7 +37,7 @@ export function drawCodeLines(code: HTMLElement, text: string): void {
  * after its fence, an indented one's on its first line. None for anything else, or for a kept render, an older
  * text's, whose lines aren't the current text's.
  */
-export function codeOf({ dom, source, node, kept }: Placed): { code: Element; first: number } | undefined {
+export function codeOf({ dom, source, node, kept }: PlacedNode): { code: Element; first: number } | undefined {
   if (kept || node.type !== "code" || dom.nodeType !== ELEMENT_NODE) return undefined;
   const code = (dom as Element).querySelector(":scope > pre > code");
   if (!code) return undefined;
@@ -81,7 +81,7 @@ export class LineHeights {
 }
 
 /** Numbers the lines of each code block in `placed` with their lines in the current text, `data-line`. */
-export function numberCodeLines(placed: Iterable<Placed>): void {
+export function numberCodeLines(placed: Iterable<PlacedNode>): void {
   for (const each of placed) {
     const found = codeOf(each);
     if (!found) continue;

@@ -4,7 +4,7 @@
 import { createRegion, type ExpandedComponent, type ExpandedInput, type Mount } from "@compmd/render";
 import { describe, expect, it } from "vitest";
 import { MountSet } from "./mount-set.ts";
-import { codeFor, Mounts, type Framed, type Here } from "./mounts.ts";
+import { codeFor, Mounts, type FramedUse, type Here } from "./mounts.ts";
 import type { ComponentCode } from "./protocol/messages.ts";
 
 const strict: ComponentCode = { name: "chart", level: "strict", binding: "plain", code: "export default () => {}" };
@@ -43,7 +43,7 @@ function setup(here: Here, inline: Record<string, Mount> = {}) {
   const mounts = new Mounts({
     here,
     inline: MountSet.of(inline),
-    frame: (_target: Element, node: ExpandedComponent, _inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode): Framed => {
+    frame: (_target: Element, node: ExpandedComponent, _inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode): FramedUse => {
       framed.push(`${node.name} in a ${component.level} frame`);
       return {
         code: (code) => sent.push(`${node.name} code ${code.map(({ name }) => name).join()}`),

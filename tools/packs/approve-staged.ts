@@ -6,14 +6,14 @@
 import { createInterface } from "node:readline/promises";
 import checkbox from "@inquirer/checkbox";
 import { readNpm, runNpm, type RunNpm } from "./npm.ts";
-import { describe, stagedIn, waiting, type Staged } from "./staged.ts";
+import { describe, stagedIn, waiting, type StagedPackage } from "./staged.ts";
 
 /** What `approveStaged` does through: each a stub in its tests. */
 export interface Steps {
   /** `npm stage list --json`'s output. */
   list(): string;
   /** The ones the author chooses among `items`, those with `chosen` checked at first. */
-  choose(items: readonly Staged[], chosen: (item: Staged) => boolean): Promise<Staged[]>;
+  choose(items: readonly StagedPackage[], chosen: (item: StagedPackage) => boolean): Promise<StagedPackage[]>;
   /** The author's one-time code, or `undefined` to let npm ask (a security key, a browser). */
   code(): Promise<string | undefined>;
   npm: RunNpm;
@@ -21,7 +21,7 @@ export interface Steps {
 }
 
 /** What to approve: the packages of `scope` (`@compmd`), named `what` in messages ("the packs"). */
-export interface Approving {
+export interface ApprovalRun {
   scope: string;
   what: string;
   dryRun: boolean;
@@ -31,7 +31,7 @@ export interface Approving {
  * npm's arguments that approve a staged version, with the author's one-time code when there is one. npm uses the
  * code while it is valid, and asks for a new one itself once it has expired.
  */
-export const approveArgs = (item: Staged, code?: string): string[] => ["stage", "approve", item.id, ...(code ? ["--otp", code] : [])];
+export const approveArgs = (item: StagedPackage, code?: string): string[] => ["stage", "approve", item.id, ...(code ? ["--otp", code] : [])];
 
 /**
  * Approves the staged versions of `scope` the author chooses, oldest first.
@@ -39,7 +39,7 @@ export const approveArgs = (item: Staged, code?: string): string[] => ["stage", 
  * @returns The exit code: 0, also when nothing is staged or nothing chosen.
  * @throws Error when npm fails, after the versions before it are approved.
  */
-export async function approveStaged({ scope, what, dryRun }: Approving, steps: Steps): Promise<number> {
+export async function approveStaged({ scope, what, dryRun }: ApprovalRun, steps: Steps): Promise<number> {
   const staged = stagedIn(steps.list(), scope);
   if (staged.length === 0) {
     steps.log(`npm has nothing staged for ${what}`);
@@ -69,7 +69,7 @@ export async function approveStaged({ scope, what, dryRun }: Approving, steps: S
 export const terminalSteps: Steps = {
   list: () => readNpm(["stage", "list", "--json"]),
   choose: (items, chosen) =>
-    checkbox<Staged>({
+    checkbox<StagedPackage>({
       message: "Approve, in the order they were staged (space toggles, a toggles all, Enter approves):",
       choices: items.map((item) => ({ name: describe(item), value: item, checked: chosen(item) })),
       pageSize: 20,
@@ -87,7 +87,7 @@ export const terminalSteps: Steps = {
 };
 
 /** Runs `approveStaged` for `approving` with the terminal's steps, as a command does: its exit code, errors said. */
-export async function runApproving(approving: Omit<Approving, "dryRun">): Promise<void> {
+export async function runApproving(approving: Omit<ApprovalRun, "dryRun">): Promise<void> {
   try {
     process.exitCode = await approveStaged({ ...approving, dryRun: process.argv.includes("--dry-run") }, terminalSteps);
   } catch (error) {

@@ -2,7 +2,7 @@
 // frame of its own where it is used, and one of a higher level shows its fallback, since the frames only go down in
 // trust (docs/running-components-in-the-sandbox.md, decisions 1 and 4, Q2).
 
-import { rendersSlots, type ExpandedInput, type ExpandedUse, type Mount, type NodesMounted } from "@compmd/render";
+import { rendersSlots, type ExpandedInput, type ExpandedUse, type Mount, type MountedNodes } from "@compmd/render";
 import { basicOf } from "./basics/index.ts";
 import { MountSet } from "./mount-set.ts";
 import type { Observer } from "./observer.ts";
@@ -15,7 +15,7 @@ export type Here = Level | "host";
 const RANK: Record<ComponentCode["level"] | Here, number> = { strict: 0, permissive: 1, trusted: 2, host: 2 };
 
 /** A use in its frame, as the renderer updates it, with the document's code when it changes. */
-export interface Framed extends NodesMounted {
+export interface FramedUse extends MountedNodes {
   code(components: readonly ComponentCode[]): void;
   /** The page's theme tokens (spec §9.4), which a frame's document doesn't inherit. */
   theme(tokens: Readonly<Record<string, string>>): void;
@@ -39,7 +39,7 @@ export interface MountsOptions {
   /** The mounts of components of this level: their loaded code, or the host's trusted components. */
   inline: MountSet;
   /** Frames a use of a lower level in `target`, which shows `fallback` until the frame's component has mounted. */
-  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element): Framed;
+  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element): FramedUse;
   /**
    * A component shows its fallback: it can't run here (`not-here`), its frame stopped answering (`threw`), or its frame
    * never loaded its runtime (`failed`).
@@ -105,7 +105,7 @@ export class Mounts {
   readonly examples = this.#all.examples;
   readonly #options: MountsOptions;
   /** The frames on the page, which get the document's code and theme again when they change. */
-  readonly #frames = new Set<Framed>();
+  readonly #frames = new Set<FramedUse>();
   #tokens: Readonly<Record<string, string>> = {};
   #scheme: Scheme | undefined;
 
@@ -145,7 +145,7 @@ export class Mounts {
   }
 
   /** The frames on the page now, for a window that waits for them to settle. */
-  frames(): Iterable<Framed> {
+  frames(): Iterable<FramedUse> {
     return this.#frames;
   }
 

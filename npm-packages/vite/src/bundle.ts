@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, posix, resolve, sep } from "node:path";
 import { newestMatching, type Policy } from "@compmd/processor";
-import { buildFrames, buildLibraries, compile, hashOf, readLibraries, RUNTIMES, type Compiled, type LibraryDefinition } from "@compmd/sandbox/build";
+import { buildFrames, buildLibraries, compile, hashOf, readLibraries, RUNTIMES, type CompiledModule, type LibraryDefinition } from "@compmd/sandbox/build";
 import { AppError, loadApp, requestWith, sha384Of, type App, type ServedModule } from "./app.ts";
 import { headersFile } from "./headers.ts";
 import { messageOf } from "./message-of.ts";
@@ -201,7 +201,7 @@ export const builtPathOf = (path: string): string => `${path}.js`;
  * A compiled component as one module: its code, with a Svelte component's styles as its `css` export, which the frame
  * adopts, so one file and one hash hold both (a strict frame fetches nothing it could load the styles with).
  */
-const moduleOf = ({ code, css }: Compiled): string => (css === undefined ? code : `${code}\nexport const css = ${JSON.stringify(css)};\n`);
+const moduleOf = ({ code, css }: CompiledModule): string => (css === undefined ? code : `${code}\nexport const css = ${JSON.stringify(css)};\n`);
 
 /**
  * Compiles `pack`'s source components into modules beside them in `to`, `<path>.js`, as a frame's compiler would
@@ -213,7 +213,7 @@ const moduleOf = ({ code, css }: Compiled): string => (css === undefined ? code 
 async function compileSources(pack: Pack, to: string): Promise<Record<string, string>> {
   const written: Record<string, string> = {};
   for (const { path, language } of pack.components.filter((component) => SOURCES.has(component.language))) {
-    let compiled: Compiled;
+    let compiled: CompiledModule;
     try {
       compiled = await compile({ name: posix.basename(path).replace(/\.[^.]+$/, ""), language, code: pack.files[path] ?? "" });
     } catch (error) {

@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Kind } from "./config.ts";
-import type { Installed } from "./installed.ts";
+import type { InstalledManifest } from "./installed.ts";
 import { elementTags } from "./props.ts";
 
 /** Whether `exports` has a `svelte` condition anywhere in it. */
@@ -20,7 +20,7 @@ function hasSvelteCondition(exports: unknown): boolean {
  * @example
  * kindOf("qr-code", installedPackage("qr-code", "react-qr-code")); // "react"
  */
-export function kindOf(dir: string, installed: Installed): Kind {
+export function kindOf(dir: string, installed: InstalledManifest): Kind {
   const peers = installed.peerDependencies ?? {};
   if ("react" in peers) return "react";
   if ("svelte" in peers || installed.svelte !== undefined || hasSvelteCondition(installed.exports)) return "svelte";

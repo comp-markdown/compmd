@@ -1,7 +1,7 @@
 // Raw HTML (spec §2.3): rendered through an allowlist like GitHub's. CommonMark splits HTML into `html` nodes around
 // the Markdown between them (`<kbd>`, text, `</kbd>`; or `<details>`, paragraphs, `</details>`), so tags are paired
 // across a list of siblings. A tag outside the allowlist, or one that doesn't pair, shows as text; comments are dropped.
-import { scanHtml, type Scanned, type ScannedAttribute } from "./html-scanner.ts";
+import { scanHtml, type HtmlPiece, type ScannedAttribute } from "./html-scanner.ts";
 import type { ExpandedNode, MarkdownNode } from "./tree.ts";
 
 /** An allowed element, built from paired tags, holding the nodes between them. */
@@ -95,17 +95,17 @@ function attributesOf(written: readonly ScannedAttribute[], tag: string, schemes
 }
 
 /** Each `html` node's text, scanned once however often it renders. */
-const scans = new WeakMap<ExpandedNode, Scanned[]>();
+const scans = new WeakMap<ExpandedNode, HtmlPiece[]>();
 
 /** The scan of an `html` node's text. */
-function scanOf(node: ExpandedNode): Scanned[] {
+function scanOf(node: ExpandedNode): HtmlPiece[] {
   let scanned = scans.get(node);
   if (scanned === undefined) scans.set(node, (scanned = scanHtml(String((node as MarkdownNode).value))));
   return scanned;
 }
 
 /** The tokens of scanned HTML: a tag outside the allowlist as text, a comment as nothing, with `schemes` for URLs. */
-function tokensOf(scanned: readonly Scanned[], schemes: readonly string[]): Token[] {
+function tokensOf(scanned: readonly HtmlPiece[], schemes: readonly string[]): Token[] {
   return scanned.flatMap((part): Token[] => {
     if (part.kind === "comment") return [];
     if (part.kind === "text") return [part];

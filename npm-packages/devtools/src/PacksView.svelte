@@ -3,7 +3,7 @@
      and one that copies the frontmatter that imports it. A built-in pack has neither: a document never imports it from
      npm. -->
 <script lang="ts">
-  import { categoryHeading, groupListed, importYaml, readLists, type Listed } from "@compmd/registry";
+  import { categoryHeading, groupListed, importYaml, readLists, type ListedPack } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root, ending in `/`. */
@@ -15,7 +15,7 @@
   let { root, openDemo }: Props = $props();
 
   /** The listed packs, once the index answers; or why it didn't. */
-  let packs: Listed[] | undefined = $state.raw();
+  let packs: ListedPack[] | undefined = $state.raw();
   let failure: string | undefined = $state();
   let filter = $state("");
   /** The pack whose import was just copied, for a moment. */
@@ -31,7 +31,7 @@
   const groups = $derived(groupListed(packs ?? [], filter));
 
   /** Copies the frontmatter that imports every component of `pack`, or shows it when it can't. */
-  async function copyImport(pack: Listed): Promise<void> {
+  async function copyImport(pack: ListedPack): Promise<void> {
     const text = importYaml(pack.name, pack.versions[0] ?? "0.0.0", pack.components);
     try {
       await navigator.clipboard.writeText(text);

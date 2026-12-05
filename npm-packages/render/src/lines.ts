@@ -3,7 +3,7 @@
 // block's line in its `<pre>`, or, for a line with no text of its own on the page, the box of what its range drew.
 // The index reads only the DOM's text; each line is measured when the generator reaches it.
 import { codeOf } from "./code-lines.ts";
-import type { Placed } from "./source.ts";
+import type { PlacedNode } from "./source.ts";
 
 /** A box, in CSS pixels from the page root's top left corner: as `getBoundingClientRect()` gives it, moved there. */
 export interface Rect {
@@ -74,7 +74,7 @@ function codeSegments(code: Element, first: number, order: number, add: (line: n
 }
 
 /** What each line drew, by line: text segments in document order, elements by the length of their ranges. */
-function drawnByLine(placed: Iterable<Placed>): Map<number, Drew> {
+function drawnByLine(placed: Iterable<PlacedNode>): Map<number, Drew> {
   const lines = new Map<number, Drew>();
   const drew = (line: number): Drew => {
     let found = lines.get(line);
@@ -171,7 +171,7 @@ function boxesOf(drew: Drew, document: Document, measure: Measure): Rect[] {
  * boxes from the top left corner of `root`'s content, scrolled or not. Each line is measured when the generator
  * reaches it, so a caller that stops early measures no more.
  */
-export function* linesIn(placed: Iterable<Placed>, root: Element, from = 1, measure: Measure = measured): Generator<Line> {
+export function* linesIn(placed: Iterable<PlacedNode>, root: Element, from = 1, measure: Measure = measured): Generator<Line> {
   const lines = drawnByLine(placed);
   for (const line of [...lines.keys()].filter((line) => line >= from).sort((a, b) => a - b)) {
     const drew = lines.get(line);

@@ -52,7 +52,7 @@ const server = createServer((request, response) => {
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const { port } = server.address() as AddressInfo;
 
-interface Measured {
+interface BenchMeasurement {
   painted: number[];
   processing: number[];
   rendering: number[];
@@ -62,7 +62,7 @@ interface Measured {
 }
 
 /** What the page measured so far. */
-async function measured(page: Page): Promise<Measured> {
+async function measured(page: Page): Promise<BenchMeasurement> {
   return page.evaluate(() => {
     type Series = { values: number[] };
     type Editor = { state: { painted: Series; processing: Series; rendering: Series; problems: string[]; diagnostics: { code: string; message: string }[] } };

@@ -27,7 +27,7 @@ export {
   type OriginKind,
 } from "./origins.ts";
 export { ImageGate, type ImageDecision, type ImageGateOptions } from "./image-gate.ts";
-export { cacheStorage, COMPILER, compiledKey, type Compiled, type CompiledCache } from "./compiled-cache.ts";
+export { cacheStorage, COMPILER, compiledKey, type CompiledModule, type CompiledCache } from "./compiled-cache.ts";
 export { Observer } from "./observer.ts";
 export type { Observation, ObservedEvent } from "./observation.ts";
-export type { FrameId, Gone, Observed, Renders } from "./protocol/observed.ts";
+export type { FrameId, Gone, ObserverEntry, Renders } from "./protocol/observed.ts";

@@ -5,7 +5,7 @@
 import type { HostComponent } from "@compmd/processor";
 import type { ExpandedCode, ExpandedComponent, Mount } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
-import type { Compiled, CompiledCache } from "../src/compiled-cache.ts";
+import type { CompiledModule, CompiledCache } from "../src/compiled-cache.ts";
 import type { Caller, HostApi, HostClient } from "../src/host-api.ts";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
 import { LOAD_MS } from "../src/protocol/parent-end.ts";
@@ -267,7 +267,7 @@ export default function Chart({ compmd }) {
   });
 
   it("keeps compiled code by its source, so another document's runtime doesn't start a compile frame for it", async () => {
-    const kept = new Map<string, Compiled>();
+    const kept = new Map<string, CompiledModule>();
     const compiled: CompiledCache = {
       get: (key) => Promise.resolve(kept.get(key)),
       set: (key, code) => {

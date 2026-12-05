@@ -7,10 +7,10 @@ import { anchorsFrom, footnotesFrom, linksFrom, notesOf, type Footnotes, type Li
 import { markBlockLines } from "./block-lines.ts";
 import { numberCodeLines } from "./code-lines.ts";
 import { stillOpen, tagsOf, withHtml, type Tag } from "./html.ts";
-import { Keys, type Edit, type KeyOf, type Keyed } from "./keys.ts";
+import { Keys, type Edit, type KeyOf, type BlockKeys } from "./keys.ts";
 import { placedIn } from "./component-views.ts";
 import { destroyAll, discard, Matcher, viewsFor, type Pass, type Surface, type View } from "./render.ts";
-import { moved, placedOf, type DrawnFor, type Placed, type Source } from "./source.ts";
+import { moved, placedOf, type DrawnFor, type PlacedNode, type Source } from "./source.ts";
 import { shownOf, type Diagnostic, type Good, type Rules, type ShownNodes } from "./stable.ts";
 import { fills, usesBreakpoints } from "./styles.ts";
 import { walk, type ExpandedInput, type ExpandedNode, type Origin, type Splice } from "./tree.ts";
@@ -30,7 +30,7 @@ interface Summary {
 }
 
 /** What a block shows (its node, or what the rules for invalid text say), with keys, and its node's ids. */
-interface Shown extends Keyed, ShownNodes {
+interface Shown extends BlockKeys, ShownNodes {
   summary: Summary;
 }
 
@@ -252,7 +252,7 @@ export class Blocks {
    * What the shown blocks drew, each with its range in the current text: its origin, moved by what changed before its
    * block since it came. A kept render (rule 3 of `stable.ts`) is an older text's, so all of it has its block's range.
    */
-  placed(): Placed[] {
+  placed(): PlacedNode[] {
     return this.#blocks.flatMap((block) => this.#placedOf(block));
   }
 
@@ -264,7 +264,7 @@ export class Blocks {
   }
 
   /** What `block` drew, with its ranges in the current text (`placed`). */
-  #placedOf(block: Block): Placed[] {
+  #placedOf(block: Block): PlacedNode[] {
     const { nodes, kept } = shown(block);
     const at = ({ start, end }: Origin): Source => ({ start: moved(start, block.lines, block.shift), end: moved(end, block.lines, block.shift) });
     const own = block.node.origin;

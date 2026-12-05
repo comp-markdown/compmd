@@ -33,7 +33,7 @@ function load(): void {
 const where = ({ code, message, range }: Diagnostic) => `${code} at ${String(range.start.line)}:${String(range.start.column)}: ${message}`;
 
 /** What the site gives its documents besides their files: its packs, as `@compmd/vite` reads them. */
-export type Given = Pick<Request, "packs" | "ambient" | "policy">;
+export type RequestSettings = Pick<Request, "packs" | "ambient" | "policy">;
 
 /**
  * Renders the document `path` of `files` as it renders at `now`, with what the site gives it. Each page's block
@@ -42,7 +42,7 @@ export type Given = Pick<Request, "packs" | "ambient" | "policy">;
  *
  * @throws Error when the document has a diagnostic: an example shows CompMD as it is meant to be written.
  */
-export function snapshot(path: string, files: Record<string, string>, now: string, prefix: string, given: Given = {}): Snapshot {
+export function snapshot(path: string, files: Record<string, string>, now: string, prefix: string, given: RequestSettings = {}): Snapshot {
   load();
   const text = files[path] ?? "";
   const { expanded, diagnostics } = process({ ...given, path, files, now });
@@ -67,7 +67,7 @@ export function snapshot(path: string, files: Record<string, string>, now: strin
  * Every document in `folder`, by its name without `.comp.md`, rendered at `now` with what the site gives it; each reads
  * the folder's other files.
  */
-export function snapshots(folder: string, now: string, given: Given = {}): Record<string, Snapshot> {
+export function snapshots(folder: string, now: string, given: RequestSettings = {}): Record<string, Snapshot> {
   const files = Object.fromEntries(readdirSync(folder).map((name) => [name, readFileSync(join(folder, name), "utf8")]));
   const documents = Object.keys(files).filter((name) => name.endsWith(EXTENSION)).sort();
   return Object.fromEntries(

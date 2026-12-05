@@ -49,7 +49,7 @@ export interface Files {
 }
 
 /** A pack the request imports that it has no release of, as the processor's `sources` lists it. */
-export interface Needed {
+export interface MissingPack {
   pack: string;
   range: string;
   integrity?: string;
@@ -76,7 +76,7 @@ export type Step =
 
 /** What the host did; a tarball's bytes go by `giveTarball`. */
 export type Answer =
-  | { kind: "missing"; packs: Needed[] }
+  | { kind: "missing"; packs: MissingPack[] }
   | { kind: "keptVersions"; kept: { versions: VersionInfo[]; fresh: boolean } | null }
   | { kind: "versions"; versions: VersionInfo[]; maxAge: number }
   | { kind: "kept"; files: Files | null }
@@ -84,7 +84,7 @@ export type Answer =
   | { kind: "done" };
 
 /** What a resolution gave. */
-export interface Resolved {
+export interface ResolvedPacks {
   releases: Record<string, Release[]>;
   refused: Record<string, string>;
   /** Each built module's checked text, by its place. */
@@ -112,8 +112,8 @@ export class Resolution {
   }
 
   /** The steps to do now, or what the resolution gave. */
-  next(): { steps: Step[] } | { done: Resolved } {
-    return JSON.parse(this.#rules.nextSteps()) as { steps: Step[] } | { done: Resolved };
+  next(): { steps: Step[] } | { done: ResolvedPacks } {
+    return JSON.parse(this.#rules.nextSteps()) as { steps: Step[] } | { done: ResolvedPacks };
   }
 
   /** The answer to the step `id`. */

@@ -1,9 +1,9 @@
 // `@compmd/pack/testing` (docs/writing-a-pack.md, decision 7): a component run through the host contract as the
 // renderer runs it, in a DOM (happy-dom, as `compmd-pack test` gives), with no stubs for the frame's document.
 
-import { mountComponent, Stylesheet, type ExpandedComponent, type Fit, type Mount, type Mounted, type Params, type Scheme, type Slots } from "@compmd/render";
+import { mountComponent, Stylesheet, type ExpandedComponent, type Fit, type Mount, type MountedComponent, type Params, type Scheme, type Slots } from "@compmd/render";
 import { messageOf } from "./message-of.ts";
-import { SETTLED, type DrawMounted } from "./component.ts";
+import { SETTLED, type MountedDrawing } from "./component.ts";
 
 export interface TestOptions {
   params?: Params;
@@ -78,7 +78,7 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
   const failures: string[] = [];
   /** What the component said it was drawing (`busy`). */
   const drawing: Promise<unknown>[] = [];
-  let mounted: Mounted | undefined;
+  let mounted: MountedComponent | undefined;
   const watched: Mount = (target, context) => {
     mounted = component(target, context) ?? undefined;
     return mounted;
@@ -115,7 +115,7 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
       handle.restyle();
     },
     async settled() {
-      if (mounted && SETTLED in mounted) await (mounted as DrawMounted)[SETTLED]();
+      if (mounted && SETTLED in mounted) await (mounted as MountedDrawing)[SETTLED]();
       await Promise.all(drawing);
     },
     sets,

@@ -24,7 +24,7 @@ export interface Wireframe {
 }
 
 /** What parsing gives: the wireframe when the source is valid, and its errors, in the order of the source. */
-export interface Parsed {
+export interface ParsedWireframe {
   wireframe: Wireframe | undefined;
   errors: WireframeError[];
 }
@@ -141,7 +141,7 @@ function idsOf(part: Part, ids: Set<string>): Set<string> {
  * @example
  * parse('window "Sign in":\n  button "Go" primary').wireframe?.window.children[0]?.flags; // ["primary"]
  */
-export function parse(source: string): Parsed {
+export function parse(source: string): ParsedWireframe {
   const errors: WireframeError[] = [];
   let unit: number | undefined;
   let window: Part | undefined;

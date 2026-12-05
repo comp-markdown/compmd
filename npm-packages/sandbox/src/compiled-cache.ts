@@ -3,18 +3,18 @@
 // component isn't compiled again in another document or view, and the compile frame isn't even started for it. What
 // is kept is still code from a sandbox, never trusted for being kept: it runs where its source would.
 
-import type { Compiled } from "./frame/compile.ts";
+import type { CompiledModule } from "./frame/compile.ts";
 import type { CompileRequest } from "./protocol/messages.ts";
 
-export type { Compiled };
+export type { CompiledModule };
 
 /**
  * Where compiled code is kept, by key; the host's to give (Cache Storage on the web by default, an app's data folder
  * on the desktop). A cache that fails, or loses what it kept, is only a miss: the source is compiled again.
  */
 export interface CompiledCache {
-  get(key: string): Promise<Compiled | undefined>;
-  set(key: string, compiled: Compiled): Promise<void>;
+  get(key: string): Promise<CompiledModule | undefined>;
+  set(key: string, compiled: CompiledModule): Promise<void>;
 }
 
 /**
@@ -53,7 +53,7 @@ export function cacheStorage(storage: CacheStorage | undefined = pageCaches(), n
     get: async (key) => {
       try {
         const response = await (await storage?.open(name))?.match(url(key));
-        return response ? ((await response.json()) as Compiled) : undefined;
+        return response ? ((await response.json()) as CompiledModule) : undefined;
       } catch {
         return undefined;
       }
@@ -83,7 +83,7 @@ function pageCaches(): CacheStorage | undefined {
  *
  * @throws Error when the source doesn't compile, as `compile` throws.
  */
-export async function compiledWith(cache: CompiledCache | null, request: CompileRequest, compile: (request: CompileRequest) => Promise<Compiled>): Promise<Compiled> {
+export async function compiledWith(cache: CompiledCache | null, request: CompileRequest, compile: (request: CompileRequest) => Promise<CompiledModule>): Promise<CompiledModule> {
   const key = cache ? await compiledKey(request).catch(() => undefined) : undefined;
   if (!cache || key === undefined) return compile(request);
   const kept = await cache.get(key).catch(() => undefined);

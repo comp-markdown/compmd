@@ -2,16 +2,16 @@
 // each source, the host's page itself and each of its frames, with what each one reported marked as its report (O6). A
 // frame that floods its reports pushes out only its own.
 
-import type { FrameId, Observed } from "./protocol/observed.ts";
+import type { FrameId, ObserverEntry } from "./protocol/observed.ts";
 
 /** Marks `events` as the report of the frame `by`, or leaves them as what the host's page saw itself. */
-export const reportedBy = (events: readonly Observed[], by?: FrameId): ObservedEvent[] => (by === undefined ? [...events] : events.map((event) => ({ ...event, by })));
+export const reportedBy = (events: readonly ObserverEntry[], by?: FrameId): ObservedEvent[] => (by === undefined ? [...events] : events.map((event) => ({ ...event, by })));
 
 /**
  * An event as the host's page keeps it: `by` is the frame of the host's page whose report it is, which it or a frame
  * under it recorded; an event without `by` is what the host's page saw itself.
  */
-export type ObservedEvent = Observed & { by?: FrameId };
+export type ObservedEvent = ObserverEntry & { by?: FrameId };
 
 /** What a view's observation keeps; `view.observe` makes one. */
 export interface Observation {

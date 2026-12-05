@@ -4,7 +4,7 @@
 // whose code could draw a question of its own. Until the reader allows an origin, it isn't in `allowedOrigins`: the
 // processor reports F028 and loads the import's `fallback`.
 
-import type { Fetched } from "@compmd/processor";
+import type { RemoteResponse } from "@compmd/processor";
 
 /** What the reader said about an origin. */
 export type OriginAnswer = "allow" | "deny";
@@ -193,7 +193,7 @@ export async function allowOrigins(urls: readonly string[], options: AllowOrigin
 /** What `loadData` gives a request: the origins it may fetch from, and what was fetched, by URL. */
 export interface LoadedData {
   allowedOrigins: string[] | "any";
-  remote: Record<string, Fetched>;
+  remote: Record<string, RemoteResponse>;
 }
 
 export interface LoadDataOptions extends AllowOriginsOptions {
@@ -226,7 +226,7 @@ export async function loadData(urls: readonly string[], options: LoadDataOptions
         const origin = originOf(url);
         return origin !== undefined && (allowed === "any" || allowed.has(origin));
       })
-      .map(async (url): Promise<[string, Fetched] | undefined> => {
+      .map(async (url): Promise<[string, RemoteResponse] | undefined> => {
         try {
           // No credentials and no `Referer` with a document's fetches (spec §15).
           const response = await get(url, { credentials: "omit", referrerPolicy: "no-referrer" });

@@ -5,7 +5,7 @@
 import type { CompileRequest } from "../protocol/messages.ts";
 
 /** A component's module, with a Svelte component's CSS, which the frame adopts as a stylesheet. */
-export interface Compiled {
+export interface CompiledModule {
   code: string;
   css?: string;
 }
@@ -18,7 +18,7 @@ const RUNTIMES: Partial<Record<CompileRequest["language"], string[]>> = { jsx: [
  *
  * @throws Error when the code doesn't compile, or names a runtime the frames haven't (`preact@10`).
  */
-export async function compile(request: CompileRequest): Promise<Compiled> {
+export async function compile(request: CompileRequest): Promise<CompiledModule> {
   const { name, language, runtime, code } = request;
   if (runtime && !RUNTIMES[language]?.includes(runtime)) throw new Error(`this sandbox has no ${runtime} to run \`${name}\``);
   if (language === "svelte") {

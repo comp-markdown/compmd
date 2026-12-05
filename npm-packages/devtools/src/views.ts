@@ -4,7 +4,7 @@
 // keeps the document open and gives only what changed, so these come from a second worker that processes the
 // document from scratch, and only while a tab shows one.
 
-import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type ComponentExample, type Components, type Diagnostic, type Evaluated, type Frontmatter, type Request } from "@compmd/processor";
+import { componentsOf, frontmatterOf, OpenDocumentJson, plainHtml, process, type ComponentExample, type Components, type Diagnostic, type EvaluationResult, type Frontmatter, type Request } from "@compmd/processor";
 import { messageOf } from "./message-of.ts";
 import { WorkerLink, type WorkerPort } from "./worker-link.ts";
 
@@ -24,11 +24,11 @@ export type View =
   | { view: "data"; frontmatter: Frontmatter }
   | { view: "components"; components: Components; examples: Record<string, ComponentExample[]> }
   | { view: "diagnostics"; diagnostics: Diagnostic[] }
-  | { view: "evaluate"; id: number; result: Evaluated }
+  | { view: "evaluate"; id: number; result: EvaluationResult }
   | { view: ViewKind | "evaluate"; id?: number; failed: string };
 
 /** `expression`'s value in `request`'s document, opened for it and freed after. */
-function evaluated(request: Request, expression: string): Evaluated {
+function evaluated(request: Request, expression: string): EvaluationResult {
   const document = new OpenDocumentJson(request);
   try {
     return document.evaluate(expression);

@@ -60,7 +60,7 @@ export interface Request {
    */
   allowedOrigins?: string[] | "any";
   /** Remote data fetched beforehand, by URL; {@link sources} lists the URLs a render needs. */
-  remote?: Record<string, Fetched>;
+  remote?: Record<string, RemoteResponse>;
   /** The host's data, by source without `host:`; {@link sources} lists the sources a render needs. */
   host?: Record<string, unknown>;
   /**
@@ -100,7 +100,7 @@ export interface Request {
   componentExamples?: boolean;
   /**
    * `lenient` (the default), for previews and editors, or `strict`, for CI and publishing, in which any `F` diagnostic
-   * fails processing (spec §10.1): {@link Processed.failed}. Both report the same diagnostics and make the same trees.
+   * fails processing (spec §10.1): {@link ProcessOutput.failed}. Both report the same diagnostics and make the same trees.
    */
   mode?: "lenient" | "strict";
   /**
@@ -108,11 +108,11 @@ export interface Request {
    * pack's uses render their fallbacks marked as pending (`componentPending`), and pending data is its `fallback` or
    * `null`; neither is F026. Leave a source out once the host gives up on it, and it is F026, as any that can't be had.
    */
-  pending?: Partial<Pending>;
+  pending?: Partial<PendingResources>;
 }
 
 /** Packs by name, remote URLs and `host:` sources (without `host:`) that are pending. */
-export interface Pending {
+export interface PendingResources {
   packs: string[];
   remote: string[];
   host: string[];
@@ -129,7 +129,7 @@ export interface PackRelease {
 }
 
 /** What a remote URL gave. */
-export interface Fetched {
+export interface RemoteResponse {
   text: string;
   /** The `Content-Type` header, which decides the format; without one, the URL's extension does. */
   contentType?: string | null;
@@ -162,7 +162,7 @@ export interface Diagnostic {
 }
 
 /** What processing gave. */
-export interface Processed {
+export interface ProcessOutput {
   parse: ParseRoot;
   expanded: ExpandedRoot;
   /** The diagnostics of every stage, in stage order. */
@@ -175,7 +175,7 @@ export interface Processed {
    */
   cacheKeys: CacheKey[];
   /** What the render treated as pending, of what the request's `pending` names: for a host's "loading 1 pack". */
-  pending: Pending;
+  pending: PendingResources;
 }
 
 /** A data import's cache key. */
@@ -187,7 +187,7 @@ export interface CacheKey {
 }
 
 /** What a render needs that the request doesn't hold, each once, in the order it is written. */
-export interface Needed {
+export interface MissingResources {
   remote: string[];
   /** `host:` sources, without `host:`. */
   host: string[];
@@ -303,8 +303,8 @@ export interface ProcessOptions {
  * @throws Error when the request isn't valid (such as a `now` that isn't RFC 3339), `path` isn't one of its files, or
  * its object types are refused.
  */
-export function process(request: Request, { componentReader, objectField }: ProcessOptions = {}): Processed {
-  return JSON.parse(processJson(JSON.stringify(request), readerJson(componentReader), objectFieldJson(objectField))) as Processed;
+export function process(request: Request, { componentReader, objectField }: ProcessOptions = {}): ProcessOutput {
+  return JSON.parse(processJson(JSON.stringify(request), readerJson(componentReader), objectFieldJson(objectField))) as ProcessOutput;
 }
 
 /**
@@ -318,8 +318,8 @@ export function process(request: Request, { componentReader, objectField }: Proc
  *
  * @throws Error as {@link process} does.
  */
-export function sources(request: Request): Needed {
-  return JSON.parse(sourcesJson(JSON.stringify(request))) as Needed;
+export function sources(request: Request): MissingResources {
+  return JSON.parse(sourcesJson(JSON.stringify(request))) as MissingResources;
 }
 
 /**
@@ -671,7 +671,7 @@ export interface Library {
 }
 
 /** An expression's value in a document's scope ({@link OpenDocument.evaluate}), or its F024. */
-export type Evaluated = { value: unknown } | { error: Diagnostic };
+export type EvaluationResult = { value: unknown } | { error: Diagnostic };
 
 /** Where a key is read, in UTF-16 positions of the text, as {@link OpenDocument.edit} takes them: the first unit and the one after the last. */
 export interface KeyRead {
@@ -697,8 +697,8 @@ export interface KeyRename {
 
 /** Data the host fetched for {@link OpenDocument.reload}, as a request gives it, and what of it is still pending. */
 export interface FetchedData {
-  remote?: Record<string, Fetched>;
+  remote?: Record<string, RemoteResponse>;
   host?: Record<string, unknown>;
-  pending?: Partial<Omit<Pending, "packs">>;
+  pending?: Partial<Omit<PendingResources, "packs">>;
 }
 

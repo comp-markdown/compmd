@@ -229,7 +229,7 @@ export function everyPack(lists: readonly (readonly BundledPack[])[]): BundledPa
 }
 
 /** A configuration's app, the frames its pages load, and the built modules they run. */
-interface Configured {
+interface ConfiguredApp {
   app: App;
   frames: BundledFrames;
   modules: Record<string, ServedModule>;
@@ -282,7 +282,7 @@ export function compmd(options: CompmdOptions = {}): Plugin {
   /** The folders with a configuration, the root's first (docs/vite-per-page-config.md). */
   let folders: ConfigFolder[] = [];
   /** Each configuration's app, with its frames and the built modules they load, by its folder. */
-  let configured = new Map<ConfigFolder, Configured>();
+  let configured = new Map<ConfigFolder, ConfiguredApp>();
   /** Where the bundle is written: `out`, or Vite's cache, whence the servers serve it and the build copies it. */
   let bundle = "";
   /** The URL path of `folder`, `/compmd/`, which the servers serve. */
@@ -300,13 +300,13 @@ export function compmd(options: CompmdOptions = {}): Plugin {
   /** The loads so far, each after the one before, so two never write the bundle at once (audit B20). */
   let loads: Promise<unknown> = Promise.resolve();
   /** Reads the configurations and their apps again and writes their packs, after the loads before it. */
-  const load = (): Promise<Map<ConfigFolder, Configured>> => {
+  const load = (): Promise<Map<ConfigFolder, ConfiguredApp>> => {
     const next = loads.then(loadOnce, loadOnce);
     loads = next.catch(() => undefined);
     return next;
   };
   /** Reads each configuration's app and writes their packs once for all, after their frames, built once each. */
-  const loadOnce = async (): Promise<Map<ConfigFolder, Configured>> => {
+  const loadOnce = async (): Promise<Map<ConfigFolder, ConfiguredApp>> => {
     folders = configFolders(config.root, skipped());
     const apps: App[] = [];
     for (const at of folders) apps.push(await loadApp(config.root, at === "" ? options.config : undefined, { folder: join(config.root, at) }));

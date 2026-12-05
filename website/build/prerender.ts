@@ -2,7 +2,7 @@
 // HTML alone, without waiting for a script or another request.
 
 /** What the server rendered. */
-export interface Rendered {
+export interface RenderedPage {
   head: string;
   body: string;
 }
@@ -16,7 +16,7 @@ const STYLESHEET = /<link rel="stylesheet"[^>]*href="((?:\.{1,2}\/)+[^"]+\.css)"
  *
  * @throws Error when a marker is missing: the page would go out without its content.
  */
-export function prerendered(html: string, rendered: Rendered, read: (href: string) => string): string {
+export function prerendered(html: string, rendered: RenderedPage, read: (href: string) => string): string {
   for (const marker of ["<!--head-->", "<!--app-->"]) {
     if (!html.includes(marker)) throw new Error(`the page has no ${marker}`);
   }

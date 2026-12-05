@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { scanHtml, type Scanned } from "./html-scanner.ts";
+import { scanHtml, type HtmlPiece } from "./html-scanner.ts";
 
 /** The regular expressions the scanner replaces, kept as what it must agree with. */
 const TAG = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g;
 const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
 /** `html` read by the regular expressions, as the renderer read it before. */
-function byRegex(html: string): Scanned[] {
-  const scanned: Scanned[] = [];
+function byRegex(html: string): HtmlPiece[] {
+  const scanned: HtmlPiece[] = [];
   let at = 0;
   for (const match of html.matchAll(TAG)) {
     if (match.index > at) scanned.push({ kind: "text", value: html.slice(at, match.index) });

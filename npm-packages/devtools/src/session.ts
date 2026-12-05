@@ -5,7 +5,7 @@
 
 import type { Diagnostic, ExpandedInput, HostComponent, PositionalHint, Request } from "@compmd/processor";
 import type { Edit } from "./edit.ts";
-import type { Fetched } from "./processing.ts";
+import type { PackFetchReport } from "./processing.ts";
 import type { FromWorker, ToWorker } from "./protocol.ts";
 import { WorkerLink, type WorkerPort } from "./worker-link.ts";
 
@@ -36,7 +36,7 @@ export interface Update {
 }
 
 /** The hint at the caret, and the text it is of. */
-export interface Hinted {
+export interface CaretHint {
   hint?: PositionalHint;
   text: string;
 }
@@ -50,7 +50,7 @@ interface Sent {
 }
 
 /** An edit waiting for the worker, with the text after it. */
-interface Waiting {
+interface PendingEdit {
   edit: Edit;
   text: string;
   at: number;
@@ -60,11 +60,11 @@ export class Session {
   readonly #worker: WorkerLink<ToWorker, FromWorker>;
   readonly #onUpdate: (update: Update) => void;
   readonly #onFailure: (message: string) => void;
-  readonly #onHint: (hinted: Hinted) => void;
-  readonly #onFetched: (fetched: Fetched) => void;
+  readonly #onHint: (hinted: CaretHint) => void;
+  readonly #onFetched: (fetched: PackFetchReport) => void;
   readonly #onRemote: (urls: string[]) => void;
   readonly #sent: Sent[] = [];
-  #waiting: Waiting[] = [];
+  #waiting: PendingEdit[] = [];
   #generation = 0;
   /** The text the last open or edit left. */
   #text = "";
@@ -80,8 +80,8 @@ export class Session {
     worker: SessionPort,
     onUpdate: (update: Update) => void,
     onFailure: (message: string) => void,
-    onHint: (hinted: Hinted) => void,
-    onFetched: (fetched: Fetched) => void = () => undefined,
+    onHint: (hinted: CaretHint) => void,
+    onFetched: (fetched: PackFetchReport) => void = () => undefined,
     onRemote: (urls: string[]) => void = () => undefined,
   ) {
     this.#onUpdate = onUpdate;

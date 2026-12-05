@@ -2,7 +2,7 @@
 // is asked for again once the origin is allowed (docs/remote-images.md, decisions 5 and 7).
 
 /** An image view that can ask its image source again. */
-export interface Retrying {
+export interface RetryingImageView {
   retry(): void;
 }
 
@@ -14,17 +14,17 @@ export interface Retrying {
  * refused.allowed("https://photos.example.com"); // each of its images asks again
  */
 export class RefusedImages {
-  readonly #byOrigin = new Map<string, Set<Retrying>>();
+  readonly #byOrigin = new Map<string, Set<RetryingImageView>>();
 
   /** `view`'s image, of `origin`, was refused. */
-  add(origin: string, view: Retrying): void {
+  add(origin: string, view: RetryingImageView): void {
     let views = this.#byOrigin.get(origin);
     if (!views) this.#byOrigin.set(origin, (views = new Set()));
     views.add(view);
   }
 
   /** `view` shows something else now, or is gone. */
-  remove(view: Retrying): void {
+  remove(view: RetryingImageView): void {
     for (const [origin, views] of this.#byOrigin) {
       views.delete(view);
       if (views.size === 0) this.#byOrigin.delete(origin);

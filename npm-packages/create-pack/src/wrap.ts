@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { elementTags, generatedPart, installedPackage, isParam, kindOf, mapProp, opening, readProps, risksOf, signatureFence, WRAP_FILE, type Installed, type Kind, type Param, type Wrap } from "@compmd/pack/wrap";
+import { elementTags, generatedPart, installedPackage, isParam, kindOf, mapProp, opening, readProps, risksOf, signatureFence, WRAP_FILE, type InstalledManifest, type Kind, type Param, type Wrap } from "@compmd/pack/wrap";
 import { CreateError, mustBeEmpty, PACKAGE, problemOf, versions, writePart } from "./create.ts";
 
 /** What a wrapped pack is made with. */
@@ -76,7 +76,7 @@ const useOf = (params: Record<string, unknown>): string =>
     .join(" ");
 
 /** What the package's entry file has that a strict frame refuses, before it is built. */
-function entryRisks(installed: Installed): string[] {
+function entryRisks(installed: InstalledManifest): string[] {
   const entry = installed.module ?? installed.main;
   if (entry === undefined) return [];
   try {
@@ -87,7 +87,7 @@ function entryRisks(installed: Installed): string[] {
 }
 
 /** The pack's document: its imports and export, a line on what it wraps, and its signature. */
-function documentOf(options: WrappedPackOptions, from: Installed, signature: string): string {
+function documentOf(options: WrappedPackOptions, from: InstalledManifest, signature: string): string {
   return `---
 md:
   import:

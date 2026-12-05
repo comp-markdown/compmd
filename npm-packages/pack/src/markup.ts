@@ -3,7 +3,7 @@
 // the CSSOM, which no `style-src` refuses.
 
 /** Markup's nodes, ready to insert, and the CSS of its `<style>` elements. */
-export interface Parsed {
+export interface ParsedMarkup {
   nodes: DocumentFragment;
   css: string;
 }
@@ -16,7 +16,7 @@ export interface Parsed {
  * const { nodes, css } = parseMarkup('<svg><style>.a{fill:red}</style><rect style="width:10px"/></svg>', document);
  * // css is ".a{fill:red}"; the rect's style.width is "10px", with no style attribute ever parsed in the page.
  */
-export function parseMarkup(markup: string, document: Document): Parsed {
+export function parseMarkup(markup: string, document: Document): ParsedMarkup {
   const inert = new DOMParser().parseFromString(markup, "text/html");
   const css: string[] = [];
   // By local name, an SVG `<style>` as well as an HTML one.

@@ -3,5 +3,5 @@
 
 export { editOf, fixOf, offsetOf, type Edit } from "./edit.ts";
 export { findPassage, parseFragment, type Passage } from "./fragment.ts";
-export { Processing, type Fetched, type ProcessingOptions, type Resolution } from "./processing.ts";
+export { Processing, type PackFetchReport, type ProcessingOptions, type Resolution } from "./processing.ts";
 export type { FromWorker, ToWorker } from "./protocol.ts";

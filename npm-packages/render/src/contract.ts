@@ -91,7 +91,7 @@ export interface MountContext {
   host?: unknown;
 }
 
-export interface Mounted {
+export interface MountedComponent {
   update?(params: Params, slots: Slots): void;
   destroy?(): void;
 }
@@ -102,7 +102,7 @@ export interface Mounted {
  */
 // A plain component that needs no update or destroy returns nothing, as in spec §7.6's examples.
 // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
-export type Mount = (target: Element, context: MountContext) => Mounted | undefined | void;
+export type Mount = (target: Element, context: MountContext) => MountedComponent | undefined | void;
 
 /**
  * Why a component shows its fallback: it isn't available here, or it threw while mounting or updating or called

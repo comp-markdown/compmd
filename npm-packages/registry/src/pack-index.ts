@@ -11,7 +11,7 @@ export const PACK_INDEX = "https://index.compmd.dev/v1/";
 export type FetchText = (url: string) => Promise<Response>;
 
 /** A listed pack, as `packs.json` gives it (section 6.3). */
-export interface Listed {
+export interface ListedPack {
   name: string;
   builtIn?: boolean;
   category?: string;
@@ -202,8 +202,8 @@ async function textAt(url: string, fetchText: FetchText): Promise<string> {
 }
 
 /** The index's listed packs, from its `packs.json`. */
-export async function readLists(index: string, fetchText: FetchText): Promise<Listed[]> {
-  return (JSON.parse(await textAt(`${index}packs.json`, fetchText)) as { packs: Listed[] }).packs;
+export async function readLists(index: string, fetchText: FetchText): Promise<ListedPack[]> {
+  return (JSON.parse(await textAt(`${index}packs.json`, fetchText)) as { packs: ListedPack[] }).packs;
 }
 
 /** The newest version the index lists of `name`; throws when it doesn't list the pack. */
@@ -250,12 +250,12 @@ export function importYaml(name: string, version: string, components: readonly s
 }
 
 /** The category a list shows `listed` under: its own, or `other` for a value that isn't a category or none (the companion). */
-export const listedCategory = (listed: Listed): string => (isCategory(listed.category) ? listed.category : "other");
+export const listedCategory = (listed: ListedPack): string => (isCategory(listed.category) ? listed.category : "other");
 
 /** A category's packs, as a list shows them. */
 export interface ListedGroup {
   category: string;
-  packs: Listed[];
+  packs: ListedPack[];
 }
 
 /**
@@ -263,7 +263,7 @@ export interface ListedGroup {
  * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components or
  * category, ignoring case.
  */
-export function groupListed(packs: readonly Listed[], filter: string): ListedGroup[] {
+export function groupListed(packs: readonly ListedPack[], filter: string): ListedGroup[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const kept = packs.filter((pack) => {
     const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components].join(" ").toLowerCase();

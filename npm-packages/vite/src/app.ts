@@ -11,7 +11,7 @@ import { initSync as initComponents, readProps } from "@compmd/processor/compone
 import { packageFolderOf, type LibraryDefinition } from "@compmd/sandbox/build";
 import semver from "semver";
 import { ambientClashes } from "./ambient-clashes.ts";
-import { ConfigError, isFolder, policyOf, readConfig, readConfigOf, type ReadConfig, type Translated } from "./config.ts";
+import { ConfigError, isFolder, policyOf, readConfig, readConfigOf, type ReadConfig, type TranslatedConfig } from "./config.ts";
 import { nodeFiles } from "./node-files.ts";
 import { mdOf } from "./pack-folder.ts";
 import { findPacks, integrities, localComponents, lockFileOf, namesOf, releaseOf, type ComponentFile, type Pack } from "./packs.ts";
@@ -39,7 +39,7 @@ export interface App {
   config: ReadConfig;
   packs: Pack[];
   /** What the processor takes: `Request.packs`, `ambient` and `policy`. */
-  request: Translated & { packs: Record<string, PackRelease[]> };
+  request: TranslatedConfig & { packs: Record<string, PackRelease[]> };
   trusted: TrustedComponent[];
   /** Each built module by its place, `<pack>@<version>/<path>`, as the processor's `HostComponent.module` names it. */
   modules: Record<string, ServedModule>;

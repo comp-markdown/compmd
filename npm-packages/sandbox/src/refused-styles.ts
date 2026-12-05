@@ -4,7 +4,7 @@
 // component whose box holds what was refused. A library that writes outside the box, such as one that measures in a
 // temporary element in the page's body, gets a refusal of no box, which names no component.
 
-import type { Mount, Mounted } from "@compmd/render";
+import type { Mount, MountedComponent } from "@compmd/render";
 
 /** An inline style the host's page refused while trusted components were mounted there. */
 export interface RefusedStyle {
@@ -54,7 +54,7 @@ export class RefusedStyles {
     if (Object.getOwnPropertySymbols(mount).length > 0) return mount;
     return (target, context) => {
       this.#add(target, name);
-      let mounted: Mounted | undefined;
+      let mounted: MountedComponent | undefined;
       try {
         mounted = mount(target, context) ?? undefined;
       } catch (error) {

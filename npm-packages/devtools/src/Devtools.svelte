@@ -12,7 +12,7 @@
   import { consoleOf, EditorHistory } from "./console.ts";
   import type { DevtoolsDocument, SupportingFile } from "./document.ts";
   import { offsetOf } from "./edit.ts";
-  import { Editor, type EditorState, type Replaced } from "./editor.ts";
+  import { Editor, type EditorState, type TextReplacement } from "./editor.ts";
   import { directiveFor, findPassage, fragmentOf, isOwnPassage, parseFragment, type Passage } from "./fragment.ts";
   import { lineOf } from "./hint.ts";
   import type { PackIndex } from "./pack-index.ts";
@@ -169,7 +169,7 @@
   }
 
   /** Puts the text a fix or a value button wrote in the text area, with the caret past what it wrote. */
-  function write(replaced: Replaced | undefined): void {
+  function write(replaced: TextReplacement | undefined): void {
     if (!textarea || !replaced) return;
     textarea.value = replaced.text;
     textarea.focus();

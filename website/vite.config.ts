@@ -13,7 +13,7 @@ import { snapshotsOf } from "./build/plugin.ts";
 import { guidePages, type GuidePage } from "./build/guide-pages.ts";
 import { PRINT, printJobs, printPdf } from "./build/print.ts";
 import { specPages } from "./build/versions.ts";
-import { prerendered, relocated, type Rendered } from "./build/prerender.ts";
+import { prerendered, relocated, type RenderedPage } from "./build/prerender.ts";
 import { sectionsOf, sitePages } from "./build/search.ts";
 import { COMPANION, renderSpecPage, SPEC, SPEC_FOLDER } from "./build/companion.ts";
 import { serveFolder } from "./build/static.ts";
@@ -25,7 +25,7 @@ const SPEC_FILES = [SPEC, COMPANION].map((file) => join(REPO, SPEC_FOLDER, file)
  * In the dev server, what the spec's and the guides' pages link in their head: the stylesheets `src/spec.ts` imports,
  * which the build inlines, so a page paints styled before its script runs. The script removes them (`data-dev`).
  */
-const devStylesheets = (rendered: Rendered): Rendered => ({
+const devStylesheets = (rendered: RenderedPage): RenderedPage => ({
   ...rendered,
   head: `${rendered.head}${["/src/base.css", "/src/spec.css"].map((href) => `<link rel="stylesheet" href="${href}" data-dev>`).join("")}`,
 });
@@ -67,7 +67,7 @@ function specInDev(): Plugin {
       order: "pre",
       async handler(html, { filename, server }) {
         if (!server || !filename.endsWith(join("spec", "index.html"))) return html;
-        const { renderSpecPage: renderPage } = (await server.ssrLoadModule("/src/server.ts")) as { renderSpecPage: (props: object) => Rendered };
+        const { renderSpecPage: renderPage } = (await server.ssrLoadModule("/src/server.ts")) as { renderSpecPage: (props: object) => RenderedPage };
         rendered ??= renderSpecPage((path) => readFileSync(join(REPO, path), "utf8"), "https://github.com/comp-markdown/compmd/blob/main/");
         const { html: text, toc, draft } = await rendered;
         return prerendered(html, devStylesheets(renderPage({ html: text, toc, root: "../", draft, versions: [] })), () => "");
@@ -88,7 +88,7 @@ function searchInDev(): Plugin {
           return;
         }
         const index = async () => {
-          const { renderPage } = (await server.ssrLoadModule("/src/server.ts")) as { renderPage: () => Rendered };
+          const { renderPage } = (await server.ssrLoadModule("/src/server.ts")) as { renderPage: () => RenderedPage };
           const read = (path: string) => readFileSync(join(REPO, path), "utf8");
           const { html } = await renderSpecPage(read, "https://github.com/comp-markdown/compmd/blob/main/");
           const guides = await guidePages((path) => read(join("guides", path)), "https://github.com/comp-markdown/compmd/blob/main/");
@@ -146,8 +146,8 @@ function guideInDev(): Plugin {
         if (!server || !filename.endsWith(join("guides", "index.html"))) return html;
         const folder = `guides/${BOOK.exec(originalUrl ?? "")?.[1] ?? ""}`;
         const { renderGuidePage, renderBookPage } = (await server.ssrLoadModule("/src/server.ts")) as {
-          renderGuidePage: (props: GuidePage["props"]) => Rendered;
-          renderBookPage: (props: BookProps) => Rendered;
+          renderGuidePage: (props: GuidePage["props"]) => RenderedPage;
+          renderBookPage: (props: BookProps) => RenderedPage;
         };
         pages ??= render();
         const page = (await pages).find((candidate) => candidate.folder === folder);
@@ -179,7 +179,7 @@ function blogInDev(): Plugin {
     configureServer(server) {
       const sources = blogSources(BLOG_FOLDER);
       const built = new SharedBuild(async () => {
-        const { renderBlogLayout } = (await server.ssrLoadModule("/src/server.ts")) as { renderBlogLayout: (props: { content: string }) => Rendered };
+        const { renderBlogLayout } = (await server.ssrLoadModule("/src/server.ts")) as { renderBlogLayout: (props: { content: string }) => RenderedPage };
         const page = readFileSync(join(BLOG_FOLDER, "index.html"), "utf8").replace("</body>", `<script type="module" src="/src/blog-reload.ts"></script></body>`);
         const template = await server.transformIndexHtml(base, page);
         const layout = blogLayout(template, (props) => devStylesheets(renderBlogLayout(props)), () => "");

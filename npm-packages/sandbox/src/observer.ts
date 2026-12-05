@@ -5,11 +5,11 @@
 // frames and mounted components, so that a start reports the tree as it is.
 
 import type { ErrorReason, Level, Port } from "./protocol/messages.ts";
-import { copyOf, now, observedOf, shortened, within, type FrameId, type Gone, type Observed, type Renders } from "./protocol/observed.ts";
+import { copyOf, now, observedOf, shortened, within, type FrameId, type Gone, type ObserverEntry, type Renders } from "./protocol/observed.ts";
 import type { ChildEnd } from "./protocol/parent-end.ts";
 
 /** Where an observer's events go, with `by`, the frame whose report they are, or none for what the window saw. */
-export type Sink = (events: Observed[], by?: FrameId) => void;
+export type Sink = (events: ObserverEntry[], by?: FrameId) => void;
 
 /**
  * Messages an observer doesn't copy: its own, and pings and pongs, which come once a second from every frame and would
@@ -19,8 +19,8 @@ const UNCOPIED: readonly unknown[] = ["observe", "observed", "ping", "pong"];
 
 const isUncopied = (data: unknown): boolean => typeof data === "object" && data !== null && UNCOPIED.includes((data as { type?: unknown }).type);
 
-type FrameEvent = Extract<Observed, { type: "frame" }>;
-type MountedEvent = Extract<Observed, { type: "mounted" }>;
+type FrameEvent = Extract<ObserverEntry, { type: "frame" }>;
+type MountedEvent = Extract<ObserverEntry, { type: "mounted" }>;
 
 /**
  * What one window observes.
@@ -50,7 +50,7 @@ export class Observer {
   }
 
   /** The frames the window made and the components mounted in it, as their events, that are live now. */
-  live(): Observed[] {
+  live(): ObserverEntry[] {
     return [...this.#live.values(), ...this.#mounted.values()];
   }
 
@@ -154,7 +154,7 @@ export class Observer {
     this.#record({ type: "refused", frame, input, at: now() });
   }
 
-  #record(event: Observed): void {
+  #record(event: ObserverEntry): void {
     if (this.#on) this.#sink([event]);
   }
 
@@ -171,8 +171,8 @@ const HELD = 2000;
  * A frame's sink: its events in batches, sent with `send` every `every` ms, at most 2,000 of them, with a `dropped`
  * event for the rest; `clear` drops what waits, when the parent asks the frame to stop.
  */
-export function batches(send: (events: Observed[]) => void, every = 100): { sink: Sink; clear: () => void } {
-  let held: Observed[] = [];
+export function batches(send: (events: ObserverEntry[]) => void, every = 100): { sink: Sink; clear: () => void } {
+  let held: ObserverEntry[] = [];
   let dropped = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const flush = () => {

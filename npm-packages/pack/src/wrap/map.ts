@@ -38,9 +38,9 @@ const NEVER: Record<string, string> = {
   children: "content, not a value: name it in `slots` to make it one",
 };
 
-type Mapped = { type: string; note?: string } | { why: string };
+type MappedType = { type: string; note?: string } | { why: string };
 
-function mappedType(type: PropType): Mapped {
+function mappedType(type: PropType): MappedType {
   switch (type.kind) {
     case "string":
     case "number":

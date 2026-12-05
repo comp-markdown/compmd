@@ -4,7 +4,7 @@
 // steps with the host's registries, its cache and the processor's `sources`, each round's steps at once, and gives a
 // pack up after its timeout.
 
-import { loaded, Resolution, type Answer, type Files, type Resolved as Rules, type Step } from "@compmd/host/registry";
+import { loaded, Resolution, type Answer, type Files, type ResolvedPacks as Rules, type Step } from "@compmd/host/registry";
 import { sources, type HostComponent, type NeededPack, type PackRelease, type Request } from "@compmd/processor";
 import { memoryCache, type PackCache } from "./cache.ts";
 import { messageOf } from "./message-of.ts";
@@ -45,7 +45,8 @@ export interface Problem {
   message: string;
 }
 
-export interface Resolved {
+/** What `resolvePacks` gives: the request, ready to process, with the modules of the packs it fetched and what it refused. */
+export interface ResolvedRequest {
   /** The request with the fetched releases in `packs`, and the packs the size cap refuses in `policy.refused`. */
   request: Request;
   /** A built module's checked text, for the sandbox; `undefined` for a module this resolve didn't fetch. */
@@ -78,7 +79,7 @@ function pageOrigin(): string | undefined {
  *
  * @throws Error when `fetch` is `host` in a browser and a registry is on another origin.
  */
-export async function resolvePacks(request: Request, options: ResolveOptions): Promise<Resolved> {
+export async function resolvePacks(request: Request, options: ResolveOptions): Promise<ResolvedRequest> {
   const driver = new Driver(request, options);
   await loaded();
   const resolved = await driver.run();
@@ -97,7 +98,7 @@ export async function resolvePacks(request: Request, options: ResolveOptions): P
 }
 
 /** A step being done. */
-type Doing = Promise<void>;
+type StepInProgress = Promise<void>;
 
 /** Drives one resolution: does its steps, gives their answers, and gives packs up that don't come in time. */
 class Driver {
@@ -112,7 +113,7 @@ class Driver {
   /** Each registry's name for the rules. */
   readonly #names = new Map<Registry, string>();
   /** The steps being done. */
-  readonly #doing = new Set<Doing>();
+  readonly #doing = new Set<StepInProgress>();
   /** The timers of the round's packs. */
   #timers: ReturnType<typeof setTimeout>[] = [];
   /** Ends the wait for the next thing done: a step, or a pack given up. */
@@ -156,7 +157,7 @@ class Driver {
 
   /** Does `step`, and gives its answer when it comes. */
   #start(step: Step): void {
-    const doing: Doing = this.#perform(step)
+    const doing: StepInProgress = this.#perform(step)
       .then(
         (answer) => {
           if (answer !== undefined) this.#resolution?.give(step.id, answer);

@@ -4,7 +4,7 @@
 // names as its registry.
 
 import type { DevtoolsDocument, SupportingFile } from "@compmd/devtools";
-import type { Fetched, PackRelease, Request } from "@compmd/processor";
+import type { RemoteResponse, PackRelease, Request } from "@compmd/processor";
 import { request as configured } from "virtual:compmd";
 
 /** A document of the menu, as the tools open it. */
@@ -106,7 +106,7 @@ function completeExample(): Request {
   // The case's remote and host data are files of its folder, which the document reads as what they stand for.
   const standIns = new Set([...Object.values(context.urls), ...Object.values(context.host)]);
   const files = Object.fromEntries(Object.entries(folder).filter(([path]) => !CASE_FILES.has(path) && !standIns.has(path) && !path.startsWith("registry/")));
-  const fetched = (file: string): Fetched => ({ text: folder[file] ?? "", contentType: "application/json" });
+  const fetched = (file: string): RemoteResponse => ({ text: folder[file] ?? "", contentType: "application/json" });
   return {
     path: "input.comp.md",
     files,

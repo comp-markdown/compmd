@@ -39,7 +39,7 @@ export class Drawn {
 }
 
 /** One node's DOM, with its range in the current text. */
-export interface Placed {
+export interface PlacedNode {
   dom: Node;
   source: Source;
   node: ExpandedNode;
@@ -51,8 +51,8 @@ export interface Placed {
  * What `nodes` drew that is in `root` now, each with its range: what `sourceOf` makes of its node's origin. A node
  * without an origin has nothing of its own: its DOM belongs to the nearest node around it that has one.
  */
-export function placedOf(nodes: readonly ExpandedNode[], drawn: Drawn, root: Node, sourceOf: (origin: Origin) => Source, kept = false): Placed[] {
-  const placed: Placed[] = [];
+export function placedOf(nodes: readonly ExpandedNode[], drawn: Drawn, root: Node, sourceOf: (origin: Origin) => Source, kept = false): PlacedNode[] {
+  const placed: PlacedNode[] = [];
   walk(nodes, (node) => {
     if (!node.origin) return;
     const source = sourceOf(node.origin);
@@ -85,7 +85,7 @@ function inside(root: Node, node: Node): boolean {
  * The range that made `target`: its own node's, or the nearest node's around it, up to `root`. Of DOM drawn for several
  * nodes (a component's box and its definition's body), the innermost node's.
  */
-export function sourceIn(placed: Iterable<Placed>, target: Node, root: Node): Source | undefined {
+export function sourceIn(placed: Iterable<PlacedNode>, target: Node, root: Node): Source | undefined {
   const sources = new Map<Node, Source>();
   // In walk order, an inner node after the nodes around it.
   for (const { dom, source } of placed) sources.set(dom, source);
@@ -133,7 +133,7 @@ const length = ({ start, end }: Source): number => (end.offset ?? 0) - (start.of
  * where one range ends and the next starts, the one that starts there. Several elements when the range drew several
  * (an `each`'s iterations), the outermost of those it drew inside one another (a box and its body).
  */
-export function elementsIn(placed: Iterable<Placed>, offset: number): Element[] {
+export function elementsIn(placed: Iterable<PlacedNode>, offset: number): Element[] {
   const holding = [...placed].filter(({ dom, source }) => isElement(dom) && source.start.offset !== undefined && source.end.offset !== undefined && source.start.offset <= offset && offset <= source.end.offset);
   const starting = holding.filter(({ source }) => offset < (source.end.offset ?? 0) || length(source) === 0);
   const candidates = starting.length > 0 ? starting : holding;

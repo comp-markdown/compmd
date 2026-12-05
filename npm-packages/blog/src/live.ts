@@ -11,7 +11,7 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build } from "vite";
 import { BlogError } from "./config.ts";
 import { messageOf } from "./message-of.ts";
-import type { Given } from "./render.ts";
+import type { RequestSettings } from "./render.ts";
 
 /** The packs' configuration in a blog's folder, as any app's. */
 export const PACKS = "compmd.config.json";
@@ -30,7 +30,7 @@ const CLIENT = fileURLToPath(new URL(`./client${extname(fileURLToPath(import.met
  * What the blog in `dir` gives its posts, as any app gives its documents: every pack it installs, and what its
  * `compmd.config.json` adds when it has one (more packs, ambient ones, the origins it names).
  */
-export async function packsOf(dir: string): Promise<Given> {
+export async function packsOf(dir: string): Promise<RequestSettings> {
   const { request } = await loadApp(dir);
   return { packs: request.packs, ambient: request.ambient, policy: request.policy, allowedOrigins: request.allowedOrigins };
 }

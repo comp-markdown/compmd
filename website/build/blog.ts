@@ -4,7 +4,7 @@
 import { buildSite, CONTENT_MARKER, readConfig, readPosts, type BuildOptions, type Site } from "@compmd/blog";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { prerendered, relocated, type Rendered } from "./prerender.ts";
+import { prerendered, relocated, type RenderedPage } from "./prerender.ts";
 import type { IndexedPage } from "./search.ts";
 
 /** The blog's folder, as `@compmd/blog` reads one. */
@@ -37,7 +37,7 @@ const sharedFiles = async (): Promise<Record<string, string>> => {
  * prerender inlines them. Its other links then start at the site's root, since one layout serves the blog's pages at
  * every depth.
  */
-export function blogLayout(template: string, renderLayout: (props: { content: string }) => Rendered, readStylesheet: (href: string) => string): string {
+export function blogLayout(template: string, renderLayout: (props: { content: string }) => RenderedPage, readStylesheet: (href: string) => string): string {
   return relocated(prerendered(template, renderLayout({ content: CONTENT_MARKER }), readStylesheet), "/");
 }
 

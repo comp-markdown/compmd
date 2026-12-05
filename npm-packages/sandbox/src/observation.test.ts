@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { Log, reportedBy } from "./observation.ts";
-import type { Observed } from "./protocol/observed.ts";
+import type { ObserverEntry } from "./protocol/observed.ts";
 
-const event = (at: number): Observed => ({ type: "dropped", frame: "", count: 0, at });
+const event = (at: number): ObserverEntry => ({ type: "dropped", frame: "", count: 0, at });
 
 describe("Log", () => {
   it("keeps events in the order they came, each source's marked", () => {

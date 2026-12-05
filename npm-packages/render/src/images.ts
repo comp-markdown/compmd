@@ -8,10 +8,10 @@ import { textOf, walk, type ExpandedCode, type ExpandedNode } from "./tree.ts";
  * it can't be had, or `{ refused: origin }` when the reader hasn't allowed its origin (spec §15). Its alt text shows
  * until then, and stays when it can't; a refused one has a way to allow its origin (`SurfaceOptions.allowOrigin`).
  */
-export type ImageSource = (src: string) => Promise<string | undefined | Refused>;
+export type ImageSource = (src: string) => Promise<string | undefined | RefusedImage>;
 
 /** An image whose origin the reader hasn't allowed (spec §15). */
-export interface Refused {
+export interface RefusedImage {
   refused: string;
 }
 

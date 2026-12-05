@@ -9,7 +9,7 @@ import type { Mount } from "@compmd/render";
 import type { ComponentType } from "react";
 import type { Component } from "svelte";
 import type { Libraries, LibraryCode, Runnable } from "../protocol/messages.ts";
-import type { Loaded } from "./components.ts";
+import type { LoadedComponent } from "./components.ts";
 import { withImports } from "./imports.ts";
 
 type Module = { default?: unknown; css?: unknown };
@@ -109,7 +109,7 @@ function codeModule(component: Extract<Runnable, { code: unknown }>): Promise<Mo
  *
  * @throws Error when it doesn't load, or its module has no default export to mount.
  */
-export async function load(component: Runnable): Promise<Loaded> {
+export async function load(component: Runnable): Promise<LoadedComponent> {
   const module = "module" in component ? await checked(component.module) : await codeModule(component);
   const exported = module.default;
   if (typeof exported !== "function") throw new Error(`\`${component.name}\`'s module has no default export to mount`);

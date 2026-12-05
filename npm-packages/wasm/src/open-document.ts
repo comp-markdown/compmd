@@ -5,7 +5,7 @@ import type { ExpandedInput, ExpandedRoot, Origin, Splice } from "@compmd/render
 import { Document as Kept } from "../pkg/compmd_wasm.js";
 import { objectFieldJson } from "./object-field-json.ts";
 import { readerJson } from "./reader-json.ts";
-import type { CacheKey, Changes, ChangesJson, Diagnostic, Evaluated, FetchedData, HostComponent, KeyRename, Needed, PathReferences, Pending, PositionalHint, ProcessOptions, Request } from "./index.ts";
+import type { CacheKey, Changes, ChangesJson, Diagnostic, EvaluationResult, FetchedData, HostComponent, KeyRename, MissingResources, PathReferences, PendingResources, PositionalHint, ProcessOptions, Request } from "./index.ts";
 
 /**
  * What holds nodes or has an origin: a node, a named slot, a template slot's instance. Only these fields are walked,
@@ -83,8 +83,8 @@ export class OpenDocumentJson {
   }
 
   /** `expression`'s value in the document's scope, as {@link OpenDocument.evaluate}. */
-  evaluate(expression: string): Evaluated {
-    return JSON.parse(this.#kept.evaluate(expression)) as Evaluated;
+  evaluate(expression: string): EvaluationResult {
+    return JSON.parse(this.#kept.evaluate(expression)) as EvaluationResult;
   }
 
   /** Every place the document reads `path`, as {@link OpenDocument.pathReferences}. */
@@ -98,8 +98,8 @@ export class OpenDocumentJson {
   }
 
   /** What a render needs now that the request didn't hold, as {@link OpenDocument.sources}. */
-  sources(): Needed {
-    return JSON.parse(this.#kept.sources()) as Needed;
+  sources(): MissingResources {
+    return JSON.parse(this.#kept.sources()) as MissingResources;
   }
 
   /** Each data import's cache key for the inputs as they are now, as {@link OpenDocument.cacheKeys}. */
@@ -108,8 +108,8 @@ export class OpenDocumentJson {
   }
 
   /** What the last render treated as pending, as {@link OpenDocument.pending}. */
-  pending(): Pending {
-    return JSON.parse(this.#kept.pending()) as Pending;
+  pending(): PendingResources {
+    return JSON.parse(this.#kept.pending()) as PendingResources;
   }
 
   /** Loads and expands again with the data the host fetched, as {@link OpenDocument.reload}. */
@@ -205,7 +205,7 @@ export class OpenDocument {
    * if ("error" in result) show(result.error.message, result.error.range.start.column);
    * else show(result.value);
    */
-  evaluate(expression: string): Evaluated {
+  evaluate(expression: string): EvaluationResult {
     return this.#json.evaluate(expression);
   }
 
@@ -247,12 +247,12 @@ export class OpenDocument {
    * the frontmatter, a host that fetches ahead fetches what it hasn't yet and calls {@link reload}; a pack it gets
    * needs the document opened again with it.
    */
-  sources(): Needed {
+  sources(): MissingResources {
     return this.#json.sources();
   }
 
   /**
-   * Each data import's cache key for the inputs as they are now, as `Processed.cacheKeys`: its final URL or path,
+   * Each data import's cache key for the inputs as they are now, as `ProcessOutput.cacheKeys`: its final URL or path,
    * which a host keeps its fetched copies by. Computed when asked, not with each change.
    *
    * @example
@@ -266,7 +266,7 @@ export class OpenDocument {
    * What the last render treated as pending, of what the request (packs) and the last reload (data) said is: for a
    * host's "loading 1 pack".
    */
-  pending(): Pending {
+  pending(): PendingResources {
     return this.#json.pending();
   }
 

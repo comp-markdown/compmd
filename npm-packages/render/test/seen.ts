@@ -2,9 +2,9 @@
 import type { Fit } from "../src/contract.ts";
 
 /** What a component keeps of its `compmd` prop. */
-export interface Seen {
+export interface SeenProps {
   compmd?: { fail(message: string): void; fit?: Fit };
 }
 
 /** The Svelte `Plots` component's. */
-export const seen: Seen = {};
+export const seen: SeenProps = {};

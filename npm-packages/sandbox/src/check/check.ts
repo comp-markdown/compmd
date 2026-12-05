@@ -11,7 +11,7 @@ import { givenOrigin } from "../given-origin.ts";
 import { messageOf } from "../message-of.ts";
 import { createSandbox, type ViewEvents } from "../sandbox.ts";
 import { CONTRACT_HEADERS } from "./contract.ts";
-import { probeCode, seenOf, type Seen } from "./probe.ts";
+import { probeCode, seenOf, type ProbeReport } from "./probe.ts";
 
 type Place = NonNullable<HostComponent["module"]>;
 
@@ -167,8 +167,8 @@ async function framesConfined(container: HTMLElement, ms: number): Promise<Outco
 }
 
 /** What the probe's frame reports, as checks. */
-function framed(seen: Seen | undefined, hostApi: readonly string[], webkitIpc: "absent" | "guarded"): Outcome[] {
-  const check = (name: string, ok: (seen: Seen) => boolean, failure: (seen: Seen) => string): Outcome =>
+function framed(seen: ProbeReport | undefined, hostApi: readonly string[], webkitIpc: "absent" | "guarded"): Outcome[] {
+  const check = (name: string, ok: (seen: ProbeReport) => boolean, failure: (seen: ProbeReport) => string): Outcome =>
     seen === undefined ? failing(name, "the probe didn't report: its strict frame didn't load or run") : ok(seen) ? passing(name) : failing(name, failure(seen));
   const handler =
     webkitIpc === "guarded"

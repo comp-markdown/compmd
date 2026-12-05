@@ -10,7 +10,7 @@
   }
 
   /** A book of the guides: its folder in `guides/` and its title. */
-  export interface Shelved {
+  export interface ShelvedBook {
     name: string;
     title: string;
   }
@@ -31,7 +31,7 @@
     /** The path from this page to the site's root. */
     root: string;
     /** All the books, in order. */
-    books: Shelved[];
+    books: ShelvedBook[];
     /** The book this page is in; absent for the shelf. */
     book?: string | undefined;
     /** The book's parts; none for the shelf. */

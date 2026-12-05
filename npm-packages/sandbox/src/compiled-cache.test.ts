@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cacheStorage, COMPILER, compiledKey, compiledWith, type Compiled, type CompiledCache } from "./compiled-cache.ts";
+import { cacheStorage, COMPILER, compiledKey, compiledWith, type CompiledModule, type CompiledCache } from "./compiled-cache.ts";
 import type { CompileRequest } from "./protocol/messages.ts";
 
 const request: CompileRequest = { name: "chart", language: "jsx", code: "export default () => <svg />;" };
 
 /** A cache in memory, which counts what it is asked. */
-function memory(): CompiledCache & { kept: Map<string, Compiled>; gets: number } {
-  const kept = new Map<string, Compiled>();
+function memory(): CompiledCache & { kept: Map<string, CompiledModule>; gets: number } {
+  const kept = new Map<string, CompiledModule>();
   return {
     kept,
     gets: 0,
@@ -25,7 +25,7 @@ function memory(): CompiledCache & { kept: Map<string, Compiled>; gets: number }
 /** A compiler that counts its calls. */
 function compiler() {
   const calls: CompileRequest[] = [];
-  const compile = (asked: CompileRequest): Promise<Compiled> => {
+  const compile = (asked: CompileRequest): Promise<CompiledModule> => {
     calls.push(asked);
     return Promise.resolve({ code: `compiled ${asked.code}` });
   };

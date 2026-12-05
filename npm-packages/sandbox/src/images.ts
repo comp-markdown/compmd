@@ -4,7 +4,7 @@
 // An image of one of the host's own schemes (spec §15) is the host's to load: its file comes from the host, in both modes.
 // The files of the document's own fonts (spec §9.4) come the same way, from the host's page's origin only.
 
-import { imageSources, urlScheme, type ExpandedRoot, type FontSource, type ImageSource, type Refused, type Splice } from "@compmd/render";
+import { imageSources, urlScheme, type ExpandedRoot, type FontSource, type ImageSource, type RefusedImage, type Splice } from "@compmd/render";
 import { packFileOf } from "./found.ts";
 import { ImageGate } from "./image-gate.ts";
 import { remoteOrigin } from "./remote-origin.ts";
@@ -96,7 +96,7 @@ export class PageImages {
    * `{ refused: origin }` when the reader hasn't allowed its origin (asked the first time). One of the host's own
    * schemes comes from the host; any other is fetched without credentials and without a `Referer`.
    */
-  async file(src: string): Promise<Blob | Refused | undefined> {
+  async file(src: string): Promise<Blob | RefusedImage | undefined> {
     if (this.#fonts.has(src)) return this.#fontFile(src);
     if (!this.#sources.has(src)) return undefined;
     try {

@@ -28,11 +28,11 @@ export {
   type Entry,
   type EntryComponent,
   type FetchText,
-  type Listed,
+  type ListedPack,
   type ListedGroup,
   type Listing,
 } from "./pack-index.ts";
 export { releaseKey, type ReleaseId } from "./release-id.ts";
 export { registryProxy, type ProxyOptions } from "./proxy.ts";
 export { isPackName, NpmRegistry, type NpmRegistryOptions, type Registry, type VersionInfo, type Versions } from "./registry.ts";
-export { DEFAULT_MAX_PACK_SIZE, resolvePacks, type ModulePlace, type Problem, type ResolveOptions, type Resolved } from "./resolve.ts";
+export { DEFAULT_MAX_PACK_SIZE, resolvePacks, type ModulePlace, type Problem, type ResolveOptions, type ResolvedRequest } from "./resolve.ts";

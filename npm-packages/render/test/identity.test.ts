@@ -3,7 +3,7 @@
 // can help: a record that moves in the data, and a block cut and pasted elsewhere.
 import { describe, expect, it } from "vitest";
 import { createPage } from "../src/page.ts";
-import { components, renderer, scenarios, spliceOf, type Mode, type Mounted, type Scenario } from "./support.ts";
+import { components, renderer, scenarios, spliceOf, type Mode, type MountedForTest, type Scenario } from "./support.ts";
 
 interface Outcome {
   remounted: string[];
@@ -27,7 +27,7 @@ function withBlocksNumbered(html: string): string {
 
 function run(scenario: Scenario, mode: Mode): Outcome {
   const root = document.body.appendChild(document.createElement("main"));
-  const log: Mounted[] = [];
+  const log: MountedForTest[] = [];
   const page = createPage(root, {
     components: components(log),
     onError: (error) => {

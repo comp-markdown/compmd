@@ -1,6 +1,6 @@
 // The component layer: one host-language component node in its outer box, run through the host contract
 // (spec §7.4). Its caller renders the slots and the fallback, so a region and an editor's widget can both use it.
-import type { ComponentError, ComponentRecovered, Fallback, Mount, Mounted, MountContext, Scheme, Slots } from "./contract.ts";
+import type { ComponentError, ComponentRecovered, Fallback, Mount, MountedComponent, MountContext, Scheme, Slots } from "./contract.ts";
 import { applyBox } from "./box.ts";
 import { fitOf, isRtl, sameFit } from "./fit.ts";
 import { sameType, typeStyleOf } from "./type-style.ts";
@@ -87,7 +87,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   let current = node;
   let slots = options.slots;
   let parent = options.parent ?? "block";
-  let mounted: Mounted | undefined;
+  let mounted: MountedComponent | undefined;
   /** The component never mounted. */
   let failed = false;
   /** The fallback is in the box until the next update. */

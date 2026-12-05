@@ -32,12 +32,12 @@ export interface PackCache {
 }
 
 /** A versions list as kept: until when it is fresh, in ms since 1970. */
-interface Stored {
+interface CachedVersions {
   versions: VersionInfo[];
   until: number;
 }
 
-const kept = ({ versions, until }: Stored, now: number): KeptVersions => ({ versions, fresh: now < until });
+const kept = ({ versions, until }: CachedVersions, now: number): KeptVersions => ({ versions, fresh: now < until });
 
 /**
  * A cache in memory, for the page's life.
@@ -47,7 +47,7 @@ const kept = ({ versions, until }: Stored, now: number): KeptVersions => ({ vers
 export function memoryCache(now: () => number = Date.now): PackCache {
   const files = new Map<string, Record<string, string>>();
   const binary = new Map<string, Record<string, Uint8Array>>();
-  const lists = new Map<string, Stored>();
+  const lists = new Map<string, CachedVersions>();
   return {
     files: (release) => Promise.resolve(files.get(releaseKey(release))),
     keep: (release, text) => {
@@ -144,7 +144,7 @@ export function defaultCache(now: () => number = Date.now): PackCache {
     versions: async (key) => {
       const inMemory = await memory.versions(key);
       if (inMemory) return inMemory;
-      const stored = await read<Stored>(await storage, keyOf("versions", key));
+      const stored = await read<CachedVersions>(await storage, keyOf("versions", key));
       return stored && kept(stored, now());
     },
     keepVersions: async (key, versions, maxAge) => {

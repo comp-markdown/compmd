@@ -11,7 +11,7 @@ import { createPage } from "../src/page.ts";
 import type { ExpandedComponent, ExpandedRoot } from "../src/tree.ts";
 import Card from "./Card.svelte";
 import Plots from "./Plots.svelte";
-import { seen, type Seen } from "./seen.ts";
+import { seen, type SeenProps } from "./seen.ts";
 
 function ReactCard({ title, headingSize, children, sideNote, compmd }: { title: string; headingSize: string; children: ReactNode; sideNote: ReactNode; compmd: { headingLevel: number } }) {
   const [clicks, setClicks] = useState(0);
@@ -83,7 +83,7 @@ describe.each([
   });
 });
 
-const reactSeen: Seen = {};
+const reactSeen: SeenProps = {};
 
 function ReactPlots({ plots, compmd }: { plots: ({ number: number } | null)[]; compmd: { fail(message: string): void } }): ReactNode {
   reactSeen.compmd = compmd;

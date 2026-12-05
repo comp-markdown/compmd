@@ -1,13 +1,13 @@
 // `@compmd/pack/component` (docs/writing-a-pack.md, decision 6): what a component that draws asynchronously would
 // otherwise write itself, bundled into its module. A component that draws synchronously writes plain `mount`.
 
-import type { Fit, Mount, MountContext, Mounted, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+import type { Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
 import { messageOf } from "./message-of.ts";
 import { CONTAIN, fitBox } from "./fit.ts";
 import { DrawingSheet, parseMarkup } from "./markup.ts";
 
 /** The host contract's types (spec §7.4). */
-export type { Fallback, Fit, Mount, MountContext, Mounted, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+export type { Fallback, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
 export { fillBox, fitBox } from "./fit.ts";
 export { DrawingSheet } from "./markup.ts";
 
@@ -69,7 +69,7 @@ export interface DrawOptions {
 export const SETTLED = Symbol.for("compmd.pack.settled");
 
 /** A mounted component `draw` made: its draws can be waited for. */
-export interface DrawMounted extends Mounted {
+export interface MountedDrawing extends MountedComponent {
   [SETTLED](): Promise<void>;
 }
 
@@ -90,7 +90,7 @@ let queue: Promise<unknown> = Promise.resolve();
 // `P` types the params `render` destructures, as the component's signature declares them.
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 export function draw<P = Params>(render: (params: P, context: DrawContext) => Drawing | Promise<Drawing>, options: DrawOptions = {}): Mount {
-  return (target, context): DrawMounted => {
+  return (target, context): MountedDrawing => {
     const drawing = target.ownerDocument.createElement("div");
     // The box's size, so a drawing fitted in it has the box's inside to fit.
     drawing.style.cssText = "width: 100%; height: 100%; min-width: 0;";

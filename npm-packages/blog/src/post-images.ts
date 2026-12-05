@@ -2,7 +2,7 @@
 // without asking (`origins.ts`), shows; any other shows its alt text, with the button a live page's script answers,
 // so the built page loads no image the live one would ask a reader about.
 
-import type { ImageSource, Refused } from "@compmd/render";
+import type { ImageSource, RefusedImage } from "@compmd/render";
 
 /** Where a relative `src` resolves while the origin is worked out: no image is ever fetched from it. */
 const OWN = "https://post.invalid/";
@@ -41,7 +41,7 @@ export class PostImages {
     await Promise.all(this.#answers);
   }
 
-  #answer(src: string): string | Refused {
+  #answer(src: string): string | RefusedImage {
     const origin = remoteOrigin(src);
     if (origin === undefined || this.#allowed === "any" || this.#allowed.includes(origin)) return src;
     this.refused.add(origin);

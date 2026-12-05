@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { batches, Observer } from "./observer.ts";
 import { settle } from "./protocol/channels.testing.ts";
 import { SANDBOX_VERSION } from "./protocol/messages.ts";
-import type { Observed } from "./protocol/observed.ts";
+import type { ObserverEntry } from "./protocol/observed.ts";
 import { connectChild } from "./protocol/parent-end.ts";
 
 afterEach(() => {
@@ -14,7 +14,7 @@ afterEach(() => {
 
 /** An observer whose events, with who reported them, are collected. */
 function observed() {
-  const got: { events: Observed[]; by: string | undefined }[] = [];
+  const got: { events: ObserverEntry[]; by: string | undefined }[] = [];
   const observer = new Observer((events, by) => got.push({ events, by }));
   const all = () => got.flatMap(({ events }) => events);
   return { observer, got, all };
@@ -147,7 +147,7 @@ describe("Observer", () => {
 describe("batches", () => {
   it("sends what was recorded every 100 ms, in one batch", () => {
     vi.useFakeTimers();
-    const sent: Observed[][] = [];
+    const sent: ObserverEntry[][] = [];
     const { sink } = batches((events) => sent.push(events));
     sink([{ type: "dropped", frame: "", count: 1, at: 1 }]);
     sink([{ type: "dropped", frame: "", count: 2, at: 2 }]);
@@ -158,7 +158,7 @@ describe("batches", () => {
 
   it("holds at most 2,000 events between batches, and says how many it dropped", () => {
     vi.useFakeTimers();
-    const sent: Observed[][] = [];
+    const sent: ObserverEntry[][] = [];
     const { sink } = batches((events) => sent.push(events));
     sink(Array.from({ length: 2500 }, (_, at) => ({ type: "dropped" as const, frame: "", count: 0, at })));
     vi.advanceTimersByTime(100);
@@ -168,7 +168,7 @@ describe("batches", () => {
 
   it("drops what waits when cleared", () => {
     vi.useFakeTimers();
-    const sent: Observed[][] = [];
+    const sent: ObserverEntry[][] = [];
     const { sink, clear } = batches((events) => sent.push(events));
     sink([{ type: "dropped", frame: "", count: 1, at: 1 }]);
     clear();

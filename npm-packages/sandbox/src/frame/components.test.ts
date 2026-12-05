@@ -3,7 +3,7 @@ import type { Mount, MountContext } from "@compmd/render";
 import { describe, expect, it } from "vitest";
 import { Observer } from "../observer.ts";
 import type { Runnable } from "../protocol/messages.ts";
-import { Components, type Loaded } from "./components.ts";
+import { Components, type LoadedComponent } from "./components.ts";
 
 /** A component whose code is the text it shows; `fail` in its code fails to load, `throw` throws when mounted. */
 const component = (name: string, code: string): Runnable & { code: string } => ({ name, level: "strict", binding: "plain", code });
@@ -12,7 +12,7 @@ const component = (name: string, code: string): Runnable & { code: string } => (
 function setup(observer?: Observer, log: string[] = []) {
   const reports: [string, string, string][] = [];
   const adopted: [string, string | undefined][] = [];
-  const load = (loaded: Runnable): Promise<Loaded> => {
+  const load = (loaded: Runnable): Promise<LoadedComponent> => {
     const c = loaded as Runnable & { code: string };
     if (c.code === "fail") return Promise.reject(new Error("does not compile"));
     const mount: Mount = (target, context) => {
@@ -78,7 +78,7 @@ describe("Components", () => {
 
   it("gives a component mounted again the renderer's scheme, as the renderer changes it", async () => {
     const schemes: string[] = [];
-    const load = (): Promise<Loaded> =>
+    const load = (): Promise<LoadedComponent> =>
       Promise.resolve({
         mount: (_, mounted) => {
           schemes.push(`mount ${mounted.scheme}`);

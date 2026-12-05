@@ -8,13 +8,13 @@
 import { join } from "node:path";
 import { npmCommand, runNpm, type RunNpm } from "./npm.ts";
 import { isPackName, packageOf } from "./placeholder.ts";
-import { publishedOf, type Published } from "./registry.ts";
+import { publishedOf, type PublishedVersion } from "./registry.ts";
 import { readPacks } from "./versions.ts";
 
 /** What `deprecatePlaceholders` does through: each a stub in its tests. */
 export interface Steps {
   /** The versions npm has of the package, with their deprecations. */
-  published(name: string): Promise<Published[]>;
+  published(name: string): Promise<PublishedVersion[]>;
   npm: RunNpm;
   log(line: string): void;
 }

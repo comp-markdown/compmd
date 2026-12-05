@@ -1,4 +1,4 @@
-import type { ExpandedNode, Refused, Splice } from "@compmd/render";
+import type { ExpandedNode, RefusedImage, Splice } from "@compmd/render";
 import { describe, expect, it } from "vitest";
 import { ImageGate } from "./image-gate.ts";
 import { hostImages, PageImages } from "./images.ts";
@@ -8,7 +8,7 @@ const image = (url: string): ExpandedNode => ({ type: "paragraph", children: [{ 
 const splice = (...nodes: ExpandedNode[]): Splice => ({ from: 0, to: 0, nodes, lines: 0, offset: 0 });
 
 /** A file's type, when it is a file. */
-const typeOf = (file: Blob | Refused | undefined): string | undefined => (file instanceof Blob ? file.type : undefined);
+const typeOf = (file: Blob | RefusedImage | undefined): string | undefined => (file instanceof Blob ? file.type : undefined);
 
 /** The host's page's base. */
 const BASE = "https://docs.example.com/notes/";

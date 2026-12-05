@@ -2,7 +2,7 @@
 // entries, so when its code changes, the instances on the page are mounted again with the new code and their last
 // params and slots, and the rest of the page keeps its state. Code that doesn't load shows each instance's fallback.
 
-import type { Mount, Mounted, MountContext, Params, Slots } from "@compmd/render";
+import type { Mount, MountedComponent, MountContext, Params, Slots } from "@compmd/render";
 import { messageOf } from "../message-of.ts";
 import { MountSet } from "../mount-set.ts";
 import type { Observer } from "../observer.ts";
@@ -10,13 +10,13 @@ import { entryOf, type Libraries, type Runnable } from "../protocol/messages.ts"
 import { timed } from "../timed.ts";
 
 /** A component's code, compiled and loaded: its mount, and a Svelte component's CSS. */
-export interface Loaded {
+export interface LoadedComponent {
   mount: Mount;
   css?: string;
 }
 
 export interface ComponentsOptions {
-  load: (component: Runnable) => Promise<Loaded>;
+  load: (component: Runnable) => Promise<LoadedComponent>;
   /** A component's code couldn't be loaded (`failed`), or threw when mounted again (`threw`). */
   report: (component: string, reason: "failed" | "threw", message: string) => void;
   /** A component's CSS, or none, in place of what it had; the component as `entryOf` names it. */
@@ -32,7 +32,7 @@ interface Instance {
   context: MountContext;
   /** The last params and slots, which a remount gets. */
   latest: { params: Params; slots: Slots };
-  mounted?: Mounted | undefined;
+  mounted?: MountedComponent | undefined;
 }
 
 /** The context a remount gets: the last params and slots, and the renderer's scheme, fit, type and language as they are now and later. */

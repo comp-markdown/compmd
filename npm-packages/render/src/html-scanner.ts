@@ -13,7 +13,7 @@ export interface ScannedAttribute {
 }
 
 /** What raw HTML is made of: text, a tag (its name in lower case), or a comment, which renders as nothing. */
-export type Scanned =
+export type HtmlPiece =
   | { kind: "text"; value: string }
   | { kind: "tag"; closing: boolean; tag: string; attributes: readonly ScannedAttribute[]; source: string }
   | { kind: "comment" };
@@ -52,9 +52,9 @@ class Scanner {
     this.#html = html;
   }
 
-  scan(): Scanned[] {
+  scan(): HtmlPiece[] {
     const html = this.#html;
-    const scanned: Scanned[] = [];
+    const scanned: HtmlPiece[] = [];
     let text = 0;
     let at = html.indexOf("<");
     while (at !== -1) {
@@ -73,7 +73,7 @@ class Scanner {
   }
 
   /** A comment at `at`, to the first `-->` after its `<!--`. */
-  #commentAt(at: number): { scanned: Scanned; end: number } | undefined {
+  #commentAt(at: number): { scanned: HtmlPiece; end: number } | undefined {
     if (!this.#html.startsWith("<!--", at)) return undefined;
     const from = at + 4;
     if (from >= this.#noCommentEndFrom) return undefined;
@@ -86,7 +86,7 @@ class Scanner {
   }
 
   /** A tag at `at`. */
-  #tagAt(at: number): { scanned: Scanned; end: number } | undefined {
+  #tagAt(at: number): { scanned: HtmlPiece; end: number } | undefined {
     const html = this.#html;
     const closing = html[at + 1] === "/";
     const nameStart = at + (closing ? 2 : 1);
@@ -163,6 +163,6 @@ class Scanner {
  * @example
  * scanHtml('a <kbd class="k">'); // [{ kind: "text", value: "a " }, { kind: "tag", tag: "kbd", attributes: [{ name: "class", value: "k" }], … }]
  */
-export function scanHtml(html: string): Scanned[] {
+export function scanHtml(html: string): HtmlPiece[] {
   return new Scanner(html).scan();
 }

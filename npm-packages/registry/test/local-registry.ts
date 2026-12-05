@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 
 /** A version as the registry serves it. */
-export interface Served {
+export interface ServedVersion {
   /** The fixture tarball, `kit-charts-1.0.0.tgz`. */
   file: string;
   /** The unpacked size its metadata states; `null` for none (default 2000). */
@@ -20,7 +20,7 @@ export interface Served {
 }
 
 /** Packs by name, each version by its number. */
-export type Catalog = Record<string, Record<string, Served>>;
+export type Catalog = Record<string, Record<string, ServedVersion>>;
 
 export interface LocalRegistry {
   /** Its URL, ending in `/`. */

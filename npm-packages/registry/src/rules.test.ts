@@ -3,7 +3,7 @@
 // `compmd-host`'s own tests serve it.
 
 import { readdirSync, readFileSync } from "node:fs";
-import { answeredVersions, loaded, offOrigin, Resolution, type Answer, type Needed, type Options, type Resolved, type Step } from "@compmd/host/registry";
+import { answeredVersions, loaded, offOrigin, Resolution, type Answer, type MissingPack, type Options, type ResolvedPacks, type Step } from "@compmd/host/registry";
 import { beforeAll, describe, expect, it } from "vitest";
 import { archive } from "../test/tar-archive.ts";
 
@@ -12,8 +12,8 @@ const FOLDER = new URL("../../../crates/host/fixtures/registry/", import.meta.ur
 
 interface Case {
   name: string;
-  imports: Needed[];
-  brings?: Record<string, Needed[]>;
+  imports: MissingPack[];
+  brings?: Record<string, MissingPack[]>;
   registry: { pack: string; version: string; files: Record<string, string>; dist?: Record<string, unknown>; corrupt?: boolean }[];
   options?: Omit<Options, "registries">;
   resolved: unknown;
@@ -94,7 +94,7 @@ class Host {
   }
 
   /** Drives a resolution with `options` to its end, each round's steps in order. */
-  resolve(options: Options): Resolved {
+  resolve(options: Options): ResolvedPacks {
     const resolution = new Resolution(options);
     for (;;) {
       const next = resolution.next();

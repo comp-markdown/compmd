@@ -3,7 +3,7 @@
 // both edits; lenient recovery alone (the same trees with no diagnostics) loses some in each case.
 import { describe, expect, it } from "vitest";
 import { createPage } from "../src/page.ts";
-import { components, renderer, scenarios, type Mode, type Mounted, type Scenario } from "./support.ts";
+import { components, renderer, scenarios, type Mode, type MountedForTest, type Scenario } from "./support.ts";
 
 interface Outcome {
   /** Components mounted again, or whose clicks were lost, after each edit. */
@@ -14,7 +14,7 @@ interface Outcome {
 
 function run(scenario: Scenario, rules: boolean, mode: Mode = "trees"): Outcome {
   const root = document.body.appendChild(document.createElement("main"));
-  const log: Mounted[] = [];
+  const log: MountedForTest[] = [];
   const page = createPage(root, { components: components(log) });
   const render = renderer(page, mode, rules);
   const [first, ...steps] = scenario.renders;

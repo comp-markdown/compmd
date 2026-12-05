@@ -93,9 +93,9 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
   it("gives each page its own request: the root's trusts its components and every origin, the readers' neither", async () => {
     const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { host: HOST, port: PORT + 5, strictPort: true } });
     try {
-      type Given = { request: { allowedOrigins: string[] | "any"; policy: { packs: Record<string, { level: string }> } }; sandbox: { trusted: Record<string, unknown> } };
-      const root = (await dev.ssrLoadModule("virtual:compmd")) as Given;
-      const readers = (await dev.ssrLoadModule("/readers/compmd.ts")) as Given;
+      type VirtualModuleExports = { request: { allowedOrigins: string[] | "any"; policy: { packs: Record<string, { level: string }> } }; sandbox: { trusted: Record<string, unknown> } };
+      const root = (await dev.ssrLoadModule("virtual:compmd")) as VirtualModuleExports;
+      const readers = (await dev.ssrLoadModule("/readers/compmd.ts")) as VirtualModuleExports;
       expect(root.request.allowedOrigins).toBe("any");
       expect(root.request.policy.packs["@example/app"]?.level).toBe("trusted");
       expect(Object.keys(root.sandbox.trusted)).toEqual(["stars"]);

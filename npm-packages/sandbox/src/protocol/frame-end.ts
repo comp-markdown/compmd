@@ -4,7 +4,7 @@
 import type { CodeLines, TypeStyle } from "@compmd/render";
 import { messageOf } from "../message-of.ts";
 import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
-import type { Observed } from "./observed.ts";
+import type { ObserverEntry } from "./observed.ts";
 import { frameFontsIn, typeStyleIn } from "./type-style.ts";
 
 /** A BCP 47 tag's characters, as the protocol's schema has them. */
@@ -61,7 +61,7 @@ export interface FrameEnd {
   rendered(ms: number): void;
   size(width: number, height: number): void;
   /** Reports what the frame's observer recorded, once the parent asked. */
-  observed(events: Observed[]): void;
+  observed(events: ObserverEntry[]): void;
   /**
    * Asks for an image of the frame's page by its `src`: its file, `undefined` when the parent gives none, or
    * `{ refused: origin }` when the reader hasn't allowed its origin (spec §15).

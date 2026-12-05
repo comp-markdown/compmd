@@ -33,7 +33,7 @@ export interface Compiler {
  */
 export const COMPILE_MS = 30_000;
 
-interface Pending {
+interface PendingCompile {
   resolve(compiled: { code: string; css?: string }): void;
   reject(error: Error): void;
   /** Stops its timeout, once it is answered. */
@@ -51,7 +51,7 @@ interface Pending {
  * const { code } = await compiler.compile({ name: "chart", language: "jsx", code: source });
  */
 export function connectCompiler(port: Port, options: CompilerOptions = {}): Compiler {
-  const pending = new Map<number, Pending>();
+  const pending = new Map<number, PendingCompile>();
   let lastId = 0;
   let waiting: { id: number; request: CompileRequest }[] | undefined = [];
   /** Why every request fails, once the frame didn't load. */

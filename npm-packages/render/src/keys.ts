@@ -117,7 +117,7 @@ function whereOf({ start, end }: Origin, shift: number): string {
 }
 
 /** A block's ids and keys: ids by the ranges its origins show, keys by node. */
-export interface Keyed {
+export interface BlockKeys {
   ids: Map<string, number>;
   keys: Map<ExpandedNode, string>;
 }
@@ -163,8 +163,8 @@ export class Keys {
   }
 
   /** The ids and keys of `nodes`, one block's, whose origins are `shift` code points behind the current text. */
-  assign(nodes: readonly ExpandedNode[], shift: number): Keyed {
-    const keyed: Keyed = { ids: new Map(), keys: new Map() };
+  assign(nodes: readonly ExpandedNode[], shift: number): BlockKeys {
+    const keyed: BlockKeys = { ids: new Map(), keys: new Map() };
     walk(nodes, (node) => {
       if (!node.origin) return;
       const where = whereOf(node.origin, shift);

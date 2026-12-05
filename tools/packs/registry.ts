@@ -21,7 +21,7 @@ export async function versionsOf(name: string, fetch: Fetch = globalThis.fetch):
 }
 
 /** A version the registry has, and its deprecation message when it deprecates it. */
-export interface Published {
+export interface PublishedVersion {
   version: string;
   deprecated?: string;
 }
@@ -31,7 +31,7 @@ export interface Published {
  *
  * @throws Error when the registry answers anything but the package or "not found".
  */
-export async function publishedOf(name: string, fetch: Fetch = globalThis.fetch): Promise<Published[]> {
+export async function publishedOf(name: string, fetch: Fetch = globalThis.fetch): Promise<PublishedVersion[]> {
   const response = await fetch(packageUrl(name));
   if (response.status === 404) return [];
   if (!response.ok) throw new Error(`the registry answered ${String(response.status)} for ${name}`);

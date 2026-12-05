@@ -1,7 +1,7 @@
 // The check's probe: a strict component whose frame reports what it can see and do (docs/hosting.md, decision 11).
 
 /** What the probe's frame reports. */
-export interface Seen {
+export interface ProbeReport {
   /** `self.origin`: `"null"` in a sandboxed frame. */
   origin: string;
   /** Each host API name the adapter gave, and whether the frame sees it. */
@@ -13,7 +13,7 @@ export interface Seen {
 }
 
 /**
- * The probe's code: a plain component that reports `Seen` as the JSON of its input `result`, looking for the globals
+ * The probe's code: a plain component that reports `ProbeReport` as the JSON of its input `result`, looking for the globals
  * `hostApi` names and fetching `url`.
  */
 export function probeCode(hostApi: readonly string[]): string {
@@ -29,10 +29,10 @@ export function probeCode(hostApi: readonly string[]): string {
 }
 
 /** What the probe reported, from its input's value; `undefined` when it isn't a report. */
-export function seenOf(value: unknown): Seen | undefined {
+export function seenOf(value: unknown): ProbeReport | undefined {
   try {
-    const seen = JSON.parse(String(value)) as Partial<Seen>;
-    return typeof seen.origin === "string" && typeof seen.hostApi === "object" && typeof seen.webkitIpc === "boolean" && typeof seen.fetchRefused === "boolean" ? (seen as Seen) : undefined;
+    const seen = JSON.parse(String(value)) as Partial<ProbeReport>;
+    return typeof seen.origin === "string" && typeof seen.hostApi === "object" && typeof seen.webkitIpc === "boolean" && typeof seen.fetchRefused === "boolean" ? (seen as ProbeReport) : undefined;
   } catch {
     return undefined;
   }

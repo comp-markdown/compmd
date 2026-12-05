@@ -14,7 +14,7 @@ import { isRelative, rebased } from "./rebase.ts";
 import { loadProcessor } from "./processor.ts";
 
 /** A post, rendered. */
-export interface Rendered {
+export interface RenderedPost {
   /** The post's HTML, the content of its page's article. */
   html: string;
   /** The same HTML for the feed, which a reader reads elsewhere: its relative links and images absolute (audit B18). */
@@ -31,7 +31,7 @@ export interface Rendered {
  * What the blog gives its posts besides their files: its packs, as `@compmd/vite` reads them, and the origins its
  * posts' data and images come from without asking a reader (`origins.ts`).
  */
-export type Given = Pick<Request, "packs" | "ambient" | "policy" | "allowedOrigins">;
+export type RequestSettings = Pick<Request, "packs" | "ambient" | "policy" | "allowedOrigins">;
 
 /** A diagnostic as a line of the build's output. */
 const lineOf = (post: Post, { code, message, file, range }: Diagnostic): string => `${POSTS}/${file ?? post.path}:${String(range.start.line)}:${String(range.start.column)}: ${code} ${message}`;
@@ -50,7 +50,7 @@ function relativeUrls(root: HTMLElement, change: (url: string) => string): void 
 }
 
 /** Where a post's HTML is read: its page's folder below the posts' (`up`, `../`), and the posts' address (`base`). */
-export interface Placing {
+export interface PostLocation {
   /** What goes before its relative links and images on its page. */
   up?: string;
   /** The address its relative links and images are read against in the feed; left relative without it. */
@@ -65,7 +65,7 @@ const htmlOf = (root: HTMLElement): string => (root.hasAttribute("lang") || root
  *
  * @throws BlogError with its errors, when it has one.
  */
-export async function renderPost(post: Post, now: string, highlight: Highlight, given: Given = {}, { up = "", base }: Placing = {}): Promise<Rendered> {
+export async function renderPost(post: Post, now: string, highlight: Highlight, given: RequestSettings = {}, { up = "", base }: PostLocation = {}): Promise<RenderedPost> {
   loadProcessor();
   const request: Request = { ...given, path: post.path, files: post.files, now, mode: "strict" };
   const { expanded, diagnostics, failed } = process(request);

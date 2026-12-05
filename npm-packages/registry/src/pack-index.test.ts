@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileUrl, groupListed, importOf, importYaml, inPack, isListedName, isListedVersion, listedCategory, newestVersion, readDemo, readEntry, readLists, type Entry, type FetchText, type Listed } from "./pack-index.ts";
+import { fileUrl, groupListed, importOf, importYaml, inPack, isListedName, isListedVersion, listedCategory, newestVersion, readDemo, readEntry, readLists, type Entry, type FetchText, type ListedPack } from "./pack-index.ts";
 
 const INDEX = "https://index.example/v1/";
 
@@ -11,9 +11,9 @@ const served =
     return Promise.resolve(text === undefined ? new Response("", { status: 404, statusText: "Not Found" }) : new Response(text));
   };
 
-const chart: Listed = { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], versions: ["1.2.0", "1.1.0"] };
-const tabs: Listed = { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab"], versions: ["0.15.0"] };
-const odd: Listed = { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] };
+const chart: ListedPack = { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], versions: ["1.2.0", "1.1.0"] };
+const tabs: ListedPack = { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab"], versions: ["0.15.0"] };
+const odd: ListedPack = { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] };
 
 describe("a pack index", () => {
   it("lists its packs, and the newest version of one", async () => {
@@ -62,7 +62,7 @@ describe("a pack index", () => {
   });
 
   it("groups packs by category, the known ones first, then any other by name, then `other`, kept by every word of a filter", () => {
-    const plain: Listed = { name: "@acme/plain", category: "Maps & places", components: ["plain"], versions: ["1.0.0"] };
+    const plain: ListedPack = { name: "@acme/plain", category: "Maps & places", components: ["plain"], versions: ["1.0.0"] };
     expect(listedCategory(odd)).toBe("maps");
     expect(listedCategory(plain)).toBe("other");
     expect(listedCategory({ name: "@acme/none", components: [], versions: ["1.0.0"] })).toBe("other");

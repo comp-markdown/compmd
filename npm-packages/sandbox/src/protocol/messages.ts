@@ -28,13 +28,13 @@ export type Scheme = "light" | "dark";
  * or a built module by its URL. One of a level above the frame's comes without code: the frame can't hold it, and its
  * uses show their fallbacks.
  */
-export type ComponentCode = Runnable | Named;
+export type ComponentCode = Runnable | ComponentIdentity;
 
 /**
  * A component's name and level, which every component's code has, and `print: "fallback"` when its uses print their
  * fallback (spec §7.3, §14).
  */
-export interface Named {
+export interface ComponentIdentity {
   name: string;
   level: Level | "trusted";
   /** The pack it comes from; absent for a document's own. A permissive frame runs only its own pack's permissive code. */
@@ -48,7 +48,7 @@ export interface Named {
  * Where a component is kept beside the others: its name, with its example's number for an example's, since an
  * example's `card` is not the document's.
  */
-export const entryOf = ({ name, example }: Pick<Named, "name" | "example">): string => (example === undefined ? name : `${String(example)}:${name}`);
+export const entryOf = ({ name, example }: Pick<ComponentIdentity, "name" | "example">): string => (example === undefined ? name : `${String(example)}:${name}`);
 
 /**
  * A component with its code. A built module the host's page holds is a `Blob`, whose bytes the frames share, with its
@@ -57,7 +57,7 @@ export const entryOf = ({ name, example }: Pick<Named, "name" | "example">): str
  * export). Code given as text or a `Blob` may import
  * library packs (docs/sharing-library-packs.md), which come with it in `libraries`, by the name it imports.
  */
-export type Runnable = Named & (
+export type Runnable = ComponentIdentity & (
   | { binding: "react" | "svelte" | "plain"; code: string; css?: string; libraries?: Libraries }
   | { binding: "plain"; code: Blob; place: string; libraries?: Libraries }
   | { module: { url: string; integrity: string }; binding?: "react" | "svelte" }
@@ -192,7 +192,7 @@ export type FromFrame =
   /** The answer to the `compile` of the same `id`. */
   | { type: "compiled"; id: number; name: string; code: string; css?: string }
   | { type: "failed"; id: number; name: string; message: string }
-  /** What the frame's observer recorded since its last report, once its parent asked: `Observed` events, unchecked. */
+  /** What the frame's observer recorded since its last report, once its parent asked: `ObserverEntry` events, unchecked. */
   | { type: "observed"; events: unknown[] }
   /** A page frame asks for an image of its page, by its `src`: it has no network. */
   | { type: "image"; url: string }

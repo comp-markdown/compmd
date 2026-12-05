@@ -4,7 +4,7 @@
 // come from the sandbox's observer.
 // Among them, the expressions the developer evaluated in the document, with their values.
 
-import type { Diagnostic, Evaluated } from "@compmd/processor";
+import type { Diagnostic, EvaluationResult } from "@compmd/processor";
 import { diagnosticOf, type FrameId, type Gone, type ObservedEvent, type SandboxDiagnostic } from "@compmd/sandbox";
 
 /** One line of the console, at `at`, in milliseconds since the epoch. */
@@ -78,7 +78,7 @@ export interface Evaluation {
   id: number;
   at: number;
   expression: string;
-  result?: Evaluated | { failed: string };
+  result?: EvaluationResult | { failed: string };
 }
 
 /** The console's lines and the evaluations, oldest first, as one list. */

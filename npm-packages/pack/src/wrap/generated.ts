@@ -11,7 +11,7 @@ export const opening = (from: string, version: string): string =>
   `<!-- compmd-pack:generated from ${from} ${version}'s types and compmd.wrap.json; edits between these comments are overwritten at each build -->`;
 
 /** Where the generated fence is, in a document. */
-export type Generated =
+export type GeneratedFence =
   /** Between the comments: the component's name, and the text between them. */
   | { kind: "generated"; component: string; start: number; end: number; fence: string }
   /** No comments: the author's own fence, if the document has one for `component`. */
@@ -31,7 +31,7 @@ function fences(text: string): { component: string; fence: string }[] {
  * @example
  * generatedIn(text, "qr-code"); // { kind: "generated", component: "qr-code", start, end, fence }
  */
-export function generatedIn(document: string, component: string): Generated {
+export function generatedIn(document: string, component: string): GeneratedFence {
   const openings = [...document.matchAll(OPENING)];
   const closings = document.split(CLOSING).length - 1;
   if (openings.length === 0 && closings === 0) return { kind: "authors", fence: fences(document).find((found) => component === "" || found.component === component)?.fence };

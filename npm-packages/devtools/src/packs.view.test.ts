@@ -1,14 +1,14 @@
 // The Packs tab: a pack index's packs by category, any label, with a filter; each its picture or component names, its demo to
 // open and its import to copy; the index unreachable said with its root.
 
-import type { Listed } from "@compmd/registry";
+import type { ListedPack } from "@compmd/registry";
 import { flushSync, mount, tick, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PacksView from "./PacksView.svelte";
 
 const ROOT = "https://index.example/v1/";
 
-const PACKS: Listed[] = [
+const PACKS: ListedPack[] = [
   { name: "@acme/chart", category: "data", summary: "Charts from rows", components: ["chart", "legend"], preview: "packs/@acme/chart/1.2.0/preview.png", versions: ["1.2.0"] },
   { name: "@compmd/basics", builtIn: true, category: "layout", components: ["tabs", "tab", "foldable", "steps"], versions: ["0.15.0"] },
   { name: "@acme/odd", category: "maps", components: ["odd"], versions: ["0.3.1"] },

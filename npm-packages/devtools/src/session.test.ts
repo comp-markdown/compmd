@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FakeWorker as AnyFakeWorker } from "./fake-worker.ts";
 import type { FromWorker, ToWorker } from "./protocol.ts";
-import { Session, type Hinted, type Update } from "./session.ts";
+import { Session, type CaretHint, type Update } from "./session.ts";
 
 /** A worker the test answers by hand. */
 class FakeWorker extends AnyFakeWorker<ToWorker, FromWorker> {}
@@ -14,7 +14,7 @@ function setup() {
   const worker = new FakeWorker();
   const updates: Update[] = [];
   const failures: string[] = [];
-  const hints: Hinted[] = [];
+  const hints: CaretHint[] = [];
   const session = new Session(
     worker,
     (update) => updates.push(update),

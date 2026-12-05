@@ -22,7 +22,7 @@ export interface Resolution {
  * What fetching packs gives the editor: whether to open the document again (packs arrived, or began or stopped being
  * pending), and what couldn't be had.
  */
-export interface Fetched {
+export interface PackFetchReport {
   again: boolean;
   problems: string[];
 }
@@ -31,7 +31,7 @@ export interface ProcessingOptions {
   /** Resolves a request's missing packs from the registry; without it, a pack the request doesn't hold stays F026. */
   resolve?: (request: Request) => Promise<Resolution>;
   /** Packs were fetched, or couldn't be. */
-  onFetched?: (fetched: Fetched) => void;
+  onFetched?: (fetched: PackFetchReport) => void;
   /** Remote URLs the document needs that weren't reported before, for the page to ask about and fetch. */
   onRemote?: (urls: string[]) => void;
   /** How long typing must pause before missing packs are asked for, so a name typed letter by letter isn't (ms). */

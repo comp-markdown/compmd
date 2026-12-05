@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { deprecateArgs, deprecatePlaceholders, isPlaceholder, type Steps } from "./deprecate-placeholders.ts";
-import type { Published } from "./registry.ts";
+import type { PublishedVersion } from "./registry.ts";
 
 /** Steps with npm having `registry`'s versions, recording what they were asked. */
-function stubs(registry: Record<string, Published[]>) {
+function stubs(registry: Record<string, PublishedVersion[]>) {
   const done: string[] = [];
   const log: string[] = [];
   const steps: Steps = {
@@ -19,7 +19,7 @@ function stubs(registry: Record<string, Published[]>) {
   return { steps, done, log };
 }
 
-const REGISTRY: Record<string, Published[]> = {
+const REGISTRY: Record<string, PublishedVersion[]> = {
   "@comp-markdown/card": [{ version: "0.0.0-stage" }, { version: "0.0.0" }, { version: "0.2.0" }, { version: "0.10.0" }],
   "@comp-markdown/mermaid": [{ version: "0.0.0-stage", deprecated: "Old." }, { version: "0.1.0" }],
   "@comp-markdown/new": [{ version: "0.0.0" }],

@@ -2,7 +2,7 @@
 // evaluated for each value, with nothing of a render.
 
 import { PureExpression as Kept } from "../pkg/compmd_wasm.js";
-import type { Diagnostic, Evaluated, ObjectField, TypeDeclaration } from "./index.ts";
+import type { Diagnostic, EvaluationResult, ObjectField, TypeDeclaration } from "./index.ts";
 import { objectFieldJson } from "./object-field-json.ts";
 
 /** The host's objects a pure expression's variables may be (spec §8.6). */
@@ -88,8 +88,8 @@ export class PureExpression {
    * division by zero, a time zone that isn't an offset, a field the host couldn't read, too much work). Each call
    * reads the objects' fields afresh.
    */
-  evaluate(values: Record<string, unknown>): Evaluated {
-    return JSON.parse(this.#kept.evaluate(JSON.stringify(values), objectFieldJson(this.#objectField))) as Evaluated;
+  evaluate(values: Record<string, unknown>): EvaluationResult {
+    return JSON.parse(this.#kept.evaluate(JSON.stringify(values), objectFieldJson(this.#objectField))) as EvaluationResult;
   }
 
   /** Releases the module's memory for the expression. */

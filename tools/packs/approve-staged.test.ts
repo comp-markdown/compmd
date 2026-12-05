@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { PACKS } from "./approve-packs.ts";
 import { RELEASE } from "./approve-release.ts";
 import { approveArgs, approveStaged, type Steps } from "./approve-staged.ts";
-import type { Staged } from "./staged.ts";
+import type { StagedPackage } from "./staged.ts";
 
 /** `approveStaged` for the packs, as `cargo make approve-packs` runs it. */
 const approvePacks = (options: { dryRun: boolean }, steps: Steps) => approveStaged({ ...PACKS, ...options }, steps);
@@ -15,7 +15,7 @@ const ITEMS = [
 ];
 
 /** Steps over `items`, the author choosing with `pick` (by default what starts chosen) and giving `code`. */
-function stubs(items: unknown[], options: { pick?: (offered: readonly Staged[], chosen: (item: Staged) => boolean) => Staged[]; code?: string } = {}) {
+function stubs(items: unknown[], options: { pick?: (offered: readonly StagedPackage[], chosen: (item: StagedPackage) => boolean) => StagedPackage[]; code?: string } = {}) {
   const done: string[] = [];
   const log: string[] = [];
   const offered: string[] = [];

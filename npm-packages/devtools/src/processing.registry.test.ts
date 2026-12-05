@@ -5,7 +5,7 @@ import { initSync, OpenDocumentJson, type PackRelease, type Request } from "@com
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { Processing, type Fetched, type Resolution } from "./processing.ts";
+import { Processing, type PackFetchReport, type Resolution } from "./processing.ts";
 
 beforeAll(() => {
   initSync({ module: readFileSync(createRequire(import.meta.url).resolve("@compmd/processor/compmd_wasm_bg.wasm")) });
@@ -48,7 +48,7 @@ const codes = (answer: ReturnType<Processing["handle"]>) => (answer.type === "pr
 describe("Processing, with a registry", () => {
   it("renders the missing pack's uses pending, without F026, fetches it at once, and opens with it, its module as code", async () => {
     const { asked, resolve } = registry();
-    const fetched: Fetched[] = [];
+    const fetched: PackFetchReport[] = [];
     const processing = new Processing(open, { resolve, onFetched: (each) => fetched.push(each), pause: 5 });
     const first = processing.handle({ type: "open", request: request(), caret: 0 });
     expect(codes(first)).toEqual([]);
@@ -84,7 +84,7 @@ describe("Processing, with a registry", () => {
 
   it("says what it couldn't fetch, and asks for it again only after the next edit, never as the document opens again", async () => {
     const asked: Request[] = [];
-    const fetched: Fetched[] = [];
+    const fetched: PackFetchReport[] = [];
     const resolve = (given: Request): Promise<Resolution> => {
       asked.push(given);
       return Promise.resolve({ request: given, modules: () => undefined, problems: [{ pack: "@kit/hello", message: "the registry didn't answer" }] });

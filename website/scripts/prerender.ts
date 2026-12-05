@@ -10,7 +10,7 @@ import { blogLayout, BLOG_PATH, buildBlog } from "../build/blog.ts";
 import { renderSpecPage } from "../build/companion.ts";
 import { bookPages, type BookProps } from "../build/book.ts";
 import { guidePages } from "../build/guide-pages.ts";
-import { prerendered, relocated, type Rendered } from "../build/prerender.ts";
+import { prerendered, relocated, type RenderedPage } from "../build/prerender.ts";
 import { sectionsOf, sitePages } from "../build/search.ts";
 import { ROBOTS, sitemapOf } from "../build/sitemap.ts";
 import { rootOf, specPages } from "../build/versions.ts";
@@ -23,12 +23,12 @@ const REPO = join(import.meta.dirname, "../..");
 const DIST = join(import.meta.dirname, "../dist");
 
 const server = (await import(join(import.meta.dirname, "../dist-server/server.js"))) as {
-  renderPage: () => Rendered;
-  renderSpecPage: (props: ComponentProps<typeof Spec>) => Rendered;
-  renderGuidePage: (props: ComponentProps<typeof Guide>) => Rendered;
-  renderBookPage: (props: BookProps) => Rendered;
-  renderBlogLayout: (props: { content: string }) => Rendered;
-  renderNotFoundPage: () => Rendered;
+  renderPage: () => RenderedPage;
+  renderSpecPage: (props: ComponentProps<typeof Spec>) => RenderedPage;
+  renderGuidePage: (props: ComponentProps<typeof Guide>) => RenderedPage;
+  renderBookPage: (props: BookProps) => RenderedPage;
+  renderBlogLayout: (props: { content: string }) => RenderedPage;
+  renderNotFoundPage: () => RenderedPage;
 };
 const git = (...args: string[]) => execFileSync("git", args, { cwd: REPO, encoding: "utf8" });
 const stylesheet = (folder: string) => (href: string) => readFileSync(join(DIST, folder, href), "utf8");

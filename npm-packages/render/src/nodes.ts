@@ -14,14 +14,14 @@ export interface NodesContext extends MountContext {
 }
 
 /** A mounted component that renders its slots: it gets the use's node again on each update. */
-export interface NodesMounted {
+export interface MountedNodes {
   update?(node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>): void;
   destroy?(): void;
 }
 
 // A mount that returns nothing, as a plain component may, is allowed here too.
 // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
-export type NodesMount = (target: Element, context: NodesContext) => NodesMounted | undefined | void;
+export type NodesMount = (target: Element, context: NodesContext) => MountedNodes | undefined | void;
 
 const NODES = Symbol("compmd.rendersSlots");
 

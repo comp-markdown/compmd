@@ -4,7 +4,7 @@
 import type { BlogConfig } from "./config.ts";
 import { escape, inScript } from "./html.ts";
 import type { Post } from "./posts.ts";
-import type { Rendered } from "./render.ts";
+import type { RenderedPost } from "./render.ts";
 import { slugOf } from "./slug.ts";
 
 /** A page of the blog, before the layout. */
@@ -99,7 +99,7 @@ function commentsOf(config: BlogConfig): string {
 }
 
 /** A post's page: its title, meta, the post, its neighbours, and its comments. */
-export function postPage(config: BlogConfig, post: Post, rendered: Rendered, newer: Post | undefined, older: Post | undefined): Page {
+export function postPage(config: BlogConfig, post: Post, rendered: RenderedPost, newer: Post | undefined, older: Post | undefined): Page {
   const link = (other: Post | undefined, rel: string, label: string) => (other ? `<a rel="${rel}" href="${href(config, `${other.slug}/`)}">${label} ${escape(other.title)}</a>` : "<span></span>");
   const nav = newer || older ? `<nav class="post-nav" aria-label="Posts">${link(older, "prev", "←")}${link(newer, "next", "→")}</nav>` : "";
   return {

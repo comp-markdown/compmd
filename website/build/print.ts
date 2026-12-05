@@ -34,7 +34,7 @@ const BOOK_CSS = readFileSync(join(import.meta.dirname, "book.css"), "utf8");
 const PAGED = join(dirname(createRequire(join(import.meta.dirname, "print.ts")).resolve("pagedjs")), "../dist/paged.polyfill.js");
 
 /** What Paged.js gives the page, run by hand rather than as the page loads. */
-interface Paged {
+interface PagedJsWindow {
   PagedConfig?: { auto: boolean };
   PagedPolyfill: { preview: (content: undefined, stylesheets: Record<string, string>[]) => Promise<unknown> };
 }
@@ -116,7 +116,7 @@ async function typeset(page: Page, url: string, previews: boolean, problems: rea
   await page.goto(url, { waitUntil: "load" });
   if (previews) await addPreviews(page, new URL(url).origin);
   await page.evaluate(() => {
-    (window as unknown as Paged).PagedConfig = { auto: false };
+    (window as unknown as PagedJsWindow).PagedConfig = { auto: false };
   });
   // The site's header, status line and footer, which print hides: Paged.js would still give them a page of their own,
   // the title page's verso with a running head, or one at the end.
@@ -133,7 +133,7 @@ async function typeset(page: Page, url: string, previews: boolean, problems: rea
   await page.evaluate(titleHeadings);
   await page.addScriptTag({ path: PAGED });
   await page.evaluate(async (css) => {
-    await (window as unknown as Paged).PagedPolyfill.preview(undefined, [{ [location.href]: css }]);
+    await (window as unknown as PagedJsWindow).PagedPolyfill.preview(undefined, [{ [location.href]: css }]);
   }, BOOK_CSS);
   if (problems.length > 0) throw new Error(`${url} couldn't be typeset: ${problems.join("; ")}`);
   await page.evaluate(numberPages);

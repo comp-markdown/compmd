@@ -145,7 +145,7 @@ export function readConfig(value: unknown, where = "compmd.config.json"): ReadCo
  * What the processor takes from a configuration: the policy, the ambient packs and the origins remote data may come
  * from (`Request.policy`, `Request.ambient`, `Request.allowedOrigins`).
  */
-export interface Translated {
+export interface TranslatedConfig {
   policy: Policy;
   ambient: string[];
   allowedOrigins: string[] | "any";
@@ -161,7 +161,7 @@ export interface Translated {
  * const { policy, ambient, allowedOrigins } = policyOf(config, (key) => (isFolder(key) ? "@acme/app" : key));
  * process({ path, files, now, policy, ambient, allowedOrigins });
  */
-export function policyOf(config: ReadConfig, nameOf: (key: string) => string, refused: Readonly<Record<string, string>> = {}): Translated {
+export function policyOf(config: ReadConfig, nameOf: (key: string) => string, refused: Readonly<Record<string, string>> = {}): TranslatedConfig {
   const packs: NonNullable<Policy["packs"]> = {};
   const ambient: string[] = [];
   for (const [key, pack] of config.packs) {

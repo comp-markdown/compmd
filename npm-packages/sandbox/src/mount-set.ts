@@ -3,9 +3,9 @@
 // mount.
 
 import type { Mount } from "@compmd/render";
-import type { Named } from "./protocol/messages.ts";
+import type { ComponentIdentity } from "./protocol/messages.ts";
 
-type Place = Pick<Named, "name" | "example">;
+type Place = Pick<ComponentIdentity, "name" | "example">;
 
 export class MountSet {
   /** The document's mounts, by name: a renderer's `components`. */

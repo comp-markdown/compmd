@@ -8,7 +8,7 @@ import { codePointOffset, type Change } from "@compmd/render";
 import { loadData, type ConfiguredOrigins, type View } from "@compmd/sandbox";
 import type { DevtoolsDocument } from "./document.ts";
 import { changeOf, editOf, fixOf, type Selection } from "./edit.ts";
-import { Session, type Hinted, type SessionPort, type Update } from "./session.ts";
+import { Session, type CaretHint, type SessionPort, type Update } from "./session.ts";
 import { Timings } from "./timings.ts";
 
 /** What the editor shows besides the page. */
@@ -31,7 +31,7 @@ export interface EditorState {
 }
 
 /** The text after a fix or a completion, for the text area, and where its caret goes: past what was written. */
-export interface Replaced {
+export interface TextReplacement {
   text: string;
   caret: number;
 }
@@ -195,19 +195,19 @@ export class Editor {
    * its diagnostic was found in, so after another input it does nothing (`undefined`) until the diagnostics come
    * again.
    */
-  fix(fix: NonNullable<Diagnostic["fix"]>, at = performance.now()): Replaced | undefined {
+  fix(fix: NonNullable<Diagnostic["fix"]>, at = performance.now()): TextReplacement | undefined {
     if (this.#text !== this.#processed) return undefined;
     return this.#replace(fix, at);
   }
 
   /** Writes `text` in place of what the hint is about, as a fix does: only in the text the hint is of. */
-  complete(text: string, at = performance.now()): Replaced | undefined {
+  complete(text: string, at = performance.now()): TextReplacement | undefined {
     const hint = this.state.hint;
     if (!hint || this.#text !== this.#hinted) return undefined;
     return this.#replace({ range: hint.range, text }, at);
   }
 
-  #replace(fix: NonNullable<Diagnostic["fix"]>, at: number): Replaced {
+  #replace(fix: NonNullable<Diagnostic["fix"]>, at: number): TextReplacement {
     const edit = fixOf(this.#text, fix);
     this.#text = this.#text.slice(0, edit.start) + edit.text + this.#text.slice(edit.end);
     const caret = edit.start + edit.text.length;
@@ -287,7 +287,7 @@ export class Editor {
     this.#onChange();
   }
 
-  #hint({ hint, text }: Hinted): void {
+  #hint({ hint, text }: CaretHint): void {
     this.#hinted = text;
     if (hint) this.state.hint = hint;
     else delete this.state.hint;

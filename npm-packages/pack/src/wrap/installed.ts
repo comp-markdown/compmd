@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /** The parts of an installed package's `package.json` the wrap reads. */
-export interface Installed {
+export interface InstalledManifest {
   /** Its folder. */
   dir: string;
   name: string;
@@ -23,11 +23,11 @@ export interface Installed {
  * @example
  * installedPackage("qr-code", "react-qr-code")?.version; // "2.2.0"
  */
-export function installedPackage(dir: string, name: string): Installed | undefined {
+export function installedPackage(dir: string, name: string): InstalledManifest | undefined {
   for (let at = dir; ; at = dirname(at)) {
     const folder = join(at, "node_modules", ...name.split("/"));
     const manifest = join(folder, "package.json");
-    if (existsSync(manifest)) return { ...(JSON.parse(readFileSync(manifest, "utf8")) as Omit<Installed, "dir">), dir: folder };
+    if (existsSync(manifest)) return { ...(JSON.parse(readFileSync(manifest, "utf8")) as Omit<InstalledManifest, "dir">), dir: folder };
     if (dirname(at) === at) return undefined;
   }
 }

@@ -20,7 +20,7 @@ export type Renders = { kind: "page" } | { kind: "compile" } | { kind: "use"; co
 export type Gone = "removed" | "hung" | "version" | "unloaded" | "navigated";
 
 /** One thing a window's observer saw, at `at`, in milliseconds since the epoch, as windows share them. */
-export type Observed =
+export type ObserverEntry =
   | { type: "frame"; frame: FrameId; level: Level; renders: Renders; network?: string[]; at: number }
   | { type: "gone"; frame: FrameId; why: Gone; at: number }
   /** A message between the window and its frame `frame`: `down` to it, `up` from it; large values kept by size. */
@@ -98,7 +98,7 @@ function rendersOf(value: unknown): Renders | undefined {
  * `data` as an event a frame may report, rebuilt from its fields, with large values kept by size; `undefined` when it
  * isn't one. A frame's report comes from code of its level, so nothing in it is taken as it is.
  */
-export function observedOf(data: unknown): Observed | undefined {
+export function observedOf(data: unknown): ObserverEntry | undefined {
   if (typeof data !== "object" || data === null) return undefined;
   const event = data as Record<string, unknown>;
   const { frame, at } = event;

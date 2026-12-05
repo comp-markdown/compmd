@@ -12,12 +12,12 @@ export function examplesTree(examples: readonly ComponentExample[]): ExpandedRoo
 }
 
 /** A component with where it comes from: the file that defines it, `undefined` for the document itself. */
-export interface Sourced extends ListedComponent {
+export interface SourcedComponent extends ListedComponent {
   source: string | undefined;
 }
 
 /** A name the document uses: a component, or `unknown` when it stands for none. */
-export type UsedName = Sourced | { name: string; unknown: true; uses: Required<Range>[] };
+export type UsedName = SourcedComponent | { name: string; unknown: true; uses: Required<Range>[] };
 
 /** The tab's three lists: what the document defines, what it uses, and what it could use but doesn't. */
 export interface ComponentLists {
@@ -26,7 +26,7 @@ export interface ComponentLists {
   /** Every name it invokes, wherever it comes from, by name. */
   used: UsedName[];
   /** The imported and built-in components it doesn't use, by name. */
-  available: Sourced[];
+  available: SourcedComponent[];
 }
 
 /** The tab's lists of `components`. */
