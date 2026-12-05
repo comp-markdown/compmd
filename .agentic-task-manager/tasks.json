@@ -1421,7 +1421,7 @@
       "description": "A post comparing MDX and CompMD fairly, with the same document written in both: syntax, how each degrades in a plain renderer, security (code in the document against the sandbox), frameworks, and when MDX is the better choice. Written as a CompMD document, drafted and reviewed with the user.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ea9d5906c3"
       ],
@@ -1429,9 +1429,9 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:03Z",
+      "updated_at": "2026-12-05T10:24:29Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Rendering optimizations",
@@ -1450,7 +1450,9 @@
       ],
       "with": "user",
       "number": 16,
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T10:24:29Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ee6b325353",
@@ -24353,13 +24355,13 @@
       "description": "Asked by the maintainer (2026-12-05), from CMD-363: zoom, pan and fullscreen as controls decorated on top of the frame or box that holds a drawing, not a param of one pack's component.\n\n## What the maintainer said\n- A param, `controls=` (as `render=` is on a code block), on rendered code blocks, and on boxes and containers in general.\n- Its default: all controls on for a diagram (a rendered code block), off for other boxes and containers.\n- The same for images, through `figure`.\n- The box around the content owns what happens when it is larger than the box (scroll, zoom, pan, fullscreen); `fitBox` only keeps a drawing at its natural size (CMD-363).\n\n## The design settles, decisions first\n- The param's values (on and off, or a list of controls), where it is a common param (spec §9.2) and where a code block's.\n- Zoom and pan of what a sandboxed frame draws; fullscreen and its exit; the controls' look in each host style.\n- Keyboard and screen readers; scrolling inside the box against the page's.\n- What printing and a renderer without scripts show; the fallback in plain Markdown.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it.\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/box-controls.md"
       ],
       "created_at": "2026-12-05T06:01:08Z",
-      "updated_at": "2026-12-05T10:22:43Z",
+      "updated_at": "2026-12-05T10:24:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24372,7 +24374,24 @@
       "with": "user",
       "number": 567,
       "started_at": "2026-12-05T10:22:43Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "0e993336c388128547d35ffd303252981b2db108",
+      "code_reviews": [
+        {
+          "id": "01a245bb-d202-71b5-a037-db037a17f86d",
+          "ref": "CR-334"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:24:26Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T10:24:26Z",
+          "kind": "review",
+          "text": "CR-334: Design: controls on a box (zoom, pan, expand)",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244cf-bc9b-7465-80d3-2ecedf01d926",
