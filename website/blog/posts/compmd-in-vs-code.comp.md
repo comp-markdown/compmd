@@ -3,7 +3,7 @@ title: "CompMD in VS Code"
 date: 2026-12-04
 summary: CompMD's extension for VS Code is out, on the VS Code Marketplace and on Open VSX, for VSCodium, Cursor and the other editors built on VS Code. Highlighting, the document drawn in place, the preview, and a language server that now has templates for components, formatting and refactorings.
 tags: [editors, tools]
-socialImage: { url: "compmd-in-vs-code/social.png", alt: "CompMD in VS Code: a CompMD document drawn in place, with its live preview beside it." }
+socialImage: { url: "compmd-in-vs-code/social.png", alt: "CompMD in VS Code: a CompMD document drawn in place in VS Code, with its live preview beside it." }
 md:
   import:
     - from: "@comp-markdown/figure@0"
