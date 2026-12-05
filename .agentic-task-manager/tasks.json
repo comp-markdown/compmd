@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 567,
+    "next_number": 568,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -9139,7 +9139,9 @@
       "requirements": [],
       "use_cases": [],
       "status": "todo",
-      "dependencies": [],
+      "dependencies": [
+        "01a244ca-c291-72f8-85ba-620d3106cc9e"
+      ],
       "files": [
         "npm-packages/pack/src/fit.ts",
         "compmd-packs/mermaid/src/",
@@ -9147,9 +9149,9 @@
         "guides/"
       ],
       "created_at": "2026-11-21T12:55:03Z",
-      "updated_at": "2026-11-21T12:55:03Z",
+      "updated_at": "2026-12-05T06:01:12Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -9157,7 +9159,15 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 363
+      "number": 363,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:56Z",
+          "kind": "note",
+          "text": "Settled 2026-12-05: `fitBox` only stops scaling a drawing with a natural size below it, for a use with no size (an explicit width or height still contains). Zoom, pan and fullscreen are no Mermaid param: they are controls on the box around the drawing, designed in CMD-567, which this task follows.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1fe46-7ec4-7664-a5d9-7a474f8cf7d6",
@@ -22105,7 +22115,7 @@
         "website/components/src/PackList.svelte"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-05T06:00:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22115,7 +22125,15 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 530
+      "number": 530,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:56Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
@@ -22138,7 +22156,7 @@
         "tools/packs/take-previews.ts"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-05T06:00:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22148,7 +22166,15 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 531
+      "number": 531,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:56Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2381e-c8ea-7718-85d8-57ffdef75053",
@@ -22172,7 +22198,7 @@
         "npm-packages/pack/src/check.ts"
       ],
       "created_at": "2026-12-02T18:57:51Z",
-      "updated_at": "2026-12-02T18:57:51Z",
+      "updated_at": "2026-12-05T06:00:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22182,7 +22208,15 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 532
+      "number": 532,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:57Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-286; its wording is reviewed in this task’s review before a push.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2381e-c8ea-7718-85d8-5800b9312c5e",
@@ -22205,7 +22239,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-02T18:57:51Z",
-      "updated_at": "2026-12-02T18:57:51Z",
+      "updated_at": "2026-12-05T06:00:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22215,7 +22249,15 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 533
+      "number": 533,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:57Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review. A component used outside its parent is a warning (the next free W code): it renders as it would anywhere.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2382d-41b7-729f-9316-1002bda223a7",
@@ -22563,7 +22605,7 @@
         "npm-packages/blog/README.md"
       ],
       "created_at": "2026-12-03T00:29:29Z",
-      "updated_at": "2026-12-03T00:29:29Z",
+      "updated_at": "2026-12-05T06:00:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22573,7 +22615,15 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 539
+      "number": 539,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:58Z",
+          "kind": "note",
+          "text": "Settled 2026-12-05: whose day is a `timezone` in the blog’s config, UTC by default; the dev server and `--drafts` show scheduled posts marked as scheduled, and every list (feed, sitemap, tags, next/previous) leaves them out until their day. Open: the daily Pages run (recommended over hiding by JavaScript, which leaks to feeds, search and the source).",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
@@ -23436,7 +23486,7 @@
         "crates/processor/src/host"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T05:35:19Z",
+      "updated_at": "2026-12-05T06:00:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23449,6 +23499,14 @@
       "number": 553,
       "from": [
         "IN-14"
+      ],
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:58Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review.",
+          "by": "claude:b9a31f8c"
+        }
       ]
     },
     {
@@ -23865,6 +23923,37 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 566
+    },
+    {
+      "id": "01a244ca-c291-72f8-85ba-620d3106cc9e",
+      "name": "Design: controls on a box (zoom, pan, fullscreen)",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "sizing"
+      ],
+      "description": "Asked by the maintainer (2026-12-05), from CMD-363: zoom, pan and fullscreen as controls decorated on top of the frame or box that holds a drawing, not a param of one pack's component.\n\n## What the maintainer said\n- A param, `controls=` (as `render=` is on a code block), on rendered code blocks, and on boxes and containers in general.\n- Its default: all controls on for a diagram (a rendered code block), off for other boxes and containers.\n- The same for images, through `figure`.\n- The box around the content owns what happens when it is larger than the box (scroll, zoom, pan, fullscreen); `fitBox` only keeps a drawing at its natural size (CMD-363).\n\n## The design settles, decisions first\n- The param's values (on and off, or a list of controls), where it is a common param (spec §9.2) and where a code block's.\n- Zoom and pan of what a sandboxed frame draws; fullscreen and its exit; the controls' look in each host style.\n- Keyboard and screen readers; scrolling inside the box against the page's.\n- What printing and a renderer without scripts show; the fallback in plain Markdown.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it.\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/box-controls.md"
+      ],
+      "created_at": "2026-12-05T06:01:08Z",
+      "updated_at": "2026-12-05T06:01:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T06:01:08Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "with": "user",
+      "number": 567
     }
   ]
 }
