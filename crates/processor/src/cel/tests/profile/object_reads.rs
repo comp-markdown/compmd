@@ -232,7 +232,10 @@ fn the_profiles_types_read_as_their_values_and_compute() {
     rows(&[
         ("string(book.opened.value())", json!("2026-10-21T09:00:00Z")),
         // 09:00 at +02:00 is 07:00 in UTC: a week less two hours.
-        ("book.due - book.opened.value() == duration('166h')", json!(true)),
+        (
+            "book.due - book.opened.value() == duration('166h')",
+            json!(true),
+        ),
         ("book.opened.value().getHours('UTC')", json!(9)),
         ("string(book.loan)", json!("5400s")),
         ("book.loan > duration('1h')", json!(true)),
