@@ -15,7 +15,8 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    # A `v` and a digit: `v0.16.1`, never another release's tag, such as the VS Code extension's `vscode-v0.1.1`.
+    tags: ["v[0-9]*"]
   workflow_dispatch:
 
 permissions:

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 551,
+    "next_number": 552,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23263,6 +23263,37 @@
       ],
       "completed_at": "2026-12-05T05:06:26Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244a4-7fc1-7113-a431-87c99bacd9cf",
+      "name": "The implementation's release runs on its own tags only",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "release"
+      ],
+      "description": "Found by the maintainer (2026-12-05): the tag `vscode-v0.1.1` also started `release.yml`, whose trigger is `v*`; it read the release as `scode-v0.1.1` and failed at its first check, publishing nothing.\n\n## Change\n- `.github/workflows/release.yml`: tags `v[0-9]*`, a `v` and a digit, so `v0.16.1` runs it and `vscode-v…` doesn't.\n- `docs/releases.md` (decision 11) and `RELEASING.md` say the implementation's tags start with a digit after `v`, if they name the pattern.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        ".github/workflows/release.yml"
+      ],
+      "created_at": "2026-12-05T05:19:21Z",
+      "updated_at": "2026-12-05T05:19:23Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-05T05:19:21Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 551,
+      "started_at": "2026-12-05T05:19:23Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -92,7 +92,7 @@ A version crates.io already has is skipped, so a release that failed halfway can
 
 **Once, before the first release that publishes a crate this way** (each step the author's):
 - On crates.io, each crate's **Settings** → **Trusted Publishing** → **GitHub**: the owner `comp-markdown`, the repository `compmd`, the workflow `release.yml`, the environment `crates-io`. For `compmd`, `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd-host`, `compmd-project`, `compmd-components`, `compmd-lsp` and `tauri-plugin-compmd`: `compmd-markdown`'s code is the fork's, but it is published from this repository's workflow.
-- On GitHub, the repository's **Settings** → **Environments** → `crates-io`: the author as its required reviewer, and only `v*` tags allowed to deploy to it.
+- On GitHub, the repository's **Settings** → **Environments** → `crates-io`: the author as its required reviewer, and only `v[0-9]*` tags allowed to deploy to it (not `v*`, which the extension's `vscode-v…` tags match too).
 
 **By hand**, when the workflow can't (a crate's first version, which trusted publishing needs to exist): dry-run first, from the tag's commit, with `cargo login` once (a token with the `publish-new` and `publish-update` scopes, kept by the author):
 
