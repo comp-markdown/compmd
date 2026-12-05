@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 572,
+    "next_number": 587,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23528,21 +23528,21 @@
       "description": "Asked by the maintainer (2026-12-05), after three blog posts on Hacker News were flagged or hidden: where CompMD is announced, in what order and with what. The draft is [docs/promotion.md](docs/promotion.md); review it with the maintainer, and settle its decisions before the steps start.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/promotion.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T07:14:20Z",
+      "updated_at": "2026-12-05T07:25:11Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
       "number": 554,
       "started_at": "2026-12-05T05:42:23Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "6f39ccb602a0cdafd1238391fa83322789a6d47a",
+      "commit": "68698b56cbeb8ff3c24bb1ff5cb71c8fcddcd23b",
       "code_reviews": [
         {
           "id": "01a244b9-9b6f-7332-9372-e327f01e9068",
@@ -23550,12 +23550,23 @@
         }
       ],
       "review_requested_at": "2026-12-05T05:42:24Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T05:42:24Z",
           "kind": "review",
           "text": "CR-321: Promoting CompMD: the plan",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T07:24:21Z",
+          "kind": "note",
+          "text": "Approved: in CR-321 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T07:25:11Z",
+          "kind": "outcome",
+          "text": "The promotion plan agreed (CR-321): docs/promotion.md, its tasks CMD-572 to CMD-586 in the backlog; the early ones skipped.",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -23565,7 +23576,16 @@
           "from": "2026-12-05T05:46:32Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "reviews": [
+        {
+          "from": "2026-12-05T05:42:24Z",
+          "to": "2026-12-05T07:24:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T07:25:11Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a77bc34f277",
@@ -23578,7 +23598,7 @@
       "description": "[Promoting CompMD](docs/promotion.md), decision 4: most links end on GitHub.\n\n- The README's top: what CompMD is in a sentence, one picture of a document beside its page, and how to try it in a minute (the playground, an editor, `npm create @compmd/blog`).\n- The repository's topics (`markdown`, `components`, `tree-sitter`, `language-server`, …) and description, and a social preview image in the blog's social cards' design; the maintainer sets them on GitHub.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a76a1db6ec9"
       ],
@@ -23586,7 +23606,7 @@
         "README.md"
       ],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:25:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 555,
@@ -23596,7 +23616,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:02Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:02Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a78ba709b20",
@@ -23609,13 +23638,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), decision 2. The maintainer asked HN's moderators (hn@ycombinator.com) why the last three posts were flagged or hidden. Follow it until they answer: whether `compmd.dev` or the account is penalised, and what lifts it. No submission from the domain until then, no request for votes, no other account. Record the answer here; it decides when the Show HN can be.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a76a1db6ec9"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:25:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23626,7 +23655,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:02Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:02Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a792d8cd1dc",
@@ -23639,13 +23677,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 3: r/neovim (and the Neovim newsletters that take submissions). Check its rules on self-promotion first. Draft a post for its readers: compmd.nvim, the document drawn in place, the preview, a GIF; the maintainer posts it and answers its comments in their own words.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a77bc34f277"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:25:03Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23656,7 +23694,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:03Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:03Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7a8bffb030",
@@ -23669,13 +23716,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 4: r/emacs, which *Emacs News* (Sacha Chua's weekly) reads, a few days after the Neovim one. Check their rules first. Draft for Emacs's readers: compmd-ts-mode, eglot, the drawing, Doom's `package!` line; the maintainer posts it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a792d8cd1dc"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:25:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23686,7 +23733,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:04Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:04Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7b80e85c96",
@@ -23699,13 +23755,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 5: r/vscode (and VSCodium's and Cursor's communities, where they allow it), linking the VS Code post. Check their rules first; the maintainer posts it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a7a8bffb030"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:46:31Z",
+      "updated_at": "2026-12-05T07:25:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23716,7 +23772,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:04Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:04Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7ca66f069c",
@@ -23729,13 +23794,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 9: *This Week in Rust* (a pull request adding a post to its *Project/Tooling Updates*) and r/rust, for what is made in Rust: the processor, the language server, the tree-sitter grammars and their WebAssembly. Best with a post on how it is built; check their rules first; the maintainer opens and posts them.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a77bc34f277"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T07:14:07Z",
+      "updated_at": "2026-12-05T07:25:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23746,7 +23811,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:05Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:05Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7d79c17473",
@@ -23759,13 +23833,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 10: awesome-markdown, awesome-tree-sitter, awesome-neovim and others where CompMD fits. Check each list's rules first (stars, age, a project's maturity) and delay those it doesn't meet yet; draft each entry, the maintainer opens the pull requests.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a77bc34f277"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T07:14:07Z",
+      "updated_at": "2026-12-05T07:25:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23776,7 +23850,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:05Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:05Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7e050ff1f9",
@@ -23789,13 +23872,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 11: Console.dev, Changelog News, JavaScript Weekly and Frontend Focus take submissions of new tools. Draft a short submission for each, with its angle (a tool, Markdown with components, the sandbox); the maintainer sends them, a problem-led post (CMD-16) first where one fits.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a77bc34f277"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T07:14:07Z",
+      "updated_at": "2026-12-05T07:25:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23806,7 +23889,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:06Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:06Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7ffdcdc87d",
@@ -23819,14 +23911,14 @@
       "description": "[Promoting CompMD](docs/promotion.md), decision 2 and step 12: once HN's moderators say the domain and the account may submit, one Show HN of something a reader tries in a minute (the playground or the repository), at a time its readers are about; a first comment in the maintainer's words on what it is and why. Draft it; the maintainer posts it and answers its comments.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a78ba709b20",
         "01a244b9-88e5-7035-a7f3-9a77bc34f277"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T07:14:08Z",
+      "updated_at": "2026-12-05T07:25:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23837,7 +23929,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:06Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:06Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a8060ff53de",
@@ -23850,14 +23951,14 @@
       "description": "[Promoting CompMD](docs/promotion.md), decision 6 and step 13: the problem-led posts (first CMD-16, MDX and CompMD) copied to dev.to and Hashnode with the blog's address as their canonical one; the maintainer's accounts.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
         "01a1ebb5-4120-7007-85a3-68ed0184b787"
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T07:14:09Z",
+      "updated_at": "2026-12-05T07:25:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23868,7 +23969,16 @@
           "from": "2026-12-05T05:46:31Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "skipped_at": "2026-12-05T07:25:07Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:07Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244bd-8e34-750e-bc10-66906121a9db",
@@ -24037,13 +24147,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 6 (added in CR-321): Markdown's own communities, r/Markdown, CommonMark's forum (talk.commonmark.org) and the Markdown Guide's list of tools. Check each one's rules first; draft for its readers: Markdown with components that still reads as Markdown, in any renderer; the maintainer posts it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a244b9-88e5-7035-a7f3-9a7b80e85c96"
       ],
       "files": [],
       "created_at": "2026-12-05T07:14:16Z",
-      "updated_at": "2026-12-05T07:14:16Z",
+      "updated_at": "2026-12-05T07:25:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24054,7 +24164,16 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "with": "user",
-      "number": 570
+      "number": 570,
+      "skipped_at": "2026-12-05T07:25:07Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:07Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a2450d-b586-75f9-96c0-da7404405a84",
@@ -24067,14 +24186,14 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 8 (added in CR-321): the communities of MDX and the other Markdown tools, MDX's and unified's GitHub Discussions (their *show and tell*), Markdoc's and MyST's. With the MDX post (CMD-16), as related work in their space, never as a rival's pitch on their own forum. Check each one's rules first; the maintainer posts it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a2450d-b586-75f9-96c0-da73b9b61535",
         "01a1ebb5-4120-7007-85a3-68ed0184b787"
       ],
       "files": [],
       "created_at": "2026-12-05T07:14:16Z",
-      "updated_at": "2026-12-05T07:14:16Z",
+      "updated_at": "2026-12-05T07:25:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24085,7 +24204,359 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "with": "user",
-      "number": 571
+      "number": 571,
+      "skipped_at": "2026-12-05T07:25:08Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:25:08Z",
+          "kind": "note",
+          "text": "Skipped: Replaced by the agreed plan’s tasks (docs/promotion.md, CR-321): CMD-572 to CMD-586.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-917ac896909a",
+      "name": "Promotion P1: the repository as a landing page",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 1.\n\n- [ ] the README's top: one sentence, the picture, how to try it\n- [ ] the picture: a document beside its page\n- [ ] the social preview image, in the social cards' design\n- [ ] the description and topics, set by the maintainer on GitHub",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "README.md"
+      ],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 572
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-917baf7970a0",
+      "name": "Promotion P2: Hacker News's answer",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 2.\n\n- [ ] a follow-up e-mail to hn@ycombinator.com if no answer within a week of the first\n- [ ] the answer recorded in docs/promotion.md (step 12 waits for it)",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 573
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-917c251d18a4",
+      "name": "Promotion P3: RustWeek 2027's talk proposal",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 14. RustWeek 2027 (Utrecht, 24–29 May) takes proposals until **10 January 2027**.\n\n- [ ] the call's rules read\n- [ ] the abstract and outline drafted, then rewritten by the maintainer\n- [ ] submitted by the maintainer",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 574
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
+      "name": "Promotion P4: the Neovim announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 3: r/neovim.\n\n- [ ] the sidebar's rules read\n- [ ] the post and its GIF drafted\n- [ ] posted by the maintainer with the *Plugin* flair; comments answered",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917ac896909a",
+        "01a24517-617c-74c9-9d41-9188ed8285bf"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 575
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-917e350f649a",
+      "name": "Promotion P5: the Emacs announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 4: r/emacs and *Emacs News*.\n\n- [ ] r/emacs's rules read\n- [ ] the post drafted; posted by the maintainer\n- [ ] the note to *Emacs News* sent",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917d1db21f8f"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 576
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-917fc95faf16",
+      "name": "Promotion P6: the VS Code announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 5: r/vscode, VSCodium's discussions, the VS Code community Discord.\n\n- [ ] each one's rules read\n- [ ] the post drafted; posted in each by the maintainer",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917e350f649a"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 577
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-9180e1c86283",
+      "name": "Promotion P7: the Markdown announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 6: r/Markdown, CommonMark's forum, the Markdown Guide's tools.\n\n- [ ] r/Markdown's and CommonMark's forum's rules read\n- [ ] the post and the forum thread drafted; posted by the maintainer\n- [ ] the Markdown Guide's entry proposed as its wiki says",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917fc95faf16"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 578
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-9181b68f2a55",
+      "name": "Promotion P8: the Markdown tooling announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 8: MDX's and unified's GitHub Discussions, Markdoc's and MyST's communities, with the MDX post (CMD-16) as related work.\n\n- [ ] the forums' rules read\n- [ ] shared in each *show and tell* by the maintainer",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-9180e1c86283",
+        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 579
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-91828ce112ab",
+      "name": "Promotion P9: the Rust post and announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 9: *This Week in Rust* and r/rust.\n\n- [ ] the post on how CompMD is built in Rust, drafted and reviewed\n- [ ] the *This Week in Rust* pull request (one project a week; more than a changelog; LLM help disclosed)\n- [ ] the r/rust post",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917ac896909a"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 580
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-9183c57636dc",
+      "name": "Promotion P10: the curated lists",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 10: awesome-markdown, awesome-tree-sitter, awesome-neovim and others.\n\n- [ ] each list's CONTRIBUTING read\n- [ ] a pull request to each that takes CompMD; the others noted with when they could",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917ac896909a"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 581
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-91848fe2c084",
+      "name": "Promotion P11: the newsletters",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 11: Console.dev, Changelog News, JavaScript Weekly, Frontend Focus.\n\n- [ ] each one's submission way read\n- [ ] one submission each, sent by the maintainer",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917ac896909a"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 582
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-9185553a2923",
+      "name": "Promotion P12: Show HN",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 12.\n\n- [ ] the title and first comment drafted, then rewritten by the maintainer\n- [ ] posted by the maintainer; comments answered on the day",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24517-617c-74c9-9d41-917ac896909a",
+        "01a24517-617c-74c9-9d41-917baf7970a0",
+        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 583
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-9186df9032b2",
+      "name": "Promotion P13: cross-posting",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 13: dev.to and Hashnode.\n\n- [ ] the maintainer's dev.to and Hashnode accounts\n- [ ] each problem-led post copied, its canonical URL checked",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 584
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-91875a14ea0f",
+      "name": "Promotion P14: the conference calendar",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 14.\n\n- [ ] Write the Docs 2027's and Neovim's conference's calls looked up\n- [ ] each call's opening date entered in docs/promotion.md, with what to propose",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/promotion.md"
+      ],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 585
+    },
+    {
+      "id": "01a24517-617c-74c9-9d41-9188ed8285bf",
+      "name": "Promotion P15: the measurements",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), *Measuring*.\n\n- [ ] the table's first row in docs/promotion.md, before the first announcement: stars and traffic, npm downloads, the extensions' installs, the website's visits\n- [ ] a row a week after each announcement",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/promotion.md"
+      ],
+      "created_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-05T07:24:49Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 586
     }
   ]
 }
