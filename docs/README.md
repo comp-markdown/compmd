@@ -61,4 +61,5 @@ The processor's own designs are next to it, in [`crates/processor/docs/`](../cra
 
 - [CI on GitHub](ci.md): the checks every push and pull request runs.
 - [Releases](releases.md): what is released, how it is versioned, and what a release does.
+- [Promoting CompMD](promotion.md): proposed, where CompMD is announced and in what order: each editor's community first, one Show HN once allowed, posts that start from a problem, the repository as the landing page, and people posting from their own accounts.
 - How code is written here: [Rust](code/rust.md), [Svelte and the TypeScript packages](code/svelte.md), [Playwright](code/playwright.md); the overall rules are in [AGENTS.md](../AGENTS.md).

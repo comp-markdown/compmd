@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 554,
+    "next_number": 565,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23450,6 +23450,265 @@
       "from": [
         "IN-14"
       ]
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
+      "name": "Promoting CompMD: the plan, reviewed",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "promotion"
+      ],
+      "description": "Asked by the maintainer (2026-12-05), after three blog posts on Hacker News were flagged or hidden: where CompMD is announced, in what order and with what. The draft is [docs/promotion.md](docs/promotion.md); review it with the maintainer, and settle its decisions before the steps start.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/promotion.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:23Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 554,
+      "started_at": "2026-12-05T05:42:23Z",
+      "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a77bc34f277",
+      "name": "Promotion: the repository as a landing page",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), decision 4: most links end on GitHub.\n\n- The README's top: what CompMD is in a sentence, one picture of a document beside its page, and how to try it in a minute (the playground, an editor, `npm create @compmd/blog`).\n- The repository's topics (`markdown`, `components`, `tree-sitter`, `language-server`, …) and description, and a social preview image in the blog's social cards' design; the maintainer sets them on GitHub.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a76a1db6ec9"
+      ],
+      "files": [
+        "README.md"
+      ],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 555
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a78ba709b20",
+      "name": "Promotion: follow up Hacker News's flags",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), decision 2. The maintainer asked HN's moderators (hn@ycombinator.com) why the last three posts were flagged or hidden. Follow it until they answer: whether `compmd.dev` or the account is penalised, and what lifts it. No submission from the domain until then, no request for votes, no other account. Record the answer here; it decides when the Show HN can be.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a76a1db6ec9"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 556
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a792d8cd1dc",
+      "name": "Promotion: the Neovim announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 3: r/neovim (and the Neovim newsletters that take submissions). Check its rules on self-promotion first. Draft a post for its readers: compmd.nvim, the document drawn in place, the preview, a GIF; the maintainer posts it and answers its comments in their own words.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a77bc34f277"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 557
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a7a8bffb030",
+      "name": "Promotion: the Emacs announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 4: r/emacs, which *Emacs News* (Sacha Chua's weekly) reads, a few days after the Neovim one. Check their rules first. Draft for Emacs's readers: compmd-ts-mode, eglot, the drawing, Doom's `package!` line; the maintainer posts it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a792d8cd1dc"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 558
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a7b80e85c96",
+      "name": "Promotion: the VS Code announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 5: r/vscode (and VSCodium's and Cursor's communities, where they allow it), linking the VS Code post. Check their rules first; the maintainer posts it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a7a8bffb030"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 559
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a7ca66f069c",
+      "name": "Promotion: the Rust announcement",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 7: *This Week in Rust* (a pull request adding a post to its *Project/Tooling Updates*) and r/rust, for what is made in Rust: the processor, the language server, the tree-sitter grammars and their WebAssembly. Best with a post on how it is built; check their rules first; the maintainer opens and posts them.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a77bc34f277"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 560
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a7d79c17473",
+      "name": "Promotion: the curated lists",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 8: awesome-markdown, awesome-tree-sitter, awesome-neovim and others where CompMD fits. Check each list's rules first (stars, age, a project's maturity) and delay those it doesn't meet yet; draft each entry, the maintainer opens the pull requests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a77bc34f277"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 561
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a7e050ff1f9",
+      "name": "Promotion: the newsletters",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), step 9: Console.dev, Changelog News, JavaScript Weekly and Frontend Focus take submissions of new tools. Draft a short submission for each, with its angle (a tool, Markdown with components, the sandbox); the maintainer sends them, a problem-led post (CMD-16) first where one fits.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a77bc34f277"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 562
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a7ffdcdc87d",
+      "name": "Promotion: one Show HN",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), decision 2 and step 10: once HN's moderators say the domain and the account may submit, one Show HN of something a reader tries in a minute (the playground or the repository), at a time its readers are about; a first comment in the maintainer's words on what it is and why. Draft it; the maintainer posts it and answers its comments.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a78ba709b20",
+        "01a244b9-88e5-7035-a7f3-9a77bc34f277"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 563
+    },
+    {
+      "id": "01a244b9-88e5-7035-a7f3-9a8060ff53de",
+      "name": "Promotion: cross-posting the problem-led posts",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "promotion"
+      ],
+      "description": "[Promoting CompMD](docs/promotion.md), decision 6 and step 11: the problem-led posts (first CMD-16, MDX and CompMD) copied to dev.to and Hashnode with the blog's address as their canonical one; the maintainer's accounts.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
+        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:42:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "with": "user",
+      "number": 564
     }
   ]
 }
