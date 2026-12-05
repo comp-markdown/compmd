@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 587,
+    "next_number": 588,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7751,7 +7751,7 @@
         "npm-packages/sandbox/test/strict.test.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T07:50:33Z",
+      "updated_at": "2026-12-05T08:25:14Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 324,
@@ -7764,7 +7764,7 @@
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T06:38:16Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "8f93b064fcf0b30f788733f666c76e5f8db453fe",
+      "commit": "c93ab223819a01d2c43729cbbd9d59faad8fc673",
       "code_reviews": [
         {
           "id": "01a2452e-eff2-76c8-87f7-41d37b7e733d",
@@ -24687,6 +24687,33 @@
       "updated_by": "claude:b9a31f8c",
       "with": "user",
       "number": 586
+    },
+    {
+      "id": "01a24558-1ccc-76d8-aa9c-5ea4d5d449b9",
+      "name": "Naming: types named for what their data is, across the codebase",
+      "type": "refactor",
+      "priority": "P2",
+      "labels": [
+        "naming"
+      ],
+      "description": "Apply [*Types are concrete nouns*](AGENTS.md#:~:text=Types%20are%20concrete%20nouns) to the whole codebase: every struct, enum, class, interface and type alias named for what its data is, never for what happened to it.\n\n## Scan\n\n- `crates/` (the processor, the language server, host, project, components, pack-types, macros, tauri), `npm-packages/` (TypeScript and the `wasm/` and `host-js/` crates), `compmd-packs/`, `tools/`, `website/`, `guides/` code, and the `compmd-index` submodule's builder.\n- Look for past participles and adjectives as type names (`Validated`, `Resolved`, `Made`, `Seen`, `Found`, `Spliced`, `Checked…`, `Listed`, …), structs wrapping a flag named after an adjective, and doc comments that only restate a type's name.\n- Keep a past participle only where it names a zero-sized typestate marker used as a type parameter (`Processor<Expanded>`).\n\n## Do\n\n- A list of what breaks the rule, each with its new name, in the review's summary first; names in a public API (the crates' and the npm packages' exports) called out, since renaming them is a breaking change noted in the package's README.\n- Rename each, with its uses, docs and tests; rewrite each tautological doc comment to say the type's invariants or lifecycle, or drop it.\n- Names the spec or the parse tree's JSON fixes (a node type, a JSON key) are left as they are: this is about code names, not the format.\n\n## Tests\n\n`cargo make ci` green; the packages' lint and tests; the index builder's tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-05T08:35:32Z",
+      "updated_at": "2026-12-05T08:36:09Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 587,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T08:36:09Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     }
   ]
 }

@@ -53,6 +53,11 @@ Every change leaves the code better than it found it.
 - **Simple and elegant.** KISS, DRY, YAGNI. When there is a simpler, clearer or more maintainable way to write something, use it.
 - **SOLID**, especially open-closed: extend behaviour through new types and trait implementations rather than editing working code paths.
 - **One concept per module:** each public type and each concern in a file of its own from the first commit.
+- **Types are concrete nouns:** each struct, class, interface and type alias is named for what its data is (a domain thing or an artifact), never for what happened to it. Not `Seen`, `Parsed`, `Validated`, `Found`, `Counted`; but `VisitedSet`, `Ast`, `VerifiedPayload`, `SearchMatch`, `DownloadReport`.
+  - **No wrapper named for a state:** a flag or status is never a struct named after an adjective (`struct Ran(bool)`). Use `Result`, `Option` or a domain enum (`enum TaskOutcome { Completed, Skipped }`).
+  - **The one exception is a typestate:** a past participle may name a zero-sized marker used only as a type parameter (`Processor<Expanded>`), never a type that holds data or is returned.
+  - **No doc comment that restates the name** (`/// A seen item.` on `Seen`): a type's comment says its invariants, its lifecycle or what isn't obvious.
+  - Existing names that break this are renamed when their code is next changed.
 - **Code documents itself.** Clear names and small functions instead of comments. Comment only what the code can't say (a non-obvious reason or constraint). Tests show how the code is meant to be used.
 - **Public APIs get high-quality docs:** what it does, its arguments, errors and an example where useful (`///` in Rust, TSDoc in TypeScript).
 - **Idiomatic code**, with the rules in `docs/code/`.

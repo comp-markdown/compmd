@@ -17,7 +17,7 @@ The repository's own Rust rules. General Rust idioms apply on top of these; [AGE
 - **Module files:** `foo.rs` next to a `foo/` directory, never `foo/mod.rs`.
 - **One concept per module:** each public type and each concern in a file of its own.
 - **Visibility:** `pub` only for the crate's API; `pub(crate)` for the rest.
-- **Types, fields and enum variants are named with nouns** for what they are, not clauses or verbs. Functions are verbs, and booleans read as a statement.
+- **Types, fields and enum variants are named with nouns** for what they are, not clauses, verbs or past participles; a past participle names only a typestate marker (`Processor<Expanded>`) ([AGENTS.md](../../AGENTS.md), *Types are concrete nouns*). Functions are verbs, and booleans read as a statement.
 
 ## Dependencies
 
