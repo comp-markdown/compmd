@@ -8059,7 +8059,7 @@
       "description": "Item 20 of [the first list](docs/first-components.md#:~:text=A%20link%20on%20paper): a link on paper (newsletters, posters, slides), a leaf wrapping `qrcode` (MIT, 9 KB), strict; its fallback is the link.\n\n## Do\nThe pack, print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -8068,7 +8068,7 @@
         "compmd-packs/qr-code/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T10:12:49Z",
+      "updated_at": "2026-12-05T10:22:33Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 331,
@@ -8080,7 +8080,24 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T10:12:49Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "fcfbe2b11ae7af0b1a2fed6839b542c5d23df56e",
+      "code_reviews": [
+        {
+          "id": "01a245ba-162c-710d-a29d-9082d73a4a69",
+          "ref": "CR-333"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:22:33Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T10:22:33Z",
+          "kind": "review",
+          "text": "CR-333: The qr-code pack: a link on paper",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dbe40450cc",
@@ -24336,13 +24353,13 @@
       "description": "Asked by the maintainer (2026-12-05), from CMD-363: zoom, pan and fullscreen as controls decorated on top of the frame or box that holds a drawing, not a param of one pack's component.\n\n## What the maintainer said\n- A param, `controls=` (as `render=` is on a code block), on rendered code blocks, and on boxes and containers in general.\n- Its default: all controls on for a diagram (a rendered code block), off for other boxes and containers.\n- The same for images, through `figure`.\n- The box around the content owns what happens when it is larger than the box (scroll, zoom, pan, fullscreen); `fitBox` only keeps a drawing at its natural size (CMD-363).\n\n## The design settles, decisions first\n- The param's values (on and off, or a list of controls), where it is a common param (spec §9.2) and where a code block's.\n- Zoom and pan of what a sandboxed frame draws; fullscreen and its exit; the controls' look in each host style.\n- Keyboard and screen readers; scrolling inside the box against the page's.\n- What printing and a renderer without scripts show; the fallback in plain Markdown.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it.\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/box-controls.md"
       ],
       "created_at": "2026-12-05T06:01:08Z",
-      "updated_at": "2026-12-05T06:01:08Z",
+      "updated_at": "2026-12-05T10:22:43Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24353,7 +24370,9 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "with": "user",
-      "number": 567
+      "number": 567,
+      "started_at": "2026-12-05T10:22:43Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244cf-bc9b-7465-80d3-2ecedf01d926",
