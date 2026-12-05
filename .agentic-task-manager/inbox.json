@@ -191,19 +191,47 @@
     {
       "id": "IN-14",
       "text": "**Host object fields of type `timestamp` and `duration`**\n\n## The problem\n\nA host's object field (spec §8.6) takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type. CEL's `timestamp` and `duration` aren't among them. So a record's instant (when a meeting starts) or length of time (how long a task took) can't be given as what it is.\n\nA host has two workarounds, and each loses something the CEL profile already has for a variable or a source given as a value:\n- **As a `string`** (`\"2026-12-03T09:00:00Z\"`, `\"5400s\"`): an expression must convert it (`timestamp(task.start)`, `duration(task.spent)`) at every read. The checker types it as `string`, so `task.end - task.start` is refused, and so is `task.spent > duration(\"1h\")`.\n- **As a `number`** (seconds since the epoch, seconds): arithmetic checks, but it gives a number where the reader means a time. `task.start.getHours(zone)` is refused, and the result of `task.end - task.start` is no longer a `duration`.\n\nThe same record's fields given as a map, before host objects, could be typed `timestamp` and `duration`. Objects are the only way a link reads without errors (IN-9), so a host now chooses between typed instants and links that work.\n\n## The request\n\n`timestamp` and `duration` as field types of a host's object types, optional or not, in lists and maps too:\n- a value is given as JSON the way the profile's conversions read it: RFC 3339 text for a `timestamp`, the duration's text (`\"5400s\"`) for a `duration`;\n- the checker types reads by them, so `task.end - task.start` is a `duration`, and `task.spent > duration(\"1h\")` checks;\n- a given value that doesn't parse is a misfit (W128), as any other.\n\nNeither has a zero value, so a field of either is optional or has a `default`, as a `date` field is today.\n\n## Acceptance tests\n\nGiven `Task { start: timestamp, end: timestamp?, spent: duration? }`:\n\n| Expression | Gives |\n|---|---|\n| `task.end.value() - task.start` | a `duration` |\n| `task.start.getHours(\"UTC\")` | an `int` |\n| `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` | a `bool` |\n| `task.start` given as `\"tomorrow\"` | unset, with W128 |\n| a `default` that isn't RFC 3339 text | refused when declared |",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-03T15:59:56Z",
       "created_by": "claude:99abbf78",
-      "updated_at": "2026-12-03T15:59:56Z",
-      "from_project": "FIG"
+      "updated_at": "2026-12-05T05:35:26Z",
+      "from_project": "FIG",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:b9a31f8c",
+          "at": "2026-12-05T05:35:26Z",
+          "body": "Became CMD-553, wider than asked: a host's object field may have any value type of the CEL profile, each crossing as JSON as CEL's JSON mapping writes it, so timestamp and duration come with it and no later type CEL already has needs a spec change. App-specific types stay object types; hosts get no functions of their own in expressions. The request's acceptance tests become its conformance cases."
+        }
+      ],
+      "tasks": [
+        "CMD-553"
+      ],
+      "decided_at": "2026-12-05T05:35:26Z",
+      "decided_by": "claude:b9a31f8c"
     },
     {
       "id": "IN-15",
       "text": "Editor previewer doesn't render images properly. For instance, cblo renders images nicely resized, but the previewer I think just shows it in the original size, typically huge.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-05T00:51:39Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-05T00:51:39Z"
+      "updated_at": "2026-12-05T05:35:26Z",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:b9a31f8c",
+          "at": "2026-12-05T05:35:26Z",
+          "body": "Became CMD-552: images fit their column by default (max-inline-size 100%, block-size auto), in the renderer's base styles, as GitHub, Hugo, Docusaurus and the blog's theme do. A tall image or one of a given size uses an image box or figure with height and fit, which the Author's Guide will show. No height cap by default; a host may add one in its own styles."
+        }
+      ],
+      "tasks": [
+        "CMD-552"
+      ],
+      "decided_at": "2026-12-05T05:35:26Z",
+      "decided_by": "claude:b9a31f8c"
     }
   ]
 }
