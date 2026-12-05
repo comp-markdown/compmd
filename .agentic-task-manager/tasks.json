@@ -728,10 +728,57 @@
       },
       {
         "id": "Editors 2: VS Code and Zed",
-        "state": "active",
+        "state": "closed",
         "goal": "From 2026-12-04. The TextMate grammar, CompMD in VS Code and Zed, Shiki highlighting CompMD, and the language server’s templates, formatter and refactorings; a post on it.",
         "due": "2026-12-08",
-        "start": "2026-12-03T02:08:14Z"
+        "start": "2026-12-03T02:08:14Z",
+        "end": "2026-12-05T05:23:35Z",
+        "report": {
+          "done": [
+            "01a1ebb5-4120-7007-85a3-68f25533b0bc",
+            "01a1ebb5-4120-7007-85a3-68f3362597b7",
+            "01a1ebb5-4120-7007-85a3-68f60d5336b0",
+            "01a1ebb5-4120-7007-85a3-68f99f7e17b0",
+            "01a1ebb5-4120-7007-85a3-68fc858593ce",
+            "01a1ebb5-4120-7007-85a3-68feb5c241b6",
+            "01a1ebb5-4120-7007-85a3-68ff5f211bc8",
+            "01a1ebb5-4120-7007-85a3-6900be5dd164",
+            "01a1ecbd-e0a0-77c1-ac79-47fffc282c89",
+            "01a1f300-ea72-7291-b97f-c3d75b6dc73e",
+            "01a1f87e-62f3-721c-a878-aef68304fc5f",
+            "01a20f4c-1cff-76ea-9acb-85b4ebe4e8fa",
+            "01a21a7e-adcc-7418-a299-827280812e47",
+            "01a21a7e-adcc-7418-a299-82733588be01",
+            "01a229cf-7f3b-724d-a232-2ddae6778ec9",
+            "01a23a46-78fa-7304-8808-3280d7578f1c",
+            "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
+            "01a23afd-e051-75c6-8c6d-515b354e61e8",
+            "01a23b47-4d0b-76b5-a917-ed45b6eb29cd",
+            "01a23b7d-6a6e-70d5-b6cd-2725cf3e6a6d",
+            "01a2405b-96d2-72b5-b5d0-e79b6b1beaf0",
+            "01a24079-bc12-71d7-a4e5-95409445c368",
+            "01a243b4-6b7b-748b-9317-08be69d4b624",
+            "01a243fa-9e06-75a7-a43e-275f625684f3",
+            "01a244a4-7fc1-7113-a431-87c99bacd9cf"
+          ],
+          "carried": [
+            "01a2408d-45b5-74ef-98d1-3f925c17c0a2"
+          ],
+          "added": [
+            "01a23a46-78fa-7304-8808-3280d7578f1c",
+            "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
+            "01a23afd-e051-75c6-8c6d-515b354e61e8",
+            "01a23b47-4d0b-76b5-a917-ed45b6eb29cd",
+            "01a23b7d-6a6e-70d5-b6cd-2725cf3e6a6d",
+            "01a2405b-96d2-72b5-b5d0-e79b6b1beaf0",
+            "01a24079-bc12-71d7-a4e5-95409445c368",
+            "01a2408d-45b5-74ef-98d1-3f925c17c0a2",
+            "01a243b4-6b7b-748b-9317-08be69d4b624",
+            "01a243fa-9e06-75a7-a43e-275f625684f3",
+            "01a244a4-7fc1-7113-a431-87c99bacd9cf"
+          ],
+          "to": "Packs 3: diagrams and code"
+        }
       },
       {
         "id": "Packs 3: diagrams and code",
@@ -22600,7 +22647,7 @@
     },
     {
       "id": "01a23a70-79c8-7625-94ae-fd3ea7adcdee",
-      "name": "Prepare and submit the Zed extension to Zeds extension registry",
+      "name": "Prepare and submit the Zed extension to Zed’s extension registry",
       "type": "infra",
       "priority": "P2",
       "labels": [
@@ -22619,7 +22666,7 @@
         "editors/zed/extension.toml"
       ],
       "created_at": "2026-12-03T05:46:19Z",
-      "updated_at": "2026-12-04T10:16:12Z",
+      "updated_at": "2026-12-05T05:23:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23072,16 +23119,21 @@
       ],
       "files": [],
       "created_at": "2026-12-04T10:15:29Z",
-      "updated_at": "2026-12-04T10:15:29Z",
+      "updated_at": "2026-12-05T05:23:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
-          "from": "2026-12-04T10:15:29Z"
+          "from": "2026-12-04T10:15:29Z",
+          "to": "2026-12-05T05:23:35Z"
+        },
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:23:35Z"
         }
       ],
-      "sprint": "Editors 2: VS Code and Zed",
+      "sprint": "Packs 3: diagrams and code",
       "with": "user",
       "number": 547
     },
