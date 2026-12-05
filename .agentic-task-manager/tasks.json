@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 568,
+    "next_number": 569,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22605,7 +22605,7 @@
         "npm-packages/blog/README.md"
       ],
       "created_at": "2026-12-03T00:29:29Z",
-      "updated_at": "2026-12-05T06:00:58Z",
+      "updated_at": "2026-12-05T06:06:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22621,6 +22621,12 @@
           "at": "2026-12-05T06:00:58Z",
           "kind": "note",
           "text": "Settled 2026-12-05: whose day is a `timezone` in the blog’s config, UTC by default; the dev server and `--drafts` show scheduled posts marked as scheduled, and every list (feed, sitemap, tags, next/previous) leaves them out until their day. Open: the daily Pages run (recommended over hiding by JavaScript, which leaks to feeds, search and the source).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T06:06:34Z",
+          "kind": "note",
+          "text": "Settled 2026-12-05, as Hugo, Jekyll and Eleventy do: cblo leaves a future-dated post out of the build, and has no daily run of its own; its README and guide chapter say how to schedule a rebuild, with a GitHub Actions example (free for public repositories; scheduled runs stop after 60 days without activity, and may be delayed at busy times). The website’s own daily run is CMD-568.",
           "by": "claude:b9a31f8c"
         }
       ]
@@ -23954,6 +23960,39 @@
       "sprint": "Packs 3: diagrams and code",
       "with": "user",
       "number": 567
+    },
+    {
+      "id": "01a244cf-bc9b-7465-80d3-2ecedf01d926",
+      "name": "The website rebuilds daily, for scheduled posts",
+      "type": "infra",
+      "priority": "P3",
+      "labels": [
+        "website",
+        "blog"
+      ],
+      "description": "Decided by the maintainer (2026-12-05): `cblo` leaves a future-dated post out of the build and runs nothing on a schedule (CMD-539); the website, a `cblo` user, rebuilds once a day so its blog's scheduled posts appear on their date.\n\n- `.github/workflows/pages.yml`: a `schedule` (cron, shortly after midnight UTC, at an odd minute so GitHub's busy times don't delay it), beside its `push`; the blog's `timezone` is UTC unless it says otherwise.\n- [CI on GitHub](docs/ci.md) and [the website's design](website/docs/design.md) say so, and that GitHub stops a public repository's scheduled runs after 60 days without activity.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2394e-6667-7464-ba71-d87b0f3827a5"
+      ],
+      "files": [
+        ".github/workflows/pages.yml",
+        "docs/ci.md"
+      ],
+      "created_at": "2026-12-05T06:06:34Z",
+      "updated_at": "2026-12-05T06:06:34Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T06:06:34Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 568
     }
   ]
 }
