@@ -48,6 +48,7 @@ The designs behind the spec and its implementation. Each starts with its status 
 - [The registry rules in `compmd-host`](registry-rules.md): those rules once, in Rust, as a state machine every host drives with its own I/O; hosting's H1, option (c).
 - [Sharing library packs](sharing-library-packs.md): how the processor, `@compmd/registry` and `@compmd/sandbox` let packs share a library pack; builds decision 8 of *packs from a registry*.
 - [Writing a pack](writing-a-pack.md): [`@compmd/pack`](../npm-packages/pack/README.md), which holds what every pack would otherwise copy (the build, the publish check, the test page, component helpers and a testing kit), and the host contract's `scheme` and `fail`.
+  - [Functions in expressions](expression-functions.md): proposed, CEL's common extensions in the profile, `md.encodeUriComponent`, and functions a document or a pack defines and exports as components.
   - [Controls on a box](box-controls.md): proposed, `controls`, a common param that puts zoom and expand on a box, on by default for a rendered code block; expanding in the browser's top layer.
   - [Sizing a component in its box](sizing-components.md): proposed, a component fitting its box, which the use's common params size, a pack's box defaults on its signature fence, and the sandbox's frames giving a use exactly its box.
   - [An image cropped to its box](cropping-images.md): approved, a box holding one image fitting it by `object-fit` and `object-position`, so the box's height crops it; W125 on any other box.

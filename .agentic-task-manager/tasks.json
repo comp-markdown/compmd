@@ -8087,7 +8087,7 @@
         "compmd-packs/qr-code/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T20:18:06Z",
+      "updated_at": "2026-12-05T20:25:54Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 331,
@@ -8100,7 +8100,7 @@
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T10:12:49Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "a35df75a1dfa0638c8854ead34f367d6a5600e93",
+      "commit": "677a9f6d4f7ddf1ba0c3c732eea3954c43805730",
       "code_reviews": [
         {
           "id": "01a245ba-162c-710d-a29d-9082d73a4a69",
@@ -24998,13 +24998,13 @@
       "description": "Asked by the maintainer in CR-333 (2026-12-05), from the qr-code pack: `qr-email` needs percent-encoding, which the expression profile (spec §8.2) has no function for, and the pack's definitions repeat long escaping chains.\n\n## Settled in CR-333\n- **CEL's common extensions join the profile**, all but encoders and `bytes`, and `type()`, `dyn()`, `uint()` and protobuf: `cel.bind` (bindings); the lists extension (`sort`, `sortBy`, `distinct`, `flatten`, `slice`, `reverse`, `first`, `last`, `lists.range`); the math extension (`math.round`, `ceil`, `floor`, `trunc`, `abs`, `sign`, `greatest`, `least`, `isNaN`, …); strings' `reverse` and `strings.quote`; two-variable comprehensions (`all(k, v, …)`, `transformList`, `transformMap`); regex (`regex.replace`, `regex.extract`); sets (`sets.contains`, `intersects`, `equivalent`).\n- **`md.encodeUriComponent(text)`**, CompMD's own: the text percent-encoded as one component of a URL, UTF-8, as JavaScript's `encodeURIComponent`.\n- **Pure functions defined like components**: a document, a CEL file next to it, a pack, or `@compmd/core` defines functions its expressions call, imported and exported as components are.\n\n## The design settles, decisions first\n- Each extension function's exact behaviour, edge cases and cost against the evaluation bound (§8.2, §8.5), as cel-go has them where they exist.\n- Defined functions: where they are written (a fence in a document, a `.cel` file), their signature and types (checked when defined), purity and termination (no recursion, or bounded), how `import` and `export` name them, collisions with CEL's and `md.` functions, and how a processor without them degrades.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it (the processor, the language server's completion and hover, the guides).\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/expression-functions.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-05T20:25:53Z",
+      "updated_at": "2026-12-05T20:26:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25015,7 +25015,9 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "with": "user",
-      "number": 588
+      "number": 588,
+      "started_at": "2026-12-05T20:26:01Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247e2-766f-729a-8381-852114fba138",
