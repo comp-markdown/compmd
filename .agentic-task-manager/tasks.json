@@ -782,9 +782,10 @@
       },
       {
         "id": "Packs 3: diagrams and code",
-        "state": "planned",
+        "state": "active",
         "goal": "From 2026-12-09. graphviz, jq and qr-code; the post MDX and CompMD.",
-        "due": "2026-12-11"
+        "due": "2026-12-11",
+        "start": "2026-12-05T05:24:03Z"
       },
       {
         "id": "Packs 4: music",
