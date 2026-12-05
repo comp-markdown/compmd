@@ -25,6 +25,7 @@ const answer = await respond(request, bundle);   // a Response
 It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
+- **0.17.0:** Breaking: `@compmd/host/registry`'s `Needed` is `MissingPack` and `Resolved` `ResolvedPacks`, as the crate names them.
 - **0.16.0:** the release's version, on the processor's 0.16.0; nothing else changed.
 - **0.15.0:** under the Apache License 2.0 from this version (MIT before). `ProjectConfig.editor.objectTypes`, the file of a host's object types for an editor. `ProjectConfig.basics`, whether every document gets `@compmd/basics`, the components the sandbox ships: `true` unless the configuration says `"basics": false`. A `package.json` whose `compmd` object has a pack's keys (`document`, `category`, `demo`, `preview`, …) describes a pack, and is no configuration (`holdsConfig`). On the processor's 0.15.0.
 - **0.14.0:** the release's version; nothing else changed.

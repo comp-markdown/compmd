@@ -24733,7 +24733,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T08:35:32Z",
-      "updated_at": "2026-12-05T09:22:06Z",
+      "updated_at": "2026-12-05T09:31:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 587,
@@ -24746,7 +24746,7 @@
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T08:46:48Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c7a06b57c169ea181cff74379c11eca0f73e1c34"
+      "commit": "9cc201633b772ff77c8d96d56c4b68bd0e1dd40f"
     }
   ]
 }

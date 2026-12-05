@@ -188,7 +188,7 @@ pub struct ParameterHint {
 }
 ```
 
-- `ComponentHint` has what the Components tab's `Listed` has, but its uses, with the file that defines the component and where in it, so "go to definition" is one field.
+- `ComponentHint` has what the Components tab's `ListedComponent` has, but its uses, with the file that defines the component and where in it, so "go to definition" is one field.
 - `KindHint` is `Kind`'s public fields as data, plus `description: Kind::describe()`, so no client words a kind itself. For a bound input (`input<number>`), its tokens are the inputs it can bind.
 - `NameHint` holds a path step's type, what it is in words ("data from `./books.csv`") and a record's fields.
 - A function's hint is the catalog's entry for it (`compmd::functions`): its signatures with named params, its description and its examples. A function's completion has its signature as its detail. The catalog is written beside the functions' overloads (`compmd-macros`' `#[library]`), and a test checks that spec §8.2 names every function.
