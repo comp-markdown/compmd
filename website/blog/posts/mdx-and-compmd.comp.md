@@ -13,32 +13,64 @@ differ, and ends with when MDX is the better choice.
 
 ## One page, twice
 
-A harbour newsletter's week, as most documents are: paragraphs, with one thing that needs a component, a notice in a
-box.
+A youth basketball league's weekly announcements, as a volunteer writes them: mostly text, with a few things a
+component does better. Numbered steps to sign up for the summer camp, a QR code for the form on the noticeboard
+print-out, this week's games from the season's list, the month on a calendar, and the rules folded away for whoever
+needs them.
 
 In MDX:
 
 ```mdx
 ---
-title: Harbour notes
+title: "Riverside Youth Basketball: week 3"
 ---
 
-import { Callout } from "../components/Callout";
+import { Steps } from "../components/Steps";
+import { Foldable } from "../components/Foldable";
+import { QRCode } from "../components/QRCode";
+import { Calendar } from "../components/Calendar";
+import games from "./games.json";
 
-# Harbour notes
+# Riverside Youth Basketball: week 3
 
-The regatta is on Saturday. Boats leave the north quay at ten, and the race finishes off the lighthouse around three.
-Bring a coat: the forecast says wind from the west all afternoon.
+What a weekend. The Hornets won their first game of the season by two points, with a free throw in the last ten
+seconds, and the Comets' new zone defence held the Rockets to twelve points in the first half. Thank you to every
+parent who drove, scored, or sold cakes: the bake sale raised enough for new nets on both courts.
 
-<Callout type="warning">
-  The north quay is closed for repairs until **Friday**. Moor at the south pontoon until then.
-</Callout>
+## This week's games
 
-On Sunday the fish market moves into the old boathouse while its roof is mended. It opens at seven, as always, and
-the café stays where it is.
+<ul>
+  {games.slice(0, 3).map((game) => (
+    <li key={game.match}>
+      <strong>{game.match}</strong>, {game.day} at {game.time}, {game.court}
+    </li>
+  ))}
+</ul>
 
-Thanks to everyone who came to the clean-up last week: forty bags of rubbish, two shopping trolleys and one very
-surprised crab.
+Doors open half an hour before the first game. The car park behind the gym is closed for resurfacing, so please park
+on Mill Lane and walk through the playground.
+
+<Calendar events={games} date="day" title="match" month="2027-04" />
+
+## Summer camp
+
+The summer camp runs for a week in July, every morning from nine to twelve, for players from eight to fourteen.
+Places go quickly, so sign up before the end of April:
+
+<Steps>
+
+1. Fill in the form, online or on paper at the front desk.
+2. Pay the deposit of £20, which comes off the fee.
+3. Bring a signed medical form on the first morning.
+
+</Steps>
+
+<QRCode value="https://example.org/riverside/camp" caption="value" />
+
+<Foldable summary="Game day rules">
+Every player plays at least one quarter. Coaches may call two time-outs a half. Parents cheer from the stands, not
+the bench, and only for good play: no coaching from the sidelines.
+</Foldable>
 ```
 
 In CompMD:
@@ -47,28 +79,65 @@ In CompMD:
 ---
 md:
   version: 1
-title: Harbour notes
+  import:
+    - from: "@comp-markdown/calendar@0"
+      names: [calendar]
+    - from: "@comp-markdown/qr-code@0"
+      names: [qr-code]
+games:
+  - { day: "2027-04-10", time: "10:00", match: "Hornets vs Comets", court: "Court 1" }
+  - { day: "2027-04-10", time: "11:30", match: "Rockets vs Lions", court: "Court 2" }
+  - { day: "2027-04-11", time: "10:00", match: "Comets vs Rockets", court: "Court 1" }
+  - { day: "2027-04-17", time: "10:00", match: "Lions vs Hornets", court: "Court 1" }
+  - { day: "2027-04-24", time: "10:00", match: "Hornets vs Rockets", court: "Court 2" }
 ---
 
-# Harbour notes
+# Riverside Youth Basketball: week 3
 
-The regatta is on Saturday. Boats leave the north quay at ten, and the race finishes off the lighthouse around three.
-Bring a coat: the forecast says wind from the west all afternoon.
+What a weekend. The Hornets won their first game of the season by two points, with a free throw in the last ten
+seconds, and the Comets' new zone defence held the Rockets to twelve points in the first half. Thank you to every
+parent who drove, scored, or sold cakes: the bake sale raised enough for new nets on both courts.
 
-::: box {padding=m border=subtle background=subtle}
-The north quay is closed for repairs until **Friday**. Moor at the south pontoon until then.
-::: /box
+## This week's games
 
-On Sunday the fish market moves into the old boathouse while its roof is mended. It opens at seven, as always, and
-the café stays where it is.
+::: each {in=(md.slice(md.doc.games, 0, 3)) as=game join=list}
+- **{{game.match}}**, {{game.day}} at {{game.time}}, {{game.court}}
+::: /each
 
-Thanks to everyone who came to the clean-up last week: forty bags of rubbish, two shopping trolleys and one very
-surprised crab.
+Doors open half an hour before the first game. The car park behind the gym is closed for resurfacing, so please park
+on Mill Lane and walk through the playground.
+
+::: calendar {rows=(md.doc.games) date=day title=match month=2027-04}
+- 10 April: Hornets vs Comets, Rockets vs Lions
+- 11 April: Comets vs Rockets
+- 17 April: Lions vs Hornets
+- 24 April: Hornets vs Rockets
+::: /calendar
+
+## Summer camp
+
+The summer camp runs for a week in July, every morning from nine to twelve, for players from eight to fourteen.
+Places go quickly, so sign up before the end of April:
+
+::: steps
+1. Fill in the form, online or on paper at the front desk.
+2. Pay the deposit of £20, which comes off the fee.
+3. Bring a signed medical form on the first morning.
+::: /steps
+
+:: qr-code[[The camp's sign-up form](https://example.org/riverside/camp)] {value="https://example.org/riverside/camp" width=8rem caption=value}
+
+::: foldable {summary="Game day rules"}
+Every player plays at least one quarter. Coaches may call two time-outs a half. Parents cheer from the stands, not
+the bench, and only for good play: no coaching from the sidelines.
+::: /foldable
 ```
 
-For a page like this they look alike: the text is the text, and the difference is one notice. They are still not the
-same kind of file, and the difference grows with what the page does: an MDX page that shows a list from data maps it
-in JavaScript, where CompMD's `::: each` repeats Markdown.
+The text is the same in both, and most of each file is text. The difference is in the parts between: the MDX page
+imports four components and a data file, and shows the games with a JavaScript `map`; the CompMD page names its two
+packs in its frontmatter (`steps` and `foldable` are built in), keeps the games there as data, and repeats a Markdown
+line for each with `::: each`. In a plain Markdown reader, the CompMD page's calendar is the list of dates written in
+it, and the QR code is the link.
 
 ## A program, or a document
 
@@ -117,6 +186,31 @@ A CompMD document doesn't know what draws its components. The processor (in Rust
 gives a renderer an expanded tree, and a component is plain JavaScript, React or Svelte behind one small contract.
 A pack written once works in a React site, a Svelte site, an editor's preview and a static blog. The price is that
 boundary: a component gets values, not your app's objects.
+
+## Side by side, with the others
+
+MDX and CompMD aren't the only ways to put more than Markdown in a Markdown file. Markdoc, Stripe's, adds tags for a
+documentation site; MyST adds directives for technical and scientific writing, in Sphinx and Jupyter Book; Quarto,
+on Pandoc, adds fenced divs and runs code cells to make reports. As we understand each in December 2026 (corrections
+welcome):
+
+| | CompMD | MDX | Markdoc | MyST | Quarto |
+|---|---|---|---|---|---|
+| A component is written as | `::: name {…}` and `:: name[…]` | a JSX tag | `{% name … %}` | `:::{name}` or a ```` ```{name} ```` fence | a `::: {.class}` div, or a shortcode |
+| The file is | a document | a JavaScript module | a document | a document | a document that runs code |
+| Code in the document | none: expressions only, bounded | any JavaScript, run at build | none: variables and functions the host defines | none in the text; Python or JavaScript plugins at build | code cells (Python, R, Julia) run at build |
+| Values and logic | expressions (CEL), `if`, `each`, data files | JavaScript | variables, functions, `if` tags | substitutions | the cells' output, Pandoc's metadata |
+| Defining a component | in the document, in Markdown, or in JavaScript, React or Svelte | in JavaScript, JSX | in JavaScript, as a schema and a render | in Python or JavaScript, as a plugin | in Lua filters, or shortcodes |
+| Untrusted authors | yes: components run in a sandbox | no | yes, with the host's tags | yes, with the site's plugins | no |
+| In a plain Markdown reader | reads as text, with each component's fallback | JSX and JavaScript as text | tags as text | directives as text or code blocks | divs' text, without the cells' output |
+| Renders with | React, Svelte, plain JavaScript; a static site | React and other JSX frameworks | React, or HTML | Sphinx, Jupyter Book, mystmd | Pandoc, to HTML, PDF, Word, slides |
+| Built for | documents anyone writes, anywhere | React sites | documentation sites | technical and scientific writing | reports and papers from data |
+| Mature since | weeks | 2018 | 2022 | 2020 | 2022 |
+
+Each is good at what it was built for. Markdoc is the closest to CompMD in spirit, a document with no code in it,
+but its tags are defined by the site that renders it, so a document means something only there; MyST and Quarto
+are for writing that a build turns into a book or a report, with their own toolchains; MDX for pages that are part of
+a React app.
 
 ## When MDX is the better choice
 

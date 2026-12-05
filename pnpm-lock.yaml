@@ -1688,6 +1688,9 @@ importers:
       '@comp-markdown/mermaid':
         specifier: workspace:*
         version: link:../../compmd-packs/mermaid
+      '@comp-markdown/qr-code':
+        specifier: workspace:*
+        version: link:../../compmd-packs/qr-code
       '@comp-markdown/rating':
         specifier: workspace:*
         version: link:../../compmd-packs/rating
