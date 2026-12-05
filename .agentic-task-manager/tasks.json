@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 565,
+    "next_number": 567,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23462,20 +23462,44 @@
       "description": "Asked by the maintainer (2026-12-05), after three blog posts on Hacker News were flagged or hidden: where CompMD is announced, in what order and with what. The draft is [docs/promotion.md](docs/promotion.md); review it with the maintainer, and settle its decisions before the steps start.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/promotion.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:23Z",
+      "updated_at": "2026-12-05T05:46:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
       "number": 554,
       "started_at": "2026-12-05T05:42:23Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5d5506620761e18305c9cfc556725159a9267147",
+      "code_reviews": [
+        {
+          "id": "01a244b9-9b6f-7332-9372-e327f01e9068",
+          "ref": "CR-321"
+        }
+      ],
+      "review_requested_at": "2026-12-05T05:42:24Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T05:42:24Z",
+          "kind": "review",
+          "text": "CR-321: Promoting CompMD: the plan",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:32Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a77bc34f277",
@@ -23496,10 +23520,17 @@
         "README.md"
       ],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 555
+      "number": 555,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a78ba709b20",
@@ -23518,11 +23549,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 556
+      "number": 556,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a792d8cd1dc",
@@ -23541,11 +23579,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 557
+      "number": 557,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7a8bffb030",
@@ -23564,11 +23609,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 558
+      "number": 558,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7b80e85c96",
@@ -23587,11 +23639,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 559
+      "number": 559,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7ca66f069c",
@@ -23610,11 +23669,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 560
+      "number": 560,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7d79c17473",
@@ -23633,11 +23699,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 561
+      "number": 561,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7e050ff1f9",
@@ -23656,11 +23729,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 562
+      "number": 562,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a7ffdcdc87d",
@@ -23680,11 +23760,18 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 563
+      "number": 563,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a8060ff53de",
@@ -23704,11 +23791,80 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:42:19Z",
-      "updated_at": "2026-12-05T05:42:19Z",
+      "updated_at": "2026-12-05T05:46:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 564
+      "number": 564,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:31Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a244bd-8e34-750e-bc10-66906121a9db",
+      "name": "Author's Guide: Writing in VS Code",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "guides",
+        "editors"
+      ],
+      "description": "Asked by the maintainer (2026-12-05): a chapter in Part VII, *Your editor*, beside Neovim's, Emacs's and Helix's (chapters 20 to 22, whose shape it follows).\n\n- Installing: the Extensions view, or `code --install-extension comp-markdown.compmd`; VSCodium, Cursor and the others from Open VSX; the language server comes with it.\n- What you get: highlighting (a pack's block by its grammar), the document drawn in place and its settings, completion with each component's documentation, templates, hover, diagnostics and their fixes, refactorings and formatting, the preview, Markdown files.\n- Its settings, and turning one of two Markdown supports off (the extension's README has the table).\n- Chapter 23, `23-writing-in-vs-code.md`: the appendices move to 25 and 26, with every link to them (the guides, the website, the README's contents); its example tested as the others.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "guides/authors/23-writing-in-vs-code.md",
+        "guides/authors/README.md"
+      ],
+      "created_at": "2026-12-05T05:46:43Z",
+      "updated_at": "2026-12-05T05:46:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:43Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 565
+    },
+    {
+      "id": "01a244bd-8e34-750e-bc10-669140ecfae6",
+      "name": "Author's Guide: Writing in Zed",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "guides",
+        "editors"
+      ],
+      "description": "Asked by the maintainer (2026-12-05): a chapter in Part VII, *Your editor*, after VS Code's: `24-writing-in-zed.md`.\n\n- Installing from Zed's extensions once the listing is merged (CMD-547); the language server from the `PATH` or downloaded by the extension.\n- What you get: highlighting and injections, diagnostics, hover, completion, the outline, the code actions and *Open preview*; Markdown files and their settings in `settings.json`; what Zed doesn't do (nothing is drawn in place).\n- Its example tested as the others'.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a244bd-8e34-750e-bc10-66906121a9db",
+        "01a2408d-45b5-74ef-98d1-3f925c17c0a2"
+      ],
+      "files": [],
+      "created_at": "2026-12-05T05:46:43Z",
+      "updated_at": "2026-12-05T05:46:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:43Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 566
     }
   ]
 }
