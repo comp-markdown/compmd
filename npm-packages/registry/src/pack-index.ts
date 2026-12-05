@@ -21,6 +21,14 @@ export interface Listed {
   preview?: string;
   /** Its versions, newest first. */
   versions: string[];
+  /** CompMD's own index's key, which the companion doesn't define: its npm downloads, when counted. */
+  downloads?: Downloads;
+}
+
+/** A pack's npm downloads over the last week and the last month: a trend, since npm counts CI and mirrors too. */
+export interface Downloads {
+  week: number;
+  month: number;
 }
 
 /** A declared param, as the parse tree writes it (spec §12.1). */
@@ -94,6 +102,8 @@ export interface ComponentCard {
   parts: string[];
   /** Words a search finds it by: its own and its pack's, `compmd` and `compmd-pack` aside. */
   keywords: string[];
+  /** Its pack's npm downloads over the last week, when counted. */
+  weeklyDownloads?: number;
 }
 
 /** The packs' own keywords that say nothing of a component. */
@@ -101,9 +111,10 @@ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
 
 /**
  * The cards of `entry`'s components, in its order: each its own picture, else the pack's; a component with a parent
- * named among its parent's `parts`, with no card of its own.
+ * named among its parent's `parts`, with no card of its own. `downloads` are its pack's, from `packs.json`, which each
+ * card shows: a component's are its pack's.
  */
-export function cardsOf(entry: Entry): ComponentCard[] {
+export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
   const packKeywords = (entry.keywords ?? []).filter((keyword) => !EVERY_PACK.has(keyword));
   return entry.components
@@ -121,6 +132,7 @@ export function cardsOf(entry: Entry): ComponentCard[] {
         ...(picture === undefined ? {} : { picture: under(picture) }),
         parts: entry.components.filter((part) => listingOf(part).parent === component.name).map((part) => part.name),
         keywords: [...new Set([...(listing.keywords ?? []), ...packKeywords])],
+        ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
       };
     });
 }
@@ -136,14 +148,34 @@ export interface CardSection {
  * kept when each of `filter`'s words is in its name, summary, pack, group, parts or keywords, ignoring case.
  */
 export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
+  const kept = filterCards(cards, filter);
+  const groups = [...new Set(kept.map((card) => card.group))].sort(compareCategories);
+  return groups.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort(byName) }));
+}
+
+/** How a list of components orders its cards: by category, in groups; or in one list, the most downloaded first, or by name. */
+export type CardOrder = "category" | "downloads" | "name";
+
+/**
+ * The cards a filter keeps, in one list: the most downloaded first, cards with no count last, ties by name; or by name.
+ * `groupCards` orders them by category.
+ */
+export function sortCards(cards: readonly ComponentCard[], filter: string, order: Exclude<CardOrder, "category">): ComponentCard[] {
+  const kept = filterCards(cards, filter);
+  if (order === "name") return kept.sort(byName);
+  return kept.sort((a, b) => (b.weeklyDownloads ?? -1) - (a.weeklyDownloads ?? -1) || byName(a, b));
+}
+
+/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts or keywords, ignoring case. */
+function filterCards(cards: readonly ComponentCard[], filter: string): ComponentCard[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-  const kept = cards.filter((card) => {
+  return cards.filter((card) => {
     const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
-  const groups = [...new Set(kept.map((card) => card.group))].sort(compareCategories);
-  return groups.map((group) => ({ group, cards: kept.filter((card) => card.group === group).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) }));
 }
+
+const byName = (a: ComponentCard, b: ComponentCard): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || (a.pack < b.pack ? -1 : a.pack > b.pack ? 1 : 0);
 
 /** A pack's name as the index lists it, `@scope/name` (the entry's schema). */
 const PACK_NAME = /^@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*$/;

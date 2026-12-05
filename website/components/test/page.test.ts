@@ -84,8 +84,8 @@ function indexFiles(): Record<string, Buffer | string> {
       format: 1,
       packs: [
         { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
-        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version] },
-        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"] },
+        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version], downloads: { week: 1250, month: 5000 } },
+        { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"], downloads: { week: 30, month: 90 } },
       ],
     }),
     [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
@@ -193,6 +193,18 @@ describe("the list of components", () => {
     await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["box", "tabs"]);
     await page.locator("input[type=search]").fill("nothing at all");
     await expect.poll(() => page.locator("text=No component matches").count()).toBe(1);
+    await page.close();
+  });
+
+  it("shows each card's pack's weekly downloads, and sorts by them or by name in one list", async () => {
+    const page = await opened("");
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    expect(await page.locator(".card", { hasText: NAME }).textContent()).toContain("1,250 downloads a week");
+    await page.getByLabel("Sort").selectOption("downloads");
+    await expect.poll(() => page.locator("article h2").count()).toBe(0);
+    expect(await page.locator(".card strong").allTextContents()).toEqual(["mermaid", "aside", "note", "box", "if", "tabs"]);
+    await page.getByLabel("Sort").selectOption("name");
+    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["aside", "box", "if", "mermaid", "note", "tabs"]);
     await page.close();
   });
 

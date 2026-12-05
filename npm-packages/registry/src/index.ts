@@ -6,6 +6,9 @@ export { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEG
 export {
   cardsOf,
   groupCards,
+  sortCards,
+  type CardOrder,
+  type Downloads,
   type CardSection,
   type ComponentCard,
   fileUrl,

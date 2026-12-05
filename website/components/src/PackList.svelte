@@ -1,11 +1,12 @@
 <!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284 and CR-286): the
      index's `packs.json`, then each pack's newest entry, a card per component it gives, grouped by the component's own
      category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
-     one's card. Each card the component's picture (its own, else its pack's), name, summary and pack, with a filter
-     over names, words and keywords. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
+     one's card. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
+     npm downloads, with a filter over names, words and keywords, and a sort: by category, most downloaded or by name,
+     the last two in one list. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
      with no styles of its own. -->
 <script lang="ts">
-  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, type ComponentCard } from "@compmd/registry";
+  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, sortCards, type CardOrder, type ComponentCard } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root. */
@@ -21,6 +22,7 @@
   let missing: string[] = $state([]);
   let failure: string | undefined = $state();
   let filter = $state("");
+  let order: CardOrder = $state("category");
 
   $effect(() => {
     const fetchText = (url: string) => fetch(url);
@@ -29,14 +31,17 @@
         listedCount = listed.length;
         const read = await Promise.allSettled(listed.flatMap((pack) => (pack.versions[0] === undefined ? [] : [readEntry(index, pack.name, pack.versions[0], fetchText)])));
         missing = listed.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
-        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value) : []));
+        const downloads = new Map(listed.map((pack) => [pack.name, pack.downloads]));
+        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value, downloads.get(result.value.name)) : []));
       },
       (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
     );
   });
 
-  /** The cards the filter keeps, by category in the list's order. */
-  const sections = $derived(groupCards(cards ?? [], filter));
+  /** The cards the filter keeps: by category in the list's order, or in one list, unheaded, by downloads or name. */
+  const sections = $derived(order === "category" ? groupCards(cards ?? [], filter) : [{ group: undefined, cards: sortCards(cards ?? [], filter, order) }].filter((section) => section.cards.length > 0));
+
+  const numberFormat = new Intl.NumberFormat("en");
 </script>
 
 <h1>Components</h1>
@@ -53,13 +58,20 @@
 {:else}
   <p>
     <label>Filter <input type="search" placeholder="chart, tabs, data…" bind:value={filter} /></label>
+    <label
+      >Sort <select bind:value={order}>
+        <option value="category">by category</option>
+        <option value="downloads">most downloaded</option>
+        <option value="name">by name</option>
+      </select></label
+    >
   </p>
   {#if missing.length > 0}
     <p role="status">The entries of {missing.join(", ")} couldn't be read, so their components aren't shown.</p>
   {/if}
   <!-- Each group's cards are the text's own list, so they are the guides' shelf's cards. -->
-  {#each sections as section (section.group)}
-    <h2 id="group-{section.group}">{categoryHeading(section.group)}</h2>
+  {#each sections as section (section.group ?? "all")}
+    {#if section.group !== undefined}<h2 id="group-{section.group}">{categoryHeading(section.group)}</h2>{/if}
     <ul>
       {#each section.cards as card (`${card.pack} ${card.name}`)}
         <li class="card">
@@ -71,7 +83,7 @@
           <strong><a href="?pack={card.pack}#component-{card.name}">{card.name}</a></strong>
           {#if card.summary}<br />{card.summary}{/if}
           {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
-          <br /><small>{card.pack}</small>
+          <br /><small>{card.pack}{#if card.weeklyDownloads !== undefined} · {numberFormat.format(card.weeklyDownloads)} downloads a week{/if}</small>
         </li>
       {/each}
     </ul>

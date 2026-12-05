@@ -22332,14 +22332,14 @@
       "description": "Decided by the maintainer in CR-286 (2026-12-02), for every component; the built-ins have theirs from CMD-529 as the index's own data (`builtins/*/components.json`).\n\n## Change\n\n- **The spec, section 7.3** (the maintainer's go on the wording): a signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`), `category`, its own when it differs from its pack's, and `keywords`, words a search finds it by. A component used outside its parent is a new diagnostic; conformance cases; a changelog entry.\n- **The processor** reads and checks them; **the language server** completes a component with a parent only inside it, and shows its keywords nowhere but search.\n- **The built-ins** give them in their signatures (core's in the processor, the basics' in `basics.comp.md`), and the index's `builtins/*/components.json` goes.\n- **Our packs** give them (`timeline`'s `event` has `timeline` as its parent; keywords so a search for *design* finds mermaid and wireframe).\n- **The builder** carries them from the signatures; **the Components page** reads them there: a component with a parent has no card, its parent's card names it, and the filter searches keywords.\n\n## Tests\n\nConformance cases, the processor's and the language server's tests, the builder's and the page's.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-02T18:57:51Z",
-      "updated_at": "2026-12-05T08:22:44Z",
+      "updated_at": "2026-12-05T08:45:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22374,6 +22374,12 @@
           "kind": "note",
           "text": "Push order: the index commit a8299fe (components.json gone) goes out only with the index’s @compmd/processor bumped to the release that has signature listing keys (0.17.0). Built-in entries are rewritten when they change, so pushing it earlier drops the built-ins’ groups, parts and keywords from the Components page.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:45:01Z",
+          "kind": "outcome",
+          "text": "Signatures give parent, category and keywords; W129; built-ins and packs give them. Approved in CR-325; ci green (packages run one at a time; a load timeout otherwise).",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-05T08:01:40Z",
@@ -22386,8 +22392,15 @@
         }
       ],
       "review_requested_at": "2026-12-05T08:18:52Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-05T08:19:03Z"
+      "reviews": [
+        {
+          "from": "2026-12-05T08:18:52Z",
+          "to": "2026-12-05T08:19:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T08:45:01Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2382d-41b7-729f-9316-1002bda223a7",
@@ -24692,7 +24705,7 @@
       "id": "01a24558-1ccc-76d8-aa9c-5ea4d5d449b9",
       "name": "Naming: types named for what their data is, across the codebase",
       "type": "refactor",
-      "priority": "P2",
+      "priority": "P0",
       "labels": [
         "naming"
       ],
@@ -24703,7 +24716,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T08:35:32Z",
-      "updated_at": "2026-12-05T08:36:09Z",
+      "updated_at": "2026-12-05T08:45:00Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 587,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardsOf, groupCards, type Entry } from "./pack-index.ts";
+import { cardsOf, groupCards, sortCards, type Entry } from "./pack-index.ts";
 
 const signature = (doc?: string) => ({ params: [], ...(doc === undefined ? {} : { doc }) });
 
@@ -110,5 +110,24 @@ describe("groupCards", () => {
     expect(names("tab")).toEqual(["tabs"]);
     expect(names("logic")).toEqual(["if"]);
     expect(names("nothing at all")).toEqual([]);
+  });
+});
+
+describe("sortCards", () => {
+  const cards = [...cardsOf(TIMELINE, { week: 40, month: 150 }), ...cardsOf(ODD, { week: 90, month: 300 }), ...cardsOf(NONE)];
+
+  it("gives each card its pack's weekly downloads", () => {
+    expect(cards.map(({ name, weeklyDownloads }) => [name, weeklyDownloads])).toEqual([
+      ["timeline", 40],
+      ["event", 40],
+      ["map", 90],
+      ["thing", undefined],
+    ]);
+  });
+
+  it("lists the most downloaded first, ties by name, those with no count last; or all by name; kept by the filter", () => {
+    expect(sortCards(cards, "", "downloads").map(({ name }) => name)).toEqual(["map", "event", "timeline", "thing"]);
+    expect(sortCards(cards, "", "name").map(({ name }) => name)).toEqual(["event", "map", "thing", "timeline"]);
+    expect(sortCards(cards, "history", "downloads").map(({ name }) => name)).toEqual(["event", "timeline"]);
   });
 });
