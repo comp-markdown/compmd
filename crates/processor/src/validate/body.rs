@@ -44,14 +44,15 @@ impl<'r> Checker<'r, '_> {
             Node::Interpolation(interpolation) => self.interpolation(interpolation, scope),
             Node::ComponentContainer(container) => self.container(container, scope),
             Node::ComponentLeaf(leaf) | Node::ComponentInline(leaf) => {
+                self.inside_parent(&leaf.name, leaf.position);
                 self.invocation(&leaf.name, &leaf.params, leaf.position, None, scope);
                 self.within(None, |this| this.nodes(&leaf.fallback, scope));
             }
             Node::ComponentDefinition(definition) => {
-                self.within(None, |this| this.definition(definition));
+                self.in_definition(|this| this.within(None, |this| this.definition(definition)));
             }
             Node::ComponentSignature(fence) => {
-                self.within(None, |this| this.signature_fence(fence));
+                self.in_definition(|this| this.within(None, |this| this.signature_fence(fence)));
             }
             Node::Code(code) => self.code_block(code, scope),
             _ => self.within(None, |this| this.nodes(node.children(), scope)),
@@ -63,6 +64,60 @@ impl<'r> Checker<'r, '_> {
         let outer = std::mem::replace(&mut self.areas, areas);
         check(self);
         self.areas = outer;
+    }
+
+    /// Runs `check` on a definition, whose uses of a component with a parent are where the definition is used.
+    fn in_definition(&mut self, check: impl FnOnce(&mut Self)) {
+        let outer = self.open.take();
+        check(self);
+        self.open = outer;
+    }
+
+    /// Runs `check` on what the use of `name` holds, inside that use.
+    fn opened(&mut self, name: &str, check: impl FnOnce(&mut Self)) {
+        let resolved = self.resolved;
+        let defined = match resolved.document(self.id).names.get(name) {
+            Some(Binding::Component(id, _)) => Some(resolved.component(*id).name.as_str()),
+            _ => None,
+        };
+        let pushed = match (defined, self.open.as_mut()) {
+            (Some(defined), Some(open)) => {
+                open.push(defined);
+                true
+            }
+            _ => false,
+        };
+        check(self);
+        if pushed && let Some(open) = self.open.as_mut() {
+            open.pop();
+        }
+    }
+
+    /// W129 for a use of `name`, at `position`, outside a use of the parent its signature names (spec §7.3).
+    fn inside_parent(&mut self, name: &str, position: Option<Position>) {
+        let resolved = self.resolved;
+        let Some(open) = &self.open else {
+            return;
+        };
+        let Some(Binding::Component(id, _)) = resolved.document(self.id).names.get(name) else {
+            return;
+        };
+        let Some(parent) = resolved
+            .component(*id)
+            .signature
+            .as_ref()
+            .and_then(|signature| signature.parent())
+        else {
+            return;
+        };
+        if open.contains(&parent) {
+            return;
+        }
+        self.report(
+            Code::W129,
+            start_of(position),
+            format!("`{name}` is meant to be used inside `{parent}`; here it renders as it would anywhere"),
+        );
     }
 
     /// The areas a container's items are placed in, when they are known: those of a literal `grid-template-areas` its
@@ -230,6 +285,7 @@ impl<'r> Checker<'r, '_> {
     }
 
     fn container(&mut self, container: &'r Container, scope: &Scope<'r>) {
+        self.inside_parent(&container.name, container.position);
         let invoked = self.invocation(
             &container.name,
             &container.params,
@@ -238,13 +294,15 @@ impl<'r> Checker<'r, '_> {
             scope,
         );
         let areas = self.items_areas(container);
-        self.within(areas, |this| {
-            this.nodes(&container.children, &invoked.scope("default", scope));
-        });
-        self.within(None, |this| {
-            for slot in &container.slots {
-                this.nodes(&slot.children, &invoked.scope(&slot.name, scope));
-            }
+        self.opened(&container.name, |this| {
+            this.within(areas, |this| {
+                this.nodes(&container.children, &invoked.scope("default", scope));
+            });
+            this.within(None, |this| {
+                for slot in &container.slots {
+                    this.nodes(&slot.children, &invoked.scope(&slot.name, scope));
+                }
+            });
         });
     }
 

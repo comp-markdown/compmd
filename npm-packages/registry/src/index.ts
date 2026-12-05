@@ -27,6 +27,7 @@ export {
   type FetchText,
   type Listed,
   type ListedGroup,
+  type Listing,
 } from "./pack-index.ts";
 export { releaseKey, type ReleaseId } from "./release-id.ts";
 export { registryProxy, type ProxyOptions } from "./proxy.ts";

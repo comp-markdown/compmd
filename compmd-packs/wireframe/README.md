@@ -98,5 +98,6 @@ The pack has its own version, for its language and its component's params.
 - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo
   and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from
   this version (MIT before). Nothing else changed.
+- **0.4.1:** `keywords` in its signature (mockup, sketch, design, …), which a list of components searches. Nothing else changed.
 - **0.4.0:** grammars of the wireframe language for editors and highlighters, a TextMate and a tree-sitter one, in
   `compmd.languages`. Nothing else changed.

@@ -1,5 +1,6 @@
-//! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots, and
-//! `examples`, each kept with where it is written; one whose value has the wrong type is W127, and ignored.
+//! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots,
+//! `examples`, and what tools list it by, `parent`, `category` and `keywords`, each kept with where it is written; one
+//! whose value has the wrong type is W127, and ignored.
 
 use crate::diagnostic::Location;
 use crate::tree::{Documentation, ExampleLines, SignatureExample};
@@ -18,6 +19,26 @@ pub(super) struct Places<'p> {
 pub(super) struct DocumentationKeys<'p> {
     places: &'p Places<'p>,
     found: Vec<(Location, String)>,
+    listing: Listing,
+}
+
+/// What tools list a component by: its `parent`, `category` and `keywords`.
+#[derive(Default)]
+struct Listing {
+    parent: Option<String>,
+    category: Option<String>,
+    keywords: Vec<String>,
+}
+
+/// Whether `text` is a category: lowercase words joined by `-`, at most 32 characters (the registry companion).
+fn is_category(text: &str) -> bool {
+    text.len() <= 32
+        && text.split('-').all(|word| {
+            !word.is_empty()
+                && word
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        })
 }
 
 impl<'p> DocumentationKeys<'p> {
@@ -25,7 +46,46 @@ impl<'p> DocumentationKeys<'p> {
         Self {
             places,
             found: Vec::new(),
+            listing: Listing::default(),
         }
+    }
+
+    /// The signature `value`'s `parent`, `category` and `keywords`, each kept when its value is of its kind.
+    pub(super) fn listing(&mut self, value: &Value) {
+        self.listing.parent = self.text(value.get("parent"), "/parent", "the signature's `parent`");
+        self.listing.category = match self.text(
+            value.get("category"),
+            "/category",
+            "the signature's `category`",
+        ) {
+            Some(category) if !is_category(&category) => {
+                self.found(
+                    "/category",
+                    "the signature's `category` isn't a label of lowercase words joined by `-`, so it is ignored"
+                        .to_string(),
+                );
+                None
+            }
+            category => category,
+        };
+        self.listing.keywords = match value.get("keywords") {
+            None => Vec::new(),
+            Some(keywords) => {
+                let words: Option<Vec<String>> = keywords.as_array().and_then(|items| {
+                    items
+                        .iter()
+                        .map(|item| item.as_str().map(str::to_string))
+                        .collect()
+                });
+                words.unwrap_or_else(|| {
+                    self.found(
+                        "/keywords",
+                        "`keywords` isn't a list of strings, so it is ignored".to_string(),
+                    );
+                    Vec::new()
+                })
+            }
+        };
     }
 
     /// The text of a `doc`, `what`, whose value is `value`, at `pointer`; `None` when it has none, or one that isn't a
@@ -72,17 +132,31 @@ impl<'p> DocumentationKeys<'p> {
             .collect()
     }
 
-    /// The signature's documentation: its `doc`, its `examples` and the keys found with the wrong type; `None` when
-    /// it has none of them.
+    /// The signature's documentation: its `doc`, its `examples`, what tools list it by and the keys found with the
+    /// wrong type; `None` when it has none of them.
     pub(super) fn finish(
         self,
         doc: Option<String>,
         examples: Vec<SignatureExample>,
     ) -> Option<Box<Documentation>> {
-        (doc.is_some() || !examples.is_empty() || !self.found.is_empty()).then(|| {
+        let Listing {
+            parent,
+            category,
+            keywords,
+        } = self.listing;
+        let any = doc.is_some()
+            || !examples.is_empty()
+            || parent.is_some()
+            || category.is_some()
+            || !keywords.is_empty()
+            || !self.found.is_empty();
+        any.then(|| {
             Box::new(Documentation {
                 doc,
                 examples,
+                parent,
+                category,
+                keywords,
                 misdocumented: self.found,
             })
         })

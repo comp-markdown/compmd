@@ -196,6 +196,7 @@ fn signature(value: &Value, places: &Places) -> Signature {
         .unwrap_or_default();
     let doc = documentation.text(value.get("doc"), "/doc", "the signature's `doc`");
     let examples = documentation.examples(value.get("examples"));
+    documentation.listing(value);
     let slots = slots(value.get("slots"), &mut documentation);
     let headings = if value.get("headings").and_then(Value::as_str) == Some("absolute") {
         Headings::Absolute

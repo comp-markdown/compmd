@@ -13,6 +13,8 @@ The built-ins (spec §9), built into every processor and imported into every doc
 a component the processor implements. Each documents itself (spec §7.3): what an editor's hover shows.
 
 ```compmd component=box signature
+category: layout
+keywords: [border, padding, background, card, panel, design]
 doc: |
   A box around blocks, laid out by `display`: one after another (`block`), in a row or a column (`flex`), or on a
   grid (`grid`). It is the layout the processor draws; `stack`, `row` and `grid` are boxes. A box is also how
@@ -73,6 +75,8 @@ examples:
 ```
 
 ```compmd component=stack {display=flex flex-direction=column gap=(gap) align-items=(align_items)}
+category: layout
+keywords: [vertical, list, spacing, flex, design]
 doc: Blocks top to bottom, with a space between them.
 params:
   gap:
@@ -98,6 +102,8 @@ examples:
 ```
 
 ```compmd component=row {display=flex flex-direction=row gap=(gap) align-items=(align_items) justify-content=(justify_content) flex-wrap=(flex_wrap)}
+category: layout
+keywords: [columns, side by side, horizontal, flex, design]
 doc: Blocks side by side, wrapping onto a new line when there isn't room.
 params:
   gap:
@@ -131,6 +137,8 @@ examples:
 ```
 
 ```compmd component=grid {display=grid gap=(gap) align-items=(align_items) grid-template-columns=(grid_template_columns != null ? grid_template_columns : min != null ? "repeat(auto-fill, minmax(" + min + ", 1fr))" : null) grid-template-rows=(grid_template_rows) grid-auto-rows=(grid_auto_rows) grid-template-areas=(grid_template_areas)}
+category: layout
+keywords: [columns, cards, responsive, gallery, design]
 doc: |
   Blocks on a grid: as many to a row as fit, each column at least `min` wide, or on the columns and areas you give.
   Without either, one column.
@@ -177,6 +185,8 @@ examples:
 ```
 
 ```compmd component=if signature
+category: logic
+keywords: [condition, show, hide, when]
 doc: |
   Shows its blocks when `when` is true, and its `else` slot when it is false. When only a value differs, an
   expression in a param is simpler: `tone=(done ? "success" : "neutral")`.
@@ -203,6 +213,8 @@ examples:
 ```
 
 ```compmd component=each signature
+category: logic
+keywords: [loop, repeat, list, for, data]
 doc: |
   Repeats its blocks once for each item of `in`, which they read by its `as` name, with `md.loop` (`index`,
   `number`, `count`, `first`, `last`). `join` makes one list or one paragraph of them.
@@ -250,6 +262,8 @@ examples:
 ```
 
 ```compmd component=value signature
+category: data
+keywords: [computed, expression, number, format, text]
 doc: |
   Computed text in prose: what an expression gives, where `{{…}}` takes only paths. The text in `[…]` is what a
   plain renderer shows, so write the value it normally gives.
@@ -267,6 +281,8 @@ examples:
 ```
 
 ```compmd component=date-input signature
+category: logic
+keywords: [input, form, calendar, day, reader]
 doc: |
   A date the reader picks, for the input it is bound to: a field on an interactive page, the value as text
   elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
@@ -286,6 +302,8 @@ examples:
 ```
 
 ```compmd component=number-input signature
+category: logic
+keywords: [input, form, field, number, reader]
 doc: |
   A number the reader sets, for the input it is bound to: a field on an interactive page, the value as text
   elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
@@ -307,6 +325,8 @@ examples:
 ```
 
 ```compmd component=text-input signature
+category: logic
+keywords: [input, form, field, type, reader]
 doc: |
   Text the reader writes, for the input it is bound to: a field on an interactive page, the value as text
   elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.
@@ -328,6 +348,8 @@ examples:
 ```
 
 ```compmd component=select-input signature
+category: logic
+keywords: [input, form, choice, dropdown, reader]
 doc: |
   One of an enum's members, which the reader picks, for the input it is bound to: a list of choices on an
   interactive page, the value as text elsewhere. The text in `[…]` is its label in a plain renderer; write the
@@ -348,6 +370,8 @@ examples:
 ```
 
 ```compmd component=toggle-input signature
+category: logic
+keywords: [input, form, checkbox, switch, reader]
 doc: |
   Yes or no, which the reader switches, for the input it is bound to: a switch on an interactive page, the value
   as text elsewhere. The text in `[…]` is its label in a plain renderer; write the default into it.

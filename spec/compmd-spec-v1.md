@@ -535,7 +535,7 @@ slots: [default, footer]
 
 ### 7.3 Signatures and type declarations
 
-A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, `slots` lists slot names, and `doc` and `examples` document the component (*Documentation*, below). The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
+A signature (the header of a `compmd` definition, or a signature fence) is YAML: `params` maps each param name to a declaration, `slots` lists slot names, `doc` and `examples` document the component, and `parent`, `category` and `keywords` say how tools list it (*Documentation*, below). The same declarations are used for `inputs` (section 8.7) and, with `from`, for a data import's `schema` (section 8.6).
 
 A declaration has a short form, a YAML string in this grammar:
 
@@ -583,6 +583,7 @@ params:
 - A `name` param is a bare value that must be a CEL identifier and is never evaluated: the name a template slot binds. A `name` param given an expression or anything but an identifier is F009. There is no `expression` type: any param accepts `(…)`, and its type says what the value is, not how it's written.
 - A `compmd` definition's body MAY invoke other components, including built-ins. Direct or indirect recursion is F019. A code block a code renderer renders invokes it (section 7.7), so a body that leads back to its component through such a block recurses too.
 - **Documentation.** `doc` on a signature describes the component; `doc` in a param's long form describes the param, and `doc` among a slot's options (with `slots` as a mapping) describes the slot. Each is Markdown (CommonMark and GFM), which a processor doesn't process and a tool shows as written: an editor's hover, completion and signature help. `examples` is a list of CompMD sources, each processed as an example (section 7.8) in which the components of the document that holds the signature, those it defines and those it imports, are named as they are there, as if the example had imported them all: so an example of a pack's `timeline` uses its `event` too. The example's own definitions and imports come first, and it is its own document otherwise: its frontmatter, `md.doc` and inputs are its own. A processor processes them with the document that holds the signature, not where the component is imported or used. Their diagnostics are that document's: for an example written as a literal block scalar (`|`), at their line and column in the signature; for one written otherwise, at the start of its value. A `doc` or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings, is W127, at the value, and the key is ignored: documentation never changes what a component does.
+- **How tools list it.** `parent` names the component this one is meaningful only inside, as `tab` is in `tabs` and `event` in `timeline`: a list of components gives it no entry of its own and names it on its parent's, and an editor offers it only inside its parent. A use of it that isn't inside a use of its parent, at any depth, in the document's body, is W129, and it renders as it would anywhere; a use in a definition's body is checked where the definition is used. `category` is the component's own category, when it differs from its pack's, a label as a pack's is (*CompMD packs on a registry*, section 2). `keywords` is a list of words a search finds the component by, besides its name and `doc`; a tool shows them nowhere else. A `parent` that isn't a string, a `category` that isn't such a label, or `keywords` that isn't a list of strings is W127, at the value, and the key is ignored.
 
 ```yaml
 doc: A box with an image on top, then what you write in it, then a footer.
@@ -1580,8 +1581,9 @@ Every diagnostic MUST name its code, the line and column where it was detected, 
 | W124 | `stretch-link` on a box that holds no link (section 9.2): nothing to cover the box with | the block                                                            |
 | W125 | `object-fit` or `object-position` on a box that is neither a host-language component's nor an image box (section 9.2): nothing it fits | the block                                                            |
 | W126 | A box's `color` and `background`, both written as opaque CSS colors in hex, `rgb()` or `hsl()`, contrast below 4.5:1 (section 9.2) | the block                                                            |
-| W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
+| W127 | A signature's `doc`, a param's or a slot's `doc` that isn't a string, an `examples` that isn't a list of strings, a `parent` that isn't a string, a `category` that isn't a label, or `keywords` that isn't a list of strings (section 7.3); the key is ignored | the value                                                            |
 | W128 | Values a host gave for a field of its object type that don't fit the field's type (section 8.6); they read as the field's default, or none; one for each type and field, with their count | the data entry whose source the first such value was read through   |
+| W129 | A use of a component whose signature names a `parent`, in the document's body but not inside a use of that parent (section 7.3); it renders as it would anywhere | the invocation                                                       |
 
 ### 10.3 Recovery rules (lenient mode)
 
@@ -1697,7 +1699,7 @@ A param is `{key, breakpoint, kind, value, position}`:
 - Params from continuation lines join their opener's or leaf's `params`; their positions keep the line they came from.
 - A repeated param (F017) keeps only its first occurrence.
 
-A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc` and `examples` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
+A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc`, `examples`, `parent`, `category` and `keywords` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
 
 - `type` is a type name (`"string"`, `"length"`, …), `{"enum": [members]}`, or `{"input": type}` for `input<type>`.
 - `default` is null, or a param value from the short form (`{"kind": "bare", "value": "tip"}`), or `{"kind": "yaml", "value": …}` from the long form.

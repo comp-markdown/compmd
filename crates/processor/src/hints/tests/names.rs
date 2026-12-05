@@ -29,6 +29,30 @@ fn a_name_is_the_component_it_stands_for() {
 }
 
 #[test]
+fn a_component_with_a_parent_is_offered_only_inside_a_use_of_it() {
+    let defined = "```compmd component=tabs\nslots: [default, aside]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n";
+    let outside = hint(&format!("{defined}::: ta{CARET}\n"));
+    let outside = texts(&outside);
+    assert!(outside.contains(&"tabs") && !outside.contains(&"tab"));
+    let inside = hint(&format!(
+        "{defined}::: tabs\n::: box\n::: ta{CARET}\n::: /box\n::: /tabs\n"
+    ));
+    let inside = texts(&inside);
+    assert!(
+        inside.contains(&"tabs") && inside.contains(&"tab"),
+        "at any depth: {inside:?}"
+    );
+    let in_slot = hint(&format!(
+        "{defined}::: tabs\nText.\n\n:: #aside\n::: ta{CARET}\n::: /tabs\n"
+    ));
+    assert!(texts(&in_slot).contains(&"tab"), "in a named slot");
+    let after = hint(&format!(
+        "{defined}::: tabs\nText.\n::: /tabs\n\nMore text.\n\n::: ta{CARET}\n"
+    ));
+    assert!(!texts(&after).contains(&"tab"), "after its parent");
+}
+
+#[test]
 fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
     let shout = "```compmd component=shout\nrenders: [shout, yell]\nparams:\n  loud: boolean = false\n---\n{{code}}\n```\n\n";
     let language = hint(&format!("{shout}  ```ye{CARET}ll {{loud}}\nhi\n```\n"));

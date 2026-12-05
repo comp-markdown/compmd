@@ -274,6 +274,7 @@ const TRIGGERS: Record<string, Trigger> = {
   W122: { text: "```compmd component=note\nprint: sideways\n---\nN.\n```\n" },
   W123: { text: "````compmd {render=output}\n```compmd {render=output}\nInner.\n```\n````\n" },
   W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
+  W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
   W128: {
     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
     host: { book: { $object: "Book", id: "b1" } },

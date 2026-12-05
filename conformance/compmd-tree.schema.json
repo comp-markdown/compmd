@@ -221,6 +221,20 @@
           "minItems": 1,
           "items": { "type": "string" }
         },
+        "parent": {
+          "description": "The component it is meaningful only inside (§7.3); absent when the signature has none.",
+          "type": "string"
+        },
+        "category": {
+          "description": "Its category, when it differs from its pack's (§7.3); absent when the signature has none.",
+          "type": "string"
+        },
+        "keywords": {
+          "description": "Words a search finds it by (§7.3); absent when the signature has none.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
         "headings": { "enum": ["relative", "absolute"] },
         "renders": {
           "description": "A code renderer's languages, names of one language (§7.3, §7.7); absent when the signature has none.",

@@ -74,7 +74,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
 | W117 | warning | an exported host-language component without `runtime=` | pack author | `runtime=react@19` or `svelte@5` on its fence |
 | W121 | warning | a pack's `peerDependencies` names a runtime or library the host doesn't have in that range, or a library pack that can't be had (see also rendering, below) | pack author, host | the host offering it, a pack range it meets, or the library pack published |
 | W122 | warning | a signature's `print` is neither `drawn` nor `fallback`, or is in a `compmd` definition; the component prints as drawn | pack author | `print: fallback` or `print: drawn` on a host-language component's signature fence |
-| W127 | warning | a signature's `doc`, a param's or a slot's `doc` that isn't a string, or an `examples` that isn't a list of strings; the key is ignored | pack author | the text as a string (`doc: \|` for several lines), each example a string in a list |
+| W127 | warning | a signature's `doc`, a param's or a slot's `doc` that isn't a string, an `examples` that isn't a list of strings, a `parent` that isn't a string, a `category` that isn't a label of lowercase words joined by `-`, or `keywords` that isn't a list of strings; the key is ignored | pack author | the text as a string (`doc: \|` for several lines), each example or keyword a string in a list, a label such as `history` |
 
 ## Stage 3, `validate`
 
@@ -95,6 +95,7 @@ Every use against its signature, the paths, the expressions' types, the inputs a
 | W103 | warning | an `each` whose default slot is one list item, with `join` unset | writer | `join=list` |
 | W120 | warning | a box param given to a `display=contents` component, which has no box; ignored | writer, pack author | removing it |
 | W123 | warning | a ` ```compmd ` block with `render=output` or `both` inside an example; it shows its source | writer | the inner block as source, or rendered where it is a document of its own |
+| W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
 
 ## Stage 4a, `load`
 

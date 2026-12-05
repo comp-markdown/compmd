@@ -90,7 +90,14 @@ fn doc_of(json: &Value) -> Result<Option<String>, Malformed> {
     }
 }
 
-/// The signature's `doc` and `examples`, when it has either.
+/// A text key's value, `key`: none when absent.
+fn text_of(json: &Value, key: &str) -> Result<Option<String>, Malformed> {
+    json.get(key)
+        .map(|text| text.as_str().map(str::to_owned).ok_or(Malformed))
+        .transpose()
+}
+
+/// The signature's `doc`, `examples`, `parent`, `category` and `keywords`, when it has any.
 fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> {
     let doc = doc_of(json)?;
     let examples = match json.get("examples") {
@@ -105,10 +112,24 @@ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> 
             })
             .collect(),
     };
-    Ok((doc.is_some() || !examples.is_empty()).then(|| {
+    let parent = text_of(json, "parent")?;
+    let category = text_of(json, "category")?;
+    let keywords = match json.get("keywords") {
+        None => Vec::new(),
+        Some(keywords) => strings(keywords).ok_or(Malformed)?,
+    };
+    let any = doc.is_some()
+        || !examples.is_empty()
+        || parent.is_some()
+        || category.is_some()
+        || !keywords.is_empty();
+    Ok(any.then(|| {
         Box::new(Documentation {
             doc,
             examples,
+            parent,
+            category,
+            keywords,
             misdocumented: Vec::new(),
         })
     }))

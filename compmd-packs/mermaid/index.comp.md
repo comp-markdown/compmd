@@ -5,7 +5,7 @@ md:
       names: [mermaid]
   export:
     pack: "@comp-markdown/mermaid"
-    version: "0.4.0"
+    version: "0.4.1"
     names: [mermaid]
 ---
 
@@ -16,6 +16,7 @@ md:
 `theme` is `auto` by default: Mermaid's dark theme when the page's colour scheme is dark, its default theme otherwise. A block Mermaid can't read shows its code, and the host reports what Mermaid found.
 
 ```compmd component=mermaid signature
+keywords: [diagram, flowchart, sequence, gantt, chart, design]
 doc: |
   Draws every ` ```mermaid ` or ` ```mmd ` block of the document with Mermaid; a reader without it sees the code.
   Written as a leaf, its `code` is a param, for a diagram made from data.

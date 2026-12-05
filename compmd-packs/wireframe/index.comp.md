@@ -5,7 +5,7 @@ md:
       names: [wireframe]
   export:
     pack: "@comp-markdown/wireframe"
-    version: "0.4.0"
+    version: "0.4.1"
     names: [wireframe]
 ---
 
@@ -16,6 +16,7 @@ md:
 A source the language can't read shows its code, and the host reports its first mistake, with its line and column in the block.
 
 ```compmd component=wireframe signature
+keywords: [mockup, sketch, ui, screen, layout, design]
 doc: |
   Draws every ` ```wireframe ` block of the document: a screen written as an indented outline, one part per
   line, drawn as HTML and CSS in the page's colour scheme. A reader without it sees the code; `alt` says what the

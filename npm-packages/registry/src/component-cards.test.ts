@@ -42,6 +42,19 @@ const ODD: Entry = { name: "@kit/maps", version: "1.0.0", category: "maps", comp
 const NONE: Entry = { name: "@kit/misc", version: "1.0.0", components: [{ name: "thing", kind: "compmd", signature: signature() }] };
 
 describe("cardsOf", () => {
+  it("lists a component as its signature says, before the keys the built-ins' first entries had", () => {
+    const notes: Entry = {
+      name: "@kit/notes",
+      version: "1.0.0",
+      category: "text",
+      components: [
+        { name: "notes", kind: "compmd", category: "data", signature: { ...signature("Notes in the margin."), category: "layout", keywords: ["margin"] } },
+        { name: "note", kind: "compmd", signature: { ...signature("One note."), parent: "notes" } },
+      ],
+    };
+    expect(cardsOf(notes)).toEqual([expect.objectContaining({ name: "notes", group: "layout", parts: ["note"], keywords: ["margin"] })]);
+  });
+
   it("gives a card per component, its summary the doc's first line, its own picture else its pack's", () => {
     expect(cardsOf(CORE)[0]).toEqual({
       name: "grid",

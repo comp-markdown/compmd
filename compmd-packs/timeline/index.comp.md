@@ -30,6 +30,7 @@ All forty of them, restored.
 A quick timeline is a list, with no events: `::: timeline` around `- **1897**: the harbour wall is built.`, the list's markers on the line. The line is the timeline's start border, `{border-inline-start=subtle}` for a fainter one. It prints as it shows. In a plain Markdown reader, a timeline is its events' text, each date, title and text in order.
 
 ```compmd component=timeline {border-inline-start=strong padding-inline-start=m}
+keywords: [history, milestones, dates, events, chronology]
 doc: |
   Dates and what happened, along a line: a harbour's history in a post, a project's milestones, a trip day by
   day. Each `event` in it has a dot on the line; a list in it, with no events, is a quick timeline.
@@ -52,6 +53,7 @@ examples:
 ```
 
 ```compmd component=event {padding-block-end=m}
+parent: timeline
 doc: |
   One date on a `timeline`: a dot on the line, its date small and muted, a title, and what you write in it.
 params:

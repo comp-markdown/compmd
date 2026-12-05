@@ -96,6 +96,15 @@ pub struct Documentation {
     /// Its examples, in written order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub examples: Vec<SignatureExample>,
+    /// The component it is meaningful only inside, as `tab` is in `tabs`: a use outside one is W129.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    /// Its category, when it differs from its pack's: a label, as a pack's category is (the registry companion).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Words a search finds it by, besides its name and `doc`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
     /// Where each documentation key whose value has the wrong type is written, with what W127 says of it: the key
     /// is ignored.
     #[serde(skip)]
@@ -115,6 +124,26 @@ impl Signature {
         self.documentation
             .as_ref()
             .map_or(&[], |documentation| &documentation.examples)
+    }
+
+    /// The component it is meaningful only inside, as `tab` is in `tabs` (spec §7.3).
+    #[must_use]
+    pub fn parent(&self) -> Option<&str> {
+        self.documentation.as_ref()?.parent.as_deref()
+    }
+
+    /// Its category, when it differs from its pack's (spec §7.3).
+    #[must_use]
+    pub fn category(&self) -> Option<&str> {
+        self.documentation.as_ref()?.category.as_deref()
+    }
+
+    /// Words a search finds it by (spec §7.3).
+    #[must_use]
+    pub fn keywords(&self) -> &[String] {
+        self.documentation
+            .as_ref()
+            .map_or(&[], |documentation| &documentation.keywords)
     }
 
     /// Where each documentation key whose value has the wrong type is written, with what W127 says of it.

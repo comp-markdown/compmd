@@ -31,6 +31,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a 
 | `F015` | a slot line, `:: #name`, outside any container; it is ignored | move it into the container, or remove it |
 | `F007` | a container has the same named slot twice; the second one's content joins the first | merge the two parts under one slot line |
 | `F018` | a component that takes no body is written as a container, such as `::: mermaid` … `::: /mermaid`; the body shows after it, as ordinary content | write it as a leaf, `:: mermaid[…] {…}` |
+| `W129` | a component meant for inside another, such as `tab`, which belongs in `tabs`, or `event` in `timeline`, used outside it; it shows as it would anywhere, which is rarely what you meant | move it inside its parent: `::: tabs` around the `::: tab`s |
 | `W108` | a component line directly after a line of a paragraph; a plain Markdown viewer reads it as part of the paragraph | put a blank line before it |
 | `W116` | a line starting with `::` inside an HTML block, which makes it part of the HTML | put a blank line between the HTML and the component line |
 | `W107` | an inline component followed by a space, then braces: `:value[x] {of=(…)}`; the braces are shown as text | remove the space: `:value[x]{of=(…)}` |
@@ -88,7 +89,7 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a 
 | `W102` | a component in code that this app can't run: a `runtime` it doesn't have, such as `react@18`, any `runtime` on a `js` or `ts` fence, or an app that makes no web page; it shows its fallback | use a runtime the app has, or leave `runtime` out |
 | `F029` | a component in code that the document exports, without a signature fence, which the documents that import it need, since they may be shown where its code can't run | add a signature fence |
 | `W117` | a component in code that the document exports, without `runtime=` | add `runtime=`: `react@19`, `preact@10` or `svelte@5` |
-| `W127` | a definition's `doc`, a param's or a slot's `doc` that isn't text, such as `doc: [a, b]`, or `examples` that isn't a list of texts; it is left out of what an editor shows | write it as text, `doc: \|` and the lines under it for several, and each example as text in the list |
+| `W127` | a definition's `doc`, a param's or a slot's `doc` that isn't text, such as `doc: [a, b]`, `examples` or `keywords` that isn't a list of texts, a `parent` that isn't a name, or a `category` that isn't a label such as `history`; it is left out of what an editor and lists show | write it as text, `doc: \|` and the lines under it for several, each example or keyword as text in the list, and a category in lowercase words joined by `-` |
 
 ## Packs and imports
 

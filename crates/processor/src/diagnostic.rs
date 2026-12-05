@@ -144,6 +144,9 @@ named! {
         W127 = "W127",
         /// Values a host gave for a field of its object type that don't fit the field's type; they read as unset.
         W128 = "W128",
+        /// A use of a component whose signature names a `parent` outside a use of that parent; it renders as it would
+        /// anywhere.
+        W129 = "W129",
     }
 }
 

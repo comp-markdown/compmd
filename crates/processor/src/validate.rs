@@ -250,6 +250,9 @@ struct Checker<'r, 'd> {
     /// The areas of the box whose items are being checked, when its `grid-template-areas` is written literally, which
     /// `grid-area` names one of (F009).
     areas: Option<Rc<[String]>>,
+    /// The names, where they are defined, of the components whose uses hold the node being checked, for W129; `None`
+    /// in a definition's body, where only where the definition is used decides.
+    open: Option<Vec<&'r str>>,
     found: Checks,
     programs: &'d mut Programs,
 }
@@ -263,6 +266,7 @@ impl<'r, 'd> Checker<'r, 'd> {
             file: resolved.file(id),
             bound_by_hosts: HashSet::new(),
             areas: None,
+            open: Some(Vec::new()),
             found: Checks::default(),
             programs,
         }

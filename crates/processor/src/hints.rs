@@ -27,8 +27,8 @@ use crate::resolve::{Component, Document, Resolved};
 use crate::settings::Input;
 use crate::surrounding::{Surrounding, surrounding};
 use crate::tree::{
-    Declaration, DeclaredType, DefaultValue, ParamValue, Signature, SlotDeclaration, StringPart,
-    TypeName,
+    Declaration, DeclaredType, DefaultValue, Node, ParamValue, Signature, SlotDeclaration,
+    StringPart, TypeName,
 };
 use crate::validate::params::binds;
 use crate::validate::universal::Universal;
@@ -390,11 +390,63 @@ impl<'r> Place<'r> {
         })
     }
 
-    /// Every name the document can give a component, each with what implements it and its signature's `doc`.
+    /// The names, where they are defined, of the components whose uses hold the place, at any depth, in a default
+    /// slot or a named one. Found by the tree's nesting rather than by the containers' spans: a container still being
+    /// written has no closer yet, so its span is its opening line alone.
+    fn open_components(&self) -> Vec<String> {
+        let mut open = Vec::new();
+        self.path_to_caret(&self.document.root.children, &mut open);
+        open
+    }
+
+    /// Whether `nodes` hold the caret's line, with the components on the way to it pushed onto `open`.
+    fn path_to_caret(&self, nodes: &[Node], open: &mut Vec<String>) -> bool {
+        let line = self.line;
+        nodes.iter().any(|node| {
+            let Node::ComponentContainer(container) = node else {
+                let holds = node.position().is_some_and(|position| {
+                    position.start.line <= line && line <= position.end.line
+                });
+                return holds || self.path_to_caret(node.children(), open);
+            };
+            if container
+                .position
+                .is_some_and(|position| position.start.line == line)
+            {
+                return true;
+            }
+            let defined = self
+                .component(&container.name)
+                .map(|component| component.name.clone());
+            let pushed = defined.is_some();
+            open.extend(defined);
+            let inside = self.path_to_caret(&container.children, open)
+                || container
+                    .slots
+                    .iter()
+                    .any(|slot| self.path_to_caret(&slot.children, open));
+            if !inside && pushed {
+                open.pop();
+            }
+            inside
+        })
+    }
+
+    /// Every name the document can give a component here, each with what implements it and its signature's `doc`: a
+    /// component whose signature names a `parent` only inside a use of it (spec §7.3).
     fn component_names(&self) -> Vec<Completion> {
+        let open = self.open_components();
+        let fits = |component: &Component| {
+            component
+                .signature
+                .as_ref()
+                .and_then(Signature::parent)
+                .is_none_or(|parent| open.iter().any(|name| name == parent))
+        };
         self.document
             .names
             .components()
+            .filter(|(_, id)| fits(self.resolved.component(*id)))
             .map(|(name, id)| {
                 let component = self.resolved.component(id);
                 Completion {

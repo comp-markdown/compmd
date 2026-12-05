@@ -37,15 +37,27 @@ export interface EntryComponent {
   name: string;
   kind: "compmd" | "code" | "host";
   language?: string;
-  signature: { params: DeclaredParam[]; doc?: string; renders?: string[] };
-  /**
-   * CompMD's own index's keys, the built-ins' for now: the component's category when it differs from its pack's; the
-   * component it is meaningful only inside; words a search finds it by.
-   */
+  /** As the parse tree writes it (spec §12.1), with how tools list the component when it says (spec §7.3). */
+  signature: { params: DeclaredParam[]; doc?: string; renders?: string[] } & Listing;
+  /** The same, in the entries CompMD's own index wrote for the built-ins before signatures gave them; entries never change. */
   category?: string;
   parent?: string;
   keywords?: string[];
 }
+
+/** How tools list a component (spec §7.3): the component it is meaningful only inside, its category, words a search finds it by. */
+export interface Listing {
+  parent?: string;
+  category?: string;
+  keywords?: string[];
+}
+
+/** How `component`'s signature lists it, else what its entry says, for one written before signatures gave it. */
+const listingOf = (component: EntryComponent): { [Key in keyof Listing]-?: Listing[Key] | undefined } => ({
+  parent: component.signature.parent ?? component.parent,
+  category: component.signature.category ?? component.category,
+  keywords: component.signature.keywords ?? component.keywords,
+});
 
 /** An entry: what the index says of one version of one pack (section 6.4). */
 export interface Entry {
@@ -95,8 +107,9 @@ export function cardsOf(entry: Entry): ComponentCard[] {
   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
   const packKeywords = (entry.keywords ?? []).filter((keyword) => !EVERY_PACK.has(keyword));
   return entry.components
-    .filter((component) => component.parent === undefined)
+    .filter((component) => listingOf(component).parent === undefined)
     .map((component) => {
+      const listing = listingOf(component);
       const summary = component.signature.doc?.split("\n")[0]?.trim();
       const picture = entry.previews?.[component.name] ?? entry.preview;
       return {
@@ -104,10 +117,10 @@ export function cardsOf(entry: Entry): ComponentCard[] {
         ...(summary ? { summary } : {}),
         pack: entry.name,
         version: entry.version,
-        group: [component.category, entry.category].find(isCategory) ?? "other",
+        group: [listing.category, entry.category].find(isCategory) ?? "other",
         ...(picture === undefined ? {} : { picture: under(picture) }),
-        parts: entry.components.filter((part) => part.parent === component.name).map((part) => part.name),
-        keywords: [...new Set([...(component.keywords ?? []), ...packKeywords])],
+        parts: entry.components.filter((part) => listingOf(part).parent === component.name).map((part) => part.name),
+        keywords: [...new Set([...(listing.keywords ?? []), ...packKeywords])],
       };
     });
 }

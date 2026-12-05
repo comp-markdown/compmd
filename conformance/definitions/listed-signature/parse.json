@@ -1,0 +1,19 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentSignature",
+      "params": [],
+      "name": "event",
+      "signature": {
+        "params": [],
+        "slots": ["default"],
+        "headings": "relative",
+        "doc": "One date on a timeline.",
+        "parent": "timeline",
+        "category": "history",
+        "keywords": ["date", "milestone"]
+      }
+    }
+  ]
+}
