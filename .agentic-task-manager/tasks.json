@@ -7740,7 +7740,7 @@
       "description": "Item 13 of [the first list](docs/first-components.md#:~:text=The%20other%20text%2Dto%2Ddiagram%20language): a code renderer for ` ```dot `, wrapping `@viz-js/viz` (MIT, 486 KB, WebAssembly), strict, no network, as the Mermaid pack is for Mermaid. Its own pack, `@comp-markdown/graphviz` in `compmd-packs/graphviz/` ([decision 10](docs/first-components.md#:~:text=One%20pack%20per%20component)).\n\n## Do\n- **The frames compile WebAssembly again** ([decision 11](docs/first-components.md#:~:text=The%20frames%20compile%20WebAssembly%20again)): `'wasm-unsafe-eval'` back in both frame documents' policies (`npm-packages/sandbox/src/build/policy.ts` and its test), the strict frame's browser test turned back to compiling WebAssembly that reaches nothing (`test/strict.test.ts`), and [WebAssembly in the frames](docs/webassembly-in-the-frames.md)'s status. `jq` (CMD-326) relies on it too.\n- The pack with CMD-9's command, `alt` required as Mermaid's, the scheme followed, a demo, tests in Chrome and WebKit.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7751,7 +7751,7 @@
         "npm-packages/sandbox/test/strict.test.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T06:38:16Z",
+      "updated_at": "2026-12-05T07:50:33Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 324,
@@ -7763,7 +7763,24 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T06:38:16Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "8f93b064fcf0b30f788733f666c76e5f8db453fe",
+      "code_reviews": [
+        {
+          "id": "01a2452e-eff2-76c8-87f7-41d37b7e733d",
+          "ref": "CR-322"
+        }
+      ],
+      "review_requested_at": "2026-12-05T07:50:33Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T07:50:33Z",
+          "kind": "review",
+          "text": "CR-322: The graphviz pack, and WebAssembly in the frames again",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d4c23094f6",
@@ -22108,7 +22125,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1B, for this sprint.\n\n## Change\n\n- **The companion, section 6.3** (the maintainer's go on the wording), and `spec/schemas/index-v1/packs.schema.json`: each listed pack gains `componentSummaries`, one per component of its newest version, `{name, summary, preview?}`: `summary` the first line of its signature's `doc`, `preview` its picture's path under the root when it has one. Additive, so format 1 holds; a changelog entry.\n- **The builder** (`comp-markdown/index`, `builder/lists.ts`) writes it.\n- **The Components page** reads the cards from `packs.json` alone, no longer each pack's entry (what the per-component cards task does now).\n\n## Tests\n\nThe builder's `lists` tests; the page's tests on a fixture `packs.json` with summaries.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -22117,7 +22134,7 @@
         "website/components/src/PackList.svelte"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-05T06:00:56Z",
+      "updated_at": "2026-12-05T07:51:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22135,7 +22152,14 @@
           "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-05T07:50:37Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "CR-284 decided `{name, summary, preview?}` per component. Since CR-286 a card also needs the component’s `category`, its parts (`parent`) and `keywords`, which come from index-only keys on entries. For the page to read `packs.json` alone, should each summary also carry `category?`, `parts?` and `keywords?`, with the companion defining them on entries too? Or keep the decided shape, and the page still reads entries for those?"
+      ],
+      "blocked_at": "2026-12-05T07:51:05Z"
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
@@ -22150,7 +22174,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 2, for every pack (the built-ins have theirs from CMD-506).\n\n## Change\n\n- **The companion, section 2** (the maintainer's go on the wording): `compmd.previews`, a map from a component the pack exports to an image in the pack, PNG, WebP or JPEG within 200 KB, as `compmd.preview`; section 6.4, the entry's `previews`, served as section 6.5 says; the schema and a changelog entry.\n- **`compmd-pack build`'s check** validates it; **the builder** copies each picture into the entry, leaving out one that fails, with a note.\n- **The take-previews script** (`tools/packs/take-previews.ts`) takes one per component, from its first example in the demo; our packs with several components (timeline's `timeline` and `event`) name them.\n- **The Components page** shows a component's own picture.\n\n## Tests\n\nThe pack check's, the builder's and the script's tests; the page's.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -22158,7 +22182,7 @@
         "tools/packs/take-previews.ts"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-05T06:00:56Z",
+      "updated_at": "2026-12-05T07:51:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22176,7 +22200,9 @@
           "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-05T07:51:07Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2381e-c8ea-7718-85d8-57ffdef75053",

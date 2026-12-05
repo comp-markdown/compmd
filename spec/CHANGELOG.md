@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
+### Unreleased
+
+- **A picture per component (companion, *A registry pack*, §6.4, §6.5, §6.7).** A pack's `compmd` object may name `previews`, a map from a component it exports to an image of what that component draws, each under the rules of its `preview` (PNG, WebP or JPEG, at most 200 KB, shown at 16:9), for lists that show a card per component; a list shows a component's own picture, else the pack's. An entry gains `previews`, served as its other files are, keeping only the pictures within those rules and only the components it lists. Before, a pack of several components had one picture for all of them. Not breaking: no document or host changes, and a client ignores the key it doesn't know.
+
 ### 1.0-draft.27, 2026-12-02
 
 - **A component that throws later (§7.4, §10.2).** An error a host-language component throws after `mount` or `update` returned (in an observer, a timer, a promise nothing handles) is W118 too, when the processor can tell which component threw, as one that runs each component in a frame of its own can: reported once for each message until the next `update`, with the component's drawing kept, since only the component knows what the error broke. Before, the spec said nothing of it, so such an error reached only the browser's console, and a document's author never saw it. Not breaking: no document changes, and a component that can't draw what it was given still calls `fail`.

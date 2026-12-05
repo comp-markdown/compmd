@@ -23,6 +23,7 @@ A registry pack is a CompMD pack as spec §6.4 says: an npm package whose `packa
 - **Its category** MAY be given, for registries, sites and editors that list packs: `"compmd": { "document": "index.comp.md", "category": "data" }`, one of `text`, `layout`, `media`, `data`, `diagrams`, `music`, `embeds` and `other`. It never changes how a document renders, and a processor ignores it. A tool that finds another value lists the pack under `other`.
 - **Its demo** MAY be named, for sites, playgrounds and editors that show packs: `"compmd": { "document": "index.comp.md", "demo": "demo.comp.md" }`. It is a CompMD document of the pack that shows its components, each use with its source, importing the pack by its name as any document does. The files it reads (data, documents it imports) are files of the pack beside it. It never changes how a document renders, and a processor ignores it.
 - **Its picture** MAY be named, for lists of packs: `"compmd": { "document": "index.comp.md", "preview": "preview.png" }`. It is an image file of the pack, PNG, WebP or JPEG, of at most 200 KB, shown at an aspect ratio of 16:9, of what its components draw. A tool that finds another kind of file, or a larger one, shows none.
+- **Its components' pictures** MAY be named, for lists of components: `"compmd": { "document": "index.comp.md", "previews": { "timeline": "previews/timeline.png", "event": "previews/event.png" } }`, a map from a component its document exports to an image file of the pack, each as its picture is (PNG, WebP or JPEG, at most 200 KB, 16:9), of what that component draws. A list of components shows a component's own picture, else the pack's. A tool shows none for a name the pack doesn't export, or for a file that isn't such an image.
 - **Each built module SHOULD be one file**, with no relative imports, so it loads where it is passed as text (spec §6.4). Its imports are only its binding's runtime and the libraries its pack names in `peerDependencies` (spec §7.6); every other library it uses is bundled in. A pack whose modules import files of their own is still a pack, but a host that can't load them renders those components' fallbacks with W121.
 - **Its `dependencies` are never installed** by a host. What its components use is bundled into their modules, and the packs it imports are its document's `md.import`, which the host resolves (section 3). `dependencies` MAY still list what its build used.
 - **Its `files`** SHOULD leave out what a host never reads (sources, tests), so its tarball is small. A host reads only `package.json`, the pack's documents and the files they import.
@@ -119,11 +120,12 @@ An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says co
 | `readme` | its `README.md`, as Markdown, when it has one |
 | `demo` | `{path, files}`: its demo's path, and every file the demo reads (data, the documents it imports), each a path in the pack, the demo's own first; the files are served as section 6.5 says |
 | `preview` | its picture's path in the pack, served as section 6.5 says |
+| `previews` | its components' pictures: each component's name to its picture's path in the pack, served as section 6.5 says |
 | `withdrawn` | `{reason, at}`, when the version is withdrawn (section 6.6) |
 
 ### 6.5 A version's files
 
-The files an entry's `demo` and `preview` name are served at `packs/<scope>/<name>/<version>/<path>`, byte for byte as the version's tarball has them, checked against its `integrity`. They are documents, data and an image, never code. A demo imports its pack by name, as any document does: a client that shows it fetches the pack from a registry, as a host fetches any registry pack (section 3), and renders the demo with its files as the document's own.
+The files an entry's `demo`, `preview` and `previews` name are served at `packs/<scope>/<name>/<version>/<path>`, byte for byte as the version's tarball has them, checked against its `integrity`. They are documents, data and an image, never code. A demo imports its pack by name, as any document does: a client that shows it fetches the pack from a registry, as a host fetches any registry pack (section 3), and renders the demo with its files as the document's own.
 
 ### 6.6 What never changes, and withdrawal
 
@@ -137,7 +139,7 @@ What follows is how an index stays truthful; how packs come to be listed (a revi
 
 - **The builder SHOULD run no pack code.** It reads a version's files and processes its documents, as a processor validates a document, which runs no component. What an entry says of a component is what its signature says.
 - **It checks what it reads**, as a host does (section 3): a tarball against its registry's `integrity`, before reading any file of it, and its size against the cap a host applies (spec §6.4); a version that fails either has no entry. So does a version whose document has an F diagnostic (spec §10): an index describes packs a host can load.
-- **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (section 2); otherwise the entry has no `preview`.
+- **A picture** is kept only when it is a PNG, WebP or JPEG file of at most 200 KB (section 2); otherwise the entry has no `preview`. The same holds for each of `previews`, which also keeps only the components the entry lists.
 - **Listing grants no trust.** An index says what a pack is and that it is described truthfully. A host runs a listed pack's code at the level its own configuration gives (spec §15), strict by default, as any registry pack's.
 
 ### 6.8 What a client does

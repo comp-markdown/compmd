@@ -62,7 +62,7 @@ export interface Entry {
   readme?: string;
   demo?: { path: string; files: string[] };
   preview?: string;
-  /** A picture of each component by its name, a path in the pack: CompMD's own index gives them for the built-ins. */
+  /** A picture of each component by its name, a path in the pack (section 6.4). */
   previews?: Record<string, string>;
 }
 

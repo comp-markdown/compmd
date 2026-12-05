@@ -115,7 +115,9 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
     pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9. It is versioned with the pack, so it shows the version it
     describes and changes when the author publishes, without coming back to the index; the reviewer sees it at listing,
     with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
-    fails is left out, with a line in the report. The builder copies the demo and those files
+    fails is left out, with a line in the report. A pack of several components may name one for each too,
+    `"previews": {"timeline": "previews/timeline.png"}` (decided in CR-284), which a list of components shows on that
+    component's card, under the same rules. The builder copies the demo and those files
     into the index (they are data and documents, not code), so a client can show it with the pack fetched from npm, and
     a playground can open it. A pack without one has examples only (its signatures' `examples`).
 

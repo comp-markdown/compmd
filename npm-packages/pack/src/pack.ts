@@ -15,10 +15,10 @@ export interface Manifest {
   name: string;
   version: string;
   /**
-   * The pack's document, or an object: its `document`, `languages`, `category`, `demo` and `preview`, or a library
-   * pack's `library` (spec §6.4, the registry companion).
+   * The pack's document, or an object: its `document`, `languages`, `category`, `demo`, `preview` and `previews`, or
+   * a library pack's `library` (spec §6.4, the registry companion).
    */
-  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; library?: string };
+  compmd?: string | { document?: string; languages?: unknown; category?: unknown; demo?: unknown; preview?: unknown; previews?: unknown; library?: string };
   files?: string[];
   peerDependencies?: Record<string, string>;
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { describe, it } from "node:test";
-import { packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip, sectionsOf } from "./take-previews.ts";
+import { examplesOf, firstExamples, namedPreviews, packsToTake, PREVIEW_HEIGHT, PREVIEW_WIDTH, previewClip, sectionsOf } from "./take-previews.ts";
 
 describe("the packs' pictures", () => {
   it("are taken of every pack, or of those named", () => {
@@ -19,5 +20,44 @@ describe("the packs' pictures", () => {
 
   it("of a built-in, one per component, each its demo's section headed by the component's name", () => {
     assert.deepEqual(sectionsOf("Intro.\n\n# box\n\nA box.\n\n## Not one\n\n# select-input\n\n# A heading of words\n"), ["box", "select-input"]);
+  });
+
+  it("of a pack's component, its first example in the demo", () => {
+    const demo = [
+      "````compmd {render=both}",
+      "::: timeline",
+      "- **1897**: the wall.",
+      "::: /timeline",
+      "````",
+      "",
+      "```compmd",
+      "::: event {date=1}",
+      "```",
+      "",
+      "````compmd {render=both}",
+      "::: timeline",
+      "::: event {date=1897}",
+      "Built.",
+      "::: /event",
+      "::: /timeline",
+      "````",
+      "",
+      "````compmd {render=both}",
+      ":event-card[A leaf]",
+      "````",
+    ].join("\n");
+    assert.equal(examplesOf(demo).length, 3);
+    assert.deepEqual(firstExamples(demo, ["timeline", "event", "event-card", "badge"]), [
+      ["timeline", 0],
+      ["event", 1],
+      ["event-card", 2],
+    ]);
+  });
+
+  it("of a pack's components, those its `compmd.previews` names", () => {
+    assert.deepEqual(namedPreviews(join(import.meta.dirname, "../../compmd-packs/timeline")), [
+      ["timeline", "previews/timeline.png"],
+      ["event", "previews/event.png"],
+    ]);
   });
 });

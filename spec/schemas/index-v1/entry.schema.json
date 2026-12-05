@@ -45,6 +45,7 @@
       }
     },
     "preview": { "type": "string" },
+    "previews": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Each component's picture, by its name: a path in the pack." },
     "withdrawn": {
       "type": "object",
       "required": ["reason", "at"],

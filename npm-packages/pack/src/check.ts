@@ -40,6 +40,13 @@ function exportedVersion(text: string): unknown {
   return (mdOf(text).export as { version?: unknown } | undefined)?.version;
 }
 
+/** The component names a pack's document exports: its `export.names`, or `*` for every one. */
+function exportedNames(text: string): readonly string[] | "*" {
+  const names = (mdOf(text).export as { names?: unknown } | undefined)?.names;
+  if (names === "*") return "*";
+  return Array.isArray(names) ? names.filter((name): name is string => typeof name === "string") : [];
+}
+
 /** A licence's file name: `LICENSE`, `LICENCE`, `OFL`, `COPYING`, with any extension. */
 const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
 
@@ -91,7 +98,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
       else if (!published.has(path)) problems.push(`${pack.document} ${says}, which package.json's \`files\` doesn't publish`);
     }
     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
-    problems.push(...showcaseProblems(dir, manifest, published));
+    problems.push(...showcaseProblems(dir, manifest, published, exportedNames(text)));
     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
     if (category !== undefined && !isPackCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give one of ${PACK_CATEGORIES.join(", ")}`);
     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;

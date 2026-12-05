@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/timeline",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A CompMD pack: timeline, dates and what happened along a line, written as a list. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "timeline"],
   "homepage": "https://compmd.dev/",
@@ -13,8 +13,14 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
-  "files": ["index.comp.md", "README.md", "demo.comp.md", "milestones.yaml", "preview.png"],
+  "compmd": {
+    "document": "./index.comp.md",
+    "category": "layout",
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png",
+    "previews": { "timeline": "./previews/timeline.png", "event": "./previews/event.png" }
+  },
+  "files": ["index.comp.md", "README.md", "demo.comp.md", "milestones.yaml", "preview.png", "previews"],
   "scripts": {
     "build": "compmd-pack build",
     "dev": "compmd-pack dev",
