@@ -35,13 +35,13 @@ fn previews() -> Option<Result<PreviewFiles, String>> {
 
 /// The pages the server opened in a browser, each with the browser named, which a test's server records in place of
 /// starting one.
-type Opened = Arc<Mutex<Vec<(String, Option<String>)>>>;
+type OpenedPages = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
 /// A client: its side of the connection, the server's thread, and the pages it opened.
 struct Client {
     connection: Connection,
     server: JoinHandle<Result<(), ServerError>>,
-    opened: Opened,
+    opened: OpenedPages,
 }
 
 impl Client {
@@ -62,7 +62,7 @@ impl Client {
     /// server's answer.
     fn start_own(params: Value, cache: PathBuf, own: String) -> (Self, Value) {
         let (server_side, connection) = Connection::memory();
-        let opened = Opened::default();
+        let opened = OpenedPages::default();
         let recorded = Arc::clone(&opened);
         let server = thread::spawn(move || {
             let open: Opener = Box::new(move |url, browser| {

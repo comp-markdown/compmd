@@ -9,11 +9,11 @@ use std::fs;
 use compmd::hints::Defined;
 use lsp_types::{Location, Position, Range, Uri};
 
-use super::Asked;
+use super::RequestContext;
 
 /// Where `defined` is, as LSP's location: in the asked document, or in the file it names; `None` for a file that isn't
 /// on the disk.
-pub(crate) fn location(defined: &Defined, asked: &Asked) -> Option<Location> {
+pub(crate) fn location(defined: &Defined, asked: &RequestContext) -> Option<Location> {
     let (uri, text) = match &defined.file {
         None => (asked.uri.clone(), asked.text.to_owned()),
         Some(file) => {

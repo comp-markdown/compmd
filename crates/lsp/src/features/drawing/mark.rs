@@ -13,7 +13,7 @@ use super::primitive::Primitive;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct Mark {
     #[serde(flatten)]
-    pub(crate) drawn: Drawn,
+    pub(crate) drawn: MarkDrawing,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) reveal: Option<LineSpan>,
 }
@@ -21,7 +21,7 @@ pub(crate) struct Mark {
 /// What a mark draws: one of the seven primitives.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
-pub(crate) enum Drawn {
+pub(crate) enum MarkDrawing {
     /// `range` not shown; a range from a line's start to the next line's start hides the whole line.
     Hide { range: Range },
     /// `range` shown as `text`.
@@ -82,7 +82,7 @@ impl Segment {
     }
 }
 
-impl Drawn {
+impl MarkDrawing {
     /// The primitive it is.
     pub(crate) const fn primitive(&self) -> Primitive {
         match self {
@@ -150,7 +150,7 @@ mod tests {
             end: at(1, 2),
         };
         let replace = Mark {
-            drawn: Drawn::Replace {
+            drawn: MarkDrawing::Replace {
                 range,
                 text: "◎".into(),
                 style: "compmd.heading.2".into(),
@@ -162,7 +162,7 @@ mod tests {
             json!({ "kind": "replace", "range": { "start": { "line": 1, "character": 0 }, "end": { "line": 1, "character": 2 } }, "text": "◎", "style": "compmd.heading.2", "reveal": { "first": 1, "last": 1 } })
         );
         let style = Mark {
-            drawn: Drawn::Style {
+            drawn: MarkDrawing::Style {
                 range,
                 style: "compmd.code".into(),
                 whole_line: true,
@@ -173,7 +173,7 @@ mod tests {
             serde_json::to_value(&style).expect("JSON"),
             json!({ "kind": "style", "range": { "start": { "line": 1, "character": 0 }, "end": { "line": 1, "character": 2 } }, "style": "compmd.code", "wholeLine": true })
         );
-        let line = Drawn::Line {
+        let line = MarkDrawing::Line {
             line: 4,
             above: true,
             segments: vec![Segment::new("rust", "compmd.code.language")],
@@ -192,27 +192,27 @@ mod tests {
             end: at(3, 0),
         };
         let marks = [
-            Drawn::Hide { range },
-            Drawn::Insert {
+            MarkDrawing::Hide { range },
+            MarkDrawing::Insert {
                 position: at(5, 2),
                 text: "◎ ".into(),
                 style: "s".into(),
             },
-            Drawn::Line {
+            MarkDrawing::Line {
                 line: 6,
                 above: false,
                 segments: Vec::new(),
                 fill: None,
             },
-            Drawn::Prefix {
+            MarkDrawing::Prefix {
                 lines: LineSpan::of(7, 9),
                 text: "│ ".into(),
                 style: "s".into(),
             },
         ];
-        let starts: Vec<Position> = marks.iter().map(Drawn::start).collect();
+        let starts: Vec<Position> = marks.iter().map(MarkDrawing::start).collect();
         assert_eq!(starts, [at(2, 1), at(5, 2), at(6, 0), at(7, 0)]);
-        let lines: Vec<LineSpan> = marks.iter().map(Drawn::lines).collect();
+        let lines: Vec<LineSpan> = marks.iter().map(MarkDrawing::lines).collect();
         assert_eq!(
             lines,
             [
@@ -222,7 +222,7 @@ mod tests {
                 LineSpan::of(7, 9)
             ]
         );
-        let primitives: Vec<Primitive> = marks.iter().map(Drawn::primitive).collect();
+        let primitives: Vec<Primitive> = marks.iter().map(MarkDrawing::primitive).collect();
         assert_eq!(
             primitives,
             [

@@ -15,10 +15,10 @@ use compmd::tree::{Node, Root};
 use lsp_types::{Position, Range, TextEdit};
 use serde_json::{Map, Value};
 
-use super::Asked;
+use super::RequestContext;
 use crate::encoding::Encoding;
 use comments::Comments;
-pub(crate) use toml_writer::Unwritable;
+pub(crate) use toml_writer::UnwritableValue;
 
 /// A document's frontmatter, as written, with its comments and where it is.
 pub(crate) struct Frontmatter {
@@ -36,7 +36,7 @@ pub(crate) struct Frontmatter {
 impl Frontmatter {
     /// The frontmatter of the document `asked` is about; `None` when it has none, or one that isn't a mapping or
     /// doesn't read.
-    pub(super) fn of(asked: &Asked) -> Option<Self> {
+    pub(super) fn of(asked: &RequestContext) -> Option<Self> {
         Self::of_text(asked.text, asked.processor?.tree(), asked.encoding)
     }
 
@@ -96,7 +96,7 @@ impl Frontmatter {
         &self,
         syntax: Syntax,
         value: &Map<String, Value>,
-    ) -> Result<TextEdit, Unwritable> {
+    ) -> Result<TextEdit, UnwritableValue> {
         let (fence, text) = match syntax {
             Syntax::Yaml => ("---", yaml_writer::write(value, &self.comments)),
             Syntax::Toml => ("+++", toml_writer::write(value, &self.comments)?),

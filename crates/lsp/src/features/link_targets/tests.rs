@@ -30,7 +30,7 @@ fn place(location: &Location) -> (String, u32) {
     (file, location.range.start.line)
 }
 
-fn in_project<R>(name: &str, answer: impl FnOnce(&crate::features::Asked) -> R) -> R {
+fn in_project<R>(name: &str, answer: impl FnOnce(&crate::features::RequestContext) -> R) -> R {
     asking_in_project(
         &project_folder(name),
         &[
@@ -81,7 +81,7 @@ fn without_an_index_a_document_reaches_its_own_headings_and_the_files_on_the_dis
     let uri = super::uri_of(&root.join("notes.md")).expect("a URI");
     let places = crate::places::Places::default();
     let path = root.join("notes.md");
-    let asked = crate::features::Asked {
+    let asked = crate::features::RequestContext {
         processor: Some(&processor),
         uri: &uri,
         plain_markdown_file: true,

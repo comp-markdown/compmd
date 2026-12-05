@@ -58,12 +58,12 @@ impl Reads {
 }
 
 /// `T`, a processor's files or packs, recording what is read of it in `reads`.
-pub(crate) struct Recorded<T> {
+pub(crate) struct ReadRecorder<T> {
     inner: T,
     reads: Rc<RefCell<Reads>>,
 }
 
-impl<T> Recorded<T> {
+impl<T> ReadRecorder<T> {
     /// `inner`, recorded into `reads`.
     pub(crate) fn new(inner: T, reads: &Rc<RefCell<Reads>>) -> Self {
         Self {
@@ -73,7 +73,7 @@ impl<T> Recorded<T> {
     }
 }
 
-impl<T: Files> Files for Recorded<T> {
+impl<T: Files> Files for ReadRecorder<T> {
     fn file(&self, path: &str) -> Option<String> {
         let text = self.inner.file(path)?;
         self.reads
@@ -84,7 +84,7 @@ impl<T: Files> Files for Recorded<T> {
     }
 }
 
-impl<T: Packs> Packs for Recorded<T> {
+impl<T: Packs> Packs for ReadRecorder<T> {
     fn releases(&self, pack: &PackName) -> Vec<Release> {
         let releases = self.inner.releases(pack);
         let mut reads = self.reads.borrow_mut();
@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn the_files_and_the_pack_files_read_are_recorded() {
         let reads = Rc::new(RefCell::new(Reads::default()));
-        let files = Recorded::new(
+        let files = ReadRecorder::new(
             HashMap::from([("tide.csv".to_owned(), "level\n2\n".to_owned())]),
             &reads,
         );
@@ -143,7 +143,7 @@ mod tests {
             "files": { "package.json": "{}", "index.comp.md": "# Notes", "unread.md": "x" }
         }))
         .expect("a release");
-        let packs = Recorded::new(
+        let packs = ReadRecorder::new(
             HashMap::from([("@kit/notes".to_owned(), vec![release])]),
             &reads,
         );

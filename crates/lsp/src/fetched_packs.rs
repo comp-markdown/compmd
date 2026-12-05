@@ -12,12 +12,12 @@ use compmd_host::pack::PackName;
 use compmd_host::registry::{Needed, Problem, Resolved};
 
 /// The releases fetched, by pack, with the packs on their way.
-type Held = WithPending<HashMap<String, Vec<LoadedRelease>>>;
+type FetchedReleases = WithPending<HashMap<String, Vec<LoadedRelease>>>;
 
 /// A document's registry packs.
 #[derive(Default)]
 pub(crate) struct FetchedPacks {
-    held: Rc<Held>,
+    held: Rc<FetchedReleases>,
     /// How many asks are on their way for each pack.
     on_their_way: HashMap<String, usize>,
     refused: BTreeMap<PackName, String>,

@@ -9,13 +9,13 @@ use lsp_types::{
     MarkupKind, Range, TextEdit,
 };
 
-use super::{Asked, import_edit, markdown};
+use super::{RequestContext, import_edit, markdown};
 use crate::pack_components::PackComponent;
 
 /// The completions of `hint`, in the document `asked` is about; on a component's name, with the components the
 /// project's packs and the suggested ones export that it can't name yet, and on a code block's language, with the
 /// languages their code renderers render that none the document names does, each importing its pack.
-pub(crate) fn completions(hint: &PositionalHint, asked: &Asked) -> Vec<CompletionItem> {
+pub(crate) fn completions(hint: &PositionalHint, asked: &RequestContext) -> Vec<CompletionItem> {
     let range = asked.encoding.range(asked.text, &hint.range);
     let mut items = hinted(hint, range);
     let offered = |label: &str| {
@@ -56,7 +56,7 @@ fn importing(
     label: &str,
     component: &PackComponent,
     hint: &PositionalHint,
-    asked: &Asked,
+    asked: &RequestContext,
     range: Range,
 ) -> Option<CompletionItem> {
     let processor = asked.processor?;

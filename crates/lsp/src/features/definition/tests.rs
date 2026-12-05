@@ -18,7 +18,7 @@ fn uri_of(path: &Path) -> Uri {
 /// `defined` asked from the document `a.comp.md` in `root`, whose text is `text`.
 fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
     let (uri, places) = (uri_of(&root.join("a.comp.md")), Places::new(root, []));
-    let asked = Asked {
+    let asked = RequestContext {
         processor: None,
         uri: &uri,
         plain_markdown_file: false,

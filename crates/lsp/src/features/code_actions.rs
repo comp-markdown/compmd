@@ -28,7 +28,7 @@ use compmd::diagnostic::Diagnostic;
 use compmd::processor::Expanded;
 use lsp_types::{CodeAction, CodeActionKind, Range, TextEdit, WorkspaceEdit};
 
-use super::Asked;
+use super::RequestContext;
 use crate::diagnostics::lsp_diagnostic;
 
 /// The kinds of the actions the server offers.
@@ -50,7 +50,7 @@ pub(crate) fn kinds() -> Vec<CodeActionKind> {
 pub(crate) fn code_actions(
     range: Range,
     only: Option<&[CodeActionKind]>,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Vec<CodeAction> {
     let plain = asked.plain_markdown_file
         && asked
@@ -71,7 +71,7 @@ pub(crate) fn code_actions(
 }
 
 /// The actions at `range` of a CompMD document.
-fn compmd_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
+fn compmd_actions(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     let mut actions = diagnostic_fixes::fixes(range, asked);
     actions.extend(registry_fix::fixes(range, asked));
     actions.extend(pack_imports::imports(range, asked));
@@ -106,7 +106,7 @@ fn asked_for(action: &CodeAction, only: &[CodeActionKind]) -> bool {
 
 /// The diagnostics of the document itself (not of one it imports) that meet `range`: their own range, or the text
 /// their fix replaces, which a diagnostic at a point (a name's start) is about.
-fn diagnostics_at<'a>(range: Range, asked: &'a Asked) -> impl Iterator<Item = &'a Diagnostic> + 'a {
+fn diagnostics_at<'a>(range: Range, asked: &'a RequestContext) -> impl Iterator<Item = &'a Diagnostic> + 'a {
     let meets = move |at: &compmd::diagnostic::Range| {
         let at = asked.encoding.range(asked.text, at);
         at.start <= range.end && range.start <= at.end
@@ -122,7 +122,7 @@ fn diagnostics_at<'a>(range: Range, asked: &'a Asked) -> impl Iterator<Item = &'
 }
 
 /// A quick fix titled `title`, fixing `diagnostic` with `edit`.
-fn quick_fix(title: String, diagnostic: &Diagnostic, edit: TextEdit, asked: &Asked) -> CodeAction {
+fn quick_fix(title: String, diagnostic: &Diagnostic, edit: TextEdit, asked: &RequestContext) -> CodeAction {
     CodeAction {
         title,
         kind: Some(CodeActionKind::QUICKFIX),
@@ -138,7 +138,7 @@ fn quick_fix(title: String, diagnostic: &Diagnostic, edit: TextEdit, asked: &Ask
 }
 
 /// The workspace edit that makes `edits` to the document `asked` is about.
-fn editing(asked: &Asked, edits: Vec<TextEdit>) -> WorkspaceEdit {
+fn editing(asked: &RequestContext, edits: Vec<TextEdit>) -> WorkspaceEdit {
     WorkspaceEdit {
         changes: Some(HashMap::from([(asked.uri.clone(), edits)])),
         ..WorkspaceEdit::default()

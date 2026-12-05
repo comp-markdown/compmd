@@ -8,7 +8,7 @@ use compmd::processor::Expanded;
 use compmd::{Ambient, Processor};
 use lsp_types::Uri;
 
-use super::Asked;
+use super::RequestContext;
 use crate::encoding::Encoding;
 use crate::pack_components::PackComponent;
 use crate::places::Places;
@@ -46,7 +46,7 @@ pub(crate) fn asking<R>(
     text: &str,
     processor: &Processor<Expanded>,
     components: &[PackComponent],
-    answer: impl FnOnce(&Asked) -> R,
+    answer: impl FnOnce(&RequestContext) -> R,
 ) -> R {
     asking_file("a.comp.md", text, processor, components, answer)
 }
@@ -57,12 +57,12 @@ pub(crate) fn asking_file<R>(
     text: &str,
     processor: &Processor<Expanded>,
     components: &[PackComponent],
-    answer: impl FnOnce(&Asked) -> R,
+    answer: impl FnOnce(&RequestContext) -> R,
 ) -> R {
     let uri: Uri = format!("file:///site/{name}").parse().expect("a URI");
     let path = Path::new("/site").join(name);
     let places = Places::default();
-    answer(&Asked {
+    answer(&RequestContext {
         processor: Some(processor),
         uri: &uri,
         plain_markdown_file: is_plain_markdown_file(Path::new(name)),
@@ -85,7 +85,7 @@ pub(crate) fn asking_in_project<R>(
     root: &Path,
     files: &[(&str, &str)],
     (name, text): (&str, &str),
-    answer: impl FnOnce(&Asked) -> R,
+    answer: impl FnOnce(&RequestContext) -> R,
 ) -> R {
     let _ = std::fs::remove_dir_all(root);
     for (file, content) in files.iter().chain([&(name, text)]) {
@@ -104,7 +104,7 @@ pub(crate) fn asking_in_project<R>(
     let processor = processed_file(name, text);
     let uri = crate::features::link_targets::uri_of(&path).expect("a URI");
     let places = Places::default();
-    answer(&Asked {
+    answer(&RequestContext {
         processor: Some(&processor),
         uri: &uri,
         plain_markdown_file: is_plain_markdown_file(&path),

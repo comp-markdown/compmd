@@ -5,13 +5,13 @@ use lsp_types::{CodeAction, CodeActionKind};
 use serde_json::{Map, Value};
 
 use super::frontmatter::Frontmatter;
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 
 /// The kind of the action.
 pub(crate) const KIND: &str = "source.organizeFrontmatter.compmd";
 
 /// The action that puts the frontmatter's keys in order, when they aren't in order yet.
-pub(super) fn organize(asked: &Asked) -> Option<CodeAction> {
+pub(super) fn organize(asked: &RequestContext) -> Option<CodeAction> {
     let frontmatter = Frontmatter::of(asked)?;
     let ordered = ordered(&frontmatter.value);
     let keys = |value: &Map<String, Value>| -> Vec<String> {

@@ -21,7 +21,7 @@ use std::ops::RangeInclusive;
 use compmd::tree::Node;
 use lsp_types::TextEdit;
 
-use super::Asked;
+use super::RequestContext;
 use super::drawing::Source;
 use line_edits::line_edits;
 
@@ -50,7 +50,7 @@ fn collect(nodes: &[Node], source: &Source, tables: &mut Vec<TableText>) {
 }
 
 /// The tables of the document `asked` is about, read from its processor's tree; none when it couldn't be processed.
-pub(crate) fn tables(asked: &Asked) -> Vec<TableText> {
+pub(crate) fn tables(asked: &RequestContext) -> Vec<TableText> {
     let source = Source::new(asked.text, asked.encoding);
     asked
         .processor
@@ -62,7 +62,7 @@ pub(crate) fn tables(asked: &Asked) -> Vec<TableText> {
 /// `None`: only the lines that change, each edited as little as it can be. Only spaces change, and a delimiter row's
 /// dashes.
 pub(crate) fn alignment_edits(
-    asked: &Asked,
+    asked: &RequestContext,
     lines: Option<&RangeInclusive<usize>>,
 ) -> Vec<TextEdit> {
     let source = Source::new(asked.text, asked.encoding);

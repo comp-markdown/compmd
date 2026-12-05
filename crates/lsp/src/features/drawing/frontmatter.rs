@@ -10,7 +10,7 @@ use compmd::tree::Yaml;
 use lsp_types::Range;
 
 use super::line_span::{LineSpan, lsp_line};
-use super::mark::Drawn;
+use super::mark::MarkDrawing;
 use super::planner::{Part, Planner};
 use super::rule::draw_rule_line;
 use super::source::Source;
@@ -43,7 +43,7 @@ pub(crate) fn draw(frontmatter: &Yaml, planner: &mut Planner) {
                 .source()
                 .whole_lines(LineSpan::of(first + 1, last - 1));
             planner.draw(
-                Drawn::Style {
+                MarkDrawing::Style {
                     range,
                     style: style::FRONTMATTER.into(),
                     whole_line: true,

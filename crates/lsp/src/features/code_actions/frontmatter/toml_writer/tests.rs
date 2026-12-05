@@ -1,11 +1,11 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use super::{Unwritable, write};
+use super::{UnwritableValue, write};
 use crate::features::code_actions::frontmatter::comments::Comments;
 use crate::features::code_actions::frontmatter::testing::{mappings, read_back};
 
-fn written(value: &Value) -> Result<String, Unwritable> {
+fn written(value: &Value) -> Result<String, UnwritableValue> {
     write(value.as_object().expect("a mapping"), &Comments::default())
 }
 
@@ -42,11 +42,11 @@ fn keys_and_strings_are_quoted_and_escaped_as_toml_needs() {
 fn an_empty_value_or_a_large_integer_is_unwritable_where_it_is() {
     assert_eq!(
         written(&json!({ "md": { "inputs": { "x": null } } })),
-        Err(Unwritable("/md/inputs/x".into()))
+        Err(UnwritableValue("/md/inputs/x".into()))
     );
     assert_eq!(
         written(&json!({ "n": [u64::MAX] })),
-        Err(Unwritable("/n/0".into()))
+        Err(UnwritableValue("/n/0".into()))
     );
 }
 

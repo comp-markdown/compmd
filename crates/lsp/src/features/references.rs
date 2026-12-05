@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use lsp_types::{Location, Position};
 
-use super::Asked;
+use super::RequestContext;
 use super::link_targets::{followed, heading_at, link_at, links, location, root, wiki_file_of};
 use crate::links::document_links::{DocumentLink, LinkKind};
 use crate::links::headings::Heading;
@@ -19,7 +19,7 @@ use crate::links::wiki_target::{WikiTarget, names_heading, wiki_target};
 pub(crate) fn references(
     position: Position,
     with_declaration: bool,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Vec<Location> {
     if let Some(heading) = heading_at(position, asked) {
         let mut found = links_to(&heading, asked);
@@ -50,7 +50,7 @@ pub(super) fn label_of(link: &DocumentLink) -> Option<String> {
 }
 
 /// The links across the project to `heading` of the document, as locations.
-fn links_to(heading: &Heading, asked: &Asked) -> Vec<Location> {
+fn links_to(heading: &Heading, asked: &RequestContext) -> Vec<Location> {
     links_reaching(heading, asked)
         .into_iter()
         .filter_map(|(file, link)| location(&file, Some(&link.position), asked))
@@ -59,7 +59,7 @@ fn links_to(heading: &Heading, asked: &Asked) -> Vec<Location> {
 
 /// The links across the project to `heading` of the document, each with its file: the document's own, then each
 /// indexed file's.
-pub(super) fn links_reaching(heading: &Heading, asked: &Asked) -> Vec<(PathBuf, DocumentLink)> {
+pub(super) fn links_reaching(heading: &Heading, asked: &RequestContext) -> Vec<(PathBuf, DocumentLink)> {
     let mut files: Vec<(PathBuf, Vec<DocumentLink>)> =
         vec![(asked.path.to_path_buf(), links(asked))];
     if let Some(index) = asked.index {
@@ -84,7 +84,7 @@ pub(super) fn links_reaching(heading: &Heading, asked: &Asked) -> Vec<(PathBuf, 
 }
 
 /// Whether `link`, in `file`, leads to `heading` of the document: by its anchor, or a wiki link by its text.
-fn leads_to(link: &DocumentLink, file: &Path, heading: &Heading, asked: &Asked) -> bool {
+fn leads_to(link: &DocumentLink, file: &Path, heading: &Heading, asked: &RequestContext) -> bool {
     if let LinkKind::Wiki { target } = &link.kind {
         let WikiTarget {
             page,

@@ -17,14 +17,14 @@ use compmd_host::registry::{Client, FolderCache, Needed, Options, Resolved, reso
 use crossbeam_channel::{Sender, unbounded};
 
 use crate::pack_components::PackComponent;
-use crate::pack_index::{FRESH, IndexCache, IndexClient, Indexed, indexed};
+use crate::pack_index::{FRESH, IndexCache, IndexClient, IndexContents, indexed};
 use crate::worker::Job;
 
 /// How long one request to a registry may take, its body read whole.
 const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// What a worker asks the thread.
-enum Asked {
+enum WorkerRequest {
     /// The packs its document imports that nothing holds.
     Packs {
         /// How its document's configuration resolves them.
@@ -61,7 +61,7 @@ fn index_read(
     {
         return (Arc::clone(components), Vec::new());
     }
-    let Indexed { components, unread } = indexed(root, client, &IndexCache::new(cache, root));
+    let IndexContents { components, unread } = indexed(root, client, &IndexCache::new(cache, root));
     let components = Arc::new(components);
     if unread.is_empty() {
         read.insert(root.to_owned(), (Instant::now(), Arc::clone(&components)));
@@ -72,7 +72,7 @@ fn index_read(
 /// The fetch thread, as the server and its workers reach it.
 #[derive(Clone)]
 pub(crate) struct RegistryPacks {
-    asked: Sender<Asked>,
+    asked: Sender<WorkerRequest>,
     /// Whether the thread may reach the registries, or only the cache (the `compmd.packs.network` setting).
     network: Arc<AtomicBool>,
     /// The writer's own suggested scopes (the `compmd.packs.suggest` setting).
@@ -107,7 +107,7 @@ pub(crate) fn user_cache() -> PathBuf {
 
 /// Each scope's packs as its registry's search listed them this session, by the registry's URL and the scope: a
 /// scope is searched once however many documents suggest it.
-type Searched = HashMap<String, Vec<PackName>>;
+type ScopeSearches = HashMap<String, Vec<PackName>>;
 
 /// The latest release of each pack `scopes` list, each from its registry in `options` (else `npm`): listed by the
 /// registry's search (once a session, `searched`), or by what `cache` kept when there is no `client` or the search
@@ -115,7 +115,7 @@ type Searched = HashMap<String, Vec<PackName>>;
 fn suggested(
     mut options: Options,
     scopes: &[String],
-    searched: &mut Searched,
+    searched: &mut ScopeSearches,
     (client, cache, npm): (Option<&Client>, &FolderCache, &str),
 ) -> (Resolved, Vec<String>) {
     let mut unsearched = Vec::new();
@@ -157,7 +157,7 @@ impl RegistryPacks {
     /// for them, and the known packs from the pack index at `index` when the settings name none. It reads no index
     /// until the settings say which ([`RegistryPacks::set_index`]).
     pub(crate) fn start(cache: PathBuf, own: &str, index: &str) -> Self {
-        let (asked, received) = unbounded::<Asked>();
+        let (asked, received) = unbounded::<WorkerRequest>();
         let network = Arc::new(AtomicBool::new(true));
         let online = Arc::clone(&network);
         let npm: Arc<str> = own.into();
@@ -166,13 +166,13 @@ impl RegistryPacks {
         thread::spawn(move || {
             let (client, cache) = (Client::new(TIMEOUT), FolderCache::new(cache));
             let index_client = IndexClient::new(TIMEOUT);
-            let mut searched = Searched::new();
+            let mut searched = ScopeSearches::new();
             let mut indexes = IndexesRead::new();
             for asked in received {
                 let online_now = online.load(Ordering::Relaxed);
                 let reachable = online_now.then_some(&client);
                 match asked {
-                    Asked::Packs {
+                    WorkerRequest::Packs {
                         options,
                         packs,
                         reply,
@@ -188,7 +188,7 @@ impl RegistryPacks {
                             resolved,
                         });
                     }
-                    Asked::Scopes {
+                    WorkerRequest::Scopes {
                         options,
                         scopes,
                         reply,
@@ -204,7 +204,7 @@ impl RegistryPacks {
                             unsearched,
                         });
                     }
-                    Asked::Index { root, reply } => {
+                    WorkerRequest::Index { root, reply } => {
                         let (components, unread) = index_read(
                             &root,
                             &mut indexes,
@@ -235,7 +235,7 @@ impl RegistryPacks {
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         if !root.is_empty() {
-            let _ = self.asked.send(Asked::Index { root, reply });
+            let _ = self.asked.send(WorkerRequest::Index { root, reply });
         }
     }
 
@@ -256,7 +256,7 @@ impl RegistryPacks {
 
     /// Asks for `packs`, resolved with `options`; what was got comes to `reply` as [`Job::Fetched`].
     pub(crate) fn fetch(&self, options: Options, packs: Vec<Needed>, reply: Sender<Job>) {
-        let _ = self.asked.send(Asked::Packs {
+        let _ = self.asked.send(WorkerRequest::Packs {
             options,
             packs,
             reply,
@@ -266,7 +266,7 @@ impl RegistryPacks {
     /// Asks for the packs `scopes` list, resolved with `options`; what was got comes to `reply` as
     /// [`Job::Suggested`].
     pub(crate) fn suggest(&self, options: Options, scopes: Vec<String>, reply: Sender<Job>) {
-        let _ = self.asked.send(Asked::Scopes {
+        let _ = self.asked.send(WorkerRequest::Scopes {
             options,
             scopes,
             reply,

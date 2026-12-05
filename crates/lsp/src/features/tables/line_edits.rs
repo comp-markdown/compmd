@@ -14,7 +14,7 @@ use crate::features::drawing::Source;
 pub(crate) fn line_edits(source: &Source, line: usize, aligned: &str) -> Vec<TextEdit> {
     let written: Vec<char> = source.line(line).chars().collect();
     let aligned: Vec<char> = aligned.chars().collect();
-    let (written_spaced, aligned_spaced) = (Spaced::of(&written), Spaced::of(&aligned));
+    let (written_spaced, aligned_spaced) = (SpacedLine::of(&written), SpacedLine::of(&aligned));
     let changes: Vec<(Range<usize>, Range<usize>)> =
         if written_spaced.characters == aligned_spaced.characters {
             written_spaced
@@ -37,12 +37,12 @@ pub(crate) fn line_edits(source: &Source, line: usize, aligned: &str) -> Vec<Tex
 
 /// A line's characters that aren't spaces, and the runs of spaces around them: one before each, and one after the
 /// last, each maybe empty.
-struct Spaced {
+struct SpacedLine {
     characters: Vec<char>,
     gaps: Vec<Range<usize>>,
 }
 
-impl Spaced {
+impl SpacedLine {
     fn of(line: &[char]) -> Self {
         let mut spaced = Self {
             characters: Vec::new(),

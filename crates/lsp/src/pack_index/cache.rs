@@ -13,7 +13,7 @@ pub(crate) struct IndexCache {
 }
 
 /// A file the cache holds: its text, and how long ago it was read.
-pub(crate) struct Kept {
+pub(crate) struct CachedFile {
     pub(crate) text: String,
     pub(crate) age: Duration,
 }
@@ -31,14 +31,14 @@ impl IndexCache {
     }
 
     /// The file at `path` under the index's root, when it was kept.
-    pub(crate) fn get(&self, path: &str) -> Option<Kept> {
+    pub(crate) fn get(&self, path: &str) -> Option<CachedFile> {
         let file = self.file(path)?;
         let text = fs::read_to_string(&file).ok()?;
         let modified = fs::metadata(&file).and_then(|meta| meta.modified()).ok()?;
         let age = SystemTime::now()
             .duration_since(modified)
             .unwrap_or_default();
-        Some(Kept { text, age })
+        Some(CachedFile { text, age })
     }
 
     /// Keeps `text` as the file at `path`; a file that can't be written is read again next time.

@@ -10,7 +10,7 @@ use std::path::Path;
 use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
 use compmd_project::{Config, DiskFiles, PackFolders, Translated, config_of, integrities};
 
-use crate::object_types::Declared;
+use crate::object_types::ObjectTypeDeclarations;
 use crate::own_packs::{SCOPE, site_fetches};
 
 /// A project as its documents are processed in it.
@@ -29,17 +29,17 @@ pub(crate) struct Project {
     /// The scopes its configuration suggests packs from (`editor.suggest`), besides CompMD's own.
     pub(crate) suggest: Vec<String>,
     /// The host's object types from the file its configuration names (`editor.objectTypes`), or why it can't be read.
-    pub(crate) object_types: Option<Result<Declared, String>>,
+    pub(crate) object_types: Option<Result<ObjectTypeDeclarations, String>>,
 }
 
 /// The host's object types in the file `path` names, from `root`, or why they can't be read.
-fn object_types_file(root: &Path, path: &str) -> Result<Declared, String> {
+fn object_types_file(root: &Path, path: &str) -> Result<ObjectTypeDeclarations, String> {
     let from = format!("{path} (editor.objectTypes in compmd.config.json)");
     let text = fs::read_to_string(root.join(path))
         .map_err(|error| format!("{from} can't be read: {error}"))?;
     let value: serde_json::Value =
         serde_json::from_str(&text).map_err(|error| format!("{from} isn't JSON: {error}"))?;
-    Declared::from_value(&value, &from)
+    ObjectTypeDeclarations::from_value(&value, &from)
 }
 
 /// The registry rules' options for `config` in the editor: its registries, with `own` for CompMD's own packs when it
@@ -153,7 +153,7 @@ mod tests {
         write("wrong.json", r#"{"type": []}"#);
         assert_eq!(
             object_types_file(&root, "./types.json"),
-            Ok(Declared::default())
+            Ok(ObjectTypeDeclarations::default())
         );
         let why = |path: &str| object_types_file(&root, path).expect_err("not read");
         assert!(

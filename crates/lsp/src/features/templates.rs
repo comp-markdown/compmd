@@ -16,11 +16,11 @@ use lsp_types::{
 };
 
 use self::snippet::{Stops, param_list};
-use super::Asked;
+use super::RequestContext;
 
 /// The templates at `position`, when it ends what is typed at the start of its line (after at most 3 spaces): a word,
 /// colons, a `#`, a fence's backticks. None elsewhere.
-pub(crate) fn templates(position: Position, asked: &Asked) -> Vec<CompletionItem> {
+pub(crate) fn templates(position: Position, asked: &RequestContext) -> Vec<CompletionItem> {
     let Some(processor) = asked.processor else {
         return Vec::new();
     };

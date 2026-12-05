@@ -30,12 +30,12 @@ pub(crate) const FRESH: Duration = Duration::from_hours(1);
 /// `packs.json`, as far as the server reads it (section 6.3).
 #[derive(Deserialize)]
 struct Lists {
-    packs: Vec<Listed>,
+    packs: Vec<ListedPack>,
 }
 
 /// A listed pack: its name, whether it is built in, and its versions, newest first.
 #[derive(Deserialize)]
-struct Listed {
+struct ListedPack {
     name: String,
     #[serde(default, rename = "builtIn")]
     built_in: bool,
@@ -58,7 +58,7 @@ struct EntryComponent {
 
 /// What the index at `root` gives: the components it lists, and why some of it couldn't be read, for the log.
 #[derive(Debug, Default)]
-pub(crate) struct Indexed {
+pub(crate) struct IndexContents {
     pub(crate) components: Vec<PackComponent>,
     pub(crate) unread: Vec<String>,
 }
@@ -87,8 +87,8 @@ fn file(
 /// The components the index at `root` lists: each listed pack's newest version's, from its entry; not the built-ins',
 /// which the processor has. Read with `client`, or from `cache` alone without one (the `compmd.packs.network`
 /// setting off): `packs.json` when it is older than [`FRESH`], an entry once.
-pub(crate) fn indexed(root: &str, client: Option<&IndexClient>, cache: &IndexCache) -> Indexed {
-    let mut indexed = Indexed::default();
+pub(crate) fn indexed(root: &str, client: Option<&IndexClient>, cache: &IndexCache) -> IndexContents {
+    let mut indexed = IndexContents::default();
     let (lists, why) = file((root, "packs.json"), FRESH, client, cache);
     indexed.unread.extend(why);
     let Some(lists) = lists.and_then(|text| serde_json::from_str::<Lists>(&text).ok()) else {

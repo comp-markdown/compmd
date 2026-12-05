@@ -7,12 +7,12 @@
 
 use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
 
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use crate::features::drawing::Source;
 use crate::features::tables::{Cell, TableChange, TableText, aligned_lines, tables};
 
 /// The changes offered to the table whose line `range` starts on, at the cell it starts in.
-pub(super) fn table_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
+pub(super) fn table_actions(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     let line = range.start.line as usize;
     let Some(table) = tables(asked).into_iter().find(|table| table.holds(line)) else {
         return Vec::new();
@@ -40,7 +40,7 @@ pub(super) fn table_actions(range: Range, asked: &Asked) -> Vec<CodeAction> {
 }
 
 /// The edit that writes `changed`, aligned, in place of `table`'s lines, with the document's line ends.
-fn rewritten(table: &TableText, changed: &TableText, asked: &Asked) -> TextEdit {
+fn rewritten(table: &TableText, changed: &TableText, asked: &RequestContext) -> TextEdit {
     let source = Source::new(asked.text, asked.encoding);
     let line_end = if asked.text.contains("\r\n") {
         "\r\n"

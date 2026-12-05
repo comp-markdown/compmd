@@ -42,7 +42,7 @@ use token::token;
 const HOST_STYLES: &str = "/host-styles/";
 
 /// What the page's requests and the frames' are answered from.
-struct Served {
+struct PreviewContent {
     token: String,
     files: PreviewFiles,
     /// The packs the bundle doesn't hold, which the frames load: the project's.
@@ -60,7 +60,7 @@ struct Served {
 
 /// A document's preview, served until it is dropped.
 pub(crate) struct Preview {
-    served: Arc<Served>,
+    served: Arc<PreviewContent>,
     page: Arc<Server>,
     frames: Arc<Server>,
 }
@@ -123,7 +123,7 @@ fn sent(response: http::Response<Vec<u8>>) -> Response<Cursor<Vec<u8>>> {
     )
 }
 
-impl Served {
+impl PreviewContent {
     /// Answers `request` on the page's port.
     fn page(self: &Arc<Self>, request: Request) {
         if !is_own_host(&request, self.page_port) {
@@ -242,7 +242,7 @@ impl Preview {
     ) -> io::Result<Self> {
         let (page, page_port) = listening()?;
         let (frames, frames_port) = listening()?;
-        let served = Arc::new(Served {
+        let served = Arc::new(PreviewContent {
             token: token().map_err(io::Error::other)?,
             files,
             store,

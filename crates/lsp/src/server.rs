@@ -57,7 +57,7 @@ use crate::features::{
 use crate::files::OpenTexts;
 use crate::links::wiki_links::WikiLinks;
 use crate::new_file::write_new_file;
-use crate::object_types::{Declared, SettingTypes};
+use crate::object_types::{ObjectTypeDeclarations, SettingTypes};
 use crate::own_packs::NPM;
 use crate::pack_index::INDEX;
 use crate::plain_markdown_file::is_plain_markdown_file;
@@ -69,7 +69,7 @@ use crate::watched_files;
 use crate::worker::{self, Document, Job, Output, Queue};
 
 /// A document open in the editor: its worker's queue.
-struct Open {
+struct OpenDocument {
     jobs: Sender<Job>,
     /// Whether it is a `.md` file, which `markdown.enabled` switches off.
     plain_markdown_file: bool,
@@ -88,7 +88,7 @@ struct Server {
     /// The id of the last request the server sent.
     last_request: i32,
     open: OpenTexts,
-    documents: HashMap<String, Open>,
+    documents: HashMap<String, OpenDocument>,
     output: Sender<Output>,
     /// The fetch thread for registry packs.
     registry: RegistryPacks,
@@ -390,7 +390,7 @@ impl Server {
     /// processed again when what its workers check with changed.
     fn set_object_types(&mut self, sent: Option<&Value>) {
         let declared = sent.and_then(|sent| {
-            Declared::from_value(sent, "the objectTypes setting")
+            ObjectTypeDeclarations::from_value(sent, "the objectTypes setting")
                 .map_err(|why| self.tell(why))
                 .ok()
         });
@@ -630,7 +630,7 @@ impl Server {
     /// `workspace/willRenameFiles`: the edits to every root's links the renames need; none while `links.rename` or
     /// `links.enabled` is off.
     fn will_rename_files(&self, id: RequestId, params: Value) {
-        let renames: Vec<file_renames::Moved> = serde_json::from_value::<RenameFilesParams>(params)
+        let renames: Vec<file_renames::PathRename> = serde_json::from_value::<RenameFilesParams>(params)
             .map(|params| params.files)
             .unwrap_or_default()
             .iter()
@@ -649,7 +649,7 @@ impl Server {
 
     /// Whether the server answers about `open`: a `.md` file only while `markdown.enabled` is on (a document drawn in
     /// the editor, decision 13).
-    fn is_served(&self, open: &Open) -> bool {
+    fn is_served(&self, open: &OpenDocument) -> bool {
         !open.plain_markdown_file || self.settings.markdown.enabled
     }
 
@@ -753,7 +753,7 @@ impl Server {
         });
         self.documents.insert(
             text_document.uri.as_str().to_owned(),
-            Open {
+            OpenDocument {
                 jobs,
                 plain_markdown_file,
             },

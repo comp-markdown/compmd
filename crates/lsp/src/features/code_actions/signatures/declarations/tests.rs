@@ -1,7 +1,7 @@
 use compmd::analysis::{Prop, PropType, Props};
 use serde_json::Value;
 
-use super::{Declared, kebab};
+use super::{PropDeclarations, kebab};
 
 fn prop(name: &str, kind: Option<PropType>) -> Prop {
     Prop {
@@ -12,7 +12,7 @@ fn prop(name: &str, kind: Option<PropType>) -> Prop {
 }
 
 fn lines_of(props: Vec<Prop>) -> Vec<String> {
-    let declared = Declared::of(&Props { props, rest: false });
+    let declared = PropDeclarations::of(&Props { props, rest: false });
     declared
         .params
         .into_iter()
@@ -106,7 +106,7 @@ fn what_the_code_doesnt_state_is_left_as_a_comment() {
 
 #[test]
 fn children_and_slot_props_are_slots_and_the_bindings_own_prop_nothing() {
-    let declared = Declared::of(&Props {
+    let declared = PropDeclarations::of(&Props {
         props: vec![
             prop("children", Some(PropType::Slot)),
             prop("sidePanel", Some(PropType::Slot)),

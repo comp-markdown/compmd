@@ -92,7 +92,7 @@ pub(crate) struct Settings {
     pub(crate) markdown: MarkdownSettings,
     pub(crate) tables: TableSettings,
     pub(crate) links: LinkSettings,
-    /// The host's object types (`object_types::Declared`), as the client sends them: read on their own, so declarations
+    /// The host's object types (`object_types::ObjectTypeDeclarations`), as the client sends them: read on their own, so declarations
     /// of the wrong shape are said and leave the other settings as they are.
     pub(crate) object_types: Option<serde_json::Value>,
 }

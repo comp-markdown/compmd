@@ -57,7 +57,7 @@ use lsp_types::{Range, Uri, VersionedTextDocumentIdentifier};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::Asked;
+use super::RequestContext;
 use line_span::LineSpan;
 use mark::Mark;
 use planner::Planner;
@@ -97,7 +97,7 @@ pub(crate) struct Plan {
 
 /// The plan of `viewport`'s lines of the document `asked` is about, made with `planning`: no marks when the drawing
 /// is off or the document couldn't be processed.
-pub(crate) fn plan(viewport: Viewport, planning: &Planning, asked: &Asked) -> Plan {
+pub(crate) fn plan(viewport: Viewport, planning: &Planning, asked: &RequestContext) -> Plan {
     let drawn =
         planning.render.enabled && (planning.render.markdown_files || !asked.plain_markdown_file);
     let marks = match asked.processor {
@@ -114,7 +114,7 @@ fn marks(
     processor: &Processor<Expanded>,
     viewport: Viewport,
     planning: &Planning,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Vec<Mark> {
     let tokens = processor.tokens();
     let source = Source::new(asked.text, asked.encoding);

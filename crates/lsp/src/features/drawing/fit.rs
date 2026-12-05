@@ -5,7 +5,7 @@
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
 use super::line_span::LineSpan;
-use super::mark::{Drawn, Mark, Segment};
+use super::mark::{MarkDrawing, Mark, Segment};
 use super::planner::Part;
 use super::source::Source;
 use super::wide_table::{Fitting, WideTable};
@@ -13,14 +13,14 @@ use crate::settings::Reveal;
 
 /// What may be laid out: the tables.
 #[derive(Debug, Default)]
-pub(crate) struct Wide {
+pub(crate) struct WideTables {
     pub(crate) tables: Vec<WideTable>,
 }
 
 /// `marks` with each table wider than `fitting`'s window laid out as a `block`, which gives way by `reveal`.
 pub(crate) fn lay_out(
     mut marks: Vec<Mark>,
-    wide: &Wide,
+    wide: &WideTables,
     source: &Source,
     (fitting, reveal): (&Fitting, Reveal),
 ) -> Vec<Mark> {
@@ -38,7 +38,7 @@ pub(crate) fn lay_out(
 }
 
 /// What of `marks` is drawn on `lines`.
-fn on(marks: &[Mark], lines: LineSpan) -> Vec<&Drawn> {
+fn on(marks: &[Mark], lines: LineSpan) -> Vec<&MarkDrawing> {
     marks
         .iter()
         .map(|mark| &mark.drawn)
@@ -57,7 +57,7 @@ const fn revealed(part: Part, reveal: Reveal) -> LineSpan {
 
 fn block(lines: LineSpan, rows: Vec<Vec<Segment>>, reveal: LineSpan) -> Mark {
     Mark {
-        drawn: Drawn::Block { lines, rows },
+        drawn: MarkDrawing::Block { lines, rows },
         reveal: Some(reveal),
     }
 }

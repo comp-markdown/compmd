@@ -107,8 +107,8 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
 const BOOK_DOCUMENT: &str = "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n:value[x]{of=(md.data.book.autor)}\n\n:value[y]{of=(md.data.book == \"book-17\" ? \"same\" : \"other\")}\n";
 
 /// The host's declarations of `Book`, with the source `book` of that type.
-fn book_types() -> crate::object_types::Declared {
-    crate::object_types::Declared::from_value(
+fn book_types() -> crate::object_types::ObjectTypeDeclarations {
+    crate::object_types::ObjectTypeDeclarations::from_value(
         &serde_json::json!({
             "types": [{ "id": "Book", "label": "Book", "fields": [{ "id": "author", "label": "Author", "type": "string" }] }],
             "sources": { "book": "Book" }

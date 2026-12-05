@@ -14,7 +14,7 @@ use lsp_types::Range;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::Asked;
+use super::RequestContext;
 
 /// The request's method.
 pub(crate) const METHOD: &str = "compmd/blocks";
@@ -57,7 +57,7 @@ pub(crate) struct Names {
 }
 
 /// The rendered blocks of `processor`'s document, the one `asked` is about.
-pub(crate) fn blocks(processor: &Processor<Expanded>, asked: &Asked) -> Vec<Block> {
+pub(crate) fn blocks(processor: &Processor<Expanded>, asked: &RequestContext) -> Vec<Block> {
     processor
         .rendered_blocks()
         .into_iter()
@@ -83,7 +83,7 @@ pub(crate) fn blocks(processor: &Processor<Expanded>, asked: &Asked) -> Vec<Bloc
 }
 
 /// The entry for `language` that the manifest of the pack `release` lists, when the pack is on the disk.
-fn entry_in(asked: &Asked, release: &str, language: &str) -> Option<Entry> {
+fn entry_in(asked: &RequestContext, release: &str, language: &str) -> Option<Entry> {
     let path = asked.places.path_of(&format!("{release}/package.json"))?;
     let manifest: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
     let entry = manifest

@@ -11,7 +11,7 @@ use std::path::Path;
 
 use lsp_types::{Position, Range, TextEdit, Uri, WorkspaceEdit};
 
-use super::Asked;
+use super::RequestContext;
 use super::link_targets::{heading_at, link_at, links, text_of, uri_of};
 use super::references::{label_of, links_reaching};
 use crate::encoding::Encoding;
@@ -23,7 +23,7 @@ use crate::project_index::IndexedFile;
 
 /// The range renamed at `position`: a heading's text, or a reference's or a definition's label; `None` where nothing
 /// is renamed, or while `links.rename` is off.
-pub(crate) fn prepare_rename(position: Position, asked: &Asked) -> Option<Range> {
+pub(crate) fn prepare_rename(position: Position, asked: &RequestContext) -> Option<Range> {
     if !asked.links.renames() {
         return None;
     }
@@ -44,7 +44,7 @@ pub(crate) fn prepare_rename(position: Position, asked: &Asked) -> Option<Range>
 
 /// The edits that rename what is at `position` to `new_name`; `None` where nothing is renamed, `new_name` can't be
 /// written there (a line break, a label's bracket), or while `links.rename` is off.
-pub(crate) fn rename(position: Position, new_name: &str, asked: &Asked) -> Option<WorkspaceEdit> {
+pub(crate) fn rename(position: Position, new_name: &str, asked: &RequestContext) -> Option<WorkspaceEdit> {
     if !asked.links.renames() || new_name.trim().is_empty() || new_name.contains(['\n', '\r']) {
         return None;
     }
@@ -61,7 +61,7 @@ pub(crate) fn rename(position: Position, new_name: &str, asked: &Asked) -> Optio
 fn rename_heading(
     heading: &Heading,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
     edits: &mut Edits,
 ) -> Option<()> {
     let (from, to) = heading_text_span(asked.text, heading)?;
@@ -127,7 +127,7 @@ fn heading_part<'a>(
 fn rename_label(
     position: Position,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
     edits: &mut Edits,
 ) -> Option<()> {
     if new_name.contains(['[', ']']) {

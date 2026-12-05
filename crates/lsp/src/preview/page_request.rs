@@ -46,12 +46,12 @@ mod tests {
     use compmd::host::Files;
 
     use super::*;
-    use crate::processor_reads::Recorded;
+    use crate::processor_reads::ReadRecorder;
 
     #[test]
     fn the_request_has_what_was_read_with_the_policy() {
         let reads = Rc::new(RefCell::new(Reads::default()));
-        let files = Recorded::new(
+        let files = ReadRecorder::new(
             std::collections::HashMap::from([("a.comp.md".to_owned(), "# A".to_owned())]),
             &reads,
         );

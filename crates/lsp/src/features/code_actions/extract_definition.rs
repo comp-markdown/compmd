@@ -15,7 +15,7 @@ use lsp_types::{CodeAction, CodeActionKind, Command, Range, TextEdit};
 use serde_json::{Map, Value, json};
 
 use super::frontmatter::Frontmatter;
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use crate::features::import_edit::adding_import;
 use crate::features::link_targets::uri_of;
 
@@ -23,7 +23,7 @@ use crate::features::link_targets::uri_of;
 pub(crate) const WRITE_NEW_FILE: &str = "compmd.writeNewFile";
 
 /// The extraction of the `compmd` definition fence `range` starts in.
-pub(super) fn extract_definition(range: Range, asked: &Asked) -> Option<CodeAction> {
+pub(super) fn extract_definition(range: Range, asked: &RequestContext) -> Option<CodeAction> {
     let processor = asked.processor?;
     let line = range.start.line as usize + 1;
     let definition = processor
@@ -123,7 +123,7 @@ pub(super) fn used_in(
 pub(super) fn component_file(
     name: &str,
     fence: &str,
-    asked: &Asked,
+    asked: &RequestContext,
     used: &HashSet<String>,
 ) -> String {
     let imports: Vec<Value> = asked

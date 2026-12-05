@@ -32,16 +32,16 @@ use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
 use crate::encoding::Encoding;
 use crate::features::drawing::Layout;
 use crate::features::inlay_hints::{self, ValueLabel};
-use crate::features::{self, Asked, DocumentRequest};
+use crate::features::{self, RequestContext, DocumentRequest};
 use crate::fetched_packs::FetchedPacks;
 use crate::files::{EditorFiles, OpenTexts};
-use crate::object_types::{self, Declared, SettingTypes};
-use crate::own_packs::Unregistered;
+use crate::object_types::{self, ObjectTypeDeclarations, SettingTypes};
+use crate::own_packs::UnregisteredOwnImports;
 use crate::pack_components::{PackComponent, pack_components};
 use crate::places::Places;
 use crate::plain_markdown_file::{is_plain_markdown_file, parse_options};
 use crate::preview::PageRequest;
-use crate::processor_reads::{Reads, Recorded};
+use crate::processor_reads::{Reads, ReadRecorder};
 use crate::project::Project;
 use crate::project_index::{IndexedFile, ProjectIndex};
 use crate::registry_packs::RegistryPacks;
@@ -156,8 +156,9 @@ fn relative(path: &Path, root: &Path) -> String {
     parts.join("/")
 }
 
-/// A document processed.
-struct Processed {
+/// The worker's latest result for its document: the processor at the expanded stage, with what the project gave it,
+/// which each request is answered from until the next edit replaces it.
+struct ProcessedDocument {
     processor: Processor<Expanded>,
     /// Where the packs found are.
     places: Places,
@@ -182,8 +183,8 @@ fn process(
     text: &str,
     open: &OpenTexts,
     (fetched, own): (&FetchedPacks, &str),
-    (markdown_wiki_links, setting): (bool, Option<Declared>),
-) -> Result<Processed, String> {
+    (markdown_wiki_links, setting): (bool, Option<ObjectTypeDeclarations>),
+) -> Result<ProcessedDocument, String> {
     let Project {
         listed,
         installed,
@@ -234,8 +235,8 @@ fn process(
     };
     let processor = parsed
         .resolve_with(
-            Recorded::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
-            Recorded::new(packs, &reads),
+            ReadRecorder::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
+            ReadRecorder::new(packs, &reads),
             &ambient,
             &translated.policy,
         )
@@ -246,7 +247,7 @@ fn process(
             origins: true,
             ..ExpandOptions::default()
         });
-    Ok(Processed {
+    Ok(ProcessedDocument {
         processor,
         places,
         registries,
@@ -281,7 +282,7 @@ struct Worker {
     registries: Option<Options>,
     /// The document's imports of CompMD's own packs its site can't load, when its configuration names no registry
     /// for them.
-    unregistered: Option<Unregistered>,
+    unregistered: Option<UnregisteredOwnImports>,
     /// Whether the writer was asked to add their registry, which a worker does once.
     questioned: bool,
     /// The document's preview, once the writer opens it.
@@ -320,7 +321,7 @@ impl Worker {
                     (markdown_wiki_links, setting),
                 )
             }));
-            let Ok(Ok(Processed {
+            let Ok(Ok(ProcessedDocument {
                 processor,
                 registries,
                 ..
@@ -334,7 +335,7 @@ impl Worker {
             }
         };
         let diagnostics = match processed {
-            Ok(Ok(Processed {
+            Ok(Ok(ProcessedDocument {
                 processor,
                 places,
                 registries,
@@ -349,7 +350,7 @@ impl Worker {
                 self.places = places;
                 self.preview.processed(page);
                 self.suggest(registries, &suggest);
-                self.unregistered = (!site_fetches_own).then(|| Unregistered {
+                self.unregistered = (!site_fetches_own).then(|| UnregisteredOwnImports {
                     add: AddRegistry::of(&self.document.root, self.registry.own()),
                     warnings: Vec::new(),
                 });
@@ -443,7 +444,7 @@ impl Worker {
     /// The document's broken links (decision 15), which the server drops while `links.diagnostics` is off; its wiki
     /// links' while they are followed.
     fn broken_links(&self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
-        let asked = Asked {
+        let asked = RequestContext {
             processor: Some(processor),
             uri: &self.document.uri,
             plain_markdown_file: is_plain_markdown_file(&self.document.path),
@@ -700,7 +701,7 @@ pub(crate) fn run(
                         &worker.indexed,
                     ));
                 }
-                let asked = Asked {
+                let asked = RequestContext {
                     processor: worker.processor.as_ref(),
                     uri: &worker.document.uri,
                     plain_markdown_file: is_plain_markdown_file(&worker.document.path),

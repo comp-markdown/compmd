@@ -1,7 +1,7 @@
 use compmd::analysis::{Prop, PropType, Props};
 
 use super::{generated, updated};
-use crate::features::code_actions::signatures::declarations::Declared;
+use crate::features::code_actions::signatures::declarations::PropDeclarations;
 
 fn prop(name: &str, kind: Option<PropType>) -> Prop {
     Prop {
@@ -11,8 +11,8 @@ fn prop(name: &str, kind: Option<PropType>) -> Prop {
     }
 }
 
-fn declared(props: Vec<Prop>) -> Declared {
-    Declared::of(&Props { props, rest: false })
+fn declared(props: Vec<Prop>) -> PropDeclarations {
+    PropDeclarations::of(&Props { props, rest: false })
 }
 
 /// `body` brought up to date with `props`, the component taking others when `rest`, its slots now `slots`.

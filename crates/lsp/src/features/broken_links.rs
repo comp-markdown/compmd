@@ -9,7 +9,7 @@
 
 use lsp_types::{Diagnostic, DiagnosticSeverity, NumberOrString, Range};
 
-use super::Asked;
+use super::RequestContext;
 use super::link_targets::{headings_of, links, root, text_of, wiki_file_of, wiki_heading};
 use crate::diagnostics::SOURCE;
 use crate::links::document_links::{DocumentLink, LinkKind};
@@ -21,7 +21,7 @@ use crate::project_index::ProjectIndex;
 pub(crate) const CODE: &str = "broken-link";
 
 /// The document's broken links, in its order: its links, then its references without a definition.
-pub(crate) fn broken_links(asked: &Asked) -> Vec<Diagnostic> {
+pub(crate) fn broken_links(asked: &RequestContext) -> Vec<Diagnostic> {
     let Some(processor) = asked.processor else {
         return Vec::new();
     };
@@ -52,7 +52,7 @@ pub(crate) fn broken_links(asked: &Asked) -> Vec<Diagnostic> {
 
 /// What is broken about `link`, when something is: its file isn't there, or the heading its anchor names or its
 /// passage isn't in it.
-fn broken(link: &DocumentLink, asked: &Asked) -> Option<String> {
+fn broken(link: &DocumentLink, asked: &RequestContext) -> Option<String> {
     if let LinkKind::Wiki { target } = &link.kind {
         return broken_wiki(target, asked);
     }
@@ -98,7 +98,7 @@ fn broken(link: &DocumentLink, asked: &Asked) -> Option<String> {
 
 /// What is broken about a wiki link to `target`, when something is: no file has its page's name, or the heading it
 /// names isn't in it.
-fn broken_wiki(target: &str, asked: &Asked) -> Option<String> {
+fn broken_wiki(target: &str, asked: &RequestContext) -> Option<String> {
     let WikiTarget { page, heading } = wiki_target(target);
     let Some(file) = wiki_file_of(&page, asked.path, asked) else {
         let read = asked.index.is_some_and(ProjectIndex::is_read);

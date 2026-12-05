@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use super::super::code_actions;
 use super::super::tests::applied_all;
 use super::RENAME_AT;
-use crate::features::Asked;
+use crate::features::RequestContext;
 use crate::features::testing::{asking, processed};
 
 /// The extractions of the selection from `start` to `end` (line, character) of `text`, by their titles; asked as VS
@@ -13,7 +13,7 @@ fn extractions(text: &str, start: (u32, u32), end: (u32, u32), vs_code: bool) ->
     let processor = processed(text);
     let range = Range::new(Position::new(start.0, start.1), Position::new(end.0, end.1));
     asking(text, &processor, &[], |asked| {
-        let asked = Asked {
+        let asked = RequestContext {
             editor_renames: vs_code,
             ..*asked
         };

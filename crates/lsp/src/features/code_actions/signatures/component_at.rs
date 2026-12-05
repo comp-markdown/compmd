@@ -9,7 +9,7 @@ use compmd::tree::{DefinitionBody, Node};
 use lsp_types::Position;
 use serde_json::Value;
 
-use super::super::Asked;
+use super::super::RequestContext;
 use super::super::frontmatter::Frontmatter;
 
 /// A host-language component whose signature an action writes.
@@ -25,7 +25,7 @@ pub(super) struct Component {
 }
 
 /// The component the caret at `at` is on, with its code; `None` on anything else, or for code that can't be had.
-pub(super) fn component_at(at: Position, asked: &Asked) -> Option<Component> {
+pub(super) fn component_at(at: Position, asked: &RequestContext) -> Option<Component> {
     let children = &asked.processor?.tree().children;
     let line = at.line as usize + 1;
     let on = |position: Option<compmd::tree::Position>| {
@@ -59,7 +59,7 @@ pub(super) fn component_at(at: Position, asked: &Asked) -> Option<Component> {
 }
 
 /// The host-language component the document defines as `name`, after its definition fence.
-fn defined(asked: &Asked, name: &str) -> Option<Component> {
+fn defined(asked: &RequestContext, name: &str) -> Option<Component> {
     asked
         .processor?
         .tree()
@@ -94,7 +94,7 @@ struct FileImport {
 }
 
 /// The component of the first component file import `wanted` takes, read from its file, after the frontmatter.
-fn imported(asked: &Asked, wanted: impl Fn(&FileImport) -> bool) -> Option<Component> {
+fn imported(asked: &RequestContext, wanted: impl Fn(&FileImport) -> bool) -> Option<Component> {
     let frontmatter = Frontmatter::of(asked)?;
     let imports = frontmatter.value.get("md")?.get("import")?.as_array()?;
     let import = imports
@@ -146,7 +146,7 @@ fn file_import(index: usize, import: &Value) -> Option<FileImport> {
 }
 
 /// The path of `from`, relative to the document `asked` is about.
-fn beside_document(asked: &Asked, from: &str) -> Option<PathBuf> {
+fn beside_document(asked: &RequestContext, from: &str) -> Option<PathBuf> {
     let document = url::Url::parse(asked.uri.as_str())
         .ok()?
         .to_file_path()

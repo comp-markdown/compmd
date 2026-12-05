@@ -9,7 +9,7 @@ use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
 use serde_json::Value;
 
 use super::frontmatter::Frontmatter;
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 
 /// The kind of these actions: a source action, apart from organizing, so that organizing on save adds nothing.
 pub(crate) const KIND: &str = "source.addFrontmatterKey.compmd";
@@ -24,7 +24,7 @@ const AUTHOR_KEYS: [(&str, &str); 4] = [
 
 /// The actions that add the common keys the document lacks, when `range` starts in its frontmatter or, without one,
 /// on its first line.
-pub(super) fn offered(range: Range, asked: &Asked) -> Vec<CodeAction> {
+pub(super) fn offered(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     let Some(frontmatter) = Frontmatter::of(asked) else {
         return without_frontmatter(range, asked);
     };
@@ -52,7 +52,7 @@ pub(super) fn offered(range: Range, asked: &Asked) -> Vec<CodeAction> {
 }
 
 /// The keys offered to a document without a frontmatter, each in a YAML frontmatter of its own.
-fn without_frontmatter(range: Range, asked: &Asked) -> Vec<CodeAction> {
+fn without_frontmatter(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     if range.start.line != 0 || asked.processor.is_none() {
         return Vec::new();
     }
@@ -67,7 +67,7 @@ fn without_frontmatter(range: Range, asked: &Asked) -> Vec<CodeAction> {
 
 /// The edit that adds `md.lang`: under `md`'s line or its `[md]` table, a new `md` at the end, or the frontmatter
 /// rewritten when `md` is written on one line.
-fn adding_lang(frontmatter: &Frontmatter, md: Option<&Value>, asked: &Asked) -> Option<TextEdit> {
+fn adding_lang(frontmatter: &Frontmatter, md: Option<&Value>, asked: &RequestContext) -> Option<TextEdit> {
     let lines: Vec<&str> = asked.text.split('\n').collect();
     let md_line = frontmatter.key_lines.get("/md").copied();
     let text_of = |line: u32| lines.get(line as usize).copied().unwrap_or_default();
@@ -134,7 +134,7 @@ fn inserted(line: u32, text: String) -> TextEdit {
 }
 
 /// The action that adds the key `name` with `edit`.
-fn adding(name: &str, edit: TextEdit, asked: &Asked) -> CodeAction {
+fn adding(name: &str, edit: TextEdit, asked: &RequestContext) -> CodeAction {
     CodeAction {
         title: format!("Add `{name}` to the frontmatter"),
         kind: Some(CodeActionKind::new(KIND)),

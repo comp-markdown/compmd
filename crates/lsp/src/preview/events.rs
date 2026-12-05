@@ -15,7 +15,7 @@ type Stream = Box<dyn Write + Send>;
 
 /// The pages listening, and the last change.
 #[derive(Default)]
-struct Listening {
+struct Listeners {
     streams: Vec<Stream>,
     last_change: Option<String>,
 }
@@ -23,7 +23,7 @@ struct Listening {
 /// The preview's events, to the pages listening.
 #[derive(Default)]
 pub(crate) struct Events {
-    listening: Mutex<Listening>,
+    listening: Mutex<Listeners>,
 }
 
 /// The event `name` with `data`, one line of JSON, as a stream writes it.
@@ -74,11 +74,11 @@ impl Events {
     }
 
     /// Sends `text` to each page listening; a page gone stops listening.
-    fn send(listening: &mut Listening, text: &str) {
+    fn send(listening: &mut Listeners, text: &str) {
         listening.streams.retain_mut(|stream| written(stream, text));
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Listening> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Listeners> {
         self.listening
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -94,9 +94,9 @@ mod tests {
 
     /// A stream that keeps what is written, until it is gone: then every write fails.
     #[derive(Clone, Default)]
-    struct Kept(Arc<Mutex<Vec<u8>>>, Arc<AtomicBool>);
+    struct KeptStream(Arc<Mutex<Vec<u8>>>, Arc<AtomicBool>);
 
-    impl Write for Kept {
+    impl Write for KeptStream {
         fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
             if self.1.load(Ordering::Relaxed) {
                 return Err(std::io::Error::other("gone"));
@@ -109,7 +109,7 @@ mod tests {
         }
     }
 
-    impl Kept {
+    impl KeptStream {
         fn gone() -> Self {
             Self(Arc::default(), Arc::new(AtomicBool::new(true)))
         }
@@ -122,11 +122,11 @@ mod tests {
     #[test]
     fn each_page_gets_each_event_and_a_new_one_the_last_change_first() {
         let events = Events::default();
-        let first = Kept::default();
+        let first = KeptStream::default();
         events.listen(Box::new(first.clone()));
         events.change("# A", 1);
         events.change("# AB", 1);
-        let late = Kept::default();
+        let late = KeptStream::default();
         events.listen(Box::new(late.clone()));
         events.reload();
         let change = "event: change\ndata: {\"text\":\"# AB\",\"line\":1}\n\n";
@@ -147,14 +147,14 @@ mod tests {
     #[test]
     fn a_page_gone_stops_listening() {
         let events = Events::default();
-        events.listen(Box::new(Kept::default()));
-        events.listen(Box::new(Kept::gone()));
+        events.listen(Box::new(KeptStream::default()));
+        events.listen(Box::new(KeptStream::gone()));
         assert_eq!(
             events.listening(),
             1,
             "a stream that can't be written never listens"
         );
-        let going = Kept::default();
+        let going = KeptStream::default();
         events.listen(Box::new(going.clone()));
         assert_eq!(events.listening(), 2);
         going.1.store(true, Ordering::Relaxed);

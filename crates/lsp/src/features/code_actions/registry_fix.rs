@@ -7,15 +7,15 @@
 use lsp_types::{CodeAction, CodeActionKind, Command, Range};
 use serde_json::Value;
 
-use super::Asked;
-use crate::own_packs::Unregistered;
+use super::RequestContext;
+use crate::own_packs::UnregisteredOwnImports;
 
 /// The command that adds the registry to the configuration of a document's project, its URI its one argument.
 pub(crate) const COMMAND: &str = "compmd.addRegistry";
 
 /// The fix of each such import's warning on the lines of `range`.
-pub(super) fn fixes(range: Range, asked: &Asked) -> Vec<CodeAction> {
-    let Some(Unregistered {
+pub(super) fn fixes(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
+    let Some(UnregisteredOwnImports {
         add: Some(add),
         warnings,
     }) = asked.unregistered

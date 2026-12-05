@@ -5,7 +5,7 @@ use lsp_types::{HoverContents, Location, Position};
 use super::super::link_definition::link_definition;
 use super::super::link_hover::link_hover;
 use super::super::references::references;
-use crate::features::Asked;
+use crate::features::RequestContext;
 use crate::features::testing::{asking_in_project, project_folder};
 use crate::settings::LinkSettings;
 
@@ -36,7 +36,7 @@ fn place(location: &Location) -> (String, u32, u32) {
 
 /// `answer` on the document `harbour.comp.md`, whose line 6 has wiki links and line 8 a passage link, in a project
 /// with `tides.md` and a log linking to its heading.
-fn in_project<R>(name: &str, answer: impl FnOnce(&Asked) -> R) -> R {
+fn in_project<R>(name: &str, answer: impl FnOnce(&RequestContext) -> R) -> R {
     let harbour = format!(
         "{WIKI}# Harbour notes\n\n[[Tides#High water|high water]] [[tides]] [[#Harbour notes]] [[Gone]]\n\n[noon](tides.md#:~:text=price:%2012)\n"
     );
@@ -84,7 +84,7 @@ fn a_wiki_link_hovers_with_its_section_and_isnt_followed_with_links_wiki_off() {
             panic!("Markdown");
         };
         assert_eq!(markup.value, "## High water\n\nAt noon, the price: 12.");
-        let off = Asked {
+        let off = RequestContext {
             links: LinkSettings {
                 wiki: false,
                 ..LinkSettings::default()

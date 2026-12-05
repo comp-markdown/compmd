@@ -6,7 +6,7 @@
 
 use lsp_types::{Position, TextEdit};
 
-use super::Asked;
+use super::RequestContext;
 use super::tables::alignment_edits;
 
 /// The character whose typing aligns a table.
@@ -16,7 +16,7 @@ pub(crate) const MORE_TRIGGERS: [&str; 1] = ["\n"];
 
 /// The edits after `typed` was typed at `position` (just after it) of the document `asked` is about: the table on its
 /// line aligned, or, for a newline, the table on the line it ended or the new one.
-pub(crate) fn on_type_formatting(position: Position, typed: &str, asked: &Asked) -> Vec<TextEdit> {
+pub(crate) fn on_type_formatting(position: Position, typed: &str, asked: &RequestContext) -> Vec<TextEdit> {
     let line = position.line as usize;
     let lines = match typed {
         TRIGGER => line..=line,

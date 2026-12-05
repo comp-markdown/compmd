@@ -10,11 +10,11 @@ use compmd::hints::Subject;
 use compmd::tree::{Code, Node};
 use lsp_types::{CodeAction, CodeActionKind, Range};
 
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use crate::features::import_edit::adding_import;
 
 /// The imports that render the code block `range` starts in, one for each pack component rendering its language.
-pub(super) fn imports(range: Range, asked: &Asked) -> Vec<CodeAction> {
+pub(super) fn imports(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     let Some(language) = unrendered(range, asked) else {
         return Vec::new();
     };
@@ -44,7 +44,7 @@ pub(super) fn imports(range: Range, asked: &Asked) -> Vec<CodeAction> {
 
 /// The language of the code block `range` starts in, when it has one and no code renderer the document names
 /// renders it.
-fn unrendered(range: Range, asked: &Asked) -> Option<String> {
+fn unrendered(range: Range, asked: &RequestContext) -> Option<String> {
     let processor = asked.processor?;
     let line = usize::try_from(range.start.line).ok()? + 1;
     let code = holding(&processor.tree().children, line)?;

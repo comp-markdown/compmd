@@ -22414,7 +22414,7 @@
       "description": "Decided by the maintainer (2026-12-02): show how much each pack is used, and sort by it. Likes are left for later (GitHub reactions on a Discussion per pack, if ever).\n\n## Change\n\n- **The builder** (`comp-markdown/index`): once a day, each listed pack's npm downloads, from npm's public API (`https://api.npmjs.org/downloads/point/last-week/<name>` and `last-month`, one request per pack, or the bulk endpoint where it allows scoped names), written into `packs.json` as `downloads: { week, month }`: this index's own key (a client ignores it), not the companion's. A pack npm has no count for, or a request that fails, keeps the last count it had, with a line in the report. The built-ins have none.\n- **`@compmd/registry`**: `Listed` and the component cards carry the pack's `downloads`.\n- **The Components page**: a sort control beside the filter, *by category* (as now), *most downloaded* and *by name*; a card shows its pack's weekly downloads. Sorting by downloads lists the cards in one list, not by category. A component's number is its pack's.\n\n## Notes\n\nnpm's counts include CI and mirrors: a trend, not a count of people. Sorting by totals favours CompMD's own packs; *recently added* or growth over a week can come later.\n\n## Tests\n\nThe builder's (a downloads API served from the test, a failing one keeping the last count), the registry's, the page's (the sort control, a fixture `packs.json` with downloads).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/registry/src/pack-index.ts",
@@ -22422,7 +22422,7 @@
         "website/components/test/page.test.ts"
       ],
       "created_at": "2026-12-02T19:13:39Z",
-      "updated_at": "2026-12-05T08:18:58Z",
+      "updated_at": "2026-12-05T08:46:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22434,7 +22434,24 @@
       "sprint": "Packs 3: diagrams and code",
       "number": 534,
       "started_at": "2026-12-05T08:18:58Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2afed85ad43d9418e517d7a7ae1839b6cc8b411f",
+      "code_reviews": [
+        {
+          "id": "01a24562-670c-73fd-8303-148018db32c2",
+          "ref": "CR-326"
+        }
+      ],
+      "review_requested_at": "2026-12-05T08:46:46Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T08:46:46Z",
+          "kind": "review",
+          "text": "CR-326: npm downloads in the pack index, and sorting by them",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a23878-7692-7170-a2c0-5aa8ff0c3b24",
@@ -24712,11 +24729,11 @@
       "description": "Apply [*Types are concrete nouns*](AGENTS.md#:~:text=Types%20are%20concrete%20nouns) to the whole codebase: every struct, enum, class, interface and type alias named for what its data is, never for what happened to it.\n\n## Scan\n\n- `crates/` (the processor, the language server, host, project, components, pack-types, macros, tauri), `npm-packages/` (TypeScript and the `wasm/` and `host-js/` crates), `compmd-packs/`, `tools/`, `website/`, `guides/` code, and the `compmd-index` submodule's builder.\n- Look for past participles and adjectives as type names (`Validated`, `Resolved`, `Made`, `Seen`, `Found`, `Spliced`, `Checked…`, `Listed`, …), structs wrapping a flag named after an adjective, and doc comments that only restate a type's name.\n- Keep a past participle only where it names a zero-sized typestate marker used as a type parameter (`Processor<Expanded>`).\n\n## Do\n\n- A list of what breaks the rule, each with its new name, in the review's summary first; names in a public API (the crates' and the npm packages' exports) called out, since renaming them is a breaking change noted in the package's README.\n- Rename each, with its uses, docs and tests; rewrite each tautological doc comment to say the type's invariants or lifecycle, or drop it.\n- Names the spec or the parse tree's JSON fixes (a node type, a JSON key) are left as they are: this is about code names, not the format.\n\n## Tests\n\n`cargo make ci` green; the packages' lint and tests; the index builder's tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T08:35:32Z",
-      "updated_at": "2026-12-05T08:45:00Z",
+      "updated_at": "2026-12-05T08:46:48Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 587,
@@ -24726,7 +24743,9 @@
           "from": "2026-12-05T08:36:09Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T08:46:48Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -2,10 +2,10 @@
 //! with them line by line: the writer's own declarations, comments and other keys (`renders`, `print`) stay as they
 //! are written.
 
-use super::declarations::Declared;
+use super::declarations::PropDeclarations;
 
 /// The text of a new signature fence for `declared`, its lines.
-pub(super) fn generated(declared: &Declared) -> Vec<String> {
+pub(super) fn generated(declared: &PropDeclarations) -> Vec<String> {
     let mut lines = params_section(
         declared
             .params
@@ -25,7 +25,7 @@ pub(super) fn generated(declared: &Declared) -> Vec<String> {
 /// added after them; its slots written again when they aren't the props' (`slots`, what it declares now).
 pub(super) fn updated(
     body: &[&str],
-    declared: &Declared,
+    declared: &PropDeclarations,
     rest: bool,
     slots: &[String],
 ) -> Vec<String> {
@@ -122,7 +122,7 @@ fn sections<'b>(body: &[&'b str]) -> Vec<Section<'b>> {
 
 /// The lines of the `params` section `section` brought up to date. A section written in flow style (`params: {…}`),
 /// which lines can't be kept from, is written again from the props.
-fn updated_params(section: &[&str], declared: &Declared, rest: bool) -> Vec<String> {
+fn updated_params(section: &[&str], declared: &PropDeclarations, rest: bool) -> Vec<String> {
     let generated = || {
         params_section(
             declared

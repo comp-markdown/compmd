@@ -23,7 +23,7 @@ use lsp_types::{
 use serde_json::{Value, json};
 
 use super::extract_definition::{WRITE_NEW_FILE, component_file, used_in};
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use crate::features::import_edit::adding_import;
 use crate::features::link_targets::uri_of;
 
@@ -32,11 +32,11 @@ use crate::features::link_targets::uri_of;
 pub(crate) const RENAME_AT: &str = "compmd.renameAt";
 
 /// The extractions of the selection `range`: into the document, and into a file of its own.
-pub(super) fn extract_selection(range: Range, asked: &Asked) -> Vec<CodeAction> {
+pub(super) fn extract_selection(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     extractions(range, asked).unwrap_or_default()
 }
 
-fn extractions(range: Range, asked: &Asked) -> Option<Vec<CodeAction>> {
+fn extractions(range: Range, asked: &RequestContext) -> Option<Vec<CodeAction>> {
     let processor = asked.processor.filter(|_| range.start != range.end)?;
     let selection = Selection::of(range, processor, asked)?;
     let name = new_name(processor);
@@ -71,7 +71,7 @@ struct Selection {
 
 impl Selection {
     /// The selection `range` in the document `processor` processed, when it is whole blocks or text within a line.
-    fn of(range: Range, processor: &Processor<Expanded>, asked: &Asked) -> Option<Self> {
+    fn of(range: Range, processor: &Processor<Expanded>, asked: &RequestContext) -> Option<Self> {
         let lines: Vec<&str> = asked.text.split('\n').collect();
         let (first, last) = (range.start.line as usize, range.end.line as usize);
         let ends_line = |position: Position| {
@@ -263,7 +263,7 @@ fn into_document(
     selection: &Selection,
     name: &str,
     processor: &Processor<Expanded>,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> CodeAction {
     let (line, after) = definition_place(processor);
     let definition = selection.definition(name);
@@ -330,7 +330,7 @@ fn into_file(
     selection: &Selection,
     name: &str,
     processor: &Processor<Expanded>,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<CodeAction> {
     let file_name = format!("{name}.comp.md");
     let file = asked.path.parent()?.join(&file_name);

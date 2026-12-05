@@ -19,7 +19,7 @@ use compmd::tree::Node;
 use lsp_types::{Position, Range, TextEdit, Uri, WorkspaceEdit};
 use serde_json::{Map, Value};
 
-use super::Asked;
+use super::RequestContext;
 use super::code_actions::frontmatter::Frontmatter;
 use super::link_targets::{text_of, uri_of};
 use crate::encoding::Encoding;
@@ -29,7 +29,7 @@ use crate::project_index::processed_alone;
 pub(crate) type Refusal = String;
 
 /// The range of the component name at `position`, or why it can't be renamed; `None` where no component is named.
-pub(crate) fn prepare(position: Position, asked: &Asked) -> Option<Result<Range, Refusal>> {
+pub(crate) fn prepare(position: Position, asked: &RequestContext) -> Option<Result<Range, Refusal>> {
     let processor = asked.processor?;
     let (name, range) = name_at(processor, position, asked)?;
     Some(origin(processor, &name, asked).map(|_| asked.encoding.range(asked.text, &range)))
@@ -40,7 +40,7 @@ pub(crate) fn prepare(position: Position, asked: &Asked) -> Option<Result<Range,
 pub(crate) fn rename(
     position: Position,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<Result<WorkspaceEdit, Refusal>> {
     let processor = asked.processor?;
     let (name, _) = name_at(processor, position, asked)?;
@@ -51,7 +51,7 @@ fn renamed(
     processor: &Processor<Expanded>,
     name: &str,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Result<WorkspaceEdit, Refusal> {
     if !is_name(new_name) {
         return Err(format!(
@@ -85,7 +85,7 @@ fn renamed(
         Origin::Defined => {
             if let Some(frontmatter) = frontmatter {
                 let mut value = frontmatter.value.clone();
-                if rename_export(&mut value, name, new_name)? == Public::Changed {
+                if rename_export(&mut value, name, new_name)? == ImportVisibility::Changed {
                     edits.frontmatter(asked.uri, &frontmatter, &value)?;
                     rename_in_importers(&mut edits, name, new_name, asked)?;
                 } else if value != frontmatter.value {
@@ -107,7 +107,7 @@ enum Origin {
 
 /// Where the component `name` comes from, as the document writes it, or why it can't be renamed: a definition fence
 /// of its own, an import that lists it, or else a built-in or a name taken with `names: "*"`.
-fn origin(processor: &Processor<Expanded>, name: &str, asked: &Asked) -> Result<Origin, Refusal> {
+fn origin(processor: &Processor<Expanded>, name: &str, asked: &RequestContext) -> Result<Origin, Refusal> {
     let defined = processor.tree().children.iter().any(
         |node| matches!(node, Node::ComponentDefinition(definition) if definition.name == name),
     );
@@ -164,7 +164,7 @@ fn imported_names(value: &Map<String, Value>) -> Vec<String> {
 fn name_at(
     processor: &Processor<Expanded>,
     position: Position,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<(String, SourceRange)> {
     names(processor, asked.text).into_iter().find(|(_, range)| {
         let range = asked.encoding.range(asked.text, range);
@@ -263,7 +263,7 @@ fn rename_import(
 
 /// Whether a rename changes the name other documents import.
 #[derive(PartialEq)]
-enum Public {
+enum ImportVisibility {
     Changed,
     Kept,
 }
@@ -274,7 +274,7 @@ fn rename_export(
     value: &mut Map<String, Value>,
     name: &str,
     new_name: &str,
-) -> Result<Public, Refusal> {
+) -> Result<ImportVisibility, Refusal> {
     let export = value
         .get("md")
         .and_then(|md| md.get("export"))
@@ -287,7 +287,7 @@ fn rename_export(
                 "the document is published by name and exports `names: \"*\"`: list `{name}` in `md.export` to rename it"
             ))
         } else {
-            Ok(Public::Changed)
+            Ok(ImportVisibility::Changed)
         };
     }
     let Some(entry) = names_lists(value, "export")
@@ -297,18 +297,18 @@ fn rename_export(
             entry.as_str() == Some(name) || entry.get("name").and_then(Value::as_str) == Some(name)
         })
     else {
-        return Ok(Public::Kept);
+        return Ok(ImportVisibility::Kept);
     };
     if let Some(public) = entry.get("as").cloned() {
         *entry = serde_json::json!({ "name": new_name, "as": public });
-        return Ok(Public::Kept);
+        return Ok(ImportVisibility::Kept);
     }
     if published {
         *entry = serde_json::json!({ "name": new_name, "as": name });
-        return Ok(Public::Kept);
+        return Ok(ImportVisibility::Kept);
     }
     *entry = Value::String(new_name.to_owned());
-    Ok(Public::Changed)
+    Ok(ImportVisibility::Changed)
 }
 
 /// The renames in the project's other files that import the document by path: their import entries, and their uses
@@ -317,7 +317,7 @@ fn rename_in_importers(
     edits: &mut Edits,
     name: &str,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Result<(), Refusal> {
     let Some(index) = asked.index else {
         return Ok(());
@@ -336,7 +336,7 @@ fn rename_in_importer(
     file: &Path,
     name: &str,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<Result<(), Refusal>> {
     let text = text_of(file, asked)?;
     let processor = processed_alone(file, &text, false);

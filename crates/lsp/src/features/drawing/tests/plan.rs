@@ -41,7 +41,7 @@ fn only_the_lines_asked_for_are_planned() {
 fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
     let uri: Uri = "file:///site/a.comp.md".parse().expect("a URI");
     let places = Places::default();
-    let asked = Asked {
+    let asked = RequestContext {
         processor: None,
         uri: &uri,
         plain_markdown_file: false,
@@ -235,7 +235,7 @@ fn positions_are_in_the_encoding_agreed() {
     let processor = processed(text);
     let uri: Uri = "file:///site/a.comp.md".parse().expect("a URI");
     let places = Places::default();
-    let asked = Asked {
+    let asked = RequestContext {
         processor: Some(&processor),
         uri: &uri,
         plain_markdown_file: false,

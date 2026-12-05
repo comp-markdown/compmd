@@ -10,13 +10,13 @@ use super::comments::Comments;
 
 /// A value TOML can't hold: an empty one (YAML's `null`), or an integer past 64 bits; at its pointer.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Unwritable(pub(crate) String);
+pub(crate) struct UnwritableValue(pub(crate) String);
 
 /// `mapping` as the text of a TOML frontmatter, with `comments` above their keys.
 pub(crate) fn write(
     mapping: &Map<String, Value>,
     comments: &Comments,
-) -> Result<String, Unwritable> {
+) -> Result<String, UnwritableValue> {
     let mut out = String::new();
     write_table(mapping, &[], "", comments, &mut out)?;
     comments.write_end(&mut out);
@@ -40,7 +40,7 @@ fn write_table(
     pointer: &str,
     comments: &Comments,
     out: &mut String,
-) -> Result<(), Unwritable> {
+) -> Result<(), UnwritableValue> {
     let (nested, values): (Vec<_>, Vec<_>) = mapping
         .iter()
         .partition(|(_, value)| is_table(value) || is_table_list(value));
@@ -96,8 +96,8 @@ fn separate(out: &mut String) {
 }
 
 /// `value`, at `pointer`, on one line.
-fn inline(value: &Value, pointer: &str) -> Result<String, Unwritable> {
-    let unwritable = || Unwritable(pointer.to_owned());
+fn inline(value: &Value, pointer: &str) -> Result<String, UnwritableValue> {
+    let unwritable = || UnwritableValue(pointer.to_owned());
     Ok(match value {
         Value::Null => return Err(unwritable()),
         Value::Bool(boolean) => boolean.to_string(),

@@ -55,7 +55,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::encoding::Encoding;
-use crate::own_packs::Unregistered;
+use crate::own_packs::UnregisteredOwnImports;
 use crate::pack_components::PackComponent;
 use crate::places::Places;
 use crate::project_index::ProjectIndex;
@@ -243,7 +243,7 @@ impl DocumentRequest {
 }
 
 /// What a request is answered from: what the document's worker knows.
-pub(crate) struct Asked<'a> {
+pub(crate) struct RequestContext<'a> {
     /// The document's processor; `None` when it couldn't be processed (its project can't be read), which answers with
     /// nothing.
     pub(crate) processor: Option<&'a Processor<Expanded>>,
@@ -271,10 +271,10 @@ pub(crate) struct Asked<'a> {
     /// The components the project's packs export, for auto-import.
     pub(crate) pack_components: &'a [PackComponent],
     /// Its imports of CompMD's own packs its site can't load, when its configuration names no registry for them.
-    pub(crate) unregistered: Option<&'a Unregistered>,
+    pub(crate) unregistered: Option<&'a UnregisteredOwnImports>,
 }
 
-impl Asked<'_> {
+impl RequestContext<'_> {
     /// The code point offset of `position`.
     fn offset(&self, position: Position) -> usize {
         self.encoding.offset(self.text, position)
@@ -282,8 +282,8 @@ impl Asked<'_> {
 }
 
 /// The answer to `request`, from what `asked` holds; or why it can't be given, for the writer (a rename refused).
-pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Result<Value, String> {
-    let Asked {
+pub(crate) fn answer(request: &DocumentRequest, asked: &RequestContext) -> Result<Value, String> {
+    let RequestContext {
         processor,
         text,
         encoding,
@@ -379,7 +379,7 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &Asked) -> Result<Value, 
 }
 
 /// What is renamed at `position`: a component, or else a heading or a label; or why the component can't be.
-fn prepared_rename(position: Position, asked: &Asked) -> Result<serde_json::Result<Value>, String> {
+fn prepared_rename(position: Position, asked: &RequestContext) -> Result<serde_json::Result<Value>, String> {
     Ok(match component_rename::prepare(position, asked) {
         Some(prepared) => serde_json::to_value(prepared?),
         None => serde_json::to_value(rename::prepare_rename(position, asked)),
@@ -391,7 +391,7 @@ fn prepared_rename(position: Position, asked: &Asked) -> Result<serde_json::Resu
 fn renamed(
     position: Position,
     new_name: &str,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Result<serde_json::Result<Value>, String> {
     Ok(match component_rename::rename(position, new_name, asked) {
         Some(renamed) => serde_json::to_value(renamed?),

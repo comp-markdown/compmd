@@ -12,7 +12,7 @@ fn at(line: u32, character: u32) -> Position {
     Position { line, character }
 }
 
-fn in_project<R>(name: &str, answer: impl FnOnce(&crate::features::Asked) -> R) -> R {
+fn in_project<R>(name: &str, answer: impl FnOnce(&crate::features::RequestContext) -> R) -> R {
     asking_in_project(
         &project_folder(name),
         &[
@@ -31,11 +31,11 @@ fn in_project<R>(name: &str, answer: impl FnOnce(&crate::features::Asked) -> R) 
 }
 
 /// An edit as `(line, from, to, new text)`.
-type Edited = (u32, u32, u32, String);
+type TestEdit = (u32, u32, u32, String);
 
 /// Each file's edits, by its name, the files in order.
-fn edits_of(edit: &WorkspaceEdit) -> Vec<(String, Vec<Edited>)> {
-    let mut files: Vec<(String, Vec<Edited>)> = edit
+fn edits_of(edit: &WorkspaceEdit) -> Vec<(String, Vec<TestEdit>)> {
+    let mut files: Vec<(String, Vec<TestEdit>)> = edit
         .changes
         .as_ref()
         .expect("changes")

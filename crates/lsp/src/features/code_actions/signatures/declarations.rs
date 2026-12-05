@@ -11,7 +11,7 @@ const CONTEXT_PROP: &str = "compmd";
 
 /// A component's params and slots, as its props give them.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Declared {
+pub(super) struct PropDeclarations {
     /// Its params, in the order of its props.
     pub(super) params: Vec<Param>,
     /// Its slots' names, `default` for `children`.
@@ -27,7 +27,7 @@ pub(super) struct Param {
     pub(super) lines: Vec<String>,
 }
 
-impl Declared {
+impl PropDeclarations {
     /// What `props` declare.
     pub(super) fn of(props: &Props) -> Self {
         let mut declared = Self {

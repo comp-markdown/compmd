@@ -9,11 +9,11 @@
 use compmd::tree::{Container, Leaf, Node, Param, Position, Signature};
 use lsp_types::{CodeAction, CodeActionKind, Range, TextEdit};
 
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use crate::features::drawing::Source;
 
 /// The rewrite of the leaf or the container whose component line `range` starts on.
-pub(super) fn leaf_container(range: Range, asked: &Asked) -> Option<CodeAction> {
+pub(super) fn leaf_container(range: Range, asked: &RequestContext) -> Option<CodeAction> {
     let processor = asked.processor?;
     let line = range.start.line as usize + 1;
     let lines = Lines::new(asked.text);

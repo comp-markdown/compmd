@@ -11,7 +11,7 @@ use lsp_types::Range;
 use unicode_width::UnicodeWidthChar;
 
 use super::line_span::lsp_line;
-use super::mark::{Drawn, Segment};
+use super::mark::{MarkDrawing, Segment};
 use super::source::Source;
 use super::style;
 
@@ -52,7 +52,7 @@ impl DrawnChar<'_> {
 pub(crate) fn drawn_line<'a>(
     source: &Source,
     line: usize,
-    marks: impl IntoIterator<Item = &'a Drawn>,
+    marks: impl IntoIterator<Item = &'a MarkDrawing>,
 ) -> Vec<DrawnChar<'a>> {
     let text: Vec<char> = source.line(line).chars().collect();
     let mut styles: Vec<Option<&'a str>> = vec![None; text.len()];
@@ -69,20 +69,20 @@ pub(crate) fn drawn_line<'a>(
     };
     for drawn in marks {
         match drawn {
-            Drawn::Style { range, style, .. } => {
+            MarkDrawing::Style { range, style, .. } => {
                 for column in columns(source, line, range) {
                     styles[column] = Some(style);
                 }
             }
-            Drawn::Hide { range } => columns(source, line, range).for_each(|at| hidden[at] = true),
-            Drawn::Replace { range, text, style } => {
+            MarkDrawing::Hide { range } => columns(source, line, range).for_each(|at| hidden[at] = true),
+            MarkDrawing::Replace { range, text, style } => {
                 let mut covered = columns(source, line, range).peekable();
                 if let Some(&start) = covered.peek() {
                     insert(start, text, style, Origin::Replacement);
                 }
                 covered.for_each(|at| hidden[at] = true);
             }
-            Drawn::Insert {
+            MarkDrawing::Insert {
                 position,
                 text,
                 style,
@@ -191,25 +191,25 @@ mod tests {
     fn a_line_is_drawn_with_its_marks_applied() {
         let source = Source::new("# Tide `low` |", Encoding::Utf16);
         let marks = [
-            Drawn::Replace {
+            MarkDrawing::Replace {
                 range: range(0, 0, 2),
                 text: "◎ ".into(),
                 style: "compmd.heading.1".into(),
             },
-            Drawn::Style {
+            MarkDrawing::Style {
                 range: range(0, 7, 12),
                 style: "compmd.code.inline".into(),
                 whole_line: false,
             },
-            Drawn::Hide {
+            MarkDrawing::Hide {
                 range: range(0, 7, 8),
             },
-            Drawn::Insert {
+            MarkDrawing::Insert {
                 position: Position::new(0, 14),
                 text: "!".into(),
                 style: "s".into(),
             },
-            Drawn::Insert {
+            MarkDrawing::Insert {
                 position: Position::new(1, 0),
                 text: "elsewhere".into(),
                 style: "s".into(),
@@ -234,7 +234,7 @@ mod tests {
     fn a_mark_over_several_lines_covers_its_part_of_each() {
         let source = Source::new("ab\ncd\nef", Encoding::Utf8);
         let across = Range::new(Position::new(0, 1), Position::new(2, 1));
-        let marks = [Drawn::Hide { range: across }];
+        let marks = [MarkDrawing::Hide { range: across }];
         assert_eq!(text(&drawn_line(&source, 0, &marks)), "a");
         assert_eq!(text(&drawn_line(&source, 1, &marks)), "");
         assert_eq!(text(&drawn_line(&source, 2, &marks)), "f");
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn a_line_splits_where_a_source_column_starts_after_what_was_put_before_it() {
         let source = Source::new("  ab", Encoding::Utf8);
-        let marks = [Drawn::Insert {
+        let marks = [MarkDrawing::Insert {
             position: Position::new(0, 2),
             text: "│ ".into(),
             style: "s".into(),
@@ -255,12 +255,12 @@ mod tests {
         assert_eq!(text(&styled("ok", "s")), "ok");
         let piped = Source::new("| a |", Encoding::Utf8);
         let pipe = [
-            Drawn::Insert {
+            MarkDrawing::Insert {
                 position: Position::new(0, 0),
                 text: "│ ".into(),
                 style: "s".into(),
             },
-            Drawn::Replace {
+            MarkDrawing::Replace {
                 range: range(0, 0, 1),
                 text: "┃".into(),
                 style: "s".into(),

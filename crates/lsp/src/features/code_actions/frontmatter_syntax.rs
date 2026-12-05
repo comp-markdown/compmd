@@ -4,11 +4,11 @@
 use compmd::frontmatter::Syntax;
 use lsp_types::{CodeAction, CodeActionDisabled, CodeActionKind, Range};
 
-use super::frontmatter::{Frontmatter, Unwritable};
-use super::{Asked, editing};
+use super::frontmatter::{Frontmatter, UnwritableValue};
+use super::{RequestContext, editing};
 
 /// The action that writes the frontmatter in the other syntax, when `range` starts in it.
-pub(super) fn convert(range: Range, asked: &Asked) -> Option<CodeAction> {
+pub(super) fn convert(range: Range, asked: &RequestContext) -> Option<CodeAction> {
     let frontmatter = Frontmatter::of(asked)?;
     if !frontmatter.holds(range.start) {
         return None;
@@ -24,7 +24,7 @@ pub(super) fn convert(range: Range, asked: &Asked) -> Option<CodeAction> {
     };
     match frontmatter.rewritten(other, &frontmatter.value) {
         Ok(edit) => action.edit = Some(editing(asked, vec![edit])),
-        Err(Unwritable(pointer)) => {
+        Err(UnwritableValue(pointer)) => {
             action.disabled = Some(CodeActionDisabled {
                 reason: format!(
                     "{name} has no value for `{}`, which is empty or too large",

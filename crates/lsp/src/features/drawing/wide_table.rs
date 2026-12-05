@@ -11,7 +11,7 @@
 use compmd::tree::Align;
 
 use super::drawn_line::{self, DrawnChar, drawn_line, split_at, styled};
-use super::mark::{Drawn, Segment};
+use super::mark::{MarkDrawing, Segment};
 use super::planner::Part;
 use super::source::Source;
 use super::style;
@@ -48,7 +48,7 @@ impl WideTable {
     pub(crate) fn fit(
         &self,
         source: &Source,
-        marks: &[&Drawn],
+        marks: &[&MarkDrawing],
         fitting: &Fitting,
     ) -> Option<Vec<Vec<Segment>>> {
         let lines: Vec<Vec<DrawnChar>> = (self.first..=self.last)

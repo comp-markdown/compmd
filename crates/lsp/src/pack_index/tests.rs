@@ -9,12 +9,12 @@ use serde_json::json;
 use super::{FRESH, IndexCache, IndexClient, indexed};
 
 /// An index served on a port of its own, its files by path, and the paths asked, in order.
-struct Served {
+struct TestIndex {
     root: String,
     asked: Arc<Mutex<Vec<String>>>,
 }
 
-fn serve(files: HashMap<String, String>) -> Served {
+fn serve(files: HashMap<String, String>) -> TestIndex {
     let server = tiny_http::Server::http("127.0.0.1:0").expect("a port");
     let root = format!("http://{}/v1/", server.server_addr());
     let asked = Arc::new(Mutex::new(Vec::new()));
@@ -30,7 +30,7 @@ fn serve(files: HashMap<String, String>) -> Served {
             let _ = request.respond(response);
         }
     });
-    Served { root, asked }
+    TestIndex { root, asked }
 }
 
 /// An index of a built-in and of `@kit/charts`, two versions, the newest with a `chart` and a `spark`.

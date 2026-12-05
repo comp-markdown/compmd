@@ -17,12 +17,12 @@ use serde_json::Value;
 /// The host's declarations as the setting or the file gives them: its types, and each `host:` source's type by name.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
-pub(crate) struct Declared {
+pub(crate) struct ObjectTypeDeclarations {
     pub(crate) types: Vec<TypeDeclaration>,
     pub(crate) sources: BTreeMap<String, String>,
 }
 
-impl Declared {
+impl ObjectTypeDeclarations {
     /// The declarations in `value`, which `from` names in the message when they aren't `{types, sources}`.
     pub(crate) fn from_value(value: &Value, from: &str) -> Result<Self, String> {
         Self::deserialize(value).map_err(|error| {
@@ -48,11 +48,11 @@ impl Declared {
 /// The declarations the `objectTypes` setting gives, shared by the server, which sets them, and every document's
 /// worker, which processes with them.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct SettingTypes(Arc<RwLock<Option<Declared>>>);
+pub(crate) struct SettingTypes(Arc<RwLock<Option<ObjectTypeDeclarations>>>);
 
 impl SettingTypes {
     /// Sets them to `declared`; gives whether they changed.
-    pub(crate) fn set(&self, declared: Option<Declared>) -> bool {
+    pub(crate) fn set(&self, declared: Option<ObjectTypeDeclarations>) -> bool {
         let mut held = self.0.write().unwrap_or_else(PoisonError::into_inner);
         let changed = *held != declared;
         *held = declared;
@@ -60,7 +60,7 @@ impl SettingTypes {
     }
 
     /// What they are now.
-    pub(crate) fn get(&self) -> Option<Declared> {
+    pub(crate) fn get(&self) -> Option<ObjectTypeDeclarations> {
         self.0
             .read()
             .unwrap_or_else(PoisonError::into_inner)
@@ -71,8 +71,8 @@ impl SettingTypes {
 /// The declarations a document is processed with: the setting's, `setting`, else the file's, `file`, which reading
 /// the project gave; and why they can't be had or are refused, for the writer, each `from` its source.
 pub(crate) fn chosen(
-    setting: Option<Declared>,
-    file: Option<Result<Declared, String>>,
+    setting: Option<ObjectTypeDeclarations>,
+    file: Option<Result<ObjectTypeDeclarations, String>>,
 ) -> (Option<Rc<ObjectTypes>>, Option<String>) {
     let (declared, from) = match (setting, file) {
         (Some(setting), _) => (setting, "the objectTypes setting"),
@@ -92,8 +92,8 @@ mod tests {
 
     use super::*;
 
-    fn book(sources: &Value) -> Declared {
-        Declared::from_value(
+    fn book(sources: &Value) -> ObjectTypeDeclarations {
+        ObjectTypeDeclarations::from_value(
             &json!({
                 "types": [{ "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }],
                 "sources": sources
@@ -129,7 +129,7 @@ mod tests {
                 "the objectTypes setting: the host's object types are refused, so documents are checked without them: `host:book`: `Shelf` names no declared type"
             )
         );
-        let wrong = Declared::from_value(&json!({ "type": [] }), "the objectTypes setting")
+        let wrong = ObjectTypeDeclarations::from_value(&json!({ "type": [] }), "the objectTypes setting")
             .expect_err("not declarations");
         assert!(
             wrong.starts_with("the objectTypes setting isn't the host's object types"),

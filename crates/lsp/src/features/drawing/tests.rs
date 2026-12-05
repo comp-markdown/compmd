@@ -6,7 +6,7 @@
 use lsp_types::Position;
 use serde_json::json;
 
-use super::mark::Drawn;
+use super::mark::MarkDrawing;
 use super::primitive::{Primitive, Primitives};
 use super::*;
 use crate::features::testing::{asking, processed};
@@ -93,20 +93,20 @@ fn describe(mark: &Mark) -> String {
     };
     let segment = |segment: &mark::Segment| format!("{:?} {}", segment.text, segment.style);
     let written = match &mark.drawn {
-        Drawn::Hide { range: hidden } => format!("hide {}", range(hidden)),
-        Drawn::Replace {
+        MarkDrawing::Hide { range: hidden } => format!("hide {}", range(hidden)),
+        MarkDrawing::Replace {
             range: replaced,
             text,
             style,
         } => {
             format!("replace {} {text:?} {style}", range(replaced))
         }
-        Drawn::Insert {
+        MarkDrawing::Insert {
             position,
             text,
             style,
         } => format!("insert {} {text:?} {style}", at(position)),
-        Drawn::Line {
+        MarkDrawing::Line {
             line,
             above,
             segments,
@@ -120,12 +120,12 @@ fn describe(mark: &Mark) -> String {
             let place = if *above { "above" } else { "below" };
             format!("line {place} {line} [{}]{fill}", segments.join(", "))
         }
-        Drawn::Prefix {
+        MarkDrawing::Prefix {
             lines: prefixed,
             text,
             style,
         } => format!("prefix {} {text:?} {style}", lines(prefixed)),
-        Drawn::Style {
+        MarkDrawing::Style {
             range: styled,
             style,
             whole_line,
@@ -133,7 +133,7 @@ fn describe(mark: &Mark) -> String {
             let whole = if *whole_line { " whole" } else { "" };
             format!("style {} {style}{whole}", range(styled))
         }
-        Drawn::Block {
+        MarkDrawing::Block {
             lines: blocked,
             rows,
         } => format!("block {} {} rows", lines(blocked), rows.len()),

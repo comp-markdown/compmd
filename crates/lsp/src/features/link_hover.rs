@@ -5,14 +5,14 @@
 
 use lsp_types::{Hover, HoverContents, MarkupContent, MarkupKind, Position};
 
-use super::Asked;
+use super::RequestContext;
 use super::link_targets::{headings_of, line_of, link_at, reached, text_of};
 
 /// The lines of a target a hover shows at most.
 const MOST_LINES: usize = 12;
 
 /// The hover of the link at `position`; `None` off a link, or for one that leads nowhere in the project.
-pub(crate) fn link_hover(position: Position, asked: &Asked) -> Option<Hover> {
+pub(crate) fn link_hover(position: Position, asked: &RequestContext) -> Option<Hover> {
     let link = link_at(position, asked)?;
     let reached = reached(&link, asked)?;
     let text = text_of(&reached.file, asked)?;

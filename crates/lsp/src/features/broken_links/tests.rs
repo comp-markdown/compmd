@@ -111,7 +111,7 @@ fn a_wiki_links_page_waits_for_the_index_and_isnt_checked_with_links_wiki_off() 
         &[],
         ("notes.comp.md", text),
         |asked| {
-            broken_links(&crate::features::Asked {
+            broken_links(&crate::features::RequestContext {
                 links: crate::settings::LinkSettings {
                     wiki: false,
                     ..crate::settings::LinkSettings::default()

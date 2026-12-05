@@ -12,10 +12,10 @@ use lsp_types::{CodeAction, CodeActionKind};
 use serde_json::{Map, Value};
 
 use super::frontmatter::Frontmatter;
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 
 /// The action that organizes the imports, when they aren't organized yet.
-pub(super) fn organize(asked: &Asked) -> Option<CodeAction> {
+pub(super) fn organize(asked: &RequestContext) -> Option<CodeAction> {
     let frontmatter = Frontmatter::of(asked)?;
     let imports = frontmatter.value.get("md")?.get("import")?.as_array()?;
     let used = used_names(asked, &frontmatter.value);
@@ -38,7 +38,7 @@ pub(super) fn organize(asked: &Asked) -> Option<CodeAction> {
 }
 
 /// The names the document invokes, and those its `md.export` lists.
-fn used_names(asked: &Asked, frontmatter: &Map<String, Value>) -> HashSet<String> {
+fn used_names(asked: &RequestContext, frontmatter: &Map<String, Value>) -> HashSet<String> {
     let lines: Vec<&str> = asked.text.split('\n').collect();
     let mut used: HashSet<String> = asked
         .processor

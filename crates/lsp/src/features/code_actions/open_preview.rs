@@ -6,7 +6,7 @@
 use lsp_types::{CodeAction, CodeActionKind, Command};
 use serde_json::Value;
 
-use super::Asked;
+use super::RequestContext;
 
 /// The command that opens a document's preview, its URI its one argument.
 pub(crate) const COMMAND: &str = "compmd.preview";
@@ -15,7 +15,7 @@ pub(crate) const COMMAND: &str = "compmd.preview";
 pub(super) const KIND: &str = "source.compmd.preview";
 
 /// *Open preview*, for the document `asked` is about.
-pub(super) fn open_preview(asked: &Asked) -> CodeAction {
+pub(super) fn open_preview(asked: &RequestContext) -> CodeAction {
     let title = "Open preview".to_owned();
     CodeAction {
         title: title.clone(),

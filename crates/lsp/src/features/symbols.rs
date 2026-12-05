@@ -21,7 +21,7 @@ struct Outline<'t> {
 }
 
 /// A heading not closed yet, with its depth.
-struct Open {
+struct OpenHeading {
     depth: u8,
     symbol: DocumentSymbol,
 }
@@ -34,7 +34,7 @@ impl Outline<'_> {
     /// The symbols of the sibling blocks `nodes`, each heading holding what follows it.
     fn level(&self, nodes: &[Node]) -> Vec<DocumentSymbol> {
         let mut done: Vec<DocumentSymbol> = Vec::new();
-        let mut open: Vec<Open> = Vec::new();
+        let mut open: Vec<OpenHeading> = Vec::new();
         for node in nodes {
             if let Node::Heading(heading) = node
                 && let Some(position) = heading.position
@@ -43,7 +43,7 @@ impl Outline<'_> {
                     close(&mut open, &mut done);
                 }
                 let range = self.range(&position);
-                open.push(Open {
+                open.push(OpenHeading {
                     depth: heading.depth,
                     symbol: symbol(
                         heading_name(&heading.children, heading.depth),
@@ -148,8 +148,8 @@ impl Outline<'_> {
 }
 
 /// Closes the innermost open heading: into the one around it, or among `done`.
-fn close(open: &mut Vec<Open>, done: &mut Vec<DocumentSymbol>) {
-    let Some(Open { symbol, .. }) = open.pop() else {
+fn close(open: &mut Vec<OpenHeading>, done: &mut Vec<DocumentSymbol>) {
+    let Some(OpenHeading { symbol, .. }) = open.pop() else {
         return;
     };
     match open.last_mut() {

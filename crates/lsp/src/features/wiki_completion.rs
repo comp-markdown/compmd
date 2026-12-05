@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use lsp_types::{CompletionItem, CompletionItemKind, Position, Range};
 
-use super::Asked;
+use super::RequestContext;
 use super::link_completion::{item, written_range};
 use super::link_targets::{headings_of, root, wiki_file_of};
 use crate::links::wiki_target::page_name;
@@ -18,7 +18,7 @@ use crate::links::wiki_target::page_name;
 pub(super) fn wiki_completions(
     written: &str,
     position: Position,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<Vec<CompletionItem>> {
     if !asked.links.follows_wiki() || !asked.processor?.has_wiki_links() {
         return None;
@@ -32,7 +32,7 @@ pub(super) fn wiki_completions(
 }
 
 /// The names of the project's files but the document, each once, with the path of the first.
-fn pages(range: Range, asked: &Asked) -> Vec<CompletionItem> {
+fn pages(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
     let Some(index) = asked.index else {
         return Vec::new();
     };
@@ -60,7 +60,7 @@ fn pages(range: Range, asked: &Asked) -> Vec<CompletionItem> {
 }
 
 /// The headings of the page `page` names, or of the document's when it is empty, by their text.
-fn headings(page: &str, range: Range, asked: &Asked) -> Vec<CompletionItem> {
+fn headings(page: &str, range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
     wiki_file_of(page, asked.path, asked)
         .and_then(|file| headings_of(&file, asked))
         .unwrap_or_default()

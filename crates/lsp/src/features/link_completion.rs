@@ -11,7 +11,7 @@ use lsp_types::{
     CompletionItem, CompletionItemKind, CompletionTextEdit, Position, Range, TextEdit,
 };
 
-use super::Asked;
+use super::RequestContext;
 use super::link_targets::{headings_of, links, root};
 use crate::links::document_links::LinkKind;
 use crate::links::relative_path::relative_path;
@@ -21,7 +21,7 @@ use crate::links::typed_link::{TypedLink, typed_link};
 use super::wiki_completion::wiki_completions;
 
 /// The completions of the link being typed at `position`; `None` when no link is.
-pub(super) fn link_completions(position: Position, asked: &Asked) -> Option<Vec<CompletionItem>> {
+pub(super) fn link_completions(position: Position, asked: &RequestContext) -> Option<Vec<CompletionItem>> {
     let start = asked.offset(Position {
         line: position.line,
         character: 0,
@@ -44,7 +44,7 @@ pub(super) fn link_completions(position: Position, asked: &Asked) -> Option<Vec<
 }
 
 /// The range of `written`, which ends at `position`.
-pub(super) fn written_range(written: &str, position: Position, asked: &Asked) -> Range {
+pub(super) fn written_range(written: &str, position: Position, asked: &RequestContext) -> Range {
     let start = Position {
         line: position.line,
         character: position
@@ -58,7 +58,7 @@ pub(super) fn written_range(written: &str, position: Position, asked: &Asked) ->
 }
 
 /// The project's indexed files but the document, each written relative to the document.
-fn files(range: Range, asked: &Asked) -> Vec<CompletionItem> {
+fn files(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
     let Some(index) = asked.index else {
         return Vec::new();
     };
@@ -79,7 +79,7 @@ fn files(range: Range, asked: &Asked) -> Vec<CompletionItem> {
 }
 
 /// The anchors of the headings of the file `path` names, or of the document's when it is empty.
-fn anchors(path: &str, range: Range, asked: &Asked) -> Vec<CompletionItem> {
+fn anchors(path: &str, range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
     let file = if path.is_empty() {
         Some(asked.path.to_path_buf())
     } else {
@@ -105,7 +105,7 @@ fn anchors(path: &str, range: Range, asked: &Asked) -> Vec<CompletionItem> {
 }
 
 /// The labels the document's reference definitions define, each once, with its destination.
-fn labels(range: Range, asked: &Asked) -> Vec<CompletionItem> {
+fn labels(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
     let mut items: Vec<CompletionItem> = Vec::new();
     for link in links(asked) {
         if let LinkKind::Definition { identifier, url } = link.kind

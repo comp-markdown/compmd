@@ -11,7 +11,7 @@ use compmd::tree::{Container, Node};
 use lsp_types::Position;
 
 use super::line_span::LineSpan;
-use super::mark::Drawn;
+use super::mark::MarkDrawing;
 use super::param_spans;
 use super::planner::Planner;
 use super::primitive::Primitive;
@@ -133,7 +133,7 @@ fn draw_gutter(planner: &mut Planner, (first, last): (usize, usize), column: usi
         let position: Position = planner
             .source()
             .position(line, column.min(planner.source().len(line)));
-        planner.decorate(Drawn::Insert {
+        planner.decorate(MarkDrawing::Insert {
             position,
             text: text.clone(),
             style: style::CONTAINER_BORDER.to_owned(),

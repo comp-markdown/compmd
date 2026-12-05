@@ -7,10 +7,10 @@
 use compmd::tokens::SyntaxToken;
 use lsp_types::{Position, Range};
 
-use super::fit::{self, Wide};
+use super::fit::{self, WideTables};
 use super::glyphs::Glyphs;
 use super::line_span::{LineSpan, lsp_line};
-use super::mark::{Drawn, Mark, Segment};
+use super::mark::{MarkDrawing, Mark, Segment};
 use super::planning::Planning;
 use super::primitive::Primitive;
 use super::source::Source;
@@ -36,7 +36,7 @@ pub(crate) struct Planner<'a> {
     marks: Vec<Mark>,
     /// The width what is wider is laid out to: `None` unless the client draws `block` in a window that wraps.
     layout_width: Option<usize>,
-    wide: Wide,
+    wide: WideTables,
     /// Whether the client conceals Markdown's inline markup in this document (a `.md` file in Neovim).
     conceals_markup: bool,
 }
@@ -59,7 +59,7 @@ impl<'a> Planner<'a> {
             tokens,
             marks: Vec::new(),
             layout_width,
-            wide: Wide::default(),
+            wide: WideTables::default(),
             conceals_markup: false,
         }
     }
@@ -108,7 +108,7 @@ impl<'a> Planner<'a> {
     }
 
     /// A mark that draws `part`: it gives way on the part's lines, or the element's, or never, by `render.reveal`.
-    pub(crate) fn draw(&mut self, drawn: Drawn, part: Part) {
+    pub(crate) fn draw(&mut self, drawn: MarkDrawing, part: Part) {
         let reveal = match self.planning.render.reveal {
             Reveal::Line => Some(part.own),
             Reveal::Element => Some(part.element),
@@ -118,7 +118,7 @@ impl<'a> Planner<'a> {
     }
 
     /// A mark that only decorates the text, which never gives way: a style, a prefix.
-    pub(crate) fn decorate(&mut self, drawn: Drawn) {
+    pub(crate) fn decorate(&mut self, drawn: MarkDrawing) {
         self.marks.push(Mark {
             drawn,
             reveal: None,
@@ -127,7 +127,7 @@ impl<'a> Planner<'a> {
 
     /// `range` hidden.
     pub(crate) fn hide(&mut self, range: Range, part: Part) {
-        self.draw(Drawn::Hide { range }, part);
+        self.draw(MarkDrawing::Hide { range }, part);
     }
 
     /// `range` shown as `text` in `style`.
@@ -139,7 +139,7 @@ impl<'a> Planner<'a> {
         part: Part,
     ) {
         let style = style.into();
-        self.draw(Drawn::Replace { range, text, style }, part);
+        self.draw(MarkDrawing::Replace { range, text, style }, part);
     }
 
     /// `text` in `style` at `position`.
@@ -152,7 +152,7 @@ impl<'a> Planner<'a> {
     ) {
         let style = style.into();
         self.draw(
-            Drawn::Insert {
+            MarkDrawing::Insert {
                 position,
                 text,
                 style,
@@ -171,7 +171,7 @@ impl<'a> Planner<'a> {
     ) {
         let line = lsp_line(line);
         self.draw(
-            Drawn::Line {
+            MarkDrawing::Line {
                 line,
                 above,
                 segments,
@@ -184,7 +184,7 @@ impl<'a> Planner<'a> {
     /// `range` in `style`, to the window's edge when `whole_line`.
     pub(crate) fn style(&mut self, range: Range, style: impl Into<String>, whole_line: bool) {
         let style = style.into();
-        self.decorate(Drawn::Style {
+        self.decorate(MarkDrawing::Style {
             range,
             style,
             whole_line,
@@ -194,7 +194,7 @@ impl<'a> Planner<'a> {
     /// `text` in `style` before each of `lines`.
     pub(crate) fn prefix(&mut self, lines: LineSpan, text: String, style: impl Into<String>) {
         let style = style.into();
-        self.decorate(Drawn::Prefix { lines, text, style });
+        self.decorate(MarkDrawing::Prefix { lines, text, style });
     }
 
     /// The plan of the lines `asked`: the marks of the primitives the client draws on those lines, sorted by where

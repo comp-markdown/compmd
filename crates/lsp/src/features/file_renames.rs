@@ -24,11 +24,11 @@ use crate::links::wiki_target::{page_name, page_path, wiki_file, wiki_target};
 use crate::project_index::ProjectIndex;
 
 /// A rename: a file's or a folder's path before it, and after.
-pub(crate) type Moved = (PathBuf, PathBuf);
+pub(crate) type PathRename = (PathBuf, PathBuf);
 
 /// The edits `renames` need across `indexes`, the open files' texts in `open`.
 pub(crate) fn file_renames<'a>(
-    renames: &[Moved],
+    renames: &[PathRename],
     indexes: impl IntoIterator<Item = &'a ProjectIndex>,
     open: &OpenTexts,
     encoding: Encoding,
@@ -90,7 +90,7 @@ fn rewritten(
     link: &DocumentLink,
     file: &Path,
     text: &str,
-    (project, renames): (&Project, &[Moved]),
+    (project, renames): (&Project, &[PathRename]),
 ) -> Option<((usize, usize), String)> {
     if let LinkKind::Wiki { target } = &link.kind {
         return rewritten_page(target, link, (file, text), (project, renames));
@@ -130,7 +130,7 @@ fn rewritten_page(
     target: &str,
     link: &DocumentLink,
     (file, text): (&Path, &str),
-    (project, renames): (&Project, &[Moved]),
+    (project, renames): (&Project, &[PathRename]),
 ) -> Option<((usize, usize), String)> {
     let page = wiki_target(target).page;
     let named = wiki_file(&page, file, project.root, project.files.iter().copied())?;
@@ -149,7 +149,7 @@ fn rewritten_page(
 }
 
 /// Where `path` is after `renames`: the new path of it or of the folder it is in; `None` when it stays.
-fn moved(path: &Path, renames: &[Moved]) -> Option<PathBuf> {
+fn moved(path: &Path, renames: &[PathRename]) -> Option<PathBuf> {
     renames.iter().find_map(|(old, new)| {
         path.strip_prefix(old).ok().map(|inside| {
             if inside.as_os_str().is_empty() {

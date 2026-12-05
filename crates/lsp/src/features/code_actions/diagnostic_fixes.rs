@@ -2,10 +2,10 @@
 
 use lsp_types::{CodeAction, Range, TextEdit};
 
-use super::{Asked, diagnostics_at, quick_fix};
+use super::{RequestContext, diagnostics_at, quick_fix};
 
 /// The fixes of the diagnostics at `range` that have one.
-pub(super) fn fixes(range: Range, asked: &Asked) -> Vec<CodeAction> {
+pub(super) fn fixes(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     diagnostics_at(range, asked)
         .filter_map(|diagnostic| {
             let fix = diagnostic.fix.as_ref()?;

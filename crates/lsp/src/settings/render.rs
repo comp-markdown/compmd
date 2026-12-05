@@ -106,16 +106,16 @@ impl<'de, T: Deserialize<'de> + Default> Deserialize<'de> for Switch<T> {
         /// A switch as the writer writes it.
         #[derive(Deserialize)]
         #[serde(untagged)]
-        enum Written<T> {
+        enum WrittenSetting<T> {
             On(bool),
             Options(T),
         }
-        Ok(match Written::deserialize(deserializer)? {
-            Written::On(on) => Self {
+        Ok(match WrittenSetting::deserialize(deserializer)? {
+            WrittenSetting::On(on) => Self {
                 on,
                 options: T::default(),
             },
-            Written::Options(options) => Self { on: true, options },
+            WrittenSetting::Options(options) => Self { on: true, options },
         })
     }
 }

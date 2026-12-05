@@ -37,7 +37,7 @@ fn rows(plan: &Plan) -> Vec<Vec<String>> {
     plan.marks
         .iter()
         .filter_map(|mark| match &mark.drawn {
-            Drawn::Block { rows, .. } => Some(
+            MarkDrawing::Block { rows, .. } => Some(
                 rows.iter()
                     .map(|row| row.iter().map(|segment| segment.text.as_str()).collect())
                     .collect(),
@@ -70,7 +70,7 @@ fn a_table_wider_than_the_window_is_laid_out_in_narrowed_columns() {
 #[test]
 fn a_laid_out_tables_rows_are_in_the_drawings_styles() {
     let plan = neovim_plan("| A | B |\n| - | - |\n| `x` | one two three four |\n", 20);
-    let Some(Drawn::Block { rows, .. }) = plan.marks.first().map(|mark| &mark.drawn) else {
+    let Some(MarkDrawing::Block { rows, .. }) = plan.marks.first().map(|mark| &mark.drawn) else {
         panic!("a block: {:?}", described(&plan));
     };
     let styles: Vec<(&str, &str)> = rows[3]
@@ -232,7 +232,7 @@ fn a_gutter_in_the_margin_is_never_laid_out() {
 
 #[test]
 fn a_block_is_its_lines_and_rows_in_json() {
-    let block = Drawn::Block {
+    let block = MarkDrawing::Block {
         lines: LineSpan::of(1, 2),
         rows: vec![vec![mark::Segment::new("│ a", "compmd.text")]],
     };

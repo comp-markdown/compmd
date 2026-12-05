@@ -23,11 +23,11 @@ use serde_json::Value;
 
 use super::frontmatter::Frontmatter;
 use super::leaf_container::{Component, component_at, container_lines, leaf_lines};
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use crate::project_index::processed_alone;
 
 /// The inlining of the use at the start of `range`.
-pub(super) fn inline_use(range: Range, asked: &Asked) -> Option<CodeAction> {
+pub(super) fn inline_use(range: Range, asked: &RequestContext) -> Option<CodeAction> {
     let processor = asked.processor?;
     let offset = asked.offset(range.start);
     let used = match inline_at(&processor.tree().children, offset) {
@@ -126,7 +126,7 @@ struct DefinitionSource {
 impl DefinitionSource {
     /// The definition of the component the document names `name`: its own, or one an import of a `.comp.md` file
     /// gives.
-    fn of(name: &str, asked: &Asked) -> Option<Self> {
+    fn of(name: &str, asked: &RequestContext) -> Option<Self> {
         let processor = asked.processor?;
         if let Some(definition) = compmd_definition(&processor.tree().children, name) {
             return Some(Self {
@@ -171,7 +171,7 @@ fn compmd_definition<'a>(nodes: &'a [Node], name: &str) -> Option<&'a Definition
 }
 
 /// The `.comp.md` file an import of the document takes `name` from, and the name it exports it under.
-fn imported_from(name: &str, asked: &Asked) -> Option<(String, String)> {
+fn imported_from(name: &str, asked: &RequestContext) -> Option<(String, String)> {
     let frontmatter = Frontmatter::of_text(asked.text, asked.processor?.tree(), asked.encoding)?;
     let imports = frontmatter.value.get("md")?.get("import")?.as_array()?;
     imports.iter().find_map(|import| {
@@ -227,7 +227,7 @@ struct Inlining<'a> {
 
 impl<'a> Inlining<'a> {
     /// The inlining of `used` by `source`, or why it can't be.
-    fn new(used: &'a Use<'a>, source: &DefinitionSource, asked: &Asked) -> Result<Self, String> {
+    fn new(used: &'a Use<'a>, source: &DefinitionSource, asked: &RequestContext) -> Result<Self, String> {
         let body = source.body().ok_or("its definition has no body")?;
         let signature = source.definition.signature.clone().unwrap_or_default();
         let declared: Vec<&str> = signature
@@ -332,7 +332,7 @@ impl<'a> Inlining<'a> {
     }
 
     /// The edit that writes the use as its body.
-    fn edit(self, asked: &Asked) -> Result<TextEdit, String> {
+    fn edit(self, asked: &RequestContext) -> Result<TextEdit, String> {
         let lines: Vec<&str> = asked.text.split('\n').collect();
         if let Use::Inline(inline) = self.used {
             let position = inline.position.ok_or("the use has no place")?;
@@ -499,7 +499,7 @@ fn nodes_text(nodes: &[Node], text: &str) -> String {
 }
 
 /// The content of `used`'s slot `name` (the default slot for `None`), its lines without the use's indentation.
-fn slot_text(used: &Use, name: Option<&str>, asked: &Asked) -> Option<String> {
+fn slot_text(used: &Use, name: Option<&str>, asked: &RequestContext) -> Option<String> {
     let Use::Container(container) = used else {
         return None;
     };

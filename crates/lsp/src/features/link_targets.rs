@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use compmd::tree::Position as TreePosition;
 use lsp_types::{Location, Position, Range, Uri};
 
-use super::Asked;
+use super::RequestContext;
 use crate::links::document_links::{DocumentLink, LinkKind, document_links};
 use crate::links::headings::{Heading, headings};
 use crate::links::link_parts::Span;
@@ -19,7 +19,7 @@ use crate::links::wiki_target::{WikiTarget, names_heading, wiki_file, wiki_targe
 /// Where a link leads: a file, and a heading of it when the link names one that is there, or a passage of it where
 /// the passage matches.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Reached {
+pub(super) struct LinkDestination {
     pub(super) file: PathBuf,
     pub(super) heading: Option<Heading>,
     /// The passage's code points in the file's text.
@@ -27,7 +27,7 @@ pub(super) struct Reached {
 }
 
 /// The project's root: the index's, or the document's folder without one.
-pub(super) fn root(asked: &Asked) -> PathBuf {
+pub(super) fn root(asked: &RequestContext) -> PathBuf {
     asked.index.map_or_else(
         || {
             asked
@@ -40,7 +40,7 @@ pub(super) fn root(asked: &Asked) -> PathBuf {
 }
 
 /// The document's links the server follows.
-pub(super) fn links(asked: &Asked) -> Vec<DocumentLink> {
+pub(super) fn links(asked: &RequestContext) -> Vec<DocumentLink> {
     asked
         .processor
         .map(|processor| document_links(&processor.tree().children))
@@ -51,12 +51,12 @@ pub(super) fn links(asked: &Asked) -> Vec<DocumentLink> {
 }
 
 /// Whether the server follows `link`: a wiki link while `links.wiki` is on, any other always.
-pub(super) fn followed(link: &DocumentLink, asked: &Asked) -> bool {
+pub(super) fn followed(link: &DocumentLink, asked: &RequestContext) -> bool {
     asked.links.follows_wiki() || !matches!(link.kind, LinkKind::Wiki { .. })
 }
 
 /// The file a wiki link's `page`, in `file`, names among the project's: the index's, and the document.
-pub(super) fn wiki_file_of(page: &str, file: &Path, asked: &Asked) -> Option<PathBuf> {
+pub(super) fn wiki_file_of(page: &str, file: &Path, asked: &RequestContext) -> Option<PathBuf> {
     let mut files: Vec<PathBuf> = asked
         .index
         .map(|index| index.files().keys().cloned().collect())
@@ -68,14 +68,14 @@ pub(super) fn wiki_file_of(page: &str, file: &Path, asked: &Asked) -> Option<Pat
 }
 
 /// The heading of `file` that `written`, a wiki link's heading, names.
-pub(super) fn wiki_heading(written: &str, file: &Path, asked: &Asked) -> Option<Heading> {
+pub(super) fn wiki_heading(written: &str, file: &Path, asked: &RequestContext) -> Option<Heading> {
     headings_of(file, asked)?
         .into_iter()
         .find(|heading| names_heading(written, heading))
 }
 
 /// The link whose text holds `position`.
-pub(super) fn link_at(position: Position, asked: &Asked) -> Option<DocumentLink> {
+pub(super) fn link_at(position: Position, asked: &RequestContext) -> Option<DocumentLink> {
     links(asked).into_iter().find(|link| {
         let range = asked.encoding.span(asked.text, &link.position);
         range.start <= position && position <= range.end
@@ -83,7 +83,7 @@ pub(super) fn link_at(position: Position, asked: &Asked) -> Option<DocumentLink>
 }
 
 /// The heading on `position`'s line.
-pub(super) fn heading_at(position: Position, asked: &Asked) -> Option<Heading> {
+pub(super) fn heading_at(position: Position, asked: &RequestContext) -> Option<Heading> {
     let processor = asked.processor?;
     headings(processor)
         .into_iter()
@@ -91,7 +91,7 @@ pub(super) fn heading_at(position: Position, asked: &Asked) -> Option<Heading> {
 }
 
 /// The headings of `file`: the document's own from its processor, another's from the index.
-pub(super) fn headings_of(file: &Path, asked: &Asked) -> Option<Vec<Heading>> {
+pub(super) fn headings_of(file: &Path, asked: &RequestContext) -> Option<Vec<Heading>> {
     if file == asked.path {
         return asked.processor.map(headings);
     }
@@ -103,7 +103,7 @@ pub(super) fn headings_of(file: &Path, asked: &Asked) -> Option<Vec<Heading>> {
 }
 
 /// The text of `file`: the document's own as the editor holds it, another's from the disk.
-pub(super) fn text_of(file: &Path, asked: &Asked) -> Option<String> {
+pub(super) fn text_of(file: &Path, asked: &RequestContext) -> Option<String> {
     if file == asked.path {
         return Some(asked.text.to_owned());
     }
@@ -113,7 +113,7 @@ pub(super) fn text_of(file: &Path, asked: &Asked) -> Option<String> {
 /// Where `link` leads: its destination's file (the document's own for an anchor or a passage alone) when that file is
 /// there, with the heading it names or its passage; a reference by the definition of its label; a wiki link by its
 /// page. `None` for a URL or a file that isn't there.
-pub(super) fn reached(link: &DocumentLink, asked: &Asked) -> Option<Reached> {
+pub(super) fn reached(link: &DocumentLink, asked: &RequestContext) -> Option<LinkDestination> {
     let url = match &link.kind {
         LinkKind::Reference { identifier } => definition_url(identifier, asked)?,
         LinkKind::Wiki { target } => return wiki_reached(target, asked),
@@ -132,7 +132,7 @@ pub(super) fn reached(link: &DocumentLink, asked: &Asked) -> Option<Reached> {
     let passage = target
         .passage
         .and_then(|passage| passage.find(&text_of(&file, asked)?));
-    Some(Reached {
+    Some(LinkDestination {
         file,
         heading,
         passage,
@@ -140,11 +140,11 @@ pub(super) fn reached(link: &DocumentLink, asked: &Asked) -> Option<Reached> {
 }
 
 /// Where a wiki link to `target` leads: the file its page names, with the heading it names.
-fn wiki_reached(target: &str, asked: &Asked) -> Option<Reached> {
+fn wiki_reached(target: &str, asked: &RequestContext) -> Option<LinkDestination> {
     let WikiTarget { page, heading } = wiki_target(target);
     let file = wiki_file_of(&page, asked.path, asked)?;
     let heading = heading.and_then(|written| wiki_heading(&written, &file, asked));
-    Some(Reached {
+    Some(LinkDestination {
         file,
         heading,
         passage: None,
@@ -152,7 +152,7 @@ fn wiki_reached(target: &str, asked: &Asked) -> Option<Reached> {
 }
 
 /// The destination of the document's definition of the label `identifier`.
-pub(super) fn definition_url(identifier: &str, asked: &Asked) -> Option<String> {
+pub(super) fn definition_url(identifier: &str, asked: &RequestContext) -> Option<String> {
     links(asked).into_iter().find_map(|link| match link.kind {
         LinkKind::Definition {
             identifier: defined,
@@ -163,7 +163,7 @@ pub(super) fn definition_url(identifier: &str, asked: &Asked) -> Option<String> 
 }
 
 /// The document's definition of the label `identifier`.
-pub(super) fn definition_of(identifier: &str, asked: &Asked) -> Option<DocumentLink> {
+pub(super) fn definition_of(identifier: &str, asked: &RequestContext) -> Option<DocumentLink> {
     links(asked).into_iter().find(
         |link| matches!(&link.kind, LinkKind::Definition { identifier: defined, .. } if defined == identifier),
     )
@@ -173,7 +173,7 @@ pub(super) fn definition_of(identifier: &str, asked: &Asked) -> Option<DocumentL
 pub(super) fn location(
     file: &Path,
     position: Option<&TreePosition>,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<Location> {
     let uri = uri_of(file)?;
     let range = match position {

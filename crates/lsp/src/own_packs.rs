@@ -35,7 +35,7 @@ fn is_own(pack: &PackName) -> bool {
 /// A document's imports of CompMD's own packs that its site can't load, when its configuration names no registry for
 /// them.
 #[derive(Debug, Default)]
-pub(crate) struct Unregistered {
+pub(crate) struct UnregisteredOwnImports {
     /// The change that adds npm for them, when the configuration's file can be changed.
     pub(crate) add: Option<AddRegistry>,
     /// Each import of one whose release the editor fetched, the site having none on the disk, as a warning to the end
@@ -43,7 +43,7 @@ pub(crate) struct Unregistered {
     pub(crate) warnings: Vec<LspDiagnostic>,
 }
 
-impl Unregistered {
+impl UnregisteredOwnImports {
     /// Finds the imports of `processor`'s document, whose text is `text`, that took a release of one of CompMD's own
     /// packs that isn't one of its project's (`places`).
     pub(crate) fn find(

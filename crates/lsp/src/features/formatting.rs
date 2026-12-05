@@ -15,12 +15,12 @@ use compmd::diagnostic::Code;
 use compmd::tree::Node;
 use lsp_types::{Position, Range, TextEdit};
 
-use self::component_lines::Rewritten;
-use super::Asked;
+use self::component_lines::RewrittenLines;
+use super::RequestContext;
 use super::tables::alignment_edits;
 
 /// The edits that format the document `asked` is about: all of it, or the lines of `range`.
-pub(crate) fn formatting(range: Option<Range>, asked: &Asked) -> Vec<TextEdit> {
+pub(crate) fn formatting(range: Option<Range>, asked: &RequestContext) -> Vec<TextEdit> {
     let lines = range.map(|range| range.start.line as usize..=range.end.line as usize);
     let mut edits = alignment_edits(asked, lines.as_ref());
     if let Some(processor) = asked.processor
@@ -34,13 +34,13 @@ pub(crate) fn formatting(range: Option<Range>, asked: &Asked) -> Vec<TextEdit> {
 /// The edits of CompMD's lines and their blank lines, on the lines (from 0) of `within`, or all of them.
 fn compmd_edits(
     processor: &compmd::Processor<compmd::processor::Expanded>,
-    asked: &Asked,
+    asked: &RequestContext,
     within: Option<&RangeInclusive<usize>>,
 ) -> Vec<TextEdit> {
     let text = asked.text;
     let lines: Vec<&str> = text.split('\n').collect();
     let nodes = &processor.tree().children;
-    let rewritten = Rewritten::of(nodes, text);
+    let rewritten = RewrittenLines::of(nodes, text);
     let in_range = |line: usize| within.is_none_or(|within| within.contains(&(line - 1)));
     // Rule 4: before an opener or a leaf right after a paragraph line (W108), and after a closer a paragraph follows.
     let blank_before: BTreeSet<usize> = processor

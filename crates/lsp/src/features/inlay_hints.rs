@@ -19,10 +19,10 @@ use compmd::tokens::{SyntaxToken, TokenKind};
 use lsp_types::{ClientCapabilities, InlayHint, InlayHintLabel, InlayHintTooltip, Range};
 pub(crate) use value_label::ValueLabel;
 
-use super::Asked;
+use super::RequestContext;
 
 /// The inlay hints of the document `asked` holds whose position is in `range`, in written order.
-pub(crate) fn inlay_hints(range: Range, asked: &Asked) -> Vec<InlayHint> {
+pub(crate) fn inlay_hints(range: Range, asked: &RequestContext) -> Vec<InlayHint> {
     let Some(processor) = asked.processor else {
         return Vec::new();
     };

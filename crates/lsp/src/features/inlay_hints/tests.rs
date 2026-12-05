@@ -84,7 +84,7 @@ fn a_document_that_couldnt_be_processed_has_none() {
     let none = asking("# Notes\n", &processor, &[], |asked| {
         inlay_hints(
             lines(0, 9),
-            &Asked {
+            &RequestContext {
                 processor: None,
                 ..*asked
             },

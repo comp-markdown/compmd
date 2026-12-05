@@ -9,10 +9,10 @@ use compmd::tree::Node;
 use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
 
 use super::frontmatter::Frontmatter;
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 
 /// The action on a plain Markdown file, when its frontmatter, if it has one, reads.
-pub(super) fn read_as_compmd(asked: &Asked) -> Option<CodeAction> {
+pub(super) fn read_as_compmd(asked: &RequestContext) -> Option<CodeAction> {
     let processor = asked.processor?;
     let (line, text) = match Frontmatter::of(asked) {
         Some(frontmatter) => (

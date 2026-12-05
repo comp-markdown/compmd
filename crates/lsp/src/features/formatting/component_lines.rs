@@ -12,7 +12,7 @@ use compmd::tree::{Container, Definition, Leaf, Node, Param};
 use crate::features::code_actions::leaf_container::{bracketed, name_end, opener_lines};
 
 /// A document's lines, from 1, and each line's canonical text where the formatter writes one.
-pub(super) struct Rewritten<'a> {
+pub(super) struct RewrittenLines<'a> {
     lines: Vec<&'a str>,
     text: &'a str,
     /// The new text of a line (from 1).
@@ -21,7 +21,7 @@ pub(super) struct Rewritten<'a> {
     pub(super) spans_written: Vec<((usize, usize), String)>,
 }
 
-impl<'a> Rewritten<'a> {
+impl<'a> RewrittenLines<'a> {
     /// The component lines of `nodes`, the children of a document whose text is `text`, written again.
     pub(super) fn of(nodes: &[Node], text: &'a str) -> Self {
         let mut rewritten = Self {

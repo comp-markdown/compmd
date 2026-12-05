@@ -28,12 +28,12 @@ fn project(
 }
 
 /// An edit as `(line, from, to, new text)`.
-type Edited = (u32, u32, u32, String);
+type TestEdit = (u32, u32, u32, String);
 
 /// Each file's edits, by its path in `root`, the files in order.
-fn edits_of(root: &Path, edit: &WorkspaceEdit) -> Vec<(String, Vec<Edited>)> {
+fn edits_of(root: &Path, edit: &WorkspaceEdit) -> Vec<(String, Vec<TestEdit>)> {
     let root = url::Url::from_file_path(root).expect("a URL").to_string();
-    let mut files: Vec<(String, Vec<Edited>)> = edit
+    let mut files: Vec<(String, Vec<TestEdit>)> = edit
         .changes
         .as_ref()
         .expect("changes")

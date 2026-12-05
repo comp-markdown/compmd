@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 use compmd_host::Bundle;
 
 /// Files by path, `/`-separated, and their bytes.
-type Embedded = &'static [(&'static str, &'static [u8])];
+type EmbeddedFiles = &'static [(&'static str, &'static [u8])];
 
 /// What `build.rs` embedded: the page's files and the bundle's; `None` in a build without them.
-const EMBEDDED: Option<(Embedded, Embedded)> = include!(concat!(env!("OUT_DIR"), "/preview.rs"));
+const EMBEDDED: Option<(EmbeddedFiles, EmbeddedFiles)> = include!(concat!(env!("OUT_DIR"), "/preview.rs"));
 
 /// The preview's page and bundle.
 pub(crate) struct PreviewFiles {
@@ -27,7 +27,7 @@ impl PreviewFiles {
     }
 
     /// The page's files and the bundle's as `build.rs` embeds them; an error when the bundle can't be used.
-    fn from_embedded(page: Embedded, bundle: Embedded) -> Result<Self, String> {
+    fn from_embedded(page: EmbeddedFiles, bundle: EmbeddedFiles) -> Result<Self, String> {
         let page = page
             .iter()
             .map(|(path, bytes)| ((*path).to_owned(), Cow::Borrowed(*bytes)))
@@ -74,9 +74,9 @@ mod tests {
 
     #[test]
     fn embedded_files_are_the_page_and_a_bundle_that_can_be_used() {
-        const PAGE: Embedded = &[("index.html", b"<!doctype html>")];
+        const PAGE: EmbeddedFiles = &[("index.html", b"<!doctype html>")];
         // Sorted by path, as `build.rs` writes them.
-        const BUNDLE: Embedded = &[
+        const BUNDLE: EmbeddedFiles = &[
             ("frames/1df336e75685de8c/strict.html", b"<!doctype html>"),
             (
                 "manifest.json",

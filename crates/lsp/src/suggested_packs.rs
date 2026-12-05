@@ -15,19 +15,19 @@ use compmd_host::registry::Resolved;
 use crate::fetched_packs::loaded;
 
 /// The releases fetched for suggesting, by pack.
-type Held = HashMap<String, Vec<LoadedRelease>>;
+type SuggestedReleases = HashMap<String, Vec<LoadedRelease>>;
 
 /// A worker's suggested packs, and the scopes they were asked for.
 #[derive(Default)]
 pub(crate) struct SuggestedPacks {
-    held: Rc<Held>,
+    held: Rc<SuggestedReleases>,
     /// The scopes asked, in order; `None` until they are, or after the project is read again.
     asked: Option<Vec<String>>,
 }
 
 /// The suggested packs as a source: the held releases, listed in their scopes' order.
 struct InScopeOrder {
-    held: Rc<Held>,
+    held: Rc<SuggestedReleases>,
     scopes: Vec<String>,
 }
 
@@ -84,7 +84,7 @@ impl SuggestedPacks {
 
     /// What an ask got: its releases, in place of those held before.
     pub(crate) fn add(&mut self, resolved: Resolved) {
-        let mut held = Held::new();
+        let mut held = SuggestedReleases::new();
         for (pack, releases) in resolved.releases {
             held.insert(
                 pack.as_str().to_owned(),

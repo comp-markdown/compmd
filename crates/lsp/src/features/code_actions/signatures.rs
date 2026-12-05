@@ -13,16 +13,16 @@ use compmd::tree::{Node, SignatureFence};
 use compmd_components::ComponentReader;
 use lsp_types::{CodeAction, CodeActionKind, Position, Range, TextEdit};
 
-use super::{Asked, editing};
+use super::{RequestContext, editing};
 use component_at::{Component, component_at};
-use declarations::Declared;
+use declarations::PropDeclarations;
 
 /// The action on the component `range` starts on (its definition fence, its file's import, or its signature fence):
 /// generating its signature fence, or bringing the one it has up to date with its props when it isn't.
-pub(super) fn signature_action(range: Range, asked: &Asked) -> Option<CodeAction> {
+pub(super) fn signature_action(range: Range, asked: &RequestContext) -> Option<CodeAction> {
     let component = component_at(range.start, asked)?;
     let props = ComponentReader.props(component.language, &component.source)?;
-    let declared = Declared::of(&props);
+    let declared = PropDeclarations::of(&props);
     let fence = asked
         .processor?
         .tree()
@@ -52,7 +52,7 @@ pub(super) fn signature_action(range: Range, asked: &Asked) -> Option<CodeAction
 }
 
 /// The edit that writes a signature fence for `declared` where `component`'s goes.
-fn generated(component: &Component, declared: &Declared) -> TextEdit {
+fn generated(component: &Component, declared: &PropDeclarations) -> TextEdit {
     let body = fence_body::generated(declared).join("\n");
     TextEdit {
         range: Range {
@@ -69,9 +69,9 @@ fn generated(component: &Component, declared: &Declared) -> TextEdit {
 /// The edit that brings `fence`'s text up to date with `declared`; none when it is.
 fn updated(
     fence: &SignatureFence,
-    declared: &Declared,
+    declared: &PropDeclarations,
     rest: bool,
-    asked: &Asked,
+    asked: &RequestContext,
 ) -> Option<TextEdit> {
     let position = fence.position?;
     let lines: Vec<&str> = asked.text.split('\n').collect();
