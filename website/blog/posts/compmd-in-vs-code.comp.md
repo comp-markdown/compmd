@@ -35,8 +35,8 @@ codium --install-extension comp-markdown.compmd   # VSCodium
 ::: /tab
 ::: /tabs
 
-That's all. The extension brings the language server for your computer with it, so there is nothing else to install.
-Open a `.comp.md` file, or any Markdown file.
+That's all: just open a `.comp.md` file, or any Markdown file, and the extension is ready to go. It brings the
+language server with it, so there is nothing else to install.
 
 ## What you get
 
