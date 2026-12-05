@@ -23731,14 +23731,14 @@
       "description": "From the inbox (2026-12-03, another project's request): a host's object field (spec §8.6) can't be a `timestamp` or a `duration`, so a host gives an instant or a length of time as a string, which the checker can't compute with, or as a number, which loses the getters.\n\nSettled with the maintainer (2026-12-05): not two more names in the field types' closed list, but one rule, so an app's need for a type CEL already has never needs a spec change. App-specific types stay object types (`Money { amount, currency }`); hosts get no functions of their own in expressions.\n\n## Change (spec first, with the maintainer's go)\n- §8.6: a field's type is any value type of the profile (§8.2), or an object type; each crosses as JSON as CEL's JSON mapping writes it (RFC 3339 text for a `timestamp`, `\"5400s\"` for a `duration`); a value that doesn't parse is a misfit (W128). A type with no zero value is optional or has a `default`, as `date` is.\n- The changelog entry and conformance cases, from the request's: given `Task { start: timestamp, end: timestamp?, spent: duration? }`, `task.end.value() - task.start` is a `duration`; `task.start.getHours(\"UTC\")` an `int`; `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` a `bool`; `start` given as `\"tomorrow\"` unset with W128; a `default` that isn't RFC 3339 text refused when declared.\n- The processor's host declarations and reads, and the language server's completion and hover on such fields.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
         "crates/processor/src/host"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T09:51:37Z",
+      "updated_at": "2026-12-05T09:52:11Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23758,11 +23758,25 @@
           "kind": "note",
           "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:52:11Z",
+          "kind": "review",
+          "text": "CR-330: A host’s object fields take any type of the profile",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-05T09:45:52Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "91ff27f55ceb0b3ab5faead65a50e7a939669340"
+      "commit": "a3325345283adfdddca608cfe006ccacddc7d2af",
+      "code_reviews": [
+        {
+          "id": "01a2459e-496a-759f-a1d2-7ee8e52e153d",
+          "ref": "CR-330"
+        }
+      ],
+      "review_requested_at": "2026-12-05T09:52:11Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
@@ -24239,14 +24253,14 @@
       "description": "Asked by the maintainer (2026-12-05): a chapter in Part VII, *Your editor*, beside Neovim's, Emacs's and Helix's (chapters 20 to 22, whose shape it follows).\n\n- Installing: the Extensions view, or `code --install-extension comp-markdown.compmd`; VSCodium, Cursor and the others from Open VSX; the language server comes with it.\n- What you get: highlighting (a pack's block by its grammar), the document drawn in place and its settings, completion with each component's documentation, templates, hover, diagnostics and their fixes, refactorings and formatting, the preview, Markdown files.\n- Its settings, and turning one of two Markdown supports off (the extension's README has the table).\n- Chapter 23, `23-writing-in-vs-code.md`: the appendices move to 25 and 26, with every link to them (the guides, the website, the README's contents); its example tested as the others.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "guides/authors/23-writing-in-vs-code.md",
         "guides/authors/README.md"
       ],
       "created_at": "2026-12-05T05:46:43Z",
-      "updated_at": "2026-12-05T05:46:43Z",
+      "updated_at": "2026-12-05T09:52:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24256,7 +24270,9 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 565
+      "number": 565,
+      "started_at": "2026-12-05T09:52:15Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244bd-8e34-750e-bc10-669140ecfae6",

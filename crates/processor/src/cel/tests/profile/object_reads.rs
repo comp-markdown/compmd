@@ -20,7 +20,12 @@ fn declarations() -> Rc<ObjectTypes> {
             { "id": "rating", "label": "Rating", "type": "number?" },
             { "id": "pages", "label": "Pages", "type": "number", "default": 100 },
             { "id": "tags", "label": "Tags", "type": "list<string>" },
-            { "id": "counts", "label": "Counts", "type": "map<number>" } ] },
+            { "id": "counts", "label": "Counts", "type": "map<number>" },
+            { "id": "opened", "label": "Opened", "type": "timestamp?" },
+            { "id": "due", "label": "Due", "type": "timestamp", "default": "2026-01-01T00:00:00Z" },
+            { "id": "loan", "label": "Loan", "type": "duration" },
+            { "id": "copies", "label": "Copies", "type": "int" },
+            { "id": "shelf", "label": "Shelf", "type": "uint" } ] },
         { "id": "Author", "label": "Author", "fields": [
             { "id": "name", "label": "Name", "type": "string" },
             { "id": "country", "label": "Country", "type": "Country" },
@@ -58,10 +63,12 @@ fn library() -> Rc<Library> {
     let task = |id: &str| json!({ "$object": "Task", "id": id });
     let records = serde_json::from_value(json!({
         "Book": {
-            "b1": { "title": "Dune", "author": author("a3"), "rating": 4.5, "tags": ["sand"], "counts": { "loans": 3 } },
+            "b1": { "title": "Dune", "author": author("a3"), "rating": 4.5, "tags": ["sand"], "counts": { "loans": 3 },
+                    "opened": "2026-10-21T09:00:00Z", "due": "2026-10-28T09:00:00+02:00", "loan": "5400s", "copies": 2, "shelf": 7 },
             "b2": { "title": "Children of Dune", "author": author("a3") },
             "b3": { "title": "Anonymous verses" },
-            "b4": { "title": "The Dispossessed", "author": author("a5"), "rating": "great", "pages": "many", "tags": "sf", "counts": [] },
+            "b4": { "title": "The Dispossessed", "author": author("a5"), "rating": "great", "pages": "many", "tags": "sf", "counts": [],
+                    "opened": "soon", "due": 0, "loan": "long", "copies": 1.5, "shelf": -1 },
             "b5": { "title": "Atlas", "author": { "$object": "Country", "id": "usa" }, "counts": { "loans": "many" } },
             "b9": { "title": "Lost" }
         },
@@ -217,6 +224,30 @@ fn an_unset_field_reads_as_its_default_zero_or_none() {
             "[none.name, has(none.name), has(none.parent), none.parent.parent.name]",
             json!(["", false, false, ""]),
         ),
+    ]);
+}
+
+#[test]
+fn the_profiles_types_read_as_their_values_and_compute() {
+    rows(&[
+        ("string(book.opened.value())", json!("2026-10-21T09:00:00Z")),
+        // 09:00 at +02:00 is 07:00 in UTC: a week less two hours.
+        ("book.due - book.opened.value() == duration('166h')", json!(true)),
+        ("book.opened.value().getHours('UTC')", json!(9)),
+        ("string(book.loan)", json!("5400s")),
+        ("book.loan > duration('1h')", json!(true)),
+        ("[book.copies + 1, book.shelf + 1u]", json!([3, 8])),
+        // Unset: a default read by its type, the zero values, none.
+        ("string(nameless.due)", json!("2026-01-01T00:00:00Z")),
+        ("string(nameless.loan)", json!("0s")),
+        ("[nameless.copies, nameless.shelf]", json!([0, 0])),
+        ("nameless.?opened.hasValue()", json!(false)),
+        // Values that don't parse, or a number that isn't whole or is below zero, read as unset.
+        (
+            "[misfit.?opened.hasValue(), string(misfit.due), string(misfit.loan), misfit.copies, misfit.shelf]",
+            json!([false, "2026-01-01T00:00:00Z", "0s", 0, 0]),
+        ),
+        ("[has(book.loan), has(misfit.loan)]", json!([true, false])),
     ]);
 }
 
