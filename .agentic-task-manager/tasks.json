@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 590,
+    "next_number": 594,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24465,9 +24465,9 @@
         "docs/box-controls.md"
       ],
       "created_at": "2026-12-05T06:01:08Z",
-      "updated_at": "2026-12-05T20:44:13Z",
+      "updated_at": "2026-12-05T20:44:14Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -24479,7 +24479,7 @@
       "number": 567,
       "started_at": "2026-12-05T10:22:43Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "0e993336c388128547d35ffd303252981b2db108",
+      "commit": "afaf48aae4063289825676c15d5467fecbcf0dbc",
       "code_reviews": [
         {
           "id": "01a245bb-d202-71b5-a037-db037a17f86d",
@@ -25174,6 +25174,109 @@
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 589
+    },
+    {
+      "id": "01a247f3-db14-72ed-a21d-cf167b1a6981",
+      "name": "Controls on a box: the spec, conformance and the processor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec",
+        "sizing"
+      ],
+      "description": "Task 1 of [controls on a box](docs/box-controls.md) (approved in CR-334): the spec's change as its *The spec's change* section lists it, the wording reviewed in this task's review.\n\n- §9.2: `controls` (a flag, `true`/`false`, or a list of `zoom` and `expand`; a bare value, no breakpoint; F009 otherwise) and `zoom` (`natural` or `fit`); W130 on an inline box, W131 for `zoom` without the `zoom` control.\n- §7.7: a rendered code block's default `controls`; §12.3: the expanded tree writes `controls` as a list, the default included; §14: controls never print; §10.2: W130, W131.\n- The changelog's entry and the conformance cases (`validate/controls-F009`, `validate/controls-inline-W130`, `validate/zoom-W131`, `expand/controls`).\n- The processor: the params read and checked, the default written into the tree; the language server's completion and hover through the signatures.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/processor/src/"
+      ],
+      "created_at": "2026-12-05T20:44:53Z",
+      "updated_at": "2026-12-05T20:44:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 590
+    },
+    {
+      "id": "01a247f3-db14-72ed-a21d-cf1733316f1a",
+      "name": "Controls on a box: the renderer's toolbar, zoom, hand tool and expand",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "render",
+        "sizing"
+      ],
+      "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf167b1a6981"
+      ],
+      "files": [
+        "npm-packages/render/src/"
+      ],
+      "created_at": "2026-12-05T20:44:53Z",
+      "updated_at": "2026-12-05T20:44:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 591
+    },
+    {
+      "id": "01a247f3-db14-72ed-a21d-cf183eddd91f",
+      "name": "Controls on a box: a framed drawing zoomed and panned from outside its frame",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "sandbox",
+        "sizing"
+      ],
+      "description": "Task 3 of [controls on a box](docs/box-controls.md): the sandbox's frames under the controls (decision 4).\n\n- A framed drawing scaled by a transform on its frame, the frame told nothing; the hand tool's layer over it; scrolling over the frame chaining to the box.\n- The frame reports its drawing's natural width, so a frame can be wider than its box (with CMD-363), through the frame protocol (its version if it changes).\n- Tests in Chrome and WebKit with a Mermaid diagram wider than its column: zoom, pan by scroll and by the hand tool, expand without the frame reloading.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf1733316f1a"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/"
+      ],
+      "created_at": "2026-12-05T20:44:53Z",
+      "updated_at": "2026-12-05T20:44:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 592
+    },
+    {
+      "id": "01a247f3-db14-72ed-a21d-cf1994f292fc",
+      "name": "Controls on a box: figure, the host styles and the guides",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "sizing",
+        "guides"
+      ],
+      "description": "Task 5 of [controls on a box](docs/box-controls.md).\n\n- `figure`'s fence gives its box `controls` (decision 3), with the pack's version, demo and tests.\n- The Developer Tools' host styles give the controls their look (decision 6), checked in each.\n- The Author's Guide: chapter 17 (code blocks a pack draws: the controls on by default, `controls=false`, `zoom=fit`) and chapter 3 (any box's `controls`), and the syntax at a glance.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf1733316f1a"
+      ],
+      "files": [
+        "compmd-packs/figure/",
+        "npm-packages/devtools/src/",
+        "guides/authors/"
+      ],
+      "created_at": "2026-12-05T20:44:53Z",
+      "updated_at": "2026-12-05T20:44:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 593
     }
   ]
 }

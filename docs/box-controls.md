@@ -1,6 +1,6 @@
 # Controls on a box: zoom, pan and expand
 
-**Status: proposed (2026-12-05, CMD-567).** How a reader zooms into, pans across and expands a drawing too large or too
+**Status: approved (2026-12-05, CMD-567, CR-334).** How a reader zooms into, pans across and expands a drawing too large or too
 detailed for its column: a Mermaid flowchart, a Graphviz graph, a screenshot. Asked by the maintainer from CMD-363,
 which keeps a diagram at its natural size and lets its box scroll: the controls are the box's, decorated on top of
 what it holds, not a param of one pack's component. Nothing here is built until it is reviewed.
@@ -103,13 +103,12 @@ holds them.
   `validate/zoom-W131`, `expand/controls` (a rendered block's default written in, `controls=false` kept, a list, a `figure` whose fence gives
   them).
 
-## Open questions
+## Settled in the review (CR-334)
 
-1. ~~Where the view starts~~: the document's, `zoom=natural | fit` (decision 4, settled in CR-334).
-2. **The hand tool** (decision 4): off until a reader turns it on, as proposed, or on by itself once they zoom in?
-3. **`figure`'s default** (decision 3): both controls, or `expand` alone (an image's lightbox), since a photo zoomed in
-   a column is seldom what a reader wants?
-4. **W130**, or ignore `controls` on an inline box silently, as a renderer may ignore what it can't do?
+1. Where the view starts is the document's: `zoom=natural | fit` (decision 4).
+2. The hand tool pans by dragging, off until a reader turns it on (decision 4).
+3. `figure`'s fence gives both controls (decision 3), and `controls` on an inline box is W130 (decision 1), as
+   proposed.
 
 ## The tasks that build it, once agreed
 
