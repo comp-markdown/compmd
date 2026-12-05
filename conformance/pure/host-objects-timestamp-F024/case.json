@@ -1,0 +1,11 @@
+{
+  "requires": ["processor"],
+  "expression": "task.start + 1",
+  "variables": { "task": "Task" },
+  "types": [
+    { "id": "Task", "label": "Task", "fields": [
+      { "id": "start", "label": "Start", "type": "timestamp", "default": "2026-01-01T00:00:00Z" } ] }
+  ],
+  "objects": { "Task": {} },
+  "refused": { "code": "F024", "line": 1, "column": 1 }
+}

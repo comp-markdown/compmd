@@ -1,0 +1,22 @@
+{
+  "requires": ["processor"],
+  "expression": "string(task.end.value() - task.start) + ' ' + string(task.start.getHours('UTC')) + ' ' + string(task.spent.orValue(duration('0s')) > duration('1h')) + ' ' + string(task.count + 1)",
+  "variables": { "task": "Task" },
+  "types": [
+    { "id": "Task", "label": "Task", "fields": [
+      { "id": "start", "label": "Start", "type": "timestamp", "default": "2026-01-01T00:00:00Z" },
+      { "id": "end", "label": "End", "type": "timestamp?" },
+      { "id": "spent", "label": "Time spent", "type": "duration?" },
+      { "id": "count", "label": "Count", "type": "int" } ] }
+  ],
+  "objects": {
+    "Task": {
+      "t1": { "start": "2026-10-21T09:00:00Z", "end": "2026-10-21T10:30:00+00:00", "spent": "5400s", "count": 3 },
+      "t2": { "start": "tomorrow", "end": "2026-01-01T02:00:00Z", "count": 1.5 }
+    }
+  },
+  "evaluations": [
+    { "values": { "task": { "$object": "Task", "id": "t1" } }, "result": "5400s 9 true 4" },
+    { "values": { "task": { "$object": "Task", "id": "t2" } }, "result": "7200s 0 false 1" }
+  ]
+}

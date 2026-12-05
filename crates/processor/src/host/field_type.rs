@@ -1,5 +1,6 @@
 //! A field's type in a host's declaration of an object type (spec §8.6), read from its text.
 
+use crate::cel::time::{parse_duration, parse_timestamp};
 use crate::tree::TypeName;
 use crate::values::forms::is_identifier;
 use serde_json::Value as Json;
@@ -14,6 +15,14 @@ pub enum FieldType {
     Number,
     /// `true` or `false`.
     Boolean,
+    /// A CEL `int`, given as a whole JSON number.
+    Int,
+    /// A CEL `uint`, given as a whole JSON number not below zero.
+    Uint,
+    /// A CEL `timestamp`, given as RFC 3339 text (`2026-10-21T10:00:00Z`); it has no zero value.
+    Timestamp,
+    /// A CEL `duration`, given as text `duration()` takes (`"5400s"`, as CEL's JSON mapping writes it); `0s` when unset.
+    Duration,
     /// A `date`, or a grammar type (spec §9.4), a string its grammar takes.
     Grammar(TypeName),
     /// `list<T>`.
@@ -57,13 +66,23 @@ impl FieldType {
         if let Some(value) = generic(text, "map") {
             return Ok(Self::Map(Box::new(Self::element(value)?)));
         }
+        // The profile's value types by their CEL names (spec §8.6); `double` and `bool` are `number` and `boolean`.
+        match text {
+            "int" => return Ok(Self::Int),
+            "uint" => return Ok(Self::Uint),
+            "timestamp" => return Ok(Self::Timestamp),
+            "duration" => return Ok(Self::Duration),
+            "double" => return Ok(Self::Number),
+            "bool" => return Ok(Self::Boolean),
+            _ => {}
+        }
         match TypeName::from_name(text) {
             Some(TypeName::String) => Ok(Self::String),
             Some(TypeName::Number) => Ok(Self::Number),
             Some(TypeName::Boolean) => Ok(Self::Boolean),
             Some(TypeName::Array | TypeName::Object | TypeName::Name | TypeName::Enum) => {
                 Err(format!(
-                    "`{text}` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type"
+                    "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
                 ))
             }
             Some(name) => Ok(Self::Grammar(name)),
@@ -83,18 +102,20 @@ impl FieldType {
         Self::read(text)
     }
 
-    /// The value a field of this type reads as when it is unset and has no default: `""`, `0.0`, `false`, `[]` or
-    /// `{}`; `None` for a `date` or a grammar type, which have none, and for an object type, whose unset field is its
-    /// empty object.
+    /// The value a field of this type reads as when it is unset and has no default: `""`, `0.0`, `false`, `0`, `0s`,
+    /// `[]` or `{}`; `None` for a `timestamp`, a `date` or a grammar type, which have none, and for an object type,
+    /// whose unset field is its empty object.
     #[must_use]
     pub fn zero(&self) -> Option<Json> {
         match self {
             Self::String => Some(Json::from("")),
             Self::Number => Some(Json::from(0.0)),
             Self::Boolean => Some(Json::Bool(false)),
+            Self::Int | Self::Uint => Some(Json::from(0)),
+            Self::Duration => Some(Json::from("0s")),
             Self::List(_) => Some(Json::Array(Vec::new())),
             Self::Map(_) => Some(Json::Object(serde_json::Map::new())),
-            Self::Grammar(_) | Self::Object(_) => None,
+            Self::Timestamp | Self::Grammar(_) | Self::Object(_) => None,
         }
     }
 
@@ -103,7 +124,14 @@ impl FieldType {
         match self {
             Self::Object(id) => Some(id),
             Self::List(inner) | Self::Map(inner) => inner.object_type(),
-            Self::String | Self::Number | Self::Boolean | Self::Grammar(_) => None,
+            Self::String
+            | Self::Number
+            | Self::Boolean
+            | Self::Int
+            | Self::Uint
+            | Self::Timestamp
+            | Self::Duration
+            | Self::Grammar(_) => None,
         }
     }
 
@@ -114,6 +142,10 @@ impl FieldType {
             (Self::String, Json::String(_))
             | (Self::Number, Json::Number(_))
             | (Self::Boolean, Json::Bool(_)) => true,
+            (Self::Int, Json::Number(number)) => number.is_i64(),
+            (Self::Uint, Json::Number(number)) => number.is_u64(),
+            (Self::Timestamp, Json::String(text)) => parse_timestamp(text).is_some(),
+            (Self::Duration, Json::String(text)) => parse_duration(text).is_some(),
             (Self::Grammar(name), Json::String(text)) => name.kind().accepts_text(text),
             (Self::List(element), Json::Array(items)) => {
                 items.iter().all(|item| element.fits(item))
@@ -140,6 +172,10 @@ impl fmt::Display for FieldType {
             Self::String => f.write_str("string"),
             Self::Number => f.write_str("number"),
             Self::Boolean => f.write_str("boolean"),
+            Self::Int => f.write_str("int"),
+            Self::Uint => f.write_str("uint"),
+            Self::Timestamp => f.write_str("timestamp"),
+            Self::Duration => f.write_str("duration"),
             Self::Grammar(name) => f.write_str(name.name()),
             Self::List(element) => write!(f, "list<{element}>"),
             Self::Map(value) => write!(f, "map<{value}>"),
@@ -226,6 +262,36 @@ mod tests {
         assert!(!field("map<boolean>").fits(&json!({"a": 1})));
         assert!(!field("Book").fits(&json!({})));
         assert!(!field("string").fits(&json!(7)));
+    }
+
+    #[test]
+    fn the_profiles_types_are_read_by_their_cel_names() {
+        assert_eq!(field("int"), FieldType::Int);
+        assert_eq!(field("uint"), FieldType::Uint);
+        assert_eq!(field("timestamp"), FieldType::Timestamp);
+        assert_eq!(field("duration"), FieldType::Duration);
+        assert_eq!(field("double"), FieldType::Number);
+        assert_eq!(field("bool"), FieldType::Boolean);
+        for text in ["int", "uint", "timestamp", "duration", "list<timestamp>"] {
+            assert_eq!(field(text).to_string(), text);
+        }
+    }
+
+    #[test]
+    fn the_profiles_types_fit_as_cels_json_mapping_writes_them() {
+        assert!(field("int").fits(&json!(-3)));
+        assert!(!field("int").fits(&json!(1.5)));
+        assert!(field("uint").fits(&json!(3)));
+        assert!(!field("uint").fits(&json!(-3)));
+        assert!(field("timestamp").fits(&json!("2026-10-21T10:00:00+02:00")));
+        assert!(!field("timestamp").fits(&json!("tomorrow")));
+        assert!(!field("timestamp").fits(&json!(0)));
+        assert!(field("duration").fits(&json!("5400s")));
+        assert!(field("duration").fits(&json!("1h30m")));
+        assert!(!field("duration").fits(&json!("a while")));
+        assert_eq!(field("int").zero(), Some(json!(0)));
+        assert_eq!(field("duration").zero(), Some(json!("0s")));
+        assert_eq!(field("timestamp").zero(), None);
     }
 
     #[test]

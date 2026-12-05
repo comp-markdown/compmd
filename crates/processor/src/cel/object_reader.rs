@@ -4,6 +4,7 @@
 
 use super::object_type::ObjectRef;
 use super::object_value::Object;
+use super::time::{parse_duration, parse_timestamp};
 use super::value::{Key, Value};
 use crate::host::{Field, FieldType, ObjectTypes, Objects, ReadError};
 use indexmap::IndexMap;
@@ -196,10 +197,12 @@ impl ObjectReader {
         {
             return Value::Object(Rc::new(Object::new(ty, None, Rc::clone(self))));
         }
+        // Read by its type, as a given value is: a `timestamp` default is text, an `int`'s a JSON number.
         declared
             .unset
             .as_ref()
-            .map_or(Value::Null, Value::from_json)
+            .and_then(|json| self.typed(&declared.field_type, json))
+            .unwrap_or(Value::Null)
     }
 
     /// Whether `given` fits `declared`'s type.
@@ -232,6 +235,13 @@ impl ObjectReader {
                     .map(|map| Value::Map(Rc::new(map))),
                 _ => None,
             },
+            FieldType::Int => json.as_i64().map(Value::Int),
+            FieldType::Uint => json.as_u64().map(Value::Uint),
+            FieldType::Timestamp => json
+                .as_str()
+                .and_then(parse_timestamp)
+                .map(Value::Timestamp),
+            FieldType::Duration => json.as_str().and_then(parse_duration).map(Value::Duration),
             scalar => scalar.fits(json).then(|| Value::from_json(json)),
         }
     }

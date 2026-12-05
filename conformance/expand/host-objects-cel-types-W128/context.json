@@ -1,0 +1,15 @@
+{
+  "host": { "tasks": "tasks.json" },
+  "types": [
+    { "id": "Task", "label": "Task", "fields": [
+      { "id": "name", "label": "Name", "type": "string" },
+      { "id": "start", "label": "Start", "type": "timestamp", "default": "2026-01-01T00:00:00Z" },
+      { "id": "spent", "label": "Time spent", "type": "duration?" } ] }
+  ],
+  "objects": {
+    "Task": {
+      "t1": { "name": "Paint", "start": "2026-10-21T09:00:00Z", "spent": "5400s" },
+      "t2": { "name": "Sand", "start": "tomorrow", "spent": "a while" }
+    }
+  }
+}

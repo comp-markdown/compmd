@@ -423,7 +423,7 @@ mod tests {
                 "`Book.author`: `Author` names no declared type",
                 "`Book.shelves`: `Shelf` names no declared type",
                 "`Book.ratings`: a list or a map holds values, so `number?` can't be optional: one that may be missing is empty when unset",
-                "`Book.meta`: `object` isn't a field's type: a field takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type",
+                "`Book.meta`: `object` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type",
             ]
         );
     }
@@ -437,13 +437,19 @@ mod tests {
                 { "id": "due", "label": "Due", "type": "date" },
                 { "id": "tint", "label": "Tint", "type": "color" },
                 { "id": "lent", "label": "Lent", "type": "date", "default": "2026-10-21" },
-                { "id": "read", "label": "Read", "type": "boolean?", "default": true }
+                { "id": "read", "label": "Read", "type": "boolean?", "default": true },
+                { "id": "opened", "label": "Opened", "type": "timestamp", "default": "yesterday" },
+                { "id": "closed", "label": "Closed", "type": "timestamp" },
+                { "id": "started", "label": "Started", "type": "timestamp", "default": "2026-10-21T10:00:00Z" },
+                { "id": "spent", "label": "Spent", "type": "duration" }
             ]))),
             [
                 "`Book.pages`: its `default` isn't a `number`",
                 "`Book.next`: a link takes no `default`: unset, it reads as its type's empty object",
                 "`Book.due`: a `date` has no zero value, so the field must be optional or have a `default`",
                 "`Book.tint`: a `color` has no zero value, so the field must be optional or have a `default`",
+                "`Book.opened`: its `default` isn't a `timestamp`",
+                "`Book.closed`: a `timestamp` has no zero value, so the field must be optional or have a `default`",
             ]
         );
     }

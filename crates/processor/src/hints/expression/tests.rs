@@ -380,7 +380,9 @@ fn with_book(text: &str) -> Value {
     let declared: Vec<TypeDeclaration> = serde_json::from_value(json!([
         { "id": "Book", "label": "Book", "fields": [
             { "id": "title", "label": "Title", "type": "string" },
-            { "id": "due_date", "label": "Due date", "type": "date?", "doc": "When it goes back to the library." } ] }
+            { "id": "due_date", "label": "Due date", "type": "date?", "doc": "When it goes back to the library." },
+            { "id": "lent", "label": "Lent", "type": "timestamp?" },
+            { "id": "loan", "label": "Loan", "type": "duration" } ] }
     ]))
     .expect("declarations");
     let sources = BTreeMap::from([("book".to_string(), "Book".to_string())]);
@@ -432,7 +434,22 @@ fn a_host_s_object_offers_its_fields_with_their_labels_and_docs() {
     assert_eq!(book["subject"]["name"]["type"], "Book");
     assert_eq!(
         book["subject"]["name"]["fields"],
-        json!(["title: string", "due_date: optional(date)"])
+        json!([
+            "title: string",
+            "due_date: optional(date)",
+            "lent: optional(timestamp)",
+            "loan: duration"
+        ])
+    );
+    let loan = with_book(&format!(":value[x]{{of=(md.data.book.lo{CARET})}}\n"));
+    let offered = loan["completions"].as_array().and_then(|completions| {
+        completions
+            .iter()
+            .find(|completion| completion["text"] == "loan")
+    });
+    assert_eq!(
+        offered.map(|loan| &loan["detail"]),
+        Some(&json!("duration"))
     );
     let title = with_book(&format!(":value[x]{{of=(md.data.book.ti{CARET}tle)}}\n"));
     assert_eq!(

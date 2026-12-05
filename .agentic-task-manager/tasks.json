@@ -23679,14 +23679,14 @@
       "description": "From the inbox (2026-12-05): the editors' preview shows an image at its natural size, so a large screenshot overflows the page, where the blog fits it to its column.\n\nAs GitHub, Hugo, Docusaurus and the blog's theme do: an image is never wider than its container, keeps its proportions and is never enlarged (`max-inline-size: 100%`, `block-size: auto`). Settled with the maintainer: in the renderer's base styles, so every host and the preview get it, at no specificity so a host's rules win; no cap on height by default.\n\n## Change\n- `npm-packages/render`: the base rule for images, beside the image box's (`image-box.ts`); an image box keeps sizing its image as it does.\n- The Author's Guide: an image box (`::: box {height=… fit=contain}`) or `figure` with `height` and `fit`, for a tall image or one of a given size.\n- Tests in Chrome and WebKit: an image wider than its column fits it; one narrower keeps its size; an image box is unchanged.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/image-box.ts",
         "guides/authors"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T09:44:38Z",
+      "updated_at": "2026-12-05T09:45:50Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23701,7 +23701,24 @@
         "IN-15"
       ],
       "started_at": "2026-12-05T09:44:38Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "e40fedb20332e38474ccf2a6af69d2fcb37a70a4",
+      "code_reviews": [
+        {
+          "id": "01a24598-796a-75a9-940b-c1487864dc3d",
+          "ref": "CR-329"
+        }
+      ],
+      "review_requested_at": "2026-12-05T09:45:50Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T09:45:50Z",
+          "kind": "review",
+          "text": "CR-329: Images fit their column by default",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a244b3-2144-770a-bb66-7fb61b9c5db5",
@@ -23714,14 +23731,14 @@
       "description": "From the inbox (2026-12-03, another project's request): a host's object field (spec §8.6) can't be a `timestamp` or a `duration`, so a host gives an instant or a length of time as a string, which the checker can't compute with, or as a number, which loses the getters.\n\nSettled with the maintainer (2026-12-05): not two more names in the field types' closed list, but one rule, so an app's need for a type CEL already has never needs a spec change. App-specific types stay object types (`Money { amount, currency }`); hosts get no functions of their own in expressions.\n\n## Change (spec first, with the maintainer's go)\n- §8.6: a field's type is any value type of the profile (§8.2), or an object type; each crosses as JSON as CEL's JSON mapping writes it (RFC 3339 text for a `timestamp`, `\"5400s\"` for a `duration`); a value that doesn't parse is a misfit (W128). A type with no zero value is optional or has a `default`, as `date` is.\n- The changelog entry and conformance cases, from the request's: given `Task { start: timestamp, end: timestamp?, spent: duration? }`, `task.end.value() - task.start` is a `duration`; `task.start.getHours(\"UTC\")` an `int`; `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` a `bool`; `start` given as `\"tomorrow\"` unset with W128; a `default` that isn't RFC 3339 text refused when declared.\n- The processor's host declarations and reads, and the language server's completion and hover on such fields.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
         "crates/processor/src/host"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T06:00:58Z",
+      "updated_at": "2026-12-05T09:45:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23742,7 +23759,9 @@
           "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-05T09:45:52Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
