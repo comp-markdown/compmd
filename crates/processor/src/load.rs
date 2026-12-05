@@ -16,12 +16,12 @@ use crate::cel::{Key, OBJECT_KEY, ObjectReader, Value};
 use crate::context::RenderContext;
 use crate::diagnostic::{Code, Diagnostic, Location, Stage};
 use crate::expanded::Inputs;
-use crate::host::{CacheKey, Data, Fetch, FieldType, Needed, Pending};
-use crate::resolve::{DocumentId, Origin, Resolved, Store};
+use crate::host::{CacheKey, Data, Fetch, FieldType, MissingResources, PendingResources};
+use crate::resolve::{DocumentId, Origin, Resolution, Store};
 use crate::settings::DataImport;
 use crate::settings::DataSource;
-use crate::validate::Validated;
-use format::{Format, Parsed};
+use crate::validate::ValidationReport;
+use format::{Format, SourceRecords};
 use from::Target;
 use indexmap::{IndexMap, IndexSet};
 use std::collections::HashMap;
@@ -29,13 +29,13 @@ use std::rc::Rc;
 
 /// What loading gave: the inputs' values, every document's data, and the diagnostics of stage 4a.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Loaded {
+pub(crate) struct LoadedData {
     /// The processed document's inputs, with the values the render uses.
     pub(crate) inputs: Inputs,
     /// The diagnostics of stage 4a, until the processor takes them.
     pub(crate) diagnostics: Vec<Diagnostic>,
     /// The remote and `host:` sources that were pending (spec §8.6); its `packs` are empty.
-    pub(crate) pending: Pending,
+    pub(crate) pending: PendingResources,
     data: HashMap<DocumentId, Value>,
     /// The expanded roots of the processed document's examples (spec §7.8), by where each one's fence starts, in code
     /// points: the processor expands them before the document, which places each at its block.
@@ -47,7 +47,7 @@ pub(crate) struct Loaded {
     objects_from: Option<(Option<String>, Location)>,
 }
 
-impl Loaded {
+impl LoadedData {
     /// `md.data` of the document `id`: each data import by its name, `null` when it failed.
     pub(crate) fn data(&self, id: DocumentId) -> Value {
         self.data
@@ -82,11 +82,11 @@ impl Loaded {
 /// The remote and `host:` sources a render with `context` needs, each once, in the order they are first written; the
 /// remote URLs of origins `allowed_origins` doesn't allow; and the packs resolving found no release for.
 pub(crate) fn sources(
-    resolved: &Resolved,
-    validated: &Validated,
+    resolved: &Resolution,
+    validated: &ValidationReport,
     context: &RenderContext,
     allowed_origins: &AllowedOrigins,
-) -> Needed {
+) -> MissingResources {
     let (inputs, _) = inputs::of(resolved, context);
     let input = inputs.value();
     let mut remote = IndexSet::new();
@@ -108,7 +108,7 @@ pub(crate) fn sources(
         };
         list.insert(source);
     }
-    Needed {
+    MissingResources {
         remote: remote.into_iter().collect(),
         host: host.into_iter().collect(),
         disallowed: disallowed.into_iter().collect(),
@@ -119,8 +119,8 @@ pub(crate) fn sources(
 /// The cache key of each of the processed document's data imports, for the values `inputs` hold, in written order;
 /// an import validating refused, or whose `from` gives no source, has none.
 pub(crate) fn cache_keys(
-    resolved: &Resolved,
-    validated: &Validated,
+    resolved: &Resolution,
+    validated: &ValidationReport,
     inputs: &Inputs,
 ) -> Vec<CacheKey> {
     let input = inputs.value();
@@ -152,19 +152,19 @@ pub(crate) struct Host<'a> {
 /// Loads, stage 4a of spec §11: the inputs' values for `context`, and every data import that validating didn't
 /// refuse, from `host`; a refused or failed import is its `fallback`, or `null` (spec §10.3).
 pub(crate) fn load(
-    resolved: &Resolved,
-    validated: &Validated,
+    resolved: &Resolution,
+    validated: &ValidationReport,
     context: &RenderContext,
     host: &Host,
-) -> Loaded {
+) -> LoadedData {
     let (inputs, diagnostics) = inputs::of(resolved, context);
     let mut loader = Loader {
         resolved,
         host,
-        loaded: Loaded {
+        loaded: LoadedData {
             inputs,
             diagnostics,
-            pending: Pending::default(),
+            pending: PendingResources::default(),
             data: HashMap::new(),
             examples: HashMap::new(),
             objects: resolved
@@ -202,8 +202,8 @@ pub(crate) fn load(
 
 /// Every data import validating didn't refuse: its document, its place, and it.
 fn imports<'r>(
-    resolved: &'r Resolved,
-    validated: &'r Validated,
+    resolved: &'r Resolution,
+    validated: &'r ValidationReport,
 ) -> impl Iterator<Item = (DocumentId, usize, &'r DataImport)> {
     all_imports(resolved).filter(|(id, index, _)| !validated.refuses_data(*id, *index))
 }
@@ -221,7 +221,7 @@ fn is_of(value: &Value, named: &FieldType) -> bool {
 }
 
 /// Every data import of every loaded document: its document, its place in `md.data`, and it.
-fn all_imports(resolved: &Resolved) -> impl Iterator<Item = (DocumentId, usize, &DataImport)> {
+fn all_imports(resolved: &Resolution) -> impl Iterator<Item = (DocumentId, usize, &DataImport)> {
     resolved.ids().flat_map(move |id| {
         resolved
             .document(id)
@@ -278,9 +278,9 @@ impl Failure {
 
 /// Loads the data of one render.
 struct Loader<'r, 'h> {
-    resolved: &'r Resolved,
+    resolved: &'r Resolution,
     host: &'h Host<'h>,
-    loaded: Loaded,
+    loaded: LoadedData,
 }
 
 impl Loader<'_, '_> {
@@ -349,14 +349,14 @@ impl Loader<'_, '_> {
         Some(self.typed(id, import, parsed))
     }
 
-    fn fallback_parsed(&self, id: DocumentId, import: &DataImport) -> Option<Parsed> {
+    fn fallback_parsed(&self, id: DocumentId, import: &DataImport) -> Option<SourceRecords> {
         let fallback = import.fallback.as_deref()?;
         let origin = self.resolved.document(id).origin.join(fallback).ok()?;
         self.file(&origin, import).ok()
     }
 
     /// A source's data.
-    fn target(&self, import: &DataImport, target: &Target) -> Result<Parsed, Failure> {
+    fn target(&self, import: &DataImport, target: &Target) -> Result<SourceRecords, Failure> {
         match target {
             Target::File(origin) => self.file(origin, import),
             Target::Remote(url) => {
@@ -380,7 +380,7 @@ impl Loader<'_, '_> {
                         pending,
                     )
                 })?;
-                Ok(Parsed::value(value))
+                Ok(SourceRecords::value(value))
             }
         }
     }
@@ -416,7 +416,7 @@ impl Loader<'_, '_> {
     }
 
     /// A data file of the root folder or of a pack, by its extension.
-    fn file(&self, origin: &Origin, import: &DataImport) -> Result<Parsed, Failure> {
+    fn file(&self, origin: &Origin, import: &DataImport) -> Result<SourceRecords, Failure> {
         let name = origin.to_string();
         let text = self
             .host
@@ -430,7 +430,7 @@ impl Loader<'_, '_> {
 
     /// The data typed by the import's schema; each record that violates it, or that couldn't be read, is dropped,
     /// with F027.
-    fn typed(&mut self, id: DocumentId, import: &DataImport, parsed: Parsed) -> Value {
+    fn typed(&mut self, id: DocumentId, import: &DataImport, parsed: SourceRecords) -> Value {
         let (value, violations) = match &import.schema {
             Some(fields) => schema::apply(parsed, fields),
             None => (parsed.value, parsed.dropped),

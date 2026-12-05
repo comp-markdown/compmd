@@ -126,11 +126,11 @@ struct Template {
 
 /// What an invocation's slots see: its template slots bind a name to each element.
 #[derive(Debug, Default)]
-pub(super) struct Invoked {
+pub(super) struct InvocationScope {
     templates: Vec<Template>,
 }
 
-impl Invoked {
+impl InvocationScope {
     /// What the slot `name` sees, inside the invocation whose own scope is `outer`.
     pub(super) fn scope<'r>(&self, name: &str, outer: &Scope<'r>) -> Scope<'r> {
         self.templates
@@ -162,12 +162,12 @@ impl<'r> Checker<'r, '_> {
         position: Option<Position>,
         container: Option<&'r Container>,
         scope: &Scope<'r>,
-    ) -> Invoked {
+    ) -> InvocationScope {
         let start: Point = position.map(|position| position.start).unwrap_or_default();
         let resolved = self.resolved;
         let Some(Binding::Component(id, _)) = resolved.document(self.id).names.get(name) else {
             self.loose(params, scope);
-            return Invoked::default();
+            return InvocationScope::default();
         };
         let component = resolved.component(*id);
         if !component.body.supported(&resolved.policy) {
@@ -180,7 +180,7 @@ impl<'r> Checker<'r, '_> {
         }
         let Some(signature) = &component.signature else {
             self.untyped(params, scope);
-            return Invoked::default();
+            return InvocationScope::default();
         };
         let target = Target {
             component,
@@ -240,7 +240,7 @@ impl<'r> Checker<'r, '_> {
                 );
             }
         }
-        Invoked {
+        InvocationScope {
             templates: templates(signature, params, &types),
         }
     }

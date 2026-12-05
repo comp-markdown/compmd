@@ -13,7 +13,7 @@ mod language;
 mod signature;
 mod syntax;
 
-pub use definition::Defined;
+pub use definition::DefinitionSite;
 pub(crate) use definition::at as definition_at;
 pub use expression::NameHint;
 pub use signature::SignatureHelp;
@@ -23,7 +23,7 @@ use crate::components;
 use crate::diagnostic::{Diagnostic, Location, Range};
 use crate::parse::CODE;
 use crate::render::Render;
-use crate::resolve::{Component, Document, Resolved};
+use crate::resolve::{Component, Document, Resolution};
 use crate::settings::Input;
 use crate::surrounding::{Surrounding, surrounding};
 use crate::tree::{
@@ -276,7 +276,7 @@ impl Completion {
 /// The hint at code point `offset` of the processed document of `resolved`, whose `diagnostics` are those the
 /// processor gives.
 pub(crate) fn at(
-    resolved: &Resolved,
+    resolved: &Resolution,
     diagnostics: &[Diagnostic],
     offset: usize,
 ) -> Option<PositionalHint> {
@@ -307,7 +307,7 @@ pub(crate) fn at(
 }
 
 /// What the hint at `place` is about, by what holds it.
-fn found(place: &Place) -> Option<Found> {
+fn found(place: &Place) -> Option<HintMatch> {
     match surrounding(&place.document.root.children, place.offset) {
         Surrounding::Text => expression::interpolation(place).or_else(|| invocation::hint(place)),
         Surrounding::Frontmatter => frontmatter::hint(place),
@@ -327,7 +327,7 @@ fn covers(range: &Range, at: Location) -> bool {
 
 /// The caret's line in the processed document.
 struct Place<'r> {
-    resolved: &'r Resolved,
+    resolved: &'r Resolution,
     document: &'r Document,
     /// The caret's code point in the document.
     offset: usize,
@@ -341,7 +341,7 @@ struct Place<'r> {
 
 impl<'r> Place<'r> {
     /// Code point `offset` of the processed document of `resolved`, on its line.
-    fn at(resolved: &'r Resolved, offset: usize) -> Self {
+    fn at(resolved: &'r Resolution, offset: usize) -> Self {
         let document = resolved.document(resolved.main);
         let caret = document.line_starts.location(offset);
         let text: Vec<char> = document
@@ -593,7 +593,7 @@ fn written(default: &DefaultValue) -> String {
 
 /// What a hint found on its line: the code points `start..end` it is about, what they are, and what may replace
 /// them.
-struct Found {
+struct HintMatch {
     start: usize,
     end: usize,
     subject: Subject,

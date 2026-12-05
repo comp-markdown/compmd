@@ -9,7 +9,7 @@ use crate::diagnostic::Location;
 use crate::tree::{
     Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, ExampleLines, Headings,
     Node, Param, Point, Position, Print, Signature, SignatureFence, SlotDeclaration, SlotTemplate,
-    TypeName, Unquoted,
+    TypeName, UnquotedDefault,
 };
 use markdown::mdast;
 use serde_json::Value;
@@ -399,11 +399,11 @@ fn short_default(text: &str) -> (Option<DefaultValue>, bool) {
 
 /// The default `text`, at byte `start` of the short form `short`, which starts at `type_at`: where it is, and where
 /// what its first white space leaves out starts.
-fn unquoted(short: &str, start: usize, text: &str, type_at: Location) -> Unquoted {
+fn unquoted(short: &str, start: usize, text: &str, type_at: Location) -> UnquotedDefault {
     let column = |byte: usize| type_at.column + short[..byte].chars().count();
     let first = text.find(char::is_whitespace).unwrap_or(text.len());
     let rest = first + (text.len() - first - text[first..].trim_start().len());
-    Unquoted {
+    UnquotedDefault {
         at: Location::new(type_at.line, column(start)),
         text: text.to_string(),
         rest_at: Location::new(type_at.line, column(start + rest)),

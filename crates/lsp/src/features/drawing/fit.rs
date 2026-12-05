@@ -5,7 +5,7 @@
 //! [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
 use super::line_span::LineSpan;
-use super::mark::{MarkDrawing, Mark, Segment};
+use super::mark::{Mark, MarkDrawing, Segment};
 use super::planner::Part;
 use super::source::Source;
 use super::wide_table::{Fitting, WideTable};

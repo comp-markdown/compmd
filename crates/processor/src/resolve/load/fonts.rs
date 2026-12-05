@@ -9,7 +9,7 @@ use crate::resolve::fonts::FontNamesBuilder;
 use crate::resolve::{
     DocumentId, Fallback, Font, FontBinding, FontFile, FontId, FontNames, Style, Weight,
 };
-use crate::settings::{FontDeclaration, FontFileEntry, Import, Located, Names};
+use crate::settings::{FontDeclaration, FontFileEntry, Import, LocatedValue, Names};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
@@ -94,7 +94,7 @@ impl Loader<'_, '_> {
     }
 
     /// A font's `fallback`: `body` when it isn't given, or isn't a token (F009).
-    fn fallback(&mut self, id: DocumentId, written: Option<&Located<Value>>) -> Fallback {
+    fn fallback(&mut self, id: DocumentId, written: Option<&LocatedValue<Value>>) -> Fallback {
         let Some(written) = written else {
             return Fallback::Body;
         };
@@ -149,7 +149,7 @@ impl Loader<'_, '_> {
     fn variant(
         &mut self,
         id: DocumentId,
-        written: Option<&Located<Value>>,
+        written: Option<&LocatedValue<Value>>,
         key: &str,
         names: &'static [&'static str],
     ) -> Option<&'static str> {

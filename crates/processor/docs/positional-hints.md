@@ -36,7 +36,7 @@ Subject::Component { name, component: ComponentHint }
 // ComponentHint: kind (compmd, processor, host language), source file, where it is defined, signature
 ```
 
-The component part is `compmd::components::Listed`, already built for the Components tab, with where it is defined added.
+The component part is `compmd::components::ListedComponent`, already built for the Components tab, with where it is defined added.
 
 ### On a code block's language
 

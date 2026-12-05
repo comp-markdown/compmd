@@ -24,7 +24,7 @@ impl From<Marker> for Mark {
 
 /// YAML that spec §2.1 refuses: where, and why.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Refused(pub(crate) Mark, pub(crate) &'static str);
+pub(crate) struct YamlRefusal(pub(crate) Mark, pub(crate) &'static str);
 
 /// A YAML document as JSON, with where each key and each value is, by JSON pointer (`/md/syntax/0`).
 #[derive(Debug, Default)]
@@ -39,7 +39,7 @@ pub(crate) struct Document {
 /// # Errors
 ///
 /// Where the text isn't YAML, or holds a tag, an anchor, an alias or a repeated key.
-pub(crate) fn parse(text: &str) -> Result<Document, Refused> {
+pub(crate) fn parse(text: &str) -> Result<Document, YamlRefusal> {
     // The parser's events mark the value after a tag or an anchor, so they are found where their token starts.
     for Token(marker, token) in Scanner::new(text.chars()) {
         let why = match token {
@@ -48,14 +48,14 @@ pub(crate) fn parse(text: &str) -> Result<Document, Refused> {
             TokenType::Tag(..) => "a tag",
             _ => continue,
         };
-        return Err(Refused(marker.into(), why));
+        return Err(YamlRefusal(marker.into(), why));
     }
     let mut builder = Builder::default();
     Parser::new_from_str(text)
         .load(&mut builder, false)
-        .map_err(|error| Refused((*error.marker()).into(), "invalid YAML"))?;
+        .map_err(|error| YamlRefusal((*error.marker()).into(), "invalid YAML"))?;
     if let Some(mark) = builder.repeated {
-        return Err(Refused(mark, "a repeated key"));
+        return Err(YamlRefusal(mark, "a repeated key"));
     }
     Ok(Document {
         value: builder.root.unwrap_or(Value::Null),
@@ -302,7 +302,7 @@ mod tests {
         assert_eq!(refused("a: [1"), Mark { line: 2, column: 0 });
         assert_eq!(
             parse("a: *x").unwrap_err(),
-            Refused(Mark { line: 1, column: 3 }, "an alias")
+            YamlRefusal(Mark { line: 1, column: 3 }, "an alias")
         );
     }
 }

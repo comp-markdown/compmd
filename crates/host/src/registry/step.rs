@@ -19,7 +19,7 @@ pub type StepId = u64;
 /// A pack an import, or a pack's `peerDependencies`, names that the request has no release of: what the processor's
 /// `sources` lists (`NeededPack`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Needed {
+pub struct MissingPack {
     /// The pack.
     pub pack: PackName,
     /// The version or range, as written; `*` for none.
@@ -197,7 +197,7 @@ pub enum Answer {
     /// The packs the request still imports that it has no release of.
     Missing {
         /// The packs, as the processor lists them.
-        packs: Vec<Needed>,
+        packs: Vec<MissingPack>,
     },
     /// The cache's list, if it has one.
     KeptVersions {

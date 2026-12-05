@@ -46,7 +46,7 @@ pub struct Misfit {
 
 /// What a field read gives the evaluator: the value, and the size of what the host gave for it when this read asked
 /// the host, which the evaluation's budget is spent for.
-pub(crate) struct Read {
+pub(crate) struct FieldRead {
     pub(crate) value: Result<Value, String>,
     pub(crate) asked: usize,
 }
@@ -112,9 +112,9 @@ impl ObjectReader {
 
     /// The field `field` of `object`: the host's value read by the field's type, or what an unset field reads as.
     /// `Ok(None)` for an unset field the caller reads as unset; `Err` with the message of a read the host failed.
-    pub(crate) fn field(self: &Rc<Self>, object: &Object, field: &str) -> Read {
+    pub(crate) fn field(self: &Rc<Self>, object: &Object, field: &str) -> FieldRead {
         let Some((declared, _)) = object.ty().field(field) else {
-            return Read {
+            return FieldRead {
                 value: Err(format!("`{}` has no field `{field}`", object.ty())),
                 asked: 0,
             };
@@ -123,14 +123,14 @@ impl ObjectReader {
         let value = given
             .map(|given| self.read(object, declared, given.as_ref()))
             .map_err(|error| failed(object, field, &error));
-        Read { value, asked }
+        FieldRead { value, asked }
     }
 
     /// Whether the record `object` is has a value for `field` that fits it (spec §8.6, `has()`): never on the empty
     /// object; `Err` when the host couldn't read it.
-    pub(crate) fn has(self: &Rc<Self>, object: &Object, field: &str) -> Read {
+    pub(crate) fn has(self: &Rc<Self>, object: &Object, field: &str) -> FieldRead {
         let Some((declared, _)) = object.ty().field(field) else {
-            return Read {
+            return FieldRead {
                 value: Err(format!("`{}` has no field `{field}`", object.ty())),
                 asked: 0,
             };
@@ -139,7 +139,7 @@ impl ObjectReader {
         let value = given
             .map(|given| Value::Bool(given.is_some_and(|given| self.fits(declared, &given))))
             .map_err(|error| failed(object, field, &error));
-        Read { value, asked }
+        FieldRead { value, asked }
     }
 
     /// What the host gave for `object`'s `field`, asked once, with the size this read asked for: nothing for the

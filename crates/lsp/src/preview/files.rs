@@ -10,7 +10,8 @@ use compmd_host::Bundle;
 type EmbeddedFiles = &'static [(&'static str, &'static [u8])];
 
 /// What `build.rs` embedded: the page's files and the bundle's; `None` in a build without them.
-const EMBEDDED: Option<(EmbeddedFiles, EmbeddedFiles)> = include!(concat!(env!("OUT_DIR"), "/preview.rs"));
+const EMBEDDED: Option<(EmbeddedFiles, EmbeddedFiles)> =
+    include!(concat!(env!("OUT_DIR"), "/preview.rs"));
 
 /// The preview's page and bundle.
 pub(crate) struct PreviewFiles {

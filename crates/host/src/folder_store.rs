@@ -24,7 +24,7 @@ pub struct FolderStore {
 
 /// What `release.json` holds.
 #[derive(Deserialize)]
-struct Kept {
+struct ReleaseRecord {
     integrity: Integrity,
 }
 
@@ -98,7 +98,7 @@ impl Store for FolderStore {
                     .strip_prefix('@')?
                     .parse()
                     .ok()?;
-                let kept: Kept =
+                let kept: ReleaseRecord =
                     serde_json::from_slice(&fs::read(entry.path().join("release.json")).ok()?)
                         .ok()?;
                 Some(StoredRelease {

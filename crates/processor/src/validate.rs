@@ -15,9 +15,9 @@ use crate::AllowedOrigins;
 use crate::cel::{self, Program};
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
 use crate::lines::Lines;
-use crate::parse::Spliced;
+use crate::parse::BlockSplice;
 use crate::reserved;
-use crate::resolve::{DocumentId, Resolved};
+use crate::resolve::{DocumentId, Resolution};
 use crate::tree::{Node, Param, Point, Position};
 use scope::Scope;
 use std::collections::{HashMap, HashSet};
@@ -26,7 +26,7 @@ use std::rc::Rc;
 /// The checked document (spec §11): the diagnostics of validating, and what they refused, which the later stages
 /// treat as absent (spec §10.3).
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Validated {
+pub(crate) struct ValidationReport {
     /// What checking the documents before the processed one found.
     before: Vec<Diagnostic>,
     /// What checking each top-level block of the processed document found.
@@ -35,7 +35,7 @@ pub(crate) struct Validated {
     imports: Checks,
     /// What checking the documents after the processed one found.
     after: Vec<Diagnostic>,
-    refused: HashSet<Refused>,
+    refused: HashSet<Refusal>,
     programs: Programs,
 }
 
@@ -43,7 +43,7 @@ pub(crate) struct Validated {
 #[derive(Clone, Debug, Default)]
 struct Checks {
     diagnostics: Vec<Diagnostic>,
-    refused: Vec<Refused>,
+    refused: Vec<Refusal>,
     /// The inputs it binds to params of host-language components, which `from` may not interpolate (F031).
     bound_by_hosts: Vec<String>,
     /// The expressions it parsed, which hold their programs.
@@ -52,7 +52,7 @@ struct Checks {
 
 /// Something validating refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Refused {
+enum Refusal {
     /// A param, by where it starts in its document: it is treated as absent.
     Param(DocumentId, Point),
     /// A data import, by its place in `md.data`: the data is its `fallback`, or null.
@@ -61,7 +61,7 @@ enum Refused {
     Invocation(DocumentId, Point),
 }
 
-impl Refused {
+impl Refusal {
     fn document(self) -> DocumentId {
         match self {
             Self::Param(id, _) | Self::Data(id, _) | Self::Invocation(id, _) => id,
@@ -96,17 +96,17 @@ impl Programs {
     }
 }
 
-impl Validated {
+impl ValidationReport {
     /// Whether the param of the document `id` was refused.
     pub(crate) fn refuses_param(&self, id: DocumentId, param: &Param) -> bool {
         param
             .position
-            .is_some_and(|position| self.refused.contains(&Refused::Param(id, position.start)))
+            .is_some_and(|position| self.refused.contains(&Refusal::Param(id, position.start)))
     }
 
     /// Whether the data import at `index` of the document `id` was refused.
     pub(crate) fn refuses_data(&self, id: DocumentId, index: usize) -> bool {
-        self.refused.contains(&Refused::Data(id, index))
+        self.refused.contains(&Refusal::Data(id, index))
     }
 
     /// The parsed program of the expression `source`, if validating checked it.
@@ -119,7 +119,7 @@ impl Validated {
     pub(crate) fn falls_back(&self, id: DocumentId, position: Option<Position>) -> bool {
         position.is_some_and(|position| {
             self.refused
-                .contains(&Refused::Invocation(id, position.start))
+                .contains(&Refusal::Invocation(id, position.start))
         })
     }
 
@@ -138,8 +138,8 @@ impl Validated {
     /// data has to be loaded again.
     pub(crate) fn splice(
         &mut self,
-        resolved: &Resolved,
-        spliced: &Spliced,
+        resolved: &Resolution,
+        spliced: &BlockSplice,
         allowed_origins: &AllowedOrigins,
     ) -> bool {
         let main = resolved.main;
@@ -149,7 +149,7 @@ impl Validated {
                 moved.diagnostic(diagnostic);
             }
             for refused in &mut block.refused {
-                if let Refused::Param(_, start) | Refused::Invocation(_, start) = refused {
+                if let Refusal::Param(_, start) | Refusal::Invocation(_, start) = refused {
                     moved.point(start);
                 }
             }
@@ -173,7 +173,7 @@ impl Validated {
     }
 
     /// What checking each of `blocks`, the processed document's, finds.
-    fn blocks_of<'r>(&mut self, resolved: &'r Resolved, blocks: &'r [Node]) -> Vec<Checks> {
+    fn blocks_of<'r>(&mut self, resolved: &'r Resolution, blocks: &'r [Node]) -> Vec<Checks> {
         let main = resolved.main;
         let scope = Scope::body(resolved, main);
         let mut checker = Checker::new(resolved, main, &mut self.programs);
@@ -188,7 +188,7 @@ impl Validated {
 
     /// Checks the processed document's inputs and data imports, which may not interpolate inputs its blocks bind to
     /// host-language components.
-    fn check_imports(&mut self, resolved: &Resolved, allowed_origins: &AllowedOrigins) {
+    fn check_imports(&mut self, resolved: &Resolution, allowed_origins: &AllowedOrigins) {
         let bound = self
             .blocks
             .iter()
@@ -205,8 +205,11 @@ impl Validated {
 
 /// Validates a resolved document, stage 3 of spec §11: gives its diagnostics, and what they refused. Remote data
 /// from an origin `allowed_origins` doesn't allow is F028 (spec §8.6).
-pub(crate) fn validate(resolved: &Resolved, allowed_origins: &AllowedOrigins) -> Validated {
-    let mut validated = Validated::default();
+pub(crate) fn validate(
+    resolved: &Resolution,
+    allowed_origins: &AllowedOrigins,
+) -> ValidationReport {
+    let mut validated = ValidationReport::default();
     for id in resolved.ids() {
         let document = resolved.document(id);
         if id == resolved.main {
@@ -240,7 +243,7 @@ pub(crate) fn validate(resolved: &Resolved, allowed_origins: &AllowedOrigins) ->
 
 /// Checks one document, or part of one.
 struct Checker<'r, 'd> {
-    resolved: &'r Resolved,
+    resolved: &'r Resolution,
     id: DocumentId,
     lines: Lines<'r>,
     /// How diagnostics name the document.
@@ -258,7 +261,7 @@ struct Checker<'r, 'd> {
 }
 
 impl<'r, 'd> Checker<'r, 'd> {
-    fn new(resolved: &'r Resolved, id: DocumentId, programs: &'d mut Programs) -> Self {
+    fn new(resolved: &'r Resolution, id: DocumentId, programs: &'d mut Programs) -> Self {
         Self {
             resolved,
             id,
@@ -306,7 +309,7 @@ impl Checker<'_, '_> {
         if let Some(position) = param.position {
             self.found
                 .refused
-                .push(Refused::Param(self.id, position.start));
+                .push(Refusal::Param(self.id, position.start));
         }
     }
 
@@ -315,13 +318,13 @@ impl Checker<'_, '_> {
         if let Some(position) = position {
             self.found
                 .refused
-                .push(Refused::Invocation(self.id, position.start));
+                .push(Refusal::Invocation(self.id, position.start));
         }
     }
 
     /// Records that the data import at `index` loads its fallback, or null.
     fn refuse_data(&mut self, index: usize) {
-        self.found.refused.push(Refused::Data(self.id, index));
+        self.found.refused.push(Refusal::Data(self.id, index));
     }
 
     /// F013 for an input named what expressions can't use, and F010 for one without a default, which every input needs

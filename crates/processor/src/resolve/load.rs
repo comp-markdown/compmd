@@ -15,13 +15,13 @@ use super::names::{Binding, Builder, Level, Names, Renderer};
 use super::origin::CORE;
 use super::source::Source;
 use super::{
-    Ambient, Body, Component, ComponentId, Document, DocumentId, Documented, Font, FontNames,
-    Found, Language, Origin, Parses, Resolved, Store, uses,
+    Ambient, Body, Component, ComponentId, Document, DocumentId, Font, FontNames, Language, Origin,
+    Parses, Resolution, ResolutionFindings, SignatureHolder, Store, uses,
 };
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
 use crate::host::NeededPack;
 use crate::line_index::LineIndex;
-use crate::parse::{ParseOptions, Parsed, parse};
+use crate::parse::{ParseOptions, ParseResult, parse};
 use crate::policy::Policy;
 use crate::reserved;
 use crate::settings::{self, Import};
@@ -76,7 +76,7 @@ pub(super) struct Loader<'h, 'p> {
     /// Where each component file import is written, its `names` entry: it has no definition fence to report at.
     file_imports: HashMap<ComponentId, Location>,
     /// For an example of a signature, the component it documents, until the example binds its name.
-    documented: Option<Documented>,
+    documented: Option<SignatureHolder>,
 }
 
 impl<'h, 'p> Loader<'h, 'p> {
@@ -109,7 +109,7 @@ impl<'h, 'p> Loader<'h, 'p> {
     }
 
     /// The loader of an example of a signature, which `documented`'s name stands for in it.
-    pub(super) fn documenting(self, documented: Documented) -> Self {
+    pub(super) fn documenting(self, documented: SignatureHolder) -> Self {
         Self {
             documented: Some(documented),
             ..self
@@ -117,7 +117,12 @@ impl<'h, 'p> Loader<'h, 'p> {
     }
 
     /// Loads `@compmd/core`, the ambient packs and the processed document, then reports the names its bodies use.
-    pub(super) fn resolve(mut self, text: String, parsed: Parsed, ambient: &Ambient) -> Resolved {
+    pub(super) fn resolve(
+        mut self,
+        text: String,
+        parsed: ParseResult,
+        ambient: &Ambient,
+    ) -> Resolution {
         self.core = self
             .document_at(Origin::core(), Location::new(1, 1), true)
             .ok();
@@ -135,7 +140,7 @@ impl<'h, 'p> Loader<'h, 'p> {
         }
         self.missing.extend(chosen.needed);
         fonts::name_families(&mut self.fonts, main);
-        let mut resolved = Resolved {
+        let mut resolved = Resolution {
             documents: self.documents,
             components: self.components,
             fonts: self.fonts,
@@ -146,9 +151,9 @@ impl<'h, 'p> Loader<'h, 'p> {
             pending: self.pending.into_iter().collect(),
             libraries: chosen.libraries,
             object_types: None,
-            diagnostics: Found {
+            diagnostics: ResolutionFindings {
                 before: self.diagnostics,
-                ..Found::default()
+                ..ResolutionFindings::default()
             },
         };
         uses::report(&mut resolved, ambient.report);
@@ -156,7 +161,13 @@ impl<'h, 'p> Loader<'h, 'p> {
     }
 
     /// Loads a document: its imports, its definitions, its names and its exports.
-    fn load(&mut self, origin: Origin, text: String, parsed: Parsed, provided: bool) -> DocumentId {
+    fn load(
+        &mut self,
+        origin: Origin,
+        text: String,
+        parsed: ParseResult,
+        provided: bool,
+    ) -> DocumentId {
         let id = DocumentId(self.documents.len());
         let file = (origin != self.main).then(|| origin.to_string());
         self.diagnostics.extend(
@@ -468,8 +479,8 @@ impl<'h, 'p> Loader<'h, 'p> {
     /// imports, each bound to the name it has there, as a listed import binds one, whatever the document exports
     /// (spec §7.3): loaded as it is now. The example's own definitions and imports come first; `@compmd/core` and the
     /// ambient packs it has already.
-    fn bind_documented(&mut self, documented: Documented, names: &mut Builder) {
-        let Documented {
+    fn bind_documented(&mut self, documented: SignatureHolder, names: &mut Builder) {
+        let SignatureHolder {
             origin, current, ..
         } = documented;
         let id = match (self.loaded.get(&origin), current) {

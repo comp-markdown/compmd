@@ -91,13 +91,13 @@ fn first_difference(path: &str, expected: &Value, actual: &Value) -> Option<Stri
 }
 
 /// A case parsed: its tree and diagnostics, and where the tree differs from `parse.json`.
-struct Parsed {
+struct ParsedCase {
     tree: Value,
     diagnostics: Vec<Diagnostic>,
     difference: Option<String>,
 }
 
-fn parse_case(dir: &Path, case: &Value) -> Parsed {
+fn parse_case(dir: &Path, case: &Value) -> ParsedCase {
     let input = fs::read_to_string(dir.join("input.comp.md")).expect("input.comp.md");
     let context = read_json(&dir.join("context.json")).unwrap_or(Value::Null);
     let options = ParseOptions {
@@ -113,7 +113,7 @@ fn parse_case(dir: &Path, case: &Value) -> Parsed {
             first_difference("", &without_positions(&expected), &without_positions(&tree))
         }
     });
-    Parsed {
+    ParsedCase {
         tree,
         diagnostics: parsed.diagnostics().to_vec(),
         difference,

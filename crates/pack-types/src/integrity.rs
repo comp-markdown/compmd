@@ -6,7 +6,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 
 use crate::algorithm::Algorithm;
-use crate::invalid::Invalid;
+use crate::invalid::InvalidInput;
 
 /// An integrity, `sha512-9c1fQe…`. In JSON it is that string.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -23,9 +23,9 @@ impl Integrity {
     ///
     /// # Errors
     ///
-    /// [`Invalid::Integrity`] when it isn't one.
-    pub fn new(text: &str) -> Result<Self, Invalid> {
-        let invalid = || Invalid::Integrity(text.to_owned());
+    /// [`InvalidInput::Integrity`] when it isn't one.
+    pub fn new(text: &str) -> Result<Self, InvalidInput> {
+        let invalid = || InvalidInput::Integrity(text.to_owned());
         let (name, digest) = text.split_once('-').ok_or_else(invalid)?;
         let algorithm = Algorithm::ALL
             .into_iter()
@@ -62,7 +62,7 @@ impl fmt::Display for Integrity {
 }
 
 impl FromStr for Integrity {
-    type Err = Invalid;
+    type Err = InvalidInput;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         Self::new(text)
@@ -70,7 +70,7 @@ impl FromStr for Integrity {
 }
 
 impl TryFrom<String> for Integrity {
-    type Error = Invalid;
+    type Error = InvalidInput;
 
     fn try_from(text: String) -> Result<Self, Self::Error> {
         Self::new(&text)
@@ -119,12 +119,12 @@ mod tests {
         ] {
             assert_eq!(
                 Integrity::new(text),
-                Err(Invalid::Integrity(text.to_owned())),
+                Err(InvalidInput::Integrity(text.to_owned())),
                 "{text}"
             );
         }
         assert!(
-            Invalid::Integrity("x".to_owned())
+            InvalidInput::Integrity("x".to_owned())
                 .to_string()
                 .contains("base64")
         );

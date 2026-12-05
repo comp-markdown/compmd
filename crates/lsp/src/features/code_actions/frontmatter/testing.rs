@@ -1,7 +1,7 @@
 //! What the writers' tests share: frontmatter values of every shape, and reading a written frontmatter back with the
 //! processor.
 
-use compmd::frontmatter::Written;
+use compmd::frontmatter::WrittenFrontmatter;
 use proptest::prelude::*;
 use serde_json::{Map, Value};
 
@@ -70,7 +70,7 @@ pub(super) fn mappings(nulls: bool) -> impl Strategy<Value = Map<String, Value>>
 
 /// The value of the frontmatter whose text is `text`, between `fence`s, as the processor reads it.
 pub(super) fn read_back(fence: &str, text: &str) -> Value {
-    Written::of(&format!("{fence}\n{text}{fence}\n"))
+    WrittenFrontmatter::of(&format!("{fence}\n{text}{fence}\n"))
         .unwrap_or_else(|| panic!("doesn't read:\n{text}"))
         .value
 }

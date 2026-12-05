@@ -6,7 +6,7 @@ use std::str::FromStr;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
-use crate::invalid::Invalid;
+use crate::invalid::InvalidInput;
 use crate::name::PackName;
 
 /// A pack at one version. In JSON it is `{"pack": "@kit/mermaid", "version": "1.2.0"}`.
@@ -34,10 +34,10 @@ impl fmt::Display for ReleaseId {
 }
 
 impl FromStr for ReleaseId {
-    type Err = Invalid;
+    type Err = InvalidInput;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let invalid = || Invalid::Release(text.to_owned());
+        let invalid = || InvalidInput::Release(text.to_owned());
         let (pack, version) = text.rsplit_once('@').ok_or_else(invalid)?;
         Ok(Self {
             pack: PackName::new(pack).map_err(|_| invalid())?,
@@ -77,12 +77,12 @@ mod tests {
         ] {
             assert_eq!(
                 text.parse::<ReleaseId>(),
-                Err(Invalid::Release(text.to_owned())),
+                Err(InvalidInput::Release(text.to_owned())),
                 "{text}"
             );
         }
         assert!(
-            Invalid::Release("x".to_owned())
+            InvalidInput::Release("x".to_owned())
                 .to_string()
                 .contains("isn't a release")
         );

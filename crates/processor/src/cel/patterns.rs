@@ -13,16 +13,16 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 /// The functions whose argument is a pattern, and whether the whole text must match it.
-const TAKING_A_PATTERN: [(&str, Whole); 2] = [("matches", false), ("captures", true)];
+const TAKING_A_PATTERN: [(&str, WholeTextMatch); 2] = [("matches", false), ("captures", true)];
 
 /// Whether a pattern matches only the whole text.
-type Whole = bool;
+type WholeTextMatch = bool;
 
 /// How many compiled patterns are kept; once there are more, they are compiled again as they are used.
 const KEPT: usize = 64;
 
 thread_local! {
-    static COMPILED: RefCell<HashMap<(String, Whole), Rc<Regex>>> = RefCell::default();
+    static COMPILED: RefCell<HashMap<(String, WholeTextMatch), Rc<Regex>>> = RefCell::default();
 }
 
 /// Checks the pattern of a call of the function `name`, when it takes one: a string literal in RE2's syntax.
@@ -82,7 +82,7 @@ fn groups(args: &[Value]) -> Result<Option<Vec<&str>>, String> {
 }
 
 /// `pattern` compiled, matching only the whole text when `whole` is.
-fn compiled(pattern: &str, whole: Whole) -> Result<Rc<Regex>, String> {
+fn compiled(pattern: &str, whole: WholeTextMatch) -> Result<Rc<Regex>, String> {
     let key = (pattern.to_string(), whole);
     if let Some(regex) = COMPILED.with_borrow(|kept| kept.get(&key).cloned()) {
         return Ok(regex);

@@ -26,17 +26,17 @@ use crate::diagnostic::{Code, Diagnostic, Location, Mode, Stage};
 use crate::evaluations::{Evaluation, Evaluations};
 use crate::expanded::{self, Content, Root};
 use crate::lines::Lines;
-use crate::load::Loaded;
+use crate::load::LoadedData;
 use crate::md::Md;
-use crate::resolve::{DocumentId, Renderer, Resolved};
+use crate::resolve::{DocumentId, Renderer, Resolution};
 use crate::tree::{self, Move, Node};
-use crate::validate::Validated;
+use crate::validate::ValidationReport;
 use crate::validate::scope::Scope;
 use crate::validate::universal::Universal;
 pub(crate) use blocks::splice;
 use blocks::{Block, rooted};
 use env::Env;
-pub(crate) use limits::Used;
+pub(crate) use limits::LimitUsage;
 use std::collections::HashMap;
 use std::ops;
 use std::rc::Rc;
@@ -83,7 +83,7 @@ impl Default for Options {
 
 /// The result of expanding: the expanded tree and the diagnostics of stage 4b.
 #[derive(Clone, Debug)]
-pub(crate) struct Expanded {
+pub(crate) struct ExpansionResult {
     /// The expanded tree.
     pub(crate) root: Root,
     /// The diagnostics of stage 4b.
@@ -92,23 +92,23 @@ pub(crate) struct Expanded {
     /// changes; `None` when text that two blocks gave was joined, which an edit can't take apart.
     pub(crate) blocks: Option<Vec<Block>>,
     /// What the expansion replaced in the expanded tree before it: `None` when it replaced all of it.
-    pub(crate) replaced: Option<Replaced>,
+    pub(crate) replaced: Option<ReplacedNodes>,
     /// The interpolations and expressions written in the processed document that it evaluated, in written order.
     pub(crate) evaluations: Vec<Evaluation>,
     /// What it spent of its limits.
-    pub(crate) used: Used,
+    pub(crate) used: LimitUsage,
 }
 
 /// The top-level nodes of an expanded tree that an edit replaced, how many replace them, and how far the nodes after
 /// them moved.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Replaced {
+pub(crate) struct ReplacedNodes {
     pub(crate) nodes: ops::Range<usize>,
     pub(crate) inserted: usize,
     pub(crate) by: Move,
 }
 
-impl Replaced {
+impl ReplacedNodes {
     /// It, widened through the top-level node `last` of the tree after it when that node is past what it inserted: a
     /// node an edit changed though it expanded the same, as a heading whose anchor a new heading before it took.
     fn through(self, last: Option<usize>) -> Self {
@@ -137,12 +137,12 @@ struct Report {
 /// Expands a document, stage 4b of spec §11: the expanded tree of `resolved`'s processed document, with what
 /// `validated` refused left out, `loaded`'s inputs and data, and `context`'s time and zone.
 pub(crate) fn expand(
-    resolved: &Resolved,
-    validated: &Validated,
-    loaded: &Loaded,
+    resolved: &Resolution,
+    validated: &ValidationReport,
+    loaded: &LoadedData,
     context: &RenderContext,
     options: &Options,
-) -> Expanded {
+) -> ExpansionResult {
     let mut expander = Expander::new(resolved, validated, loaded, context, options);
     let env = Env::document(&expander, resolved.main);
     let mut children = Vec::new();
@@ -157,8 +157,8 @@ pub(crate) fn expand(
 
 /// Expands one document.
 struct Expander<'r> {
-    resolved: &'r Resolved,
-    validated: &'r Validated,
+    resolved: &'r Resolution,
+    validated: &'r ValidationReport,
     options: &'r Options,
     /// Each document's `md`, without `loop`, and its `md.` functions.
     md: HashMap<DocumentId, (Value, Md<'r>)>,
@@ -194,9 +194,9 @@ struct Expander<'r> {
 
 impl<'r> Expander<'r> {
     fn new(
-        resolved: &'r Resolved,
-        validated: &'r Validated,
-        loaded: &'r Loaded,
+        resolved: &'r Resolution,
+        validated: &'r ValidationReport,
+        loaded: &'r LoadedData,
         context: &'r RenderContext,
         options: &'r Options,
     ) -> Self {

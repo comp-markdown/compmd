@@ -16,21 +16,21 @@ fn import(name: &str, range: &str) -> NeededPack {
 }
 
 /// What a fetch of `@kit/notes` gave: its 1.0.0 release, `@kit/huge` refused, `@kit/gone` not got.
-fn resolved() -> Resolved {
+fn resolved() -> ResolvedPacks {
     let release = compmd_host::registry::Release {
         version: "1.0.0".parse().expect("a version"),
         integrity: Some("sha512-abc".into()),
         files: BTreeMap::from([("index.comp.md".to_owned(), "# Notes".to_owned())]),
         broken: None,
     };
-    Resolved {
+    ResolvedPacks {
         releases: BTreeMap::from([(pack("@kit/notes"), vec![release])]),
         refused: BTreeMap::from([(pack("@kit/huge"), "too large".to_owned())]),
         problems: vec![Problem {
             pack: pack("@kit/gone"),
             message: "no answer".into(),
         }],
-        ..Resolved::default()
+        ..ResolvedPacks::default()
     }
 }
 
@@ -71,7 +71,7 @@ fn a_pack_asked_twice_is_pending_until_both_answers_and_held_once() {
     fetched.add(&[pack("@kit/notes")], resolved());
     assert!(!fetched.source().pending(&pack("@kit/notes")));
     assert_eq!(fetched.source().releases(&pack("@kit/notes")).len(), 1);
-    fetched.add(&[pack("@kit/notes")], Resolved::default());
+    fetched.add(&[pack("@kit/notes")], ResolvedPacks::default());
     assert!(
         !fetched.source().pending(&pack("@kit/notes")),
         "an answer no ask waits for"

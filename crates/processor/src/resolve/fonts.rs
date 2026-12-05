@@ -5,7 +5,7 @@ use super::DocumentId;
 use crate::named::named;
 use std::collections::BTreeMap;
 
-/// A font, by its place in [`Resolved::fonts`](super::Resolved).
+/// A font, by its place in [`Resolution::fonts`](super::Resolution).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct FontId(pub(super) usize);
 

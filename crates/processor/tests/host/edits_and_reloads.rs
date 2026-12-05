@@ -3,7 +3,7 @@
 
 use super::*;
 use compmd::TextEdit;
-use compmd::host::Fetched;
+use compmd::host::RemoteResponse;
 
 #[test]
 fn an_edit_to_the_frontmatter_expands_the_whole_document_again() {
@@ -57,7 +57,7 @@ fn after_an_edit_adds_a_data_import_sources_lists_it_and_a_reload_fills_it_in() 
     assert_eq!(codes(&edited), ["F026", "F024"]);
     let fetched = HashMap::from([(
         "https://a.org/x.json".to_string(),
-        Fetched {
+        RemoteResponse {
             text: "{\"n\": 7}".into(),
             content_type: Some("application/json".into()),
         },

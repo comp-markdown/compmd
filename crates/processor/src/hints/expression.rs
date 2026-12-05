@@ -2,7 +2,7 @@
 //! names at that step, and the profile's functions. A place sees what the validator gives it: `md`, a definition's
 //! params in its body, and the names templates and macros bind.
 
-use super::{Completion, Found, Place, Subject};
+use super::{Completion, HintMatch, Place, Subject};
 use crate::cel::{self, Program, Type};
 use crate::md::{self, Signatures};
 use crate::tree::{Container, Definition, DefinitionBody, Node, ParamValue, Signature};
@@ -26,7 +26,7 @@ pub struct NameHint {
 }
 
 /// What a place sees.
-pub(super) struct Sees<'r> {
+pub(super) struct PlaceScope<'r> {
     scope: Scope<'r>,
     /// The `compmd` definition whose body the place is in.
     definition: Option<(&'r str, &'r Signature)>,
@@ -35,8 +35,8 @@ pub(super) struct Sees<'r> {
 }
 
 /// What code point `place.offset` sees.
-pub(super) fn sees<'r>(place: &Place<'r>) -> Sees<'r> {
-    let mut sees = Sees {
+pub(super) fn sees<'r>(place: &Place<'r>) -> PlaceScope<'r> {
+    let mut sees = PlaceScope {
         scope: Scope::body(place.resolved, place.resolved.main),
         definition: None,
         bound: Vec::new(),
@@ -46,7 +46,7 @@ pub(super) fn sees<'r>(place: &Place<'r>) -> Sees<'r> {
 }
 
 /// Narrows what `sees` holds to the block of `nodes` the place is in, and the blocks in it.
-fn walk<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut Sees<'r>) {
+fn walk<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut PlaceScope<'r>) {
     let offset = place.offset;
     let starts_before = nodes.partition_point(|node| {
         node.position()
@@ -98,7 +98,7 @@ fn walk<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut Sees<'r>) {
 }
 
 /// Binds the name the template slot `slot` of `container` binds, when it is one (spec §7.5).
-fn bind(place: &Place, container: &Container, slot: &str, sees: &mut Sees) {
+fn bind(place: &Place, container: &Container, slot: &str, sees: &mut PlaceScope) {
     let slots = place
         .component(&container.name)
         .and_then(|component| component.signature.as_ref()?.slots.as_ref());
@@ -159,7 +159,7 @@ fn in_name(c: char) -> bool {
 }
 
 /// The hint in an interpolation, `{{path}}`, on the caret's line.
-pub(super) fn interpolation(place: &Place) -> Option<Found> {
+pub(super) fn interpolation(place: &Place) -> Option<HintMatch> {
     let (text, at) = (&place.text, place.at);
     let open = (0..at.saturating_sub(1))
         .rev()
@@ -190,7 +190,7 @@ pub(super) fn interpolation(place: &Place) -> Option<Found> {
 }
 
 /// The hint in the expression `source`, a param's value without its parentheses, whose caret is at `at`.
-pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Found> {
+pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<HintMatch> {
     if let Some(found) = super::syntax::syntax_at(source, at) {
         return Some(found);
     }
@@ -231,7 +231,7 @@ pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Fo
 
 /// The names the macros around `at` bind in `source`, `b` in `md.data.books.exists(b, …)`, with the types of the
 /// elements they iterate and what they iterate, as written.
-fn locals(sees: &Sees, source: &[char], at: usize) -> Vec<(String, Type, String)> {
+fn locals(sees: &PlaceScope, source: &[char], at: usize) -> Vec<(String, Type, String)> {
     let mut found: Vec<(String, Type, String)> = Vec::new();
     let names = cel::function_names(true);
     for dot in (0..at).filter(|&i| source[i] == '.') {
@@ -361,12 +361,12 @@ fn object_field_about(parent: &Type, name: &str) -> Option<String> {
 /// `locals` bind there.
 fn path(
     place: &Place,
-    sees: &Sees,
+    sees: &PlaceScope,
     text: &[char],
     start: usize,
     at: usize,
     locals: &[(String, Type, String)],
-) -> Found {
+) -> HintMatch {
     let written: String = text[start..].iter().collect();
     let segments: Vec<&str> = written.split('.').collect();
     let step = text[start..at].iter().filter(|c| **c == '.').count();
@@ -442,7 +442,7 @@ fn path(
                 .map(|function| Completion::new(&function.name.clone(), signature(function, true))),
         );
     }
-    Found {
+    HintMatch {
         start: step_start,
         end: step_end,
         subject: Subject::Path {
@@ -478,7 +478,7 @@ fn signature(function: crate::functions::Function, method: bool) -> Option<Strin
 /// What the path `segments` names, in words.
 fn about(
     place: &Place,
-    sees: &Sees,
+    sees: &PlaceScope,
     segments: &[&str],
     locals: &[(String, Type, String)],
 ) -> Option<String> {
@@ -543,7 +543,7 @@ fn loop_field(field: &str) -> Option<&'static str> {
 }
 
 /// The hint on the name of a function called at `start..end` of `source`; the caret is in its name.
-fn function(source: &[char], start: usize, end: usize) -> Found {
+fn function(source: &[char], start: usize, end: usize) -> HintMatch {
     let written: String = source[start..end].iter().collect();
     let segments: Vec<&str> = written.split('.').collect();
     let (name, receiver) = segments
@@ -558,7 +558,7 @@ fn function(source: &[char], start: usize, end: usize) -> Found {
         (cel::function_names(method), "")
     };
     let shown = format!("{prefix}{name}");
-    Found {
+    HintMatch {
         start: name_start,
         end,
         subject: Subject::Function {

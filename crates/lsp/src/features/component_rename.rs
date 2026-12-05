@@ -29,7 +29,10 @@ use crate::project_index::processed_alone;
 pub(crate) type Refusal = String;
 
 /// The range of the component name at `position`, or why it can't be renamed; `None` where no component is named.
-pub(crate) fn prepare(position: Position, asked: &RequestContext) -> Option<Result<Range, Refusal>> {
+pub(crate) fn prepare(
+    position: Position,
+    asked: &RequestContext,
+) -> Option<Result<Range, Refusal>> {
     let processor = asked.processor?;
     let (name, range) = name_at(processor, position, asked)?;
     Some(origin(processor, &name, asked).map(|_| asked.encoding.range(asked.text, &range)))
@@ -107,7 +110,11 @@ enum Origin {
 
 /// Where the component `name` comes from, as the document writes it, or why it can't be renamed: a definition fence
 /// of its own, an import that lists it, or else a built-in or a name taken with `names: "*"`.
-fn origin(processor: &Processor<Expanded>, name: &str, asked: &RequestContext) -> Result<Origin, Refusal> {
+fn origin(
+    processor: &Processor<Expanded>,
+    name: &str,
+    asked: &RequestContext,
+) -> Result<Origin, Refusal> {
     let defined = processor.tree().children.iter().any(
         |node| matches!(node, Node::ComponentDefinition(definition) if definition.name == name),
     );

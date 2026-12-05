@@ -120,9 +120,9 @@ mod tests {
     use crate::stored_release::StoredRelease;
 
     /// A store holding `@kit/mermaid` 1.2.0 (the bundle's too) and 1.3.0, and a binary file.
-    struct Kept;
+    struct KeptStore;
 
-    impl Store for Kept {
+    impl Store for KeptStore {
         fn releases(&self, pack: &PackName) -> Vec<StoredRelease> {
             if *pack != "@kit/mermaid" {
                 return Vec::new();
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn the_bundles_release_comes_first_and_the_stores_others_after() {
-        let packs = HostPacks::new(Arc::new(bundle()), Arc::new(Kept));
+        let packs = HostPacks::new(Arc::new(bundle()), Arc::new(KeptStore));
         let releases = packs.releases(&"@kit/mermaid".parse().expect("a name"));
         let versions: Vec<String> = releases
             .iter()
@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn a_file_is_read_from_the_bundle_or_the_store_as_text() {
         let bundle = Arc::new(bundle());
-        let packs = HostPacks::new(Arc::clone(&bundle), Arc::new(Kept));
+        let packs = HostPacks::new(Arc::clone(&bundle), Arc::new(KeptStore));
         assert_eq!(
             packs
                 .pack_file(&place("@kit/mermaid@1.2.0/package.json"))

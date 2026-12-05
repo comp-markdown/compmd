@@ -20,7 +20,7 @@ pub(crate) mod yaml;
 
 pub(crate) use definitions::CODE;
 pub use edit::TextEdit;
-pub(crate) use edit::{Change, Spliced, reparse};
+pub(crate) use edit::{BlockSplice, Change, reparse};
 
 use crate::diagnostic::{Code, Diagnostic, Location};
 use crate::nesting::NESTING;
@@ -53,7 +53,7 @@ pub struct ParseOptions {
 
 /// The result of parsing a document.
 #[derive(Clone, Debug)]
-pub(crate) struct Parsed {
+pub(crate) struct ParseResult {
     /// The document tree, which resolving shares rather than copies.
     pub(crate) root: Rc<Root>,
     /// The settings its frontmatter gives: none without one, or when CompMD processing doesn't apply to it.
@@ -65,7 +65,7 @@ pub(crate) struct Parsed {
     syntax: Syntax,
 }
 
-impl Parsed {
+impl ParseResult {
     /// Whether the document is plain CommonMark and GFM, which CompMD processing doesn't apply to: a file opened as
     /// plain Markdown without an `md` key, F001, F033.
     pub(crate) fn plain_markdown(&self) -> bool {
@@ -116,7 +116,7 @@ impl Parsed {
 ///
 /// Parsing never fails: a mistake is a diagnostic, and the recovery rules of spec §10.3 decide the tree. A document
 /// whose frontmatter makes CompMD processing not apply (F001, F033) is parsed as plain CommonMark and GFM.
-pub(crate) fn parse(text: &str, options: &ParseOptions) -> Parsed {
+pub(crate) fn parse(text: &str, options: &ParseOptions) -> ParseResult {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut diagnostics = Vec::new();
     let mut metadata = options.metadata.clone();
@@ -176,7 +176,7 @@ pub(crate) fn parse(text: &str, options: &ParseOptions) -> Parsed {
         cut: Vec::new(),
     }
     .units(true);
-    Parsed {
+    ParseResult {
         root: Rc::new(root),
         settings,
         diagnostics,
@@ -423,7 +423,7 @@ mod tests {
             ..ParseOptions::default()
         };
         let box_ = "::: box\nText {{md.doc.title}}.\n::: /box\n";
-        let container = |parsed: &Parsed| {
+        let container = |parsed: &ParseResult| {
             parsed
                 .root
                 .children

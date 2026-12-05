@@ -8,14 +8,14 @@ use std::collections::BTreeSet;
 use super::{SyntaxToken, TokenKind};
 use crate::diagnostic::{Location, Range};
 use crate::parse::line::{Form, classify, matching_bracket};
-use crate::parse::params::{self, List, Written, interpolation_at, is_space, name_len};
+use crate::parse::params::{self, List, WrittenParam, interpolation_at, is_space, name_len};
 use crate::resolve::Document;
 use crate::surrounding::{Surrounding, indent, surrounding};
 use crate::tree::{Node, ParamValue};
 use crate::written_expressions::WrittenExpression;
 
 /// What reading a document's lines gives.
-pub(crate) struct Read {
+pub(crate) struct ReaderOutput {
     /// Its tokens, in the order they start.
     pub(crate) tokens: Vec<SyntaxToken>,
     /// Its expressions, in the order they start.
@@ -23,7 +23,7 @@ pub(crate) struct Read {
 }
 
 /// The tokens and the expressions of `document`, each in the order they start.
-pub(crate) fn read(document: &Document) -> Read {
+pub(crate) fn read(document: &Document) -> ReaderOutput {
     let mut fences = BTreeSet::new();
     fence_lines(&document.root.children, &mut fences);
     let lines = document.lines();
@@ -49,7 +49,7 @@ pub(crate) fn read(document: &Document) -> Read {
     }
     tokens.sort_by_key(|token| token.range.start);
     expressions.sort_by_key(|expression| expression.start);
-    Read {
+    ReaderOutput {
         tokens,
         expressions,
     }
@@ -203,7 +203,7 @@ impl<'d> Line<'d, '_> {
         }
     }
 
-    fn param(&mut self, param: &Written, shift: usize) {
+    fn param(&mut self, param: &WrittenParam, shift: usize) {
         let (start, end) = (param.start + shift, param.end + shift);
         let mut key_start = start;
         match &param.value {

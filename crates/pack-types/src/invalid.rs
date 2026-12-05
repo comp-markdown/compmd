@@ -2,7 +2,7 @@
 
 /// What is wrong with a text read as a pack's name, a release, a path, a place or an integrity.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
-pub enum Invalid {
+pub enum InvalidInput {
     /// It isn't a pack's name.
     #[error(
         "`{0}` isn't a pack's name: `@scope/name`, each part lowercase letters, digits, `-`, `.`, `_` and `~`, not starting with `.` or `_`"

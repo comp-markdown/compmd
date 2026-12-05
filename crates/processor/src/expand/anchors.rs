@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 /// Gives every heading of a root's `children` its anchor, in the tree's order; the index of the last of `children`
 /// whose anchors that changed, if any.
 pub(super) fn give(children: &mut [Node]) -> Option<usize> {
-    let mut taken = Taken::default();
+    let mut taken = TakenAnchors::default();
     let mut changed = None;
     for (index, node) in children.iter_mut().enumerate() {
         if give_within(node, &mut taken) {
@@ -25,7 +25,7 @@ pub(super) fn give(children: &mut [Node]) -> Option<usize> {
 
 /// Gives the headings of `node` and of what it holds their anchors, none of `taken`, adding each to it; whether one
 /// changed.
-fn give_within(node: &mut Node, taken: &mut Taken) -> bool {
+fn give_within(node: &mut Node, taken: &mut TakenAnchors) -> bool {
     let mut changed = false;
     if let Content::Heading(heading) = &mut node.content {
         let anchor = taken.anchor(slug(&plain_text(&heading.children)));
@@ -42,14 +42,14 @@ fn give_within(node: &mut Node, taken: &mut Taken) -> bool {
 
 /// The anchors a root's headings have so far.
 #[derive(Default)]
-struct Taken {
+struct TakenAnchors {
     anchors: HashSet<String>,
     /// For each slug that repeats, the number its next repeat tries first: every number below it is taken, so many
     /// headings of the same text don't try them all again.
     next: HashMap<String, usize>,
 }
 
-impl Taken {
+impl TakenAnchors {
     /// `slug`, or for one a heading before has, the first of `slug-1`, `slug-2`, … that none has; taken from then on.
     fn anchor(&mut self, slug: String) -> String {
         let anchor = if self.anchors.contains(&slug) {
@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn repeats_get_the_first_free_number() {
-        let mut taken = Taken::default();
+        let mut taken = TakenAnchors::default();
         let slugs = [
             "notes", "notes", "notes-1", "notes", "notes-3", "notes", "", "",
         ];
@@ -271,7 +271,7 @@ mod tests {
 
         #[test]
         fn a_repeat_gets_the_first_number_no_anchor_has(slugs in prop::collection::vec("a|a-1|a-2|a-1-1|b", 0..16)) {
-            let mut taken = Taken::default();
+            let mut taken = TakenAnchors::default();
             let mut seen: HashSet<String> = HashSet::new();
             for slug in slugs {
                 let first_free = (1..=seen.len() + 1)

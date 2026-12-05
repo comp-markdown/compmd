@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::{Host, NPM, npm};
 use crate::registry::integrity::integrity_of;
 use crate::registry::tar::tests::tarball;
-use crate::registry::{Answer, Denied, Needed, metadata_url};
+use crate::registry::{Answer, DeniedPack, MissingPack, metadata_url};
 
 /// Each case, with its file's name.
 fn cases() -> Vec<(String, Value)> {
@@ -38,7 +38,7 @@ fn cases() -> Vec<(String, Value)> {
         .collect()
 }
 
-fn needed(value: &Value) -> Vec<Needed> {
+fn needed(value: &Value) -> Vec<MissingPack> {
     serde_json::from_value(value.clone()).unwrap_or_default()
 }
 
@@ -118,7 +118,7 @@ fn the_shared_cases_hold() {
         if let Some(size) = case["options"]["maxPackSize"].as_u64() {
             options.max_pack_size = size;
         }
-        options.deny = serde_json::from_value::<Vec<Denied>>(case["options"]["deny"].clone())
+        options.deny = serde_json::from_value::<Vec<DeniedPack>>(case["options"]["deny"].clone())
             .unwrap_or_default();
         let resolved = host.resolve(options);
         let releases: serde_json::Map<String, Value> = resolved

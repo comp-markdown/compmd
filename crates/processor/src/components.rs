@@ -3,7 +3,7 @@
 
 use crate::diagnostic::Range;
 use crate::resolve::{
-    Body, Component, DocumentId, Origin, Renderer, Resolved, code_blocks, invocations,
+    Body, Component, DocumentId, Origin, Renderer, Resolution, code_blocks, invocations,
 };
 use crate::tree::Signature;
 use serde::Serialize;
@@ -18,7 +18,7 @@ pub struct Components {
     pub groups: Vec<Group>,
     /// The names the document uses that stand for no one component: unknown (F002), ambiguous (F023) or from an
     /// import that failed.
-    pub unknown: Vec<Used>,
+    pub unknown: Vec<NameUse>,
 }
 
 /// The components one file defines.
@@ -30,13 +30,13 @@ pub struct Group {
     /// Whether the processor provides it: `@compmd/core` or an ambient pack.
     pub provided: bool,
     /// Its components, by the name the document gives them.
-    pub components: Vec<Listed>,
+    pub components: Vec<ListedComponent>,
 }
 
 /// A component the document can name.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Listed {
+pub struct ListedComponent {
     /// The name the document gives it.
     pub name: String,
     /// Its name in the file that defines it, when an import renames it.
@@ -56,7 +56,7 @@ pub struct Listed {
 
 /// A name the document uses, and where.
 #[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct Used {
+pub struct NameUse {
     /// The name.
     pub name: String,
     /// Where the document invokes it, each the range of the name.
@@ -64,7 +64,7 @@ pub struct Used {
 }
 
 /// The components the processed document of `resolved` can name.
-pub(crate) fn of(resolved: &Resolved) -> Components {
+pub(crate) fn of(resolved: &Resolution) -> Components {
     let document = resolved.document(resolved.main);
     let lines = document.lines();
     let mut uses: BTreeMap<&str, Vec<Range>> = BTreeMap::new();
@@ -99,7 +99,7 @@ pub(crate) fn of(resolved: &Resolved) -> Components {
         let component = resolved.component(id);
         let defining = resolved.document(component.document);
         let origin = origin(resolved, component);
-        let listed = Listed {
+        let listed = ListedComponent {
             name: name.to_string(),
             defined_as: (component.name != name).then(|| component.name.clone()),
             kind: kind(component),
@@ -139,7 +139,7 @@ pub(crate) fn of(resolved: &Resolved) -> Components {
     // What is left stands for no component.
     let unknown = uses
         .into_iter()
-        .map(|(name, uses)| Used {
+        .map(|(name, uses)| NameUse {
             name: name.to_string(),
             uses,
         })
@@ -150,7 +150,7 @@ pub(crate) fn of(resolved: &Resolved) -> Components {
     }
 }
 
-/// What implements `component`, as [`Listed::kind`] says it.
+/// What implements `component`, as [`ListedComponent::kind`] says it.
 pub(crate) fn kind(component: &Component) -> String {
     match &component.body {
         Body::Compmd(_) => "compmd".to_string(),
@@ -161,7 +161,7 @@ pub(crate) fn kind(component: &Component) -> String {
 }
 
 /// The file that defines `component`: the file a document imports it from, or the document whose fence defines it.
-pub(crate) fn origin(resolved: &Resolved, component: &Component) -> Origin {
+pub(crate) fn origin(resolved: &Resolution, component: &Component) -> Origin {
     match &component.body {
         Body::File { origin, .. } => origin.clone(),
         _ => resolved.document(component.document).origin.clone(),

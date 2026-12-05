@@ -227,7 +227,11 @@ struct Inlining<'a> {
 
 impl<'a> Inlining<'a> {
     /// The inlining of `used` by `source`, or why it can't be.
-    fn new(used: &'a Use<'a>, source: &DefinitionSource, asked: &RequestContext) -> Result<Self, String> {
+    fn new(
+        used: &'a Use<'a>,
+        source: &DefinitionSource,
+        asked: &RequestContext,
+    ) -> Result<Self, String> {
         let body = source.body().ok_or("its definition has no body")?;
         let signature = source.definition.signature.clone().unwrap_or_default();
         let declared: Vec<&str> = signature

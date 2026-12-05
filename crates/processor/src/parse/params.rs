@@ -5,7 +5,7 @@ use crate::tree::{Interpolation, Literal, ParamValue, StringPart};
 
 /// A param as written, with where it is on its line.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Written {
+pub(crate) struct WrittenParam {
     pub(crate) key: Option<String>,
     pub(crate) breakpoint: Option<String>,
     pub(crate) value: ParamValue,
@@ -13,7 +13,7 @@ pub(crate) struct Written {
     pub(crate) end: usize,
 }
 
-impl Written {
+impl WrittenParam {
     /// See [`identity`].
     pub(crate) fn identity(&self) -> Option<(&str, Option<&str>)> {
         identity(self.key.as_deref(), self.breakpoint.as_deref(), &self.value)
@@ -37,7 +37,7 @@ pub(crate) fn identity<'a>(
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct List {
     /// Every param before the list ended or broke, repeats too.
-    pub(crate) params: Vec<Written>,
+    pub(crate) params: Vec<WrittenParam>,
     /// The index past the list: past its `}`, or the end of the text.
     pub(crate) end: usize,
     /// Where the list broke (F011): a delimiter that doesn't close, a character a bare value can't hold, or an `=`
@@ -181,7 +181,7 @@ fn flush(parts: &mut Vec<StringPart>, buffer: &mut String) {
 }
 
 /// Where a list broke.
-struct Broke(usize);
+struct ListBreak(usize);
 
 struct Reader<'a> {
     text: &'a [char],
@@ -198,7 +198,7 @@ impl Reader<'_> {
                 at += 1;
             }
             match self.text.get(at) {
-                None if self.braced => break Err(Broke(open)),
+                None if self.braced => break Err(ListBreak(open)),
                 None => break Ok(at),
                 Some('}') if self.braced => break Ok(at + 1),
                 Some(_) => {}
@@ -208,7 +208,7 @@ impl Reader<'_> {
                     at = param.end;
                     params.push(param);
                 }
-                Ok(param) => break Err(Broke(param.end)),
+                Ok(param) => break Err(ListBreak(param.end)),
                 Err(broke) => break Err(broke),
             }
         };
@@ -218,7 +218,7 @@ impl Reader<'_> {
                 end,
                 broke_at: None,
             },
-            Err(Broke(at)) => List {
+            Err(ListBreak(at)) => List {
                 params,
                 end: self.text.len(),
                 broke_at: Some(at),
@@ -231,8 +231,8 @@ impl Reader<'_> {
         c.is_none() || is_space(c) || (self.braced && c == Some(&'}'))
     }
 
-    fn param(&self, at: usize) -> Result<Written, Broke> {
-        let written = |key, breakpoint, value, end| Written {
+    fn param(&self, at: usize) -> Result<WrittenParam, ListBreak> {
+        let written = |key, breakpoint, value, end| WrittenParam {
             key,
             breakpoint,
             value,
@@ -240,7 +240,7 @@ impl Reader<'_> {
             end,
         };
         if let marker @ ('.' | '#') = self.text[at] {
-            let name = name_at(self.text, at + 1).ok_or(Broke(at))?;
+            let name = name_at(self.text, at + 1).ok_or(ListBreak(at))?;
             let end = at + 1 + name.len();
             let value = if marker == '.' {
                 ParamValue::Class(name)
@@ -249,11 +249,11 @@ impl Reader<'_> {
             };
             return Ok(written(None, None, value, end));
         }
-        let mut key = name_at(self.text, at).ok_or(Broke(at))?;
+        let mut key = name_at(self.text, at).ok_or(ListBreak(at))?;
         let mut next = at + key.len();
         let mut breakpoint = None;
         if self.text.get(next) == Some(&':') {
-            let name = name_at(self.text, next + 1).ok_or(Broke(next))?;
+            let name = name_at(self.text, next + 1).ok_or(ListBreak(next))?;
             next += 1 + name.len();
             breakpoint = Some(std::mem::replace(&mut key, name));
         }
@@ -265,7 +265,7 @@ impl Reader<'_> {
     }
 
     /// The value at `at`, after the `=` at `equals`.
-    fn value(&self, at: usize, equals: usize) -> Result<(ParamValue, usize), Broke> {
+    fn value(&self, at: usize, equals: usize) -> Result<(ParamValue, usize), ListBreak> {
         match self.text.get(at) {
             Some('"') => self.string(at),
             Some('(') => {
@@ -275,15 +275,15 @@ impl Reader<'_> {
             Some('[' | '{') => {
                 let end = self.json_end(at)?;
                 let json = self.slice(at, end);
-                serde_json::from_str::<serde_json::Value>(&json).map_err(|_| Broke(at))?;
+                serde_json::from_str::<serde_json::Value>(&json).map_err(|_| ListBreak(at))?;
                 Ok((ParamValue::Json(json), end))
             }
-            _ if self.ends_param(at) => Err(Broke(equals)),
+            _ if self.ends_param(at) => Err(ListBreak(equals)),
             _ => {
                 let mut end = at;
                 while !self.ends_param(end) {
                     if matches!(self.text[end], '"' | '(' | ')' | '[' | ']' | '{' | '}') {
-                        return Err(Broke(end));
+                        return Err(ListBreak(end));
                     }
                     end += 1;
                 }
@@ -297,7 +297,7 @@ impl Reader<'_> {
     }
 
     /// A quoted string: escapes of ASCII punctuation resolved, interpolations as parts.
-    fn string(&self, open: usize) -> Result<(ParamValue, usize), Broke> {
+    fn string(&self, open: usize) -> Result<(ParamValue, usize), ListBreak> {
         let mut parts = Vec::new();
         let mut buffer = String::new();
         let mut at = open + 1;
@@ -322,16 +322,16 @@ impl Reader<'_> {
                 at += 1;
             }
         }
-        Err(Broke(open))
+        Err(ListBreak(open))
     }
 
     /// The index past the `)` that matches the `(` at `open`, counting outside CEL string and bytes literals.
-    fn expression_end(&self, open: usize) -> Result<usize, Broke> {
+    fn expression_end(&self, open: usize) -> Result<usize, ListBreak> {
         let mut depth = 0;
         let mut at = open;
         while let Some(&c) = self.text.get(at) {
             match c {
-                '"' | '\'' => at = self.cel_string_end(at).ok_or(Broke(open))?,
+                '"' | '\'' => at = self.cel_string_end(at).ok_or(ListBreak(open))?,
                 '(' => depth += 1,
                 ')' => {
                     depth -= 1;
@@ -343,7 +343,7 @@ impl Reader<'_> {
             }
             at += 1;
         }
-        Err(Broke(open))
+        Err(ListBreak(open))
     }
 
     /// The index of the quote that closes the CEL literal opening at `at`: single or triple quoted, raw (`r"…"`,
@@ -371,7 +371,7 @@ impl Reader<'_> {
     }
 
     /// The index past the bracket that matches the JSON opener at `open`, counting outside JSON strings.
-    fn json_end(&self, open: usize) -> Result<usize, Broke> {
+    fn json_end(&self, open: usize) -> Result<usize, ListBreak> {
         let mut depth = 0;
         let mut at = open;
         while let Some(&c) = self.text.get(at) {
@@ -393,7 +393,7 @@ impl Reader<'_> {
             }
             at += 1;
         }
-        Err(Broke(open))
+        Err(ListBreak(open))
     }
 }
 
@@ -525,7 +525,7 @@ mod tests {
     #[test]
     fn identity_is_key_and_breakpoint_and_id_for_hash_names() {
         let list = braced(&chars("{id=a #b .c md:gap=s gap=s}"), 0);
-        let identities: Vec<_> = list.params.iter().map(Written::identity).collect();
+        let identities: Vec<_> = list.params.iter().map(WrittenParam::identity).collect();
         assert_eq!(
             identities,
             [

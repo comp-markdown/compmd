@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
-use crate::invalid::Invalid;
+use crate::invalid::InvalidInput;
 
 /// The scope the spec reserves: `@compmd/core` is built into processors, and `@compmd/*` is never fetched.
 const RESERVED: &str = "compmd";
@@ -24,8 +24,8 @@ impl PackName {
     ///
     /// # Errors
     ///
-    /// [`Invalid::Name`] when it isn't one.
-    pub fn new(text: impl Into<String>) -> Result<Self, Invalid> {
+    /// [`InvalidInput::Name`] when it isn't one.
+    pub fn new(text: impl Into<String>) -> Result<Self, InvalidInput> {
         let text = text.into();
         let plain = |part: &str| {
             !part.is_empty()
@@ -44,7 +44,7 @@ impl PackName {
         if scoped {
             Ok(Self(text))
         } else {
-            Err(Invalid::Name(text))
+            Err(InvalidInput::Name(text))
         }
     }
 
@@ -78,7 +78,7 @@ impl PackName {
 }
 
 impl FromStr for PackName {
-    type Err = Invalid;
+    type Err = InvalidInput;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         Self::new(text)
@@ -86,7 +86,7 @@ impl FromStr for PackName {
 }
 
 impl TryFrom<String> for PackName {
-    type Error = Invalid;
+    type Error = InvalidInput;
 
     fn try_from(text: String) -> Result<Self, Self::Error> {
         Self::new(text)
@@ -152,14 +152,14 @@ mod tests {
         ] {
             assert_eq!(
                 PackName::new(text),
-                Err(Invalid::Name(text.to_owned())),
+                Err(InvalidInput::Name(text.to_owned())),
                 "{text}"
             );
         }
         let long = format!("@kit/{}", "a".repeat(LONGEST));
         assert!(PackName::new(long).is_err());
         assert!(
-            Invalid::Name("x".to_owned())
+            InvalidInput::Name("x".to_owned())
                 .to_string()
                 .contains("`@scope/name`")
         );

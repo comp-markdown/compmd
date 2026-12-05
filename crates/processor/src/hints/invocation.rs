@@ -2,23 +2,23 @@
 //! values, the params a list takes, and slots. The line is read again as the parser reads it, so a line being typed
 //! has a hint too.
 
-use super::{Completion, Found, ParameterHint, Place, Subject, example_params, expression};
+use super::{Completion, HintMatch, ParameterHint, Place, Subject, example_params, expression};
 use crate::diagnostic::Location;
 use crate::parse::line::{Form, classify, matching_bracket};
-use crate::parse::params::{self, List, Written, name_len};
+use crate::parse::params::{self, List, WrittenParam, name_len};
 use crate::resolve::Renderer;
 use crate::surrounding::indent;
 use crate::tree::{Code, Container, Node, ParamValue, SlotDeclaration};
 
 /// The hint at the caret of `place`, on a component line or in an inline component.
-pub(super) fn hint(place: &Place) -> Option<Found> {
+pub(super) fn hint(place: &Place) -> Option<HintMatch> {
     let indent = indent(&place.text);
     let line = &place.text[indent..];
     let on_line = place.at >= indent && line.starts_with(&[':', ':']);
     let found = on_line
         .then(|| component_line(place, indent))
         .flatten()
-        .map(|found| Found {
+        .map(|found| HintMatch {
             start: found.start + indent,
             end: found.end + indent,
             ..found
@@ -28,7 +28,7 @@ pub(super) fn hint(place: &Place) -> Option<Found> {
 
 /// The hint on a fenced code block's opening line (spec §7.7): on its language, the language's hint; in the param
 /// list after a language a code renderer renders, the renderer's params, as a leaf's are.
-pub(super) fn code_block(place: &Place, code: &Code) -> Option<Found> {
+pub(super) fn code_block(place: &Place, code: &Code) -> Option<HintMatch> {
     let start = code.position?.start;
     if place.line != start.line {
         return None;
@@ -58,7 +58,7 @@ pub(super) fn code_block(place: &Place, code: &Code) -> Option<Found> {
 const EXAMPLE: &str = "compmd";
 
 /// The hint in the param list of a ` ```compmd ` example's opening line, whose language starts at `language`.
-fn example(place: &Place, language: &Location) -> Option<Found> {
+fn example(place: &Place, language: &Location) -> Option<HintMatch> {
     let end = language.column - 1 + EXAMPLE.len();
     let brace = end + place.text[end..].iter().position(|c| *c == '{')?;
     if place.at <= brace {
@@ -78,7 +78,7 @@ fn example(place: &Place, language: &Location) -> Option<Found> {
 
 /// The hint on a line that starts with `::`, whose caret is at `place.at - indent` of `line`; its indexes are the
 /// line's past `indent`.
-fn component_line(place: &Place, indent: usize) -> Option<Found> {
+fn component_line(place: &Place, indent: usize) -> Option<HintMatch> {
     let line = &place.text[indent..];
     let at = place.at - indent;
     let colons = line.iter().take_while(|c| **c == ':').count();
@@ -125,7 +125,7 @@ fn named(
     name: &str,
     start: usize,
     list: Option<(usize, &List)>,
-) -> Option<Found> {
+) -> Option<HintMatch> {
     let end = start + name.chars().count();
     if (start..=end).contains(&at) {
         return Some(component(place, name, start, end));
@@ -143,8 +143,8 @@ fn named(
 }
 
 /// The hint on the name `name` at `start..end`.
-fn component(place: &Place, name: &str, start: usize, end: usize) -> Found {
-    Found {
+fn component(place: &Place, name: &str, start: usize, end: usize) -> HintMatch {
+    HintMatch {
         start,
         end,
         subject: Subject::Component {
@@ -192,7 +192,7 @@ fn params_of(
     component: &str,
     list: &List,
     from: usize,
-) -> Option<Found> {
+) -> Option<HintMatch> {
     params_taking(
         place,
         line,
@@ -213,7 +213,7 @@ fn params_taking(
     list: &List,
     from: usize,
     all: Vec<ParameterHint>,
-) -> Option<Found> {
+) -> Option<HintMatch> {
     let closed = list.broke_at.is_none()
         && list
             .end
@@ -248,7 +248,7 @@ fn params_taking(
         all.into_iter().find(|param| param.name == spot.key),
         spot.value_at,
     ) {
-        (Some(param), Some((start, end))) if at > key_end => Found {
+        (Some(param), Some((start, end))) if at > key_end => HintMatch {
             start,
             end,
             completions: param
@@ -263,7 +263,7 @@ fn params_taking(
                 value: Some(line[start..end].iter().collect()),
             },
         },
-        (Some(param), _) => Found {
+        (Some(param), _) => HintMatch {
             start: key_start,
             end: key_end,
             subject: Subject::Param {
@@ -273,7 +273,7 @@ fn params_taking(
             },
             completions: keys,
         },
-        (None, _) => Found {
+        (None, _) => HintMatch {
             start: key_start,
             end: key_end,
             subject: Subject::Params {
@@ -290,7 +290,7 @@ fn params_taking(
 }
 
 /// The hint inside the expression that is the value at `spot`, `(…)`, when the caret is in it.
-fn in_expression(place: &Place, line: &[char], at: usize, spot: &Spot) -> Option<Found> {
+fn in_expression(place: &Place, line: &[char], at: usize, spot: &Spot) -> Option<HintMatch> {
     let (start, end) = spot.value_at?;
     if line.get(start) != Some(&'(') {
         return None;
@@ -305,7 +305,7 @@ fn in_expression(place: &Place, line: &[char], at: usize, spot: &Spot) -> Option
         return None;
     }
     let found = expression::expression(place, &line[inner..inner_end], at - inner)?;
-    Some(Found {
+    Some(HintMatch {
         start: found.start + inner,
         end: found.end + inner,
         ..found
@@ -313,7 +313,7 @@ fn in_expression(place: &Place, line: &[char], at: usize, spot: &Spot) -> Option
 }
 
 /// The key a written param gives, `class` and `id` for `.name` and `#name`.
-fn key_of(param: &Written) -> Option<&str> {
+fn key_of(param: &WrittenParam) -> Option<&str> {
     match param.value {
         ParamValue::Class(_) => Some("class"),
         ParamValue::Id(_) => Some("id"),
@@ -322,7 +322,7 @@ fn key_of(param: &Written) -> Option<&str> {
 }
 
 /// Where a param the list read is.
-fn spot_of(param: &Written) -> Spot {
+fn spot_of(param: &WrittenParam) -> Spot {
     let key = key_of(param).unwrap_or_default().to_string();
     if matches!(param.value, ParamValue::Class(_) | ParamValue::Id(_)) {
         return Spot {
@@ -385,7 +385,7 @@ fn token(line: &[char], at: usize) -> Spot {
 }
 
 /// The hint on a slot line, whose name is at `start`.
-fn slot(place: &Place, at: usize, name: &str, start: usize) -> Option<Found> {
+fn slot(place: &Place, at: usize, name: &str, start: usize) -> Option<HintMatch> {
     let end = start + name.chars().count();
     if at + 1 < start {
         return None;
@@ -401,7 +401,7 @@ fn slot(place: &Place, at: usize, name: &str, start: usize) -> Option<Found> {
         .filter(|slot| *slot != "default")
         .map(|slot| Completion::new(slot, None))
         .collect();
-    Some(Found {
+    Some(HintMatch {
         start,
         end,
         subject: Subject::Slot {
@@ -437,7 +437,7 @@ fn container_of(nodes: &[Node], line: usize) -> Option<&Container> {
 
 /// The hint in an inline component, `:name[fallback]{params}`, on the caret's line; the innermost one, when one is
 /// in another's fallback.
-fn inline(place: &Place) -> Option<Found> {
+fn inline(place: &Place) -> Option<HintMatch> {
     let (text, at) = (&place.text, place.at);
     let mut found = None;
     for colon in 0..text.len() {

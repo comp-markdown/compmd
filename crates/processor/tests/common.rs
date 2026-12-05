@@ -16,7 +16,7 @@ pub(crate) use case_host::{CaseHost, case_types};
 use compmd::context::{RenderContext, parse_time};
 use compmd::diagnostic::Diagnostic;
 use compmd::expand::Options;
-use compmd::host::{Fetched, LoadedRelease, ObjectTypes, Time, WithPending};
+use compmd::host::{LoadedRelease, ObjectTypes, RemoteResponse, Time, WithPending};
 use compmd::policy::Policy;
 use compmd::processor::Expanded;
 use compmd::{AllowedOrigins, Ambient, ParseOptions, Processor};
@@ -135,7 +135,7 @@ fn packs(dir: &Path, context: &Value) -> HashMap<String, Vec<LoadedRelease>> {
 
 /// Remote data as a case's `context.json` maps it: `urls`, each URL to a file of the case, served with the
 /// `Content-Type` of its extension.
-fn remote(dir: &Path, context: &Value) -> HashMap<String, Fetched> {
+fn remote(dir: &Path, context: &Value) -> HashMap<String, RemoteResponse> {
     let fetched = context["urls"].as_object().into_iter().flatten();
     let fetched = fetched.filter_map(|(url, file)| {
         let file = file.as_str()?;
@@ -148,7 +148,7 @@ fn remote(dir: &Path, context: &Value) -> HashMap<String, Fetched> {
         let text = fs::read_to_string(dir.join(file)).ok()?;
         Some((
             url.clone(),
-            Fetched {
+            RemoteResponse {
                 text,
                 content_type: content_type.map(str::to_string),
             },
@@ -194,7 +194,7 @@ pub(crate) struct Setup {
     policy: Policy,
     allowed_origins: AllowedOrigins,
     render: RenderContext,
-    remote: Rc<WithPending<HashMap<String, Fetched>>>,
+    remote: Rc<WithPending<HashMap<String, RemoteResponse>>>,
     host: Rc<WithPending<CaseHost>>,
     /// The host's object types and its sources' types, which the document is checked with.
     types: Option<Rc<ObjectTypes>>,

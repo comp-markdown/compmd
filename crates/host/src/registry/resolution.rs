@@ -16,8 +16,8 @@ use super::file_types::file_type_of;
 use super::integrity::{integrity_of, is_checked};
 use super::metadata::VersionInfo;
 use super::options::Options;
-use super::resolved::{FrameFile, Problem, Release, Resolved};
-use super::step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
+use super::resolved::{FrameFile, Problem, Release, ResolvedPacks};
+use super::step::{Answer, Files, KeptRelease, KeptVersions, MissingPack, Step, StepId};
 use super::tar::{gunzip, untar};
 
 /// A megabyte, as the size cap's messages count them.
@@ -29,7 +29,7 @@ pub enum Next {
     /// Do each, and give each its answer, before asking again; they don't depend on each other.
     Steps(Vec<Step>),
     /// Nothing is missing, or nothing more can be got.
-    Done(Resolved),
+    Done(ResolvedPacks),
 }
 
 /// What resolving one import gave.
@@ -48,13 +48,13 @@ enum Outcome {
 /// An import being resolved.
 #[derive(Clone, Debug)]
 struct Need {
-    needed: Needed,
+    needed: MissingPack,
     outcome: Option<Outcome>,
 }
 
 /// What a step's answer goes to.
 #[derive(Clone, Debug)]
-enum Waiting {
+enum AnswerTarget {
     /// The processor's list of what is missing.
     Missing,
     /// A pinned import's files, kept.
@@ -88,7 +88,7 @@ pub struct Resolution {
     started: bool,
     finished: bool,
     queued: Vec<Step>,
-    waiting: BTreeMap<StepId, Waiting>,
+    waiting: BTreeMap<StepId, AnswerTarget>,
     /// Every import asked, by its key, so each is resolved once.
     asked: HashSet<String>,
     /// Every import, across rounds.
@@ -99,11 +99,11 @@ pub struct Resolution {
     library_ranges: BTreeMap<PackName, Vec<String>>,
     /// The releases being got, by key.
     fetching: BTreeMap<String, Fetch>,
-    resolved: Resolved,
+    resolved: ResolvedPacks,
 }
 
 /// One import's key: its pack, range and pinned integrity.
-fn key_of(needed: &Needed) -> String {
+fn key_of(needed: &MissingPack) -> String {
     let integrity = needed
         .integrity
         .as_ref()
@@ -138,7 +138,7 @@ impl Resolution {
             round: Vec::new(),
             library_ranges: BTreeMap::new(),
             fetching: BTreeMap::new(),
-            resolved: Resolved::default(),
+            resolved: ResolvedPacks::default(),
         }
     }
 
@@ -160,16 +160,20 @@ impl Resolution {
             return;
         };
         match (waiting, answer) {
-            (Waiting::Missing, Answer::Missing { packs }) => self.start_round(packs),
-            (Waiting::PinnedFiles(need), Answer::Kept { files }) => self.pinned_kept(need, files),
-            (Waiting::KeptVersions(need), Answer::KeptVersions { kept }) => {
+            (AnswerTarget::Missing, Answer::Missing { packs }) => self.start_round(packs),
+            (AnswerTarget::PinnedFiles(need), Answer::Kept { files }) => {
+                self.pinned_kept(need, files);
+            }
+            (AnswerTarget::KeptVersions(need), Answer::KeptVersions { kept }) => {
                 self.versions_kept(need, kept);
             }
-            (Waiting::FetchedVersions(need, stale), answer) => {
+            (AnswerTarget::FetchedVersions(need, stale), answer) => {
                 self.versions_fetched(need, stale, answer);
             }
-            (Waiting::ReleaseFiles(key), Answer::Kept { files }) => self.release_kept(&key, files),
-            (Waiting::Tarball(key), answer) => self.tarball_fetched(&key, answer),
+            (AnswerTarget::ReleaseFiles(key), Answer::Kept { files }) => {
+                self.release_kept(&key, files);
+            }
+            (AnswerTarget::Tarball(key), answer) => self.tarball_fetched(&key, answer),
             _ => {}
         }
     }
@@ -196,7 +200,7 @@ impl Resolution {
     }
 
     /// Queues `step` made from its number, waiting for `waiting`.
-    fn queue(&mut self, waiting: Waiting, step: impl FnOnce(StepId) -> Step) {
+    fn queue(&mut self, waiting: AnswerTarget, step: impl FnOnce(StepId) -> Step) {
         let id = self.next_id;
         self.next_id += 1;
         self.waiting.insert(id, waiting);
@@ -209,7 +213,7 @@ impl Resolution {
         releases: Vec<(PackName, Release)>,
         refused: BTreeMap<PackName, String>,
     ) {
-        self.queue(Waiting::Missing, |id| Step::Missing {
+        self.queue(AnswerTarget::Missing, |id| Step::Missing {
             id,
             releases,
             refused,
@@ -217,8 +221,8 @@ impl Resolution {
     }
 
     /// Starts resolving each of `packs` not asked before; with none, the resolution is done.
-    fn start_round(&mut self, packs: Vec<Needed>) {
-        let new: Vec<Needed> = packs
+    fn start_round(&mut self, packs: Vec<MissingPack>) {
+        let new: Vec<MissingPack> = packs
             .into_iter()
             .filter(|needed| self.asked.insert(key_of(needed)))
             .collect();
@@ -260,7 +264,10 @@ impl Resolution {
                 version,
                 integrity: pinned.to_string(),
             };
-            return self.queue(Waiting::PinnedFiles(need), |id| Step::Kept { id, release });
+            return self.queue(AnswerTarget::PinnedFiles(need), |id| Step::Kept {
+                id,
+                release,
+            });
         }
         self.ask_versions(need);
     }
@@ -273,7 +280,7 @@ impl Resolution {
             .registry_of(&pack)
             .unwrap_or_default()
             .to_owned();
-        self.queue(Waiting::KeptVersions(need), |id| Step::KeptVersions {
+        self.queue(AnswerTarget::KeptVersions(need), |id| Step::KeptVersions {
             id,
             registry,
             pack,
@@ -315,10 +322,8 @@ impl Resolution {
                     .unwrap_or_default()
                     .to_owned();
                 let stale = stale.map(|kept| kept.versions);
-                self.queue(Waiting::FetchedVersions(need, stale), |id| Step::Versions {
-                    id,
-                    registry,
-                    pack,
+                self.queue(AnswerTarget::FetchedVersions(need, stale), |id| {
+                    Step::Versions { id, registry, pack }
                 });
             }
         }
@@ -342,7 +347,7 @@ impl Resolution {
         match (fetched, stale) {
             (Ok((versions, max_age)), _) => {
                 let kept = versions.clone();
-                self.queue(Waiting::Nothing, |id| Step::KeepVersions {
+                self.queue(AnswerTarget::Nothing, |id| Step::KeepVersions {
                     id,
                     registry,
                     pack,
@@ -465,7 +470,10 @@ impl Resolution {
                 waiters: vec![need],
             },
         );
-        self.queue(Waiting::ReleaseFiles(key), |id| Step::Kept { id, release });
+        self.queue(AnswerTarget::ReleaseFiles(key), |id| Step::Kept {
+            id,
+            release,
+        });
     }
 
     fn release_kept(&mut self, key: &str, files: Option<Files>) {
@@ -481,7 +489,7 @@ impl Resolution {
             .unwrap_or_default()
             .to_owned();
         let (version, max_bytes) = (fetch.info.clone(), self.options.max_pack_size);
-        self.queue(Waiting::Tarball(key.to_owned()), |id| Step::Tarball {
+        self.queue(AnswerTarget::Tarball(key.to_owned()), |id| Step::Tarball {
             id,
             registry,
             version,
@@ -500,7 +508,11 @@ impl Resolution {
         };
         if let Ok(Some(files)) = &checked {
             let (release, files) = (fetch.release.clone(), files.clone());
-            self.queue(Waiting::Nothing, |id| Step::Keep { id, release, files });
+            self.queue(AnswerTarget::Nothing, |id| Step::Keep {
+                id,
+                release,
+                files,
+            });
         }
         self.fetched(key, checked);
     }

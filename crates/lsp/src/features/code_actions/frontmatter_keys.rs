@@ -67,7 +67,11 @@ fn without_frontmatter(range: Range, asked: &RequestContext) -> Vec<CodeAction> 
 
 /// The edit that adds `md.lang`: under `md`'s line or its `[md]` table, a new `md` at the end, or the frontmatter
 /// rewritten when `md` is written on one line.
-fn adding_lang(frontmatter: &Frontmatter, md: Option<&Value>, asked: &RequestContext) -> Option<TextEdit> {
+fn adding_lang(
+    frontmatter: &Frontmatter,
+    md: Option<&Value>,
+    asked: &RequestContext,
+) -> Option<TextEdit> {
     let lines: Vec<&str> = asked.text.split('\n').collect();
     let md_line = frontmatter.key_lines.get("/md").copied();
     let text_of = |line: u32| lines.get(line as usize).copied().unwrap_or_default();

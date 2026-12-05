@@ -3,19 +3,19 @@
 
 use super::env::Env;
 use super::{
-    Expanded, Expander, Options, Replaced, Report, Used, anchors, expand, fonts, layout, origins,
-    text,
+    Expander, ExpansionResult, LimitUsage, Options, ReplacedNodes, Report, anchors, expand, fonts,
+    layout, origins, text,
 };
 use crate::context::RenderContext;
 use crate::diagnostic::Diagnostic;
 use crate::direction;
 use crate::evaluations::{Evaluation, Evaluations};
 use crate::expanded::{self, Content, Root};
-use crate::load::Loaded;
-use crate::parse::Spliced;
-use crate::resolve::{DocumentId, Resolved};
+use crate::load::LoadedData;
+use crate::parse::BlockSplice;
+use crate::resolve::{DocumentId, Resolution};
 use crate::tree::{Moved, Node};
-use crate::validate::Validated;
+use crate::validate::ValidationReport;
 use std::collections::HashSet;
 
 /// What a top-level block of the processed document gave, and how that depends on what came before it.
@@ -41,8 +41,8 @@ pub(crate) struct Block {
 
 impl Block {
     /// What it spent of the limits.
-    fn used(&self) -> Used {
-        Used {
+    fn used(&self) -> LimitUsage {
+        LimitUsage {
             made: self.end.used.made - self.start.used.made,
             worked: self.end.used.worked - self.start.used.worked,
         }
@@ -97,7 +97,7 @@ struct State {
     /// The depth of the last heading expanded.
     heading: u8,
     /// What expanding has spent so far, against the limits.
-    used: Used,
+    used: LimitUsage,
     /// Once a limit is crossed, how many expansions were under way then.
     crossed: Option<usize>,
 }
@@ -105,7 +105,7 @@ struct State {
 impl State {
     const START: Self = Self {
         heading: 0,
-        used: Used { made: 0, worked: 0 },
+        used: LimitUsage { made: 0, worked: 0 },
         crossed: None,
     };
 }
@@ -160,13 +160,13 @@ impl<'r> Expander<'r> {
 /// anchors, the document's language, the fonts its params name, and what expanding it spent, `used`. What an edit
 /// replaced, `replaced`, widens through the last top-level node whose anchors the edit changed.
 pub(super) fn rooted(
-    resolved: &Resolved,
+    resolved: &Resolution,
     mut children: Vec<expanded::Node>,
     blocks: Vec<Block>,
-    loaded: &Loaded,
-    replaced: Option<Replaced>,
-    used: Used,
-) -> Expanded {
+    loaded: &LoadedData,
+    replaced: Option<ReplacedNodes>,
+    used: LimitUsage,
+) -> ExpansionResult {
     let renamed = anchors::give(&mut children);
     let replaced = replaced.map(|replaced| replaced.through(renamed));
     let language = direction::of_document(&resolved.document(resolved.main).settings);
@@ -182,10 +182,10 @@ pub(super) fn rooted(
 pub(super) fn finished(
     mut children: Vec<expanded::Node>,
     blocks: Vec<Block>,
-    loaded: &Loaded,
+    loaded: &LoadedData,
     language: (Option<String>, Option<String>),
-    replaced: Option<Replaced>,
-) -> Expanded {
+    replaced: Option<ReplacedNodes>,
+) -> ExpansionResult {
     // The values of a host's objects that didn't fit their fields are known once the blocks have read them.
     let mut diagnostics = diagnostics(&blocks);
     diagnostics.extend(loaded.misfits());
@@ -195,7 +195,7 @@ pub(super) fn finished(
         children = text::joined(children);
     }
     let (lang, dir) = language;
-    Expanded {
+    ExpansionResult {
         root: Root {
             children,
             inputs: loaded.inputs.clone(),
@@ -209,7 +209,7 @@ pub(super) fn finished(
         blocks: (!joined).then_some(blocks),
         replaced: replaced.filter(|_| !joined),
         evaluations,
-        used: Used::default(),
+        used: LimitUsage::default(),
     }
 }
 
@@ -227,14 +227,14 @@ fn evaluations(blocks: &[Block]) -> Vec<Evaluation> {
 /// gives something else after them: one that follows the depth of the heading before it, when that changed, or one
 /// that crosses the limit. The other blocks keep what they gave, moved.
 pub(crate) fn splice(
-    previous: Expanded,
-    resolved: &Resolved,
-    validated: &Validated,
-    loaded: &Loaded,
+    previous: ExpansionResult,
+    resolved: &Resolution,
+    validated: &ValidationReport,
+    loaded: &LoadedData,
     context: &RenderContext,
     options: &Options,
-    spliced: &Spliced,
-) -> Expanded {
+    spliced: &BlockSplice,
+) -> ExpansionResult {
     let Some(mut blocks) = previous.blocks else {
         return expand(resolved, validated, loaded, context, options);
     };
@@ -288,7 +288,7 @@ pub(crate) fn splice(
         state = block.end;
         at += block.nodes;
     }
-    let replaced = Replaced {
+    let replaced = ReplacedNodes {
         nodes: first..end + old_length - children.len(),
         inserted: end - first,
         by: moved.by,
@@ -361,12 +361,12 @@ mod tests {
 
     #[test]
     fn text_two_blocks_give_next_to_each_other_is_joined() {
-        let replaced = Replaced {
+        let replaced = ReplacedNodes {
             nodes: 0..1,
             inserted: 1,
             by: Move::default(),
         };
-        let loaded = Loaded::default();
+        let loaded = LoadedData::default();
         let joined = finished(
             vec![text("a"), text("b")],
             vec![block(1), block(0), block(1)],

@@ -15,7 +15,7 @@
 //! }"#).unwrap();
 //! assert_eq!(policy.imports, Imports::Listed);
 //! assert_eq!(policy.trust(&"@acme/charts".parse()?), Trust::Strict);
-//! # Ok::<(), compmd::pack::Invalid>(())
+//! # Ok::<(), compmd::pack::InvalidInput>(())
 //! ```
 
 use compmd_pack::PackName;

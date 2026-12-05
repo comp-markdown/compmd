@@ -1,7 +1,7 @@
 //! What the processor asks of a host's own `Fetch`, `Data` and `Files`, and what it never asks.
 
 use super::*;
-use compmd::host::{Fetched, Files};
+use compmd::host::{Files, RemoteResponse};
 use std::cell::RefCell;
 
 /// Remote data that records the URLs it is asked for, and answers each with `{ "n": 1 }`.
@@ -9,9 +9,9 @@ use std::cell::RefCell;
 struct Recording(RefCell<Vec<String>>);
 
 impl Fetch for Recording {
-    fn fetch(&self, url: &str) -> Option<Fetched> {
+    fn fetch(&self, url: &str) -> Option<RemoteResponse> {
         self.0.borrow_mut().push(url.to_string());
-        Some(Fetched {
+        Some(RemoteResponse {
             text: "{\"n\": 1}".into(),
             content_type: Some("application/json".into()),
         })

@@ -48,4 +48,4 @@ pub use pack_folders::PackFolders;
 pub use project_error::ProjectError;
 pub use project_files::ProjectFiles;
 pub use root::root_of;
-pub use translated::Translated;
+pub use translated::TranslatedConfig;

@@ -71,12 +71,12 @@ struct Binding {
 
 /// What a path expression stands for: its segments, and whether it is a `filter`'s result, whose elements are its
 /// range's.
-struct Denoted {
+struct PathMeaning {
     segments: Vec<Segment>,
     filtered: bool,
 }
 
-impl Denoted {
+impl PathMeaning {
     fn plain(segments: Vec<Segment>) -> Self {
         Self {
             segments,
@@ -162,12 +162,12 @@ impl Walk<'_> {
     }
 
     /// The path `expr` stands for, when it stands for one.
-    fn path_of(&self, expr: &Expr) -> Option<Denoted> {
+    fn path_of(&self, expr: &Expr) -> Option<PathMeaning> {
         if self.is_root(expr) {
-            return Some(Denoted::plain(Vec::new()));
+            return Some(PathMeaning::plain(Vec::new()));
         }
         match expr {
-            Expr::Ident(name, _) => self.binding(name)?.path.clone().map(Denoted::plain),
+            Expr::Ident(name, _) => self.binding(name)?.path.clone().map(PathMeaning::plain),
             Expr::Select(operand, field, at)
             | Expr::OptSelect(operand, field, at)
             | Expr::Has(operand, field, _, at) => {
@@ -190,7 +190,7 @@ impl Walk<'_> {
                 kind: Macro::Filter,
                 range,
                 ..
-            } => Some(Denoted {
+            } => Some(PathMeaning {
                 segments: self.path_of(range)?.segments,
                 filtered: true,
             }),

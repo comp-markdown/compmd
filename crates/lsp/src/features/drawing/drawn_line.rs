@@ -74,7 +74,9 @@ pub(crate) fn drawn_line<'a>(
                     styles[column] = Some(style);
                 }
             }
-            MarkDrawing::Hide { range } => columns(source, line, range).for_each(|at| hidden[at] = true),
+            MarkDrawing::Hide { range } => {
+                columns(source, line, range).for_each(|at| hidden[at] = true);
+            }
             MarkDrawing::Replace { range, text, style } => {
                 let mut covered = columns(source, line, range).peekable();
                 if let Some(&start) = covered.peek() {

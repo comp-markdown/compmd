@@ -120,24 +120,28 @@ fn props_of_members(members: &[TSSignature<'_>]) -> Option<Vec<Prop>> {
 fn named_members(program: &Program<'_>, name: &str) -> Option<Vec<Prop>> {
     for statement in &program.body {
         let declaration = match statement {
-            Statement::TSInterfaceDeclaration(interface) => Some(Declared::Interface(interface)),
-            Statement::TSTypeAliasDeclaration(alias) => Some(Declared::Alias(alias)),
+            Statement::TSInterfaceDeclaration(interface) => {
+                Some(DeclaredType::Interface(interface))
+            }
+            Statement::TSTypeAliasDeclaration(alias) => Some(DeclaredType::Alias(alias)),
             Statement::ExportNamedDeclaration(export) => match &export.declaration {
                 Some(Declaration::TSInterfaceDeclaration(interface)) => {
-                    Some(Declared::Interface(interface))
+                    Some(DeclaredType::Interface(interface))
                 }
-                Some(Declaration::TSTypeAliasDeclaration(alias)) => Some(Declared::Alias(alias)),
+                Some(Declaration::TSTypeAliasDeclaration(alias)) => {
+                    Some(DeclaredType::Alias(alias))
+                }
                 _ => None,
             },
             _ => None,
         };
         match declaration {
-            Some(Declared::Interface(interface)) if interface.id.name == name => {
+            Some(DeclaredType::Interface(interface)) if interface.id.name == name => {
                 return (interface.extends.is_empty() && interface.type_parameters.is_none())
                     .then(|| props_of_members(&interface.body.body))
                     .flatten();
             }
-            Some(Declared::Alias(alias)) if alias.id.name == name => {
+            Some(DeclaredType::Alias(alias)) if alias.id.name == name => {
                 return alias
                     .type_parameters
                     .is_none()
@@ -151,7 +155,7 @@ fn named_members(program: &Program<'_>, name: &str) -> Option<Vec<Prop>> {
 }
 
 /// A type a file declares, which props may be named by.
-enum Declared<'d, 'a> {
+enum DeclaredType<'d, 'a> {
     Interface(&'d TSInterfaceDeclaration<'a>),
     Alias(&'d TSTypeAliasDeclaration<'a>),
 }

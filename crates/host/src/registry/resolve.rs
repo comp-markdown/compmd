@@ -11,8 +11,8 @@ use super::client::Client;
 use super::folder_cache::FolderCache;
 use super::options::Options;
 use super::resolution::{Next, Resolution};
-use super::resolved::{Problem, Release, Resolved};
-use super::step::{Answer, Needed, Step};
+use super::resolved::{Problem, Release, ResolvedPacks};
+use super::step::{Answer, MissingPack, Step};
 
 /// What the network's steps answer when the host is off it.
 const OFFLINE: &str = "the network is off";
@@ -27,8 +27,8 @@ pub fn resolve(
     options: Options,
     client: Option<&Client>,
     cache: &FolderCache,
-    mut missing: impl FnMut(Vec<(PackName, Release)>, BTreeMap<PackName, String>) -> Vec<Needed>,
-) -> Resolved {
+    mut missing: impl FnMut(Vec<(PackName, Release)>, BTreeMap<PackName, String>) -> Vec<MissingPack>,
+) -> ResolvedPacks {
     let mut resolution = Resolution::new(options);
     let mut unkept = Vec::new();
     let mut resolved = loop {

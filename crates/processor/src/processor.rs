@@ -49,7 +49,7 @@ use crate::analysis::ComponentProps;
 use crate::context::RenderContext;
 use crate::diagnostic::Diagnostic;
 use crate::expanded::{self, Inputs};
-use crate::host::{Data, Fetch, Files, Needed, ObjectTypes, Packs};
+use crate::host::{Data, Fetch, Files, MissingResources, ObjectTypes, Packs};
 use crate::load;
 use crate::parse::{self, ParseOptions};
 use crate::policy::Policy;
@@ -83,7 +83,7 @@ pub struct Parsed {
     path: String,
     text: String,
     /// The tree and settings; the processor holds a copy of its diagnostics.
-    document: parse::Parsed,
+    document: parse::ParseResult,
     options: ParseOptions,
     /// Whether the document is an example (spec §7.8), whose own ` ```compmd ` blocks show their source (W123).
     example: bool,
@@ -101,7 +101,7 @@ pub struct Parsed {
 )]
 pub struct Resolved {
     store: HostFiles,
-    resolved: resolve::Resolved,
+    resolved: resolve::Resolution,
     edit_context: EditContext,
 }
 
@@ -130,7 +130,7 @@ struct EditContext {
     path: String,
     options: ParseOptions,
     /// The parse of the text, whose tree the resolved document shares.
-    parsed: parse::Parsed,
+    parsed: parse::ParseResult,
     ambient: Ambient,
     policy: Policy,
     /// The parses of the documents resolving loaded, which it reuses while their text stays the same.
@@ -142,8 +142,8 @@ struct EditContext {
 /// After stage 3: the checked documents, and what checking refused.
 pub struct Validated {
     store: HostFiles,
-    resolved: resolve::Resolved,
-    checks: validate::Validated,
+    resolved: resolve::Resolution,
+    checks: validate::ValidationReport,
     /// The processed document's examples (spec §7.8), each processed beside it, at its stage.
     examples: examples::Examples,
     /// How many diagnostics stages 1 to 3 gave, which a reload keeps.
@@ -176,7 +176,7 @@ impl RenderInputs {
 pub struct Loaded {
     validated: Validated,
     render: RenderInputs,
-    data: load::Loaded,
+    data: load::LoadedData,
 }
 
 /// After stage 4b: the expanded tree.
@@ -184,12 +184,12 @@ pub struct Expanded {
     validated: Validated,
     render: RenderInputs,
     /// What stage 4a loaded, which an edit of the body keeps.
-    data: load::Loaded,
+    data: load::LoadedData,
     options: expand::Options,
     /// Stage 4b's result.
-    result: expand::Expanded,
+    result: expand::ExpansionResult,
     /// What the expansion replaced in the expanded tree before it.
-    replaced: expand::Replaced,
+    replaced: expand::ReplacedNodes,
 }
 
 /// What an edit changed in the expanded tree: its top-level nodes `from..to` became `nodes`, and every node after
@@ -291,7 +291,7 @@ impl Parsed {
     fn new(
         path: String,
         text: String,
-        document: parse::Parsed,
+        document: parse::ParseResult,
         options: ParseOptions,
         diagnostics: &mut Vec<Diagnostic>,
     ) -> Self {
@@ -428,7 +428,7 @@ impl Processor<Parsed> {
         ambient: Ambient,
         policy: Policy,
         mut parses: resolve::Parses,
-        documented: Option<resolve::Documented>,
+        documented: Option<resolve::SignatureHolder>,
     ) -> Processor<Resolved> {
         self.stage("resolve", |parsed, diagnostics| {
             let Parsed {
@@ -541,10 +541,10 @@ impl Processor<Validated> {
     ///     .validate(&[]);
     /// let needed = validated.sources(&context);
     /// assert_eq!(needed.packs, [NeededPack { pack: "@kit/mermaid".parse()?, range: "1".into(), integrity: None, library: false }]);
-    /// # Ok::<(), compmd::pack::Invalid>(())
+    /// # Ok::<(), compmd::pack::InvalidInput>(())
     /// ```
     #[must_use]
-    pub fn sources(&self, context: &RenderContext) -> Needed {
+    pub fn sources(&self, context: &RenderContext) -> MissingResources {
         let mut needed = load::sources(
             &self.state.resolved,
             &self.state.checks,
@@ -625,7 +625,7 @@ impl Processor<Loaded> {
                     result.root.component_examples =
                         component_examples::of(&validated, &render, options);
                 }
-                let replaced = expand::Replaced {
+                let replaced = expand::ReplacedNodes {
                     nodes: 0..0,
                     inserted: result.root.children.len(),
                     by: Move::default(),

@@ -33,9 +33,9 @@ struct Case {
 }
 
 /// A store holding the files the cases name, by place.
-struct Fixed(HashMap<String, String>);
+struct FixtureStore(HashMap<String, String>);
 
-impl Store for Fixed {
+impl Store for FixtureStore {
     fn releases(&self, _pack: &PackName) -> Vec<StoredRelease> {
         Vec::new()
     }
@@ -64,7 +64,7 @@ fn every_case_of_the_contract_gets_its_answer() {
         serde_json::from_slice(&std::fs::read(fixtures().join("cases.json")).expect("the cases"))
             .expect("cases.json");
     let bundle = Bundle::read(&fixtures().join("bundle")).expect("the bundle");
-    let store = Fixed(cases.store.clone());
+    let store = FixtureStore(cases.store.clone());
     for case in &cases.cases {
         let request = Request::builder()
             .method(case.method.as_deref().unwrap_or("GET"))
@@ -99,7 +99,7 @@ fn every_case_of_the_contract_gets_its_answer() {
 #[test]
 fn the_cases_store_lists_no_releases() {
     assert_eq!(
-        Fixed(HashMap::new()).releases(&"@kit/charts".parse().expect("a name")),
+        FixtureStore(HashMap::new()).releases(&"@kit/charts".parse().expect("a name")),
         []
     );
 }

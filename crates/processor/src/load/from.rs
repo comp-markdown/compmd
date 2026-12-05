@@ -3,7 +3,7 @@
 
 use crate::cel::{Key, Value};
 use crate::parse::params::string_parts;
-use crate::resolve::{Document, DocumentId, Origin, Resolved};
+use crate::resolve::{Document, DocumentId, Origin, Resolution};
 use crate::settings::{DataImport, DataSource};
 use crate::tree::StringPart;
 use compmd_pack::{FilePath, Place};
@@ -23,7 +23,7 @@ pub(super) enum Target {
 
 /// The source of `import`, written in the document `id`, with `input` as `md.input` of the processed document.
 pub(super) fn target(
-    resolved: &Resolved,
+    resolved: &Resolution,
     id: DocumentId,
     import: &DataImport,
     input: &Value,

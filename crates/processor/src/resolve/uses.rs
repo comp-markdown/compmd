@@ -5,7 +5,7 @@
 //! are what is used of an imported one.
 
 use super::names::{Binding, Level, Renderer};
-use super::{Body, ComponentId, DocumentId, Resolved};
+use super::{Body, ComponentId, DocumentId, Resolution};
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
 use crate::nearest::nearest;
 use crate::tree::{Code as CodeBlock, Node, Point};
@@ -58,7 +58,7 @@ pub(crate) fn code_blocks<'a>(nodes: &'a [Node], out: &mut Vec<&'a CodeBlock>) {
 }
 
 /// Reports the names the documents use, the processed one's by top-level block, and the cycles.
-pub(super) fn report(resolved: &mut Resolved, report_ambient: bool) {
+pub(super) fn report(resolved: &mut Resolution, report_ambient: bool) {
     let main = resolved.main;
     for id in resolved.ids() {
         let root = &resolved.document(id).root;
@@ -93,7 +93,7 @@ pub(super) fn report(resolved: &mut Resolved, report_ambient: bool) {
 }
 
 /// The diagnostics of the names the top-level block `block` of the processed document uses.
-pub(super) fn block(resolved: &Resolved, block: &Node, report_ambient: bool) -> Vec<Diagnostic> {
+pub(super) fn block(resolved: &Resolution, block: &Node, report_ambient: bool) -> Vec<Diagnostic> {
     names_used(
         resolved,
         resolved.main,
@@ -104,7 +104,7 @@ pub(super) fn block(resolved: &Resolved, block: &Node, report_ambient: bool) -> 
 
 /// The diagnostics of the names `bodies`, of the document `id`, use.
 fn names_used(
-    resolved: &Resolved,
+    resolved: &Resolution,
     id: DocumentId,
     bodies: &[&[Node]],
     report_ambient: bool,
@@ -184,7 +184,7 @@ type Edge = (ComponentId, Location, Point);
 /// F019: a `compmd` definition whose body leads back to it, through invocations and the code blocks code renderers
 /// render, reported at the invocation or block that closes the cycle. Gives those, by their document and where they
 /// start: each renders its fallback, which breaks every cycle.
-fn recursion(resolved: &Resolved, found: &mut Vec<Diagnostic>) -> HashSet<(DocumentId, Point)> {
+fn recursion(resolved: &Resolution, found: &mut Vec<Diagnostic>) -> HashSet<(DocumentId, Point)> {
     let edges: Vec<Vec<Edge>> = resolved
         .components
         .iter()
@@ -247,7 +247,7 @@ enum State {
 
 /// A depth-first search for cycles among definitions.
 struct Search<'a> {
-    resolved: &'a Resolved,
+    resolved: &'a Resolution,
     edges: &'a [Vec<Edge>],
     state: Vec<State>,
     found: &'a mut Vec<Diagnostic>,

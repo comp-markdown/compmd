@@ -7,7 +7,7 @@ use crate::host_data::HostData;
 use crate::request::{self, Error};
 use crate::text::Text;
 use compmd::analysis::ComponentProps;
-use compmd::host::{Fetched, Objects, Time, WithPending};
+use compmd::host::{Objects, RemoteResponse, Time, WithPending};
 use compmd::processor::{Expanded, HostComponent};
 use compmd::{Processor, TextEdit, context::RenderContext, expanded};
 use serde::{Deserialize, Serialize};
@@ -70,7 +70,7 @@ impl<'a> From<&'a TextEdit> for Edit<'a> {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub(crate) struct Data {
-    remote: HashMap<String, Fetched>,
+    remote: HashMap<String, RemoteResponse>,
     host: HashMap<String, Json>,
     pending: PendingData,
 }

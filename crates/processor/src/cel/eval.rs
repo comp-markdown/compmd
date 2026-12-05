@@ -3,7 +3,7 @@
 use super::ast::{Expr, Macro, OPTIONAL};
 use super::functions::Function;
 use super::library;
-use super::object_reader::Read;
+use super::object_reader::FieldRead;
 use super::object_value::Object;
 use super::optionals::OptionalFunction;
 use super::value::{Key, Value};
@@ -248,7 +248,7 @@ impl<'a> Evaluator<'a> {
     }
 
     /// A read's value, or its error at `at`, with the budget spent for what the host gave.
-    fn answer(&mut self, read: Read, at: usize) -> Result<Value, Error> {
+    fn answer(&mut self, read: FieldRead, at: usize) -> Result<Value, Error> {
         self.spend(at, read.asked)?;
         read.value.map_err(|message| Error::evaluation(at, message))
     }

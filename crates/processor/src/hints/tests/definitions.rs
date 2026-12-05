@@ -3,7 +3,7 @@
 use super::CARET;
 use crate::context::RenderContext;
 use crate::expand::Options;
-use crate::hints::Defined;
+use crate::hints::DefinitionSite;
 use crate::{Ambient, ParseOptions, Processor};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -27,7 +27,7 @@ fn defined(text: &str, files: &[(&str, &str)]) -> Option<(Option<String>, Option
         .validate(&[])
         .load(context, (), ())
         .expand(&Options::default());
-    let Defined { file, range } = processed.definition_at(offset)?;
+    let DefinitionSite { file, range } = processed.definition_at(offset)?;
     Some((file, range.map(|range| range.start.line)))
 }
 

@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
-use crate::invalid::Invalid;
+use crate::invalid::InvalidInput;
 
 /// A file's path in a pack, `dist/mermaid.js`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -18,13 +18,13 @@ impl FilePath {
     ///
     /// # Errors
     ///
-    /// [`Invalid::Path`] when it isn't one.
-    pub fn new(text: impl Into<String>) -> Result<Self, Invalid> {
+    /// [`InvalidInput::Path`] when it isn't one.
+    pub fn new(text: impl Into<String>) -> Result<Self, InvalidInput> {
         let text = text.into();
         if text.split('/').all(is_name) {
             Ok(Self(text))
         } else {
-            Err(Invalid::Path(text))
+            Err(InvalidInput::Path(text))
         }
     }
 
@@ -89,7 +89,7 @@ fn is_name(part: &str) -> bool {
 }
 
 impl FromStr for FilePath {
-    type Err = Invalid;
+    type Err = InvalidInput;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         Self::new(text)
@@ -97,7 +97,7 @@ impl FromStr for FilePath {
 }
 
 impl TryFrom<String> for FilePath {
-    type Error = Invalid;
+    type Error = InvalidInput;
 
     fn try_from(text: String) -> Result<Self, Self::Error> {
         Self::new(text)
@@ -148,12 +148,12 @@ mod tests {
         ] {
             assert_eq!(
                 FilePath::new(text),
-                Err(Invalid::Path(text.to_owned())),
+                Err(InvalidInput::Path(text.to_owned())),
                 "{text:?}"
             );
         }
         assert!(
-            Invalid::Path("x".to_owned())
+            InvalidInput::Path("x".to_owned())
                 .to_string()
                 .contains("isn't a file's path")
         );

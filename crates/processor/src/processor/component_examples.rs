@@ -6,20 +6,20 @@
 use super::{HostFiles, Processor, RenderInputs, Validated};
 use crate::expand;
 use crate::expanded::ComponentExample;
-use crate::resolve::{Documented, Origin, Resolved};
+use crate::resolve::{Origin, Resolution, SignatureHolder};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 /// A component whose examples a tool shows: the name the processed document gives it, where the document that
 /// defines it comes from, and its examples' sources.
-struct Wanted {
+struct ExampleRequest {
     name: String,
     origin: Origin,
     sources: Vec<String>,
 }
 
 /// Each component the processed document reaches that another document defines and documents with examples.
-fn wanted(resolved: &Resolved) -> Vec<Wanted> {
+fn wanted(resolved: &Resolution) -> Vec<ExampleRequest> {
     let reached = resolved.reached_components();
     resolved
         .document(resolved.main)
@@ -38,7 +38,7 @@ fn wanted(resolved: &Resolved) -> Vec<Wanted> {
                 .iter()
                 .map(|example| example.source.clone())
                 .collect();
-            (!sources.is_empty()).then(|| Wanted {
+            (!sources.is_empty()).then(|| ExampleRequest {
                 name: name.to_string(),
                 origin: resolved.document(component.document).origin.clone(),
                 sources,
@@ -76,7 +76,8 @@ pub(super) fn of(
                 .iter()
                 .enumerate()
                 .filter_map(|(index, source)| {
-                    let documented = Documented::beside(wanted.origin.clone(), index + 1, None)?;
+                    let documented =
+                        SignatureHolder::beside(wanted.origin.clone(), index + 1, None)?;
                     let expanded = Processor::new(context.path.clone(), source.clone())
                         .parse_example(&context.options)
                         .resolve_in(

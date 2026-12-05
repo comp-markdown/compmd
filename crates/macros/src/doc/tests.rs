@@ -1,4 +1,4 @@
-use super::{Given, lines, read};
+use super::{VariableValue, lines, read};
 use syn::parse_quote;
 
 fn doc(text: &str) -> Vec<String> {
@@ -32,8 +32,11 @@ fn the_first_paragraph_is_the_description_and_the_cel_block_the_examples() {
     assert_eq!(
         read.examples[1].given,
         [
-            ("price".to_string(), Given::Json("12".to_string())),
-            ("md.data".to_string(), Given::Constant("SALES".to_string())),
+            ("price".to_string(), VariableValue::Json("12".to_string())),
+            (
+                "md.data".to_string(),
+                VariableValue::Constant("SALES".to_string())
+            ),
         ]
     );
     let tokens = read.examples[1].tokens().to_string();
@@ -80,11 +83,20 @@ fn what_a_doc_lacks_is_said() {
 
 #[test]
 fn a_constant_is_in_upper_case() {
-    assert_eq!(Given::of("SALES_2"), Given::Constant("SALES_2".to_string()));
     assert_eq!(
-        Given::of("{\"a\": 1}"),
-        Given::Json("{\"a\": 1}".to_string())
+        VariableValue::of("SALES_2"),
+        VariableValue::Constant("SALES_2".to_string())
     );
-    assert_eq!(Given::of("Sales"), Given::Json("Sales".to_string()));
-    assert_eq!(Given::of("null"), Given::Json("null".to_string()));
+    assert_eq!(
+        VariableValue::of("{\"a\": 1}"),
+        VariableValue::Json("{\"a\": 1}".to_string())
+    );
+    assert_eq!(
+        VariableValue::of("Sales"),
+        VariableValue::Json("Sales".to_string())
+    );
+    assert_eq!(
+        VariableValue::of("null"),
+        VariableValue::Json("null".to_string())
+    );
 }

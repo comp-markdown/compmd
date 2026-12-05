@@ -630,12 +630,15 @@ impl Server {
     /// `workspace/willRenameFiles`: the edits to every root's links the renames need; none while `links.rename` or
     /// `links.enabled` is off.
     fn will_rename_files(&self, id: RequestId, params: Value) {
-        let renames: Vec<file_renames::PathRename> = serde_json::from_value::<RenameFilesParams>(params)
-            .map(|params| params.files)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|rename| Some((file_path(&rename.old_uri)?, file_path(&rename.new_uri)?)))
-            .collect();
+        let renames: Vec<file_renames::PathRename> =
+            serde_json::from_value::<RenameFilesParams>(params)
+                .map(|params| params.files)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|rename| {
+                    Some((file_path(&rename.old_uri)?, file_path(&rename.new_uri)?))
+                })
+                .collect();
         let edit = (self.settings.links.renames() && !renames.is_empty()).then(|| {
             file_renames::file_renames(
                 &renames,

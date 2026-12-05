@@ -1,7 +1,7 @@
 //! The fonts a document declares under `md.fonts` (spec §9.4), as written, with where each part is: resolving checks
 //! them (F009, F013, F026).
 
-use super::{Located, Reader};
+use super::{LocatedValue, Reader};
 use crate::diagnostic::Location;
 use serde_json::Value;
 
@@ -9,9 +9,9 @@ use serde_json::Value;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct FontDeclaration {
     /// Its name, where its key is.
-    pub(crate) name: Located<String>,
+    pub(crate) name: LocatedValue<String>,
     /// Its `fallback` as written, if given.
-    pub(crate) fallback: Option<Located<Value>>,
+    pub(crate) fallback: Option<LocatedValue<Value>>,
     /// Its `files`: `None` when it isn't a list, with where the declaration is.
     pub(crate) files: Option<Vec<FontFileEntry>>,
 }
@@ -22,9 +22,9 @@ pub(crate) struct FontFileEntry {
     /// Where the entry is.
     pub(crate) at: Location,
     /// Its `from`, `weight` and `style`, each if given.
-    pub(crate) from: Option<Located<Value>>,
-    pub(crate) weight: Option<Located<Value>>,
-    pub(crate) style: Option<Located<Value>>,
+    pub(crate) from: Option<LocatedValue<Value>>,
+    pub(crate) weight: Option<LocatedValue<Value>>,
+    pub(crate) style: Option<LocatedValue<Value>>,
 }
 
 impl Reader<'_> {
@@ -37,7 +37,7 @@ impl Reader<'_> {
             .map(|(name, declared)| {
                 let pointer = format!("/md/fonts/{name}");
                 FontDeclaration {
-                    name: Located {
+                    name: LocatedValue {
                         value: name.clone(),
                         at: self.key_at(&pointer),
                     },
@@ -66,8 +66,8 @@ impl Reader<'_> {
     }
 
     /// `entry`'s `key` as written, with where it is, when `pointer` points at `entry`.
-    fn located(&self, entry: &Value, pointer: &str, key: &str) -> Option<Located<Value>> {
-        Some(Located {
+    fn located(&self, entry: &Value, pointer: &str, key: &str) -> Option<LocatedValue<Value>> {
+        Some(LocatedValue {
             value: entry.get(key)?.clone(),
             at: self.content_at(&format!("{pointer}/{key}")),
         })
@@ -96,7 +96,7 @@ mod tests {
         );
         assert_eq!(
             harbour.fallback,
-            Some(Located {
+            Some(LocatedValue {
                 value: json!("heading"),
                 at: Location::new(5, 17)
             })
@@ -105,7 +105,7 @@ mod tests {
         assert_eq!(files[0].at, Location::new(7, 11));
         assert_eq!(
             files[1].from,
-            Some(Located {
+            Some(LocatedValue {
                 value: json!("./h-bold.woff2"),
                 at: Location::new(8, 20)
             })

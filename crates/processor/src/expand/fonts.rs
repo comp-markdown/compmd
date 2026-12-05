@@ -7,7 +7,7 @@ use super::env::Env;
 use crate::cel::Value;
 use crate::diagnostic::Code;
 use crate::expanded::{self, Content};
-use crate::resolve::{Fallback, FontBinding, Resolved};
+use crate::resolve::{Fallback, FontBinding, Resolution};
 use crate::tree::Param;
 use crate::validate::params::value_at;
 use indexmap::IndexSet;
@@ -48,7 +48,7 @@ impl Expander<'_> {
 
 /// The fonts the params of `nodes` name, in the order they first do, each with its files resolved for the processed
 /// document of `resolved` (spec §8.6).
-pub(super) fn used(nodes: &[expanded::Node], resolved: &Resolved) -> Vec<expanded::Font> {
+pub(super) fn used(nodes: &[expanded::Node], resolved: &Resolution) -> Vec<expanded::Font> {
     let mut families: IndexSet<&str> = IndexSet::new();
     named(nodes, &mut families);
     let main = &resolved.document(resolved.main).origin;

@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use compmd::frontmatter::Written;
+use compmd::frontmatter::WrittenFrontmatter;
 
 /// The comments of a frontmatter.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -16,7 +16,7 @@ pub(crate) struct Comments {
 
 impl Comments {
     /// The comments of the frontmatter `written`, whose text is the document's lines `first..=last` (from 1) of `text`.
-    pub(crate) fn of(text: &str, written: &Written, first: usize, last: usize) -> Self {
+    pub(crate) fn of(text: &str, written: &WrittenFrontmatter, first: usize, last: usize) -> Self {
         let mut keys: Vec<(usize, &String)> = written
             .key_lines
             .iter()
@@ -63,7 +63,12 @@ impl Comments {
 
 /// Whether `line`, the document's line `number`, is a line of the text of several lines that the key above it holds
 /// (a YAML block scalar, a TOML multi-line string), not a comment.
-fn in_text_above(written: &Written, keys: &[(usize, &String)], number: usize, line: &str) -> bool {
+fn in_text_above(
+    written: &WrittenFrontmatter,
+    keys: &[(usize, &String)],
+    number: usize,
+    line: &str,
+) -> bool {
     keys.iter()
         .rev()
         .find(|(key_line, _)| *key_line < number)

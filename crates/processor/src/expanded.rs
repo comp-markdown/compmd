@@ -186,7 +186,7 @@ pub enum Content {
     /// A leaf the processor renders: an input component, or a host-language one.
     ComponentLeaf(Leaf),
     /// A use of a component whose pack is pending, with the fallback it renders meanwhile (spec §4.5).
-    ComponentPending(Pending),
+    ComponentPending(PendingUse),
     /// A link reference definition.
     Definition(LinkDefinition),
     /// GFM strikethrough.
@@ -257,7 +257,7 @@ impl Content {
             | Self::ListItem(ListItem { children, .. })
             | Self::Table(Table { children, .. })
             | Self::ComponentContainer(Container { children, .. })
-            | Self::ComponentPending(Pending { children, .. }) => children,
+            | Self::ComponentPending(PendingUse { children, .. }) => children,
             Self::ComponentLeaf(leaf) | Self::ComponentInline(leaf) => &leaf.fallback,
             _ => &[],
         }
@@ -309,7 +309,7 @@ impl Content {
             | Self::ListItem(ListItem { children, .. })
             | Self::Table(Table { children, .. })
             | Self::ComponentContainer(Container { children, .. })
-            | Self::ComponentPending(Pending { children, .. }) => Some(children),
+            | Self::ComponentPending(PendingUse { children, .. }) => Some(children),
             Self::ComponentLeaf(leaf) | Self::ComponentInline(leaf) => Some(&mut leaf.fallback),
             _ => None,
         }
@@ -383,7 +383,7 @@ pub struct Code {
     pub value: String,
     /// The code renderer that renders it, when one does.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub component: Option<Rendered>,
+    pub component: Option<CodeRendererUse>,
     /// Its text alternative, `alt`, when a code renderer renders it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alt: Option<String>,
@@ -400,7 +400,7 @@ pub struct Code {
 
 /// The code renderer of a code block, with its params, the block's text as `code` (spec §7.7).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct Rendered {
+pub struct CodeRendererUse {
     /// The component's name, as the document gives it.
     pub name: String,
     /// Its params, evaluated.
@@ -420,7 +420,7 @@ pub struct Leaf {
 
 /// A use of a component whose pack is pending (spec §4.5, §12.3).
 #[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct Pending {
+pub struct PendingUse {
     /// The component's name, as the document gives it.
     pub name: String,
     /// The pending pack, as the import names it.

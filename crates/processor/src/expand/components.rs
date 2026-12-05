@@ -287,7 +287,7 @@ impl<'r> Expander<'r> {
     ) {
         let mut children = Vec::new();
         self.fallback(invocation, env, &mut children);
-        let content = Content::ComponentPending(expanded::Pending {
+        let content = Content::ComponentPending(expanded::PendingUse {
             name: invocation.name.to_string(),
             pack: pack.clone(),
             children,
@@ -367,7 +367,7 @@ impl<'r> Expander<'r> {
                 fallback: self.inline(&leaf.fallback, env),
             }),
             Kind::Code(code) => Content::Code(expanded::Code {
-                component: Some(expanded::Rendered { name, params }),
+                component: Some(expanded::CodeRendererUse { name, params }),
                 alt: self.alt(code, env),
                 render: Some(
                     code.info

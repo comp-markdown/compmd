@@ -4,12 +4,12 @@
 
 use super::{Place, Subject, found};
 use crate::diagnostic::{Location, Range};
-use crate::resolve::Resolved;
+use crate::resolve::Resolution;
 use serde::Serialize;
 
 /// Where something is defined.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct Defined {
+pub struct DefinitionSite {
     /// The file, as diagnostics name it (a path in the root, a pack's place); `None` for the processed document.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
@@ -19,7 +19,7 @@ pub struct Defined {
 }
 
 /// Where what code point `offset` of the processed document of `resolved` names is defined.
-pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<Defined> {
+pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<DefinitionSite> {
     let place = Place::at(resolved, offset);
     if let Some(imported) = import(&place) {
         return Some(imported);
@@ -32,7 +32,7 @@ pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<Defined> {
         | Subject::Language {
             component: Some(component),
             ..
-        } => Some(Defined {
+        } => Some(DefinitionSite {
             file: component.file,
             range: component.defined,
         }),
@@ -46,7 +46,7 @@ pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<Defined> {
                 .data
                 .iter()
                 .find(|data| data.name == name)?;
-            Some(Defined {
+            Some(DefinitionSite {
                 file: None,
                 range: Some(point(data.from.at)),
             })
@@ -56,14 +56,14 @@ pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<Defined> {
 }
 
 /// What the import whose `from` is on the place's line loaded.
-fn import(place: &Place) -> Option<Defined> {
+fn import(place: &Place) -> Option<DefinitionSite> {
     let (_, origin) = place
         .document
         .imported
         .iter()
         .find(|(at, _)| at.line == place.line)?;
     let main = &place.resolved.document(place.resolved.main).origin;
-    Some(Defined {
+    Some(DefinitionSite {
         file: (origin != main).then(|| origin.to_string()),
         range: None,
     })

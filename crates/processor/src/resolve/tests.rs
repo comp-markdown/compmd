@@ -10,7 +10,7 @@ fn packs_of(packs: Value) -> HashMap<String, Vec<LoadedRelease>> {
 }
 
 /// `input.comp.md` among `files` resolved, with `packs` (as JSON) and the `ambient` packs.
-fn resolved(files: &[(&str, &str)], packs: Value, ambient: &[&str]) -> Resolved {
+fn resolved(files: &[(&str, &str)], packs: Value, ambient: &[&str]) -> Resolution {
     let files: HashMap<String, String> = files
         .iter()
         .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
@@ -45,7 +45,7 @@ fn resolved(files: &[(&str, &str)], packs: Value, ambient: &[&str]) -> Resolved 
 }
 
 /// The component `name` stands for in the processed document.
-fn bound<'r>(resolved: &'r Resolved, name: &str) -> &'r Component {
+fn bound<'r>(resolved: &'r Resolution, name: &str) -> &'r Component {
     let main = resolved.document(resolved.main);
     let Some(Binding::Component(id, _)) = main.names.get(name) else {
         panic!("`{name}` is bound");

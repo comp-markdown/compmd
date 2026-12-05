@@ -12,15 +12,15 @@ pub use crate::parse::frontmatter::Format as Syntax;
 /// A frontmatter as written.
 ///
 /// ```
-/// use compmd::frontmatter::{Syntax, Written};
+/// use compmd::frontmatter::{Syntax, WrittenFrontmatter};
 ///
-/// let written = Written::of("---\ntitle: Notes\nmd:\n  lang: de\n---\n\n# Notes\n").expect("a frontmatter");
+/// let written = WrittenFrontmatter::of("---\ntitle: Notes\nmd:\n  lang: de\n---\n\n# Notes\n").expect("a frontmatter");
 /// assert_eq!(written.syntax, Syntax::Yaml);
 /// assert_eq!(written.value["md"]["lang"], "de");
 /// assert_eq!(written.key_lines["/md/lang"], 4);
 /// ```
 #[derive(Clone, Debug, PartialEq)]
-pub struct Written {
+pub struct WrittenFrontmatter {
     /// What it is written in.
     pub syntax: Syntax,
     /// Its value, each mapping's keys in written order; data imports' `from` as written.
@@ -30,7 +30,7 @@ pub struct Written {
     pub key_lines: HashMap<String, usize>,
 }
 
-impl Written {
+impl WrittenFrontmatter {
     /// The frontmatter at the start of the document `text`; `None` when it has none, or one that doesn't read (F033).
     #[must_use]
     pub fn of(text: &str) -> Option<Self> {
@@ -58,7 +58,8 @@ mod tests {
     #[test]
     fn toml_keys_have_their_lines_and_their_order() {
         let written =
-            Written::of("+++\nzebra = 1\napple = 2\n[md]\nlang = \"de\"\n+++\n").expect("TOML");
+            WrittenFrontmatter::of("+++\nzebra = 1\napple = 2\n[md]\nlang = \"de\"\n+++\n")
+                .expect("TOML");
         assert_eq!(written.syntax, Syntax::Toml);
         assert_eq!(
             written.value,
@@ -77,7 +78,7 @@ mod tests {
 
     #[test]
     fn none_without_one_or_with_one_that_doesnt_read() {
-        assert_eq!(Written::of("# Notes\n"), None);
-        assert_eq!(Written::of("---\na: [\n---\n"), None);
+        assert_eq!(WrittenFrontmatter::of("# Notes\n"), None);
+        assert_eq!(WrittenFrontmatter::of("---\na: [\n---\n"), None);
     }
 }

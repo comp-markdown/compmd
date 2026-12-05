@@ -7,7 +7,8 @@ use compmd::context::{RenderContext, parse_time};
 use compmd::diagnostic::{Diagnostic, Mode};
 use compmd::expand::Options;
 use compmd::host::{
-    CacheKey, DeclarationError, Fetched, LoadedRelease, Objects, Time, TypeDeclaration, WithPending,
+    CacheKey, DeclarationError, LoadedRelease, Objects, RemoteResponse, Time, TypeDeclaration,
+    WithPending,
 };
 use compmd::policy::Policy;
 use compmd::processor::{Expanded, Validated};
@@ -47,7 +48,7 @@ struct Request {
     allowed_origins: AllowedOrigins,
     /// Remote data fetched beforehand, by URL.
     #[serde(default)]
-    remote: HashMap<String, Fetched>,
+    remote: HashMap<String, RemoteResponse>,
     /// The host's data, by source without `host:`.
     #[serde(default)]
     host: HashMap<String, Json>,
@@ -77,7 +78,7 @@ struct Request {
     mode: Mode,
     /// What the host is still getting (spec §6.4, §8.6).
     #[serde(default)]
-    pending: Pending,
+    pending: PendingSources,
 }
 
 /// What a tool (a preview, the Developer Tools) asks of the expanded tree beyond what a renderer needs.
@@ -100,7 +101,7 @@ struct ToolTree {
 /// The packs, remote URLs and `host:` sources the host is still getting: their uses render their fallbacks marked
 /// as pending, and their data is its `fallback` or `null`, without F026.
 #[derive(Debug, Default, Deserialize)]
-struct Pending {
+struct PendingSources {
     #[serde(default)]
     packs: HashSet<String>,
     #[serde(default)]
@@ -112,7 +113,7 @@ struct Pending {
 /// What processing gave.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Processed<'a> {
+struct ProcessOutput<'a> {
     parse: &'a tree::Root,
     expanded: &'a expanded::Root,
     diagnostics: &'a [Diagnostic],
@@ -121,16 +122,16 @@ struct Processed<'a> {
     /// The final URL or path of each data import, which a cached copy is kept by (spec §8.6).
     cache_keys: Vec<CacheKey>,
     /// What the render treated as pending, of what the request said is.
-    pending: compmd::host::Pending,
+    pending: compmd::host::PendingResources,
 }
 
 /// A request's document through stage 3, with what loading and expanding it take.
-pub(crate) struct Prepared {
+pub(crate) struct PreparedRequest {
     /// The document's text.
     pub(crate) text: String,
     pub(crate) validated: Processor<Validated>,
     pub(crate) context: RenderContext,
-    remote: WithPending<HashMap<String, Fetched>>,
+    remote: WithPending<HashMap<String, RemoteResponse>>,
     pub(crate) host: HostData,
     options: Options,
     /// The values given for each example's inputs, by its number.
@@ -163,7 +164,7 @@ pub(crate) fn process(
     objects: Option<Rc<dyn Objects>>,
 ) -> Result<String, Error> {
     let processor = prepare(json, time, reader, objects)?.expand();
-    let processed = Processed {
+    let processed = ProcessOutput {
         parse: processor.tree(),
         expanded: processor.expanded(),
         diagnostics: processor.diagnostics(),
@@ -212,7 +213,7 @@ pub(crate) fn prepare(
     time: Rc<dyn Time>,
     reader: Rc<dyn ComponentProps>,
     objects: Option<Rc<dyn Objects>>,
-) -> Result<Prepared, Error> {
+) -> Result<PreparedRequest, Error> {
     let request: Request = serde_json::from_str(json)?;
     request.prepare(time, reader, objects)
 }
@@ -223,7 +224,7 @@ impl Request {
         time: Rc<dyn Time>,
         reader: Rc<dyn ComponentProps>,
         objects: Option<Rc<dyn Objects>>,
-    ) -> Result<Prepared, Error> {
+    ) -> Result<PreparedRequest, Error> {
         let types = declared(self.types.as_deref(), &self.sources).map_err(Error::Declarations)?;
         let text = self
             .files
@@ -234,7 +235,7 @@ impl Request {
             packs: self.ambient,
             report: self.report_ambient,
         };
-        let Pending {
+        let PendingSources {
             packs: pending_packs,
             remote: pending_remote,
             host: pending_host,
@@ -256,7 +257,7 @@ impl Request {
         let validated = parsed
             .resolve_with(self.files, packs, &ambient, &self.policy)
             .validate(&self.allowed_origins);
-        Ok(Prepared {
+        Ok(PreparedRequest {
             text,
             validated,
             context: RenderContext {
@@ -288,7 +289,7 @@ impl Request {
     }
 }
 
-impl Prepared {
+impl PreparedRequest {
     /// Stages 4a and 4b, with each example's input values given.
     pub(crate) fn expand(self) -> Processor<Expanded> {
         let processor = self
@@ -316,14 +317,14 @@ fn time<'de, D: Deserializer<'de>>(deserializer: D) -> Result<i128, D::Error> {
 fn allowed_origins<'de, D: Deserializer<'de>>(deserializer: D) -> Result<AllowedOrigins, D::Error> {
     #[derive(Deserialize)]
     #[serde(untagged)]
-    enum Written {
+    enum WrittenOrigins {
         Listed(Vec<String>),
         Every(String),
     }
-    match Written::deserialize(deserializer)? {
-        Written::Listed(origins) => Ok(AllowedOrigins::Listed(origins)),
-        Written::Every(any) if any == "any" => Ok(AllowedOrigins::Every),
-        Written::Every(other) => Err(D::Error::custom(format!(
+    match WrittenOrigins::deserialize(deserializer)? {
+        WrittenOrigins::Listed(origins) => Ok(AllowedOrigins::Listed(origins)),
+        WrittenOrigins::Every(any) if any == "any" => Ok(AllowedOrigins::Every),
+        WrittenOrigins::Every(other) => Err(D::Error::custom(format!(
             "`allowedOrigins` is a list of origins or `\"any\"`, not `{other}`"
         ))),
     }

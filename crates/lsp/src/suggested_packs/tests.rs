@@ -9,19 +9,19 @@ fn pack(name: &str) -> PackName {
 }
 
 /// What an ask gave: a release of each of `packs`, at 1.0.0.
-fn resolved(packs: &[&str]) -> Resolved {
+fn resolved(packs: &[&str]) -> ResolvedPacks {
     let release = || Release {
         version: "1.0.0".parse().expect("a version"),
         integrity: None,
         files: BTreeMap::from([("package.json".to_owned(), "{}".to_owned())]),
         broken: None,
     };
-    Resolved {
+    ResolvedPacks {
         releases: packs
             .iter()
             .map(|name| (pack(name), vec![release()]))
             .collect(),
-        ..Resolved::default()
+        ..ResolvedPacks::default()
     }
 }
 

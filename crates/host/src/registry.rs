@@ -57,12 +57,12 @@ pub use local_registry::{LocalRegistry, ServedPack, tarball};
 pub use metadata::{
     ABBREVIATED, VersionInfo, answered_versions, metadata_url, off_origin, versions_of,
 };
-pub use options::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
+pub use options::{DEFAULT_MAX_PACK_SIZE, DeniedPack, Options};
 #[cfg(feature = "client")]
 pub use proxy::Proxy;
 pub use resolution::{Next, Resolution};
 #[cfg(feature = "client")]
 pub use resolve::resolve;
-pub use resolved::{FrameFile, Problem, Release, Resolved};
+pub use resolved::{FrameFile, Problem, Release, ResolvedPacks};
 pub use search::{PACK_KEYWORD, search_path, searched};
-pub use step::{Answer, Files, KeptRelease, KeptVersions, Needed, Step, StepId};
+pub use step::{Answer, Files, KeptRelease, KeptVersions, MissingPack, Step, StepId};

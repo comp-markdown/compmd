@@ -1,4 +1,4 @@
-use compmd::frontmatter::Written;
+use compmd::frontmatter::WrittenFrontmatter;
 use lsp_types::CodeAction;
 
 use super::KIND;
@@ -17,7 +17,10 @@ fn with_key(text: &str, name: &str) -> String {
         .find(|action| action.title == title)
         .unwrap_or_else(|| panic!("{title}"));
     let added = applied(text, &action);
-    assert!(Written::of(&added).is_some(), "doesn't read:\n{added}");
+    assert!(
+        WrittenFrontmatter::of(&added).is_some(),
+        "doesn't read:\n{added}"
+    );
     added
 }
 

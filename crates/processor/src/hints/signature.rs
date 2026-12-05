@@ -4,7 +4,7 @@
 
 use super::{ParameterHint, Place, Subject, invocation};
 use crate::functions::{self, Function};
-use crate::resolve::Resolved;
+use crate::resolve::Resolution;
 use crate::surrounding::{Surrounding, surrounding};
 use serde::Serialize;
 
@@ -35,7 +35,7 @@ pub enum SignatureHelp {
 }
 
 /// The help at code point `offset` of the processed document of `resolved`.
-pub(crate) fn at(resolved: &Resolved, offset: usize) -> Option<SignatureHelp> {
+pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<SignatureHelp> {
     let place = Place::at(resolved, offset);
     if surrounding(&place.document.root.children, offset) != Surrounding::Text {
         return None;

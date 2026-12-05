@@ -18,7 +18,7 @@ use compmd::{AllowedOrigins, Ambient, Processor, TextEdit};
 use compmd_components::ComponentReader;
 use compmd_host::ChainedPacks;
 use compmd_host::pack::PackName;
-use compmd_host::registry::{Options, Resolved};
+use compmd_host::registry::{Options, ResolvedPacks};
 use compmd_project::Origins;
 use crossbeam_channel::{Receiver, Sender};
 use lsp_server::{RequestId, Response};
@@ -32,7 +32,7 @@ use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
 use crate::encoding::Encoding;
 use crate::features::drawing::Layout;
 use crate::features::inlay_hints::{self, ValueLabel};
-use crate::features::{self, RequestContext, DocumentRequest};
+use crate::features::{self, DocumentRequest, RequestContext};
 use crate::fetched_packs::FetchedPacks;
 use crate::files::{EditorFiles, OpenTexts};
 use crate::object_types::{self, ObjectTypeDeclarations, SettingTypes};
@@ -41,7 +41,7 @@ use crate::pack_components::{PackComponent, pack_components};
 use crate::places::Places;
 use crate::plain_markdown_file::{is_plain_markdown_file, parse_options};
 use crate::preview::PageRequest;
-use crate::processor_reads::{Reads, ReadRecorder};
+use crate::processor_reads::{ReadRecorder, Reads};
 use crate::project::Project;
 use crate::project_index::{IndexedFile, ProjectIndex};
 use crate::registry_packs::RegistryPacks;
@@ -67,12 +67,12 @@ pub(crate) enum Job {
     /// The fetch thread got what it could of `packs`: the document is processed again with it.
     Fetched {
         packs: Vec<PackName>,
-        resolved: Resolved,
+        resolved: ResolvedPacks,
     },
     /// The fetch thread got the packs the suggested scopes list, and why a scope couldn't be searched: completion and
     /// auto-import offer them.
     Suggested {
-        resolved: Resolved,
+        resolved: ResolvedPacks,
         unsearched: Vec<String>,
     },
     /// The fetch thread read the pack index: the components it lists, which completion and auto-import offer, and why
@@ -379,7 +379,7 @@ impl Worker {
 
     /// What the fetch thread got of the suggested scopes: held for completion, and why a scope couldn't be searched,
     /// logged.
-    fn suggested(&mut self, resolved: Resolved, unsearched: Vec<String>) {
+    fn suggested(&mut self, resolved: ResolvedPacks, unsearched: Vec<String>) {
         for message in unsearched {
             let _ = self.output.send(Output::Log(message));
         }
@@ -616,7 +616,7 @@ impl Worker {
     }
 
     /// What the fetch thread got of `packs`: held, its problems logged, and the document processed again with it.
-    fn fetched(&mut self, packs: &[PackName], resolved: Resolved) {
+    fn fetched(&mut self, packs: &[PackName], resolved: ResolvedPacks) {
         for problem in self.fetched.add(packs, resolved) {
             let _ = self.output.send(Output::Log(format!(
                 "`{}` couldn't be fetched: {}",

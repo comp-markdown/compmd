@@ -44,7 +44,7 @@ pub struct Problem {
 
 /// What a resolution gave.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Resolved {
+pub struct ResolvedPacks {
     /// Every release it added, by pack.
     pub releases: BTreeMap<PackName, Vec<Release>>,
     /// The packs the size cap refuses, each with why.

@@ -44,7 +44,11 @@ pub(crate) fn prepare_rename(position: Position, asked: &RequestContext) -> Opti
 
 /// The edits that rename what is at `position` to `new_name`; `None` where nothing is renamed, `new_name` can't be
 /// written there (a line break, a label's bracket), or while `links.rename` is off.
-pub(crate) fn rename(position: Position, new_name: &str, asked: &RequestContext) -> Option<WorkspaceEdit> {
+pub(crate) fn rename(
+    position: Position,
+    new_name: &str,
+    asked: &RequestContext,
+) -> Option<WorkspaceEdit> {
     if !asked.links.renames() || new_name.trim().is_empty() || new_name.contains(['\n', '\r']) {
         return None;
     }

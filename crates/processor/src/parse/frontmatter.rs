@@ -4,7 +4,7 @@
 
 use super::params::string_parts;
 use super::toml;
-use super::yaml::{self, Mark, Refused};
+use super::yaml::{self, Mark, YamlRefusal};
 use crate::diagnostic::{Code, Diagnostic, Location};
 use crate::line_index::LineIndex;
 use crate::nearest::nearest;
@@ -87,14 +87,14 @@ impl Format {
 
 /// A frontmatter as written: its format, and its text, which starts on line 2.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Found<'t> {
+pub(crate) struct FrontmatterBlock<'t> {
     pub(crate) format: Format,
     pub(crate) text: &'t str,
 }
 
 /// The frontmatter at the start of `text`: a `---` (or `+++`) line, its text, and a closing line of the same, as the
 /// fork of markdown-rs finds it.
-pub(crate) fn find(text: &str) -> Option<Found<'_>> {
+pub(crate) fn find(text: &str) -> Option<FrontmatterBlock<'_>> {
     let mut lines = lines(text);
     let (_, opener) = lines.next()?;
     let format = [Format::Yaml, Format::Toml]
@@ -104,7 +104,7 @@ pub(crate) fn find(text: &str) -> Option<Found<'_>> {
     let mut end = start;
     for (line_start, line) in lines {
         if is_fence(line, format) {
-            return Some(Found {
+            return Some(FrontmatterBlock {
                 format,
                 text: &text[start..end.max(start)],
             });
@@ -137,14 +137,17 @@ fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> + Clone {
 
 /// Reads the frontmatter, YAML or TOML, with where each key and value is; `None` when CompMD processing doesn't
 /// apply (F001, F033).
-pub(crate) fn read(found: Found<'_>, diagnostics: &mut Vec<Diagnostic>) -> Option<yaml::Document> {
+pub(crate) fn read(
+    found: FrontmatterBlock<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<yaml::Document> {
     let written = match found.format {
         Format::Yaml => "YAML 1.2 core",
         Format::Toml => "TOML",
     };
     match parse(found) {
         Ok(document) => checked(document, diagnostics),
-        Err(Refused(mark, why)) => {
+        Err(YamlRefusal(mark, why)) => {
             diagnostics.push(Diagnostic::new(
                 Code::F033,
                 Location::new(1 + mark.line, mark.column + 1),
@@ -158,7 +161,7 @@ pub(crate) fn read(found: Found<'_>, diagnostics: &mut Vec<Diagnostic>) -> Optio
 }
 
 /// The frontmatter `found`, parsed in its format, with where each key and value is.
-pub(crate) fn parse(found: Found<'_>) -> Result<yaml::Document, Refused> {
+pub(crate) fn parse(found: FrontmatterBlock<'_>) -> Result<yaml::Document, YamlRefusal> {
     match found.format {
         Format::Yaml => yaml::parse(found.text),
         Format::Toml => toml::parse(found.text),
@@ -284,8 +287,8 @@ mod tests {
 
     fn read_as(format: Format, text: &str) -> (Option<Value>, Vec<(Code, Location)>) {
         let mut diagnostics = Vec::new();
-        let parsed =
-            read(Found { format, text }, &mut diagnostics).map(|document| tree_value(&document));
+        let parsed = read(FrontmatterBlock { format, text }, &mut diagnostics)
+            .map(|document| tree_value(&document));
         let found = diagnostics
             .iter()
             .map(|d| (d.code, d.range.start))
@@ -296,7 +299,7 @@ mod tests {
     #[test]
     fn finds_frontmatter_between_fences() {
         let yaml = |text| {
-            Some(Found {
+            Some(FrontmatterBlock {
                 format: Format::Yaml,
                 text,
             })
@@ -313,7 +316,7 @@ mod tests {
     #[test]
     fn finds_toml_between_plus_fences() {
         let toml = |text| {
-            Some(Found {
+            Some(FrontmatterBlock {
                 format: Format::Toml,
                 text,
             })

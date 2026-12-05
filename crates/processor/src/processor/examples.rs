@@ -8,10 +8,10 @@ use super::{EditContext, Expanded, HostFiles, Loaded, Processor, RenderInputs, V
 use crate::AllowedOrigins;
 use crate::diagnostic::{Code, Diagnostic, Location, Range};
 use crate::expanded::{self, Root};
-use crate::host::{Needed, Pending};
+use crate::host::{MissingResources, PendingResources};
 use crate::line_index::LineIndex;
 use crate::load;
-use crate::resolve::{Documented, HostComponent, Origin, Resolved};
+use crate::resolve::{HostComponent, Origin, Resolution, SignatureHolder};
 use crate::tree::{self, Node, Point, SignatureExample};
 use crate::{context::RenderContext, expand};
 use indexmap::IndexSet;
@@ -31,7 +31,7 @@ struct Example {
     /// Its place among the examples, from 1: the blocks' first, then the signatures'.
     number: usize,
     /// What it is written as: a block, or a signature's example.
-    written: Written,
+    written: ExampleForm,
     /// Where its text is in the processed document.
     place: Place,
     /// Its text, by which an edit elsewhere keeps it (audit B5).
@@ -44,7 +44,7 @@ struct Example {
 
 /// What an example is written as.
 #[derive(Clone, PartialEq)]
-enum Written {
+enum ExampleForm {
     /// A ` ```compmd ` block, by where its fence starts in the processed document, which the expanded tree finds it
     /// by.
     Block(Point),
@@ -286,7 +286,7 @@ impl Examples {
     /// packs, a shared file) isn't parsed again. One of `kept`, the examples before an edit, whose number and text
     /// are the same, is taken back to stage 3 rather than processed again; only its place moves.
     pub(super) fn of(
-        resolved: &Resolved,
+        resolved: &Resolution,
         store: &HostFiles,
         context: &EditContext,
         allowed_origins: &AllowedOrigins,
@@ -313,7 +313,7 @@ impl Examples {
             let fence = code.position?.start;
             let lines = code.value.split('\n').count();
             Some((
-                Written::Block(fence),
+                ExampleForm::Block(fence),
                 Place::block(fence, lines, &document.line_starts),
                 &code.value,
             ))
@@ -327,7 +327,7 @@ impl Examples {
             let lines = example.source.split('\n').count();
             let place = Place::signature(example, lines, &document.line_starts)?;
             let at = example.at?;
-            let written = Written::Signature {
+            let written = ExampleForm::Signature {
                 at,
                 offset: document.line_starts.start(at.line)? + at.column - 1,
                 path: context.path.clone(),
@@ -341,10 +341,10 @@ impl Examples {
                 let number = index + 1;
                 // A signature's example is beside the processed document, so that its relative paths lead where
                 // the document's do.
-                let documented = matches!(written, Written::Signature { .. })
+                let documented = matches!(written, ExampleForm::Signature { .. })
                     .then(|| {
                         let current = (document.text.clone(), context.parsed.for_resolving());
-                        Documented::beside(Origin::main(&context.path), number, Some(current))
+                        SignatureHolder::beside(Origin::main(&context.path), number, Some(current))
                     })
                     .flatten();
                 let processor = kept.take(number, text, &written).unwrap_or_else(|| {
@@ -390,12 +390,12 @@ impl Examples {
         &mut self,
         number: usize,
         text: &str,
-        written: &Written,
+        written: &ExampleForm,
     ) -> Option<Processor<Validated>> {
         let example = self.0.iter_mut().find(|example| {
             example.number == number
                 && example.text == text
-                && (matches!(written, Written::Block(_)) || example.written == *written)
+                && (matches!(written, ExampleForm::Block(_)) || example.written == *written)
         })?;
         match example.stage.take()? {
             Stage::Loaded(processor) => {
@@ -439,9 +439,9 @@ impl Examples {
         &mut self,
         options: &expand::Options,
         diagnostics: &mut Vec<Diagnostic>,
-    ) -> (HashMap<usize, Root>, expand::Used) {
+    ) -> (HashMap<usize, Root>, expand::LimitUsage) {
         let mut roots = HashMap::new();
-        let mut used = expand::Used::default();
+        let mut used = expand::LimitUsage::default();
         for example in &mut self.0 {
             if let Some(Stage::Loaded(processor)) = example.stage.take() {
                 // An example is a document of its own, which no tool asks to show the examples of.
@@ -456,11 +456,11 @@ impl Examples {
             if let Some(Stage::Expanded(processor)) = &example.stage {
                 used = used + processor.state.result.used;
                 let shown = match example.written {
-                    Written::Block(fence) => Some(fence.offset),
-                    Written::Signature { offset, .. } if options.definition_examples => {
+                    ExampleForm::Block(fence) => Some(fence.offset),
+                    ExampleForm::Signature { offset, .. } if options.definition_examples => {
                         Some(offset)
                     }
-                    Written::Signature { .. } => None,
+                    ExampleForm::Signature { .. } => None,
                 };
                 if let Some(offset) = shown {
                     let mut root = processor.expanded().clone();
@@ -497,7 +497,7 @@ impl Examples {
         let shown: Vec<usize> = self
             .0
             .iter()
-            .filter(|example| matches!(example.written, Written::Block(_)))
+            .filter(|example| matches!(example.written, ExampleForm::Block(_)))
             .map(|example| example.number)
             .collect();
         self.each()
@@ -514,7 +514,7 @@ impl Examples {
 
     /// What the examples need besides what the processed document does, for a render with `context`, added to
     /// `needed`, each once.
-    pub(super) fn sources(&self, context: &RenderContext, needed: &mut Needed) {
+    pub(super) fn sources(&self, context: &RenderContext, needed: &mut MissingResources) {
         let context = RenderContext {
             inputs: serde_json::Map::new(),
             ..context.clone()
@@ -534,7 +534,7 @@ impl Examples {
     }
 
     /// What the examples treated as pending, added to `pending`, each once.
-    pub(super) fn pending(&self, pending: &mut Pending) {
+    pub(super) fn pending(&self, pending: &mut PendingResources) {
         for example in &self.0 {
             if let Some(Stage::Expanded(processor)) = &example.stage {
                 let theirs = processor.pending();
@@ -560,8 +560,8 @@ impl Example {
         let found = stage.diagnostics();
         diagnostics.extend(found[self.reported.min(found.len())..].iter().filter_map(
             |diagnostic| match &self.written {
-                Written::Block(_) => Some(self.place.diagnostic(diagnostic)),
-                Written::Signature { path, .. } => self.place.documenting(diagnostic, path),
+                ExampleForm::Block(_) => Some(self.place.diagnostic(diagnostic)),
+                ExampleForm::Signature { path, .. } => self.place.documenting(diagnostic, path),
             },
         ));
         self.reported = found.len();

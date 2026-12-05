@@ -10,7 +10,7 @@ use lsp_types::{Position, Range};
 use super::fit::{self, WideTables};
 use super::glyphs::Glyphs;
 use super::line_span::{LineSpan, lsp_line};
-use super::mark::{MarkDrawing, Mark, Segment};
+use super::mark::{Mark, MarkDrawing, Segment};
 use super::planning::Planning;
 use super::primitive::Primitive;
 use super::source::Source;

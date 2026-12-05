@@ -9,12 +9,12 @@ use std::rc::Rc;
 
 /// What checking an expression gives: its type as written, or the 1-based column and message it is refused with.
 #[derive(Debug, PartialEq)]
-enum Checked {
+enum CheckOutcome {
     Typed(&'static str),
     Refused(usize, &'static str),
 }
 
-use Checked::{Refused, Typed};
+use CheckOutcome::{Refused, Typed};
 
 /// A library's books and their authors, and tasks that link to their parents.
 fn declarations() -> Rc<ObjectTypes> {
@@ -50,7 +50,7 @@ fn check(source: &str) -> Result<Type, (usize, String)> {
 
 /// Checks each row, and lists the ones that give something else. A refusal's message is compared when the row gives
 /// one, and only its column otherwise.
-fn rows(rows: &[(&str, Checked)]) {
+fn rows(rows: &[(&str, CheckOutcome)]) {
     let wrong: Vec<String> = rows
         .iter()
         .filter(|(source, expected)| match (check(source), expected) {

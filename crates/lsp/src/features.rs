@@ -379,7 +379,10 @@ pub(crate) fn answer(request: &DocumentRequest, asked: &RequestContext) -> Resul
 }
 
 /// What is renamed at `position`: a component, or else a heading or a label; or why the component can't be.
-fn prepared_rename(position: Position, asked: &RequestContext) -> Result<serde_json::Result<Value>, String> {
+fn prepared_rename(
+    position: Position,
+    asked: &RequestContext,
+) -> Result<serde_json::Result<Value>, String> {
     Ok(match component_rename::prepare(position, asked) {
         Some(prepared) => serde_json::to_value(prepared?),
         None => serde_json::to_value(rename::prepare_rename(position, asked)),

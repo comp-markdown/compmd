@@ -10,7 +10,7 @@ use crate::config::{Config, Origins};
 
 /// A configuration as the processor takes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Translated {
+pub struct TranslatedConfig {
     /// The packs' trust, what may be imported, and what is denied or left out.
     pub policy: Policy,
     /// The packs every document gets without importing them.
@@ -41,7 +41,7 @@ impl Config {
         &self,
         name_of: impl Fn(&str) -> Option<PackName>,
         refused: &BTreeMap<PackName, String>,
-    ) -> Translated {
+    ) -> TranslatedConfig {
         let mut packs = BTreeMap::new();
         let mut ambient = Vec::new();
         for (key, pack) in &self.packs {
@@ -59,7 +59,7 @@ impl Config {
         {
             ambient.push(basics);
         }
-        Translated {
+        TranslatedConfig {
             policy: Policy {
                 packs,
                 imports: self.imports,

@@ -2,16 +2,16 @@
 //! the document's code renderers render. Every fence's language has one, an empty one too, so an editor can offer
 //! the languages before one is written.
 
-use super::{Completion, Found, Place, Subject};
+use super::{Completion, HintMatch, Place, Subject};
 use crate::resolve::Renderer;
 
 /// The hint on `language`, at code points `start..end` of the place's line.
-pub(super) fn hint(place: &Place, language: &str, start: usize, end: usize) -> Found {
+pub(super) fn hint(place: &Place, language: &str, start: usize, end: usize) -> HintMatch {
     let renderer = match place.document.renderers.get(language) {
         Some(Renderer::Component(name, _)) => Some(name.as_str()),
         _ => None,
     };
-    Found {
+    HintMatch {
         start,
         end,
         subject: Subject::Language {

@@ -13,7 +13,7 @@ use serde::Serialize;
 /// A param of the fixed vocabulary, and what it takes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Known {
+pub struct KnownParam {
     /// The param's key.
     pub name: String,
     /// What it takes: [`Kind`]'s fields.
@@ -32,7 +32,7 @@ pub struct Known {
     pub breakpoints: bool,
 }
 
-impl Known {
+impl KnownParam {
     fn new(name: &str, kind: &Kind, breakpoints: bool) -> Self {
         Self {
             name: name.to_string(),
@@ -51,11 +51,11 @@ impl Known {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Vocabulary {
     /// The common params, which style a component's box (spec §9.2).
-    pub common: Vec<Known>,
+    pub common: Vec<KnownParam>,
     /// `class`, `id`, `lang` and `dir` (spec §5.1).
-    pub attributes: Vec<Known>,
+    pub attributes: Vec<KnownParam>,
     /// `box`'s own params, from its signature in `@compmd/core` (spec §9.1).
-    pub layout: Vec<Known>,
+    pub layout: Vec<KnownParam>,
 }
 
 /// The fixed vocabulary.
@@ -73,7 +73,7 @@ pub fn vocabulary() -> Vocabulary {
         .map(|param| {
             (
                 param.is_common(),
-                Known::new(param.name(), &param.kind(), param.takes_breakpoint()),
+                KnownParam::new(param.name(), &param.kind(), param.takes_breakpoint()),
             )
         })
         .partition::<Vec<_>, _>(|(common, _)| *common);
@@ -91,7 +91,7 @@ pub fn vocabulary() -> Vocabulary {
                 .params
                 .iter()
                 .map(|declared| {
-                    Known::new(&declared.name, &Kind::declared(&declared.declared), true)
+                    KnownParam::new(&declared.name, &Kind::declared(&declared.declared), true)
                 })
                 .collect()
         })

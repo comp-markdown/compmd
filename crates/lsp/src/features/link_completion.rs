@@ -21,7 +21,10 @@ use crate::links::typed_link::{TypedLink, typed_link};
 use super::wiki_completion::wiki_completions;
 
 /// The completions of the link being typed at `position`; `None` when no link is.
-pub(super) fn link_completions(position: Position, asked: &RequestContext) -> Option<Vec<CompletionItem>> {
+pub(super) fn link_completions(
+    position: Position,
+    asked: &RequestContext,
+) -> Option<Vec<CompletionItem>> {
     let start = asked.offset(Position {
         line: position.line,
         character: 0,

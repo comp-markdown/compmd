@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, Denied, Options};
-use compmd_project::{Config, DiskFiles, PackFolders, Translated, config_of, integrities};
+use compmd_host::registry::{DEFAULT_MAX_PACK_SIZE, DeniedPack, Options};
+use compmd_project::{Config, DiskFiles, PackFolders, TranslatedConfig, config_of, integrities};
 
 use crate::object_types::ObjectTypeDeclarations;
 use crate::own_packs::{SCOPE, site_fetches};
@@ -20,7 +20,7 @@ pub(crate) struct Project {
     /// The packs installed in its `node_modules`.
     pub(crate) installed: PackFolders<DiskFiles>,
     /// What its configuration gives the processor: its policy, its ambient packs, its allowed origins.
-    pub(crate) translated: Translated,
+    pub(crate) translated: TranslatedConfig,
     /// How the editor resolves packs from registries: those its configuration names, and `own` for CompMD's own packs
     /// when it names none for them.
     pub(crate) registries: Options,
@@ -60,7 +60,7 @@ fn registry_options(config: &Config, own: &str) -> Options {
     let deny = config
         .deny
         .iter()
-        .map(|deny| Denied {
+        .map(|deny| DeniedPack {
             pack: deny.pack.clone(),
             version: deny.version.as_ref().map(ToString::to_string),
         })

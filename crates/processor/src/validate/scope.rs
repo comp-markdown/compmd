@@ -4,7 +4,7 @@
 
 use crate::cel::{self, ObjectRef, Type};
 use crate::host::{FieldType, ObjectTypes};
-use crate::resolve::{DocumentId, Resolved};
+use crate::resolve::{DocumentId, Resolution};
 use crate::settings::{DataImport, Input, Settings};
 use crate::tree::{DeclaredType, Signature, TypeName};
 use serde_json::Value;
@@ -40,7 +40,7 @@ pub(crate) struct Scope<'r> {
 impl<'r> Scope<'r> {
     /// What the body of the document `id` sees: the processed document sees its inputs, any other document is used
     /// only through its definitions, so it sees what they do.
-    pub(crate) fn body(resolved: &'r Resolved, id: DocumentId) -> Self {
+    pub(crate) fn body(resolved: &'r Resolution, id: DocumentId) -> Self {
         let settings = &resolved.document(id).settings;
         if id == resolved.main {
             Self::document(settings, resolved.object_types.as_ref())

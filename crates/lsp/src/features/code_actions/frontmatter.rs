@@ -10,7 +10,7 @@ mod yaml_writer;
 
 use std::collections::HashMap;
 
-use compmd::frontmatter::{Syntax, Written};
+use compmd::frontmatter::{Syntax, WrittenFrontmatter};
 use compmd::tree::{Node, Root};
 use lsp_types::{Position, Range, TextEdit};
 use serde_json::{Map, Value};
@@ -46,7 +46,7 @@ impl Frontmatter {
             Node::Yaml(frontmatter) | Node::Toml(frontmatter) => frontmatter.position?,
             _ => return None,
         };
-        let written = Written::of(text)?;
+        let written = WrittenFrontmatter::of(text)?;
         let comments = Comments::of(
             text,
             &written,

@@ -5,7 +5,7 @@ use super::*;
 use crate::common::at;
 use std::fmt::Write as _;
 
-fn limited(input: &str, options: expand::Options) -> Rendered {
+fn limited(input: &str, options: expand::Options) -> RenderOutcome {
     render(
         input,
         Setup {

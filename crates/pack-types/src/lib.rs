@@ -14,7 +14,7 @@
 //!
 //! let integrity: Integrity = "sha512-9c1fQe0=".parse()?;
 //! assert_eq!(integrity.to_string(), "sha512-9c1fQe0=");
-//! # Ok::<(), compmd_pack::Invalid>(())
+//! # Ok::<(), compmd_pack::InvalidInput>(())
 //! ```
 
 mod algorithm;
@@ -29,7 +29,7 @@ mod release;
 pub use algorithm::Algorithm;
 pub use file_path::FilePath;
 pub use integrity::Integrity;
-pub use invalid::Invalid;
+pub use invalid::InvalidInput;
 pub use name::PackName;
 pub use place::Place;
 pub use range::{newest_matching, range};

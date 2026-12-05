@@ -26,7 +26,7 @@ fn library(name: &str, version: &str, compmd: Value, peers: Value) -> Value {
     json!({ "version": version, "files": { "package.json": manifest.to_string(), "dist/index.js": "export {};" } })
 }
 
-struct Processed {
+struct ProcessedCase {
     components: Vec<HostComponent>,
     diagnostics: Vec<Diagnostic>,
     needed: Vec<NeededPack>,
@@ -34,7 +34,7 @@ struct Processed {
 
 /// A document importing every pack of `imports` (`("@acme/charts@1", "chart")`) and using its component, since only
 /// the components a document uses are listed with their libraries, with `packs` and `policy`.
-fn processed(imports: &[(&str, &str)], packs: Value, policy: Value) -> Processed {
+fn processed(imports: &[(&str, &str)], packs: Value, policy: Value) -> ProcessedCase {
     let uses: String = imports
         .iter()
         .flat_map(|(_, component)| [":: ", component, "[", component, "]\n\n"])
@@ -60,7 +60,7 @@ fn processed(imports: &[(&str, &str)], packs: Value, policy: Value) -> Processed
     let expanded = validated
         .load(context, (), ())
         .expand(&expand::Options::default());
-    Processed {
+    ProcessedCase {
         components: expanded.host_components(),
         diagnostics: expanded.diagnostics().to_vec(),
         needed,
@@ -68,7 +68,7 @@ fn processed(imports: &[(&str, &str)], packs: Value, policy: Value) -> Processed
 }
 
 /// Each component's libraries as `name: pack@version`, nested ones after `>`.
-fn chosen(processed: &Processed) -> Value {
+fn chosen(processed: &ProcessedCase) -> Value {
     fn named(
         libraries: &std::collections::BTreeMap<String, crate::processor::LibraryModule>,
     ) -> Vec<String> {
@@ -92,7 +92,7 @@ fn chosen(processed: &Processed) -> Value {
         .into()
 }
 
-fn messages(processed: &Processed) -> Vec<String> {
+fn messages(processed: &ProcessedCase) -> Vec<String> {
     processed
         .diagnostics
         .iter()

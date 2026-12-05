@@ -17,7 +17,7 @@ use std::collections::HashMap;
 
 /// A value and where it is written.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Located<T> {
+pub(crate) struct LocatedValue<T> {
     pub(crate) value: T,
     pub(crate) at: Location,
 }
@@ -45,8 +45,8 @@ pub(crate) struct NameEntry {
 /// An import of components and fonts (spec §6.1): it has `names`, `fonts` or both.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Import {
-    pub(crate) from: Located<String>,
-    pub(crate) integrity: Option<Located<String>>,
+    pub(crate) from: LocatedValue<String>,
+    pub(crate) integrity: Option<LocatedValue<String>>,
     pub(crate) names: Option<Names>,
     pub(crate) fonts: Option<Names>,
 }
@@ -66,7 +66,7 @@ pub(crate) struct Export {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct DataImport {
     /// `from` as written.
-    pub(crate) from: Located<String>,
+    pub(crate) from: LocatedValue<String>,
     /// The kind of source `from` names, told from how it is written.
     pub(crate) source: DataSource,
     /// Where the text of `from` starts, past a quote.
@@ -191,8 +191,8 @@ impl Reader<'_> {
     }
 
     /// The text of `entry`'s `key`, where `pointer` points at `entry`.
-    fn text(&self, entry: &Value, pointer: &str, key: &str) -> Option<Located<String>> {
-        Some(Located {
+    fn text(&self, entry: &Value, pointer: &str, key: &str) -> Option<LocatedValue<String>> {
+        Some(LocatedValue {
             value: entry.get(key)?.as_str()?.to_string(),
             at: self.value_at(&format!("{pointer}/{key}")),
         })

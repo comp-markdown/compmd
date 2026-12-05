@@ -14,7 +14,7 @@ pub use definitions::{
     Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, Documentation, Headings,
     Signature, SignatureExample, SignatureFence, SlotDeclaration, SlotTemplate, TypeName,
 };
-pub(crate) use definitions::{ExampleLines, Unquoted};
+pub(crate) use definitions::{ExampleLines, UnquotedDefault};
 pub use print::Print;
 pub(crate) use shift::{Move, Moved, Shift};
 

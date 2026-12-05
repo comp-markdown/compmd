@@ -10,7 +10,7 @@ use std::rc::Rc;
 
 use compmd::host::{KnownPack, LoadedRelease, Packs, Release};
 use compmd_host::pack::{PackName, Place};
-use compmd_host::registry::Resolved;
+use compmd_host::registry::ResolvedPacks;
 
 use crate::fetched_packs::loaded;
 
@@ -83,7 +83,7 @@ impl SuggestedPacks {
     }
 
     /// What an ask got: its releases, in place of those held before.
-    pub(crate) fn add(&mut self, resolved: Resolved) {
+    pub(crate) fn add(&mut self, resolved: ResolvedPacks) {
         let mut held = SuggestedReleases::new();
         for (pack, releases) in resolved.releases {
             held.insert(

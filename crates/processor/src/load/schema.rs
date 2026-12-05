@@ -2,15 +2,15 @@
 //! declared name. A record that violates it is dropped (F027).
 
 use super::Violation;
-use super::format::Parsed;
+use super::format::SourceRecords;
 use crate::cel::time::parse_date;
 use crate::settings::Field;
 use crate::tree::{DeclaredType, TypeName};
 use serde_json::{Map, Number, Value};
 
 /// The data typed by `fields`, and the records dropped, with what was wrong.
-pub(super) fn apply(parsed: Parsed, fields: &[Field]) -> (Value, Vec<Violation>) {
-    let Parsed {
+pub(super) fn apply(parsed: SourceRecords, fields: &[Field]) -> (Value, Vec<Violation>) {
+    let SourceRecords {
         value,
         records,
         mut dropped,
@@ -124,8 +124,8 @@ mod tests {
         }
     }
 
-    fn csv(value: Value) -> Parsed {
-        Parsed {
+    fn csv(value: Value) -> SourceRecords {
+        SourceRecords {
             value,
             records: Some((
                 "t.csv".into(),
@@ -187,9 +187,9 @@ mod tests {
     #[test]
     fn data_that_isnt_a_list_of_records_stays_as_it_is() {
         let fields = [field("a", &json!("string"))];
-        let (value, dropped) = apply(Parsed::value(json!({ "a": 1 })), &fields);
+        let (value, dropped) = apply(SourceRecords::value(json!({ "a": 1 })), &fields);
         assert_eq!((value, dropped.len()), (json!({ "a": 1 }), 0));
-        let (value, dropped) = apply(Parsed::value(json!([1])), &fields);
+        let (value, dropped) = apply(SourceRecords::value(json!([1])), &fields);
         assert_eq!((value, dropped[0].at.clone()), (json!([]), None));
     }
 }

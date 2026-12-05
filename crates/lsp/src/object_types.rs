@@ -129,8 +129,9 @@ mod tests {
                 "the objectTypes setting: the host's object types are refused, so documents are checked without them: `host:book`: `Shelf` names no declared type"
             )
         );
-        let wrong = ObjectTypeDeclarations::from_value(&json!({ "type": [] }), "the objectTypes setting")
-            .expect_err("not declarations");
+        let wrong =
+            ObjectTypeDeclarations::from_value(&json!({ "type": [] }), "the objectTypes setting")
+                .expect_err("not declarations");
         assert!(
             wrong.starts_with("the objectTypes setting isn't the host's object types"),
             "{wrong}"

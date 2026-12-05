@@ -132,7 +132,7 @@ impl Processor<Expanded> {
             &spliced,
         );
         diagnostics.extend_from_slice(&result.diagnostics);
-        let replaced = result.replaced.clone().unwrap_or(expand::Replaced {
+        let replaced = result.replaced.clone().unwrap_or(expand::ReplacedNodes {
             nodes: 0..before,
             inserted: result.root.children.len(),
             by: Move::default(),

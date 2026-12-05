@@ -28,7 +28,7 @@ use crate::diagnostic::{Diagnostic, Location};
 use crate::host::{Files, NeededPack, ObjectTypes, Packs, Release};
 use crate::line_index::LineIndex;
 use crate::lines::Lines;
-use crate::parse::{Parsed, Spliced};
+use crate::parse::{BlockSplice, ParseResult};
 use crate::policy::{Policy, Trust};
 use crate::reserved::Keyword;
 use crate::settings::Settings;
@@ -47,7 +47,7 @@ pub(crate) const CORE_TEXT: &str = include_str!("core.comp.md");
 /// use compmd::Ambient;
 ///
 /// let ambient = Ambient { packs: vec!["@acme/kit".parse()?], report: true };
-/// # Ok::<(), compmd::pack::Invalid>(())
+/// # Ok::<(), compmd::pack::InvalidInput>(())
 /// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ambient {
@@ -94,11 +94,11 @@ impl Store<'_> {
     }
 }
 
-/// A document, by its place in [`Resolved::documents`].
+/// A document, by its place in [`Resolution::documents`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct DocumentId(usize);
 
-/// A component, by its place in [`Resolved::components`].
+/// A component, by its place in [`Resolution::components`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct ComponentId(usize);
 
@@ -378,7 +378,7 @@ impl Component {
 
 /// The result of resolving a document: it, everything it imports, and the components their names stand for.
 #[derive(Clone, Debug)]
-pub(crate) struct Resolved {
+pub(crate) struct Resolution {
     /// The processed document, its imports, `@compmd/core` and the ambient packs.
     pub(crate) documents: Vec<Document>,
     /// Every component of those documents.
@@ -401,20 +401,20 @@ pub(crate) struct Resolved {
     /// The host's object types and its sources' types (spec §8.6), which checking types `md.data` by.
     pub(crate) object_types: Option<Rc<ObjectTypes>>,
     /// The diagnostics of stage 2, and of stage 1 for the documents it imports.
-    diagnostics: Found,
+    diagnostics: ResolutionFindings,
 }
 
 /// The diagnostics of resolving, in three parts: loading's, then those of the names the documents before the
 /// processed one use; those of the names each top-level block of the processed document uses; those of the
 /// documents after it, then the cycles of definitions (F019).
 #[derive(Clone, Debug, Default)]
-struct Found {
+struct ResolutionFindings {
     before: Vec<Diagnostic>,
     blocks: Vec<Vec<Diagnostic>>,
     after: Vec<Diagnostic>,
 }
 
-impl Resolved {
+impl Resolution {
     /// The document `id` names.
     pub(crate) fn document(&self, id: DocumentId) -> &Document {
         &self.documents[id.0]
@@ -518,7 +518,7 @@ impl Resolved {
         &mut self,
         (text, lines): (String, LineIndex),
         root: Rc<Root>,
-        spliced: &Spliced,
+        spliced: &BlockSplice,
         report_ambient: bool,
     ) {
         let main = self.main;
@@ -585,7 +585,7 @@ impl Component {
 /// The parses of the documents resolving loaded, by where they come from, with the text each was parsed from: a
 /// later resolve parses a document again only when its text changed.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Parses(HashMap<Origin, (String, Parsed)>);
+pub(crate) struct Parses(HashMap<Origin, (String, ParseResult)>);
 
 /// Resolves a parsed document, stage 2 of spec §11: loads its imports and their imports, `@compmd/core` and the
 /// ambient packs from `store`, binds every name, and reports what can't be bound.
@@ -596,11 +596,11 @@ pub(crate) struct Parses(HashMap<Origin, (String, Parsed)>);
 pub(crate) fn resolve(
     path: &str,
     text: String,
-    parsed: Parsed,
+    parsed: ParseResult,
     store: Store,
     host: Host<'_>,
     known: &mut Parses,
-) -> Resolved {
+) -> Resolution {
     load::Loader::new(store, Origin::main(path), known, host.policy).resolve(
         text,
         parsed,
@@ -611,22 +611,22 @@ pub(crate) fn resolve(
 /// The document that holds the signature a signature's example is in (spec §7.3): its components are named in the
 /// example as they are there, as if the example had imported them all, whatever it exports.
 #[derive(Clone, Debug)]
-pub(crate) struct Documented {
+pub(crate) struct SignatureHolder {
     /// Where the document comes from: a file of the root folder, or a pack's.
     pub(crate) origin: Origin,
     /// Where the example is: beside the document, so that its relative paths lead where the document's do.
     pub(crate) example: Origin,
     /// The document's text and parse as they are now, for the processed document, which the host's files may not
     /// have yet; `None` reads it from the host, as an import does.
-    pub(crate) current: Option<(String, Parsed)>,
+    pub(crate) current: Option<(String, ParseResult)>,
 }
 
-impl Documented {
+impl SignatureHolder {
     /// The document at `origin`, with the example numbered `number` beside it.
     pub(crate) fn beside(
         origin: Origin,
         number: usize,
-        current: Option<(String, Parsed)>,
+        current: Option<(String, ParseResult)>,
     ) -> Option<Self> {
         let file = origin.path().rsplit('/').next()?;
         let example = origin.join(&format!("./{file}#example-{number}")).ok()?;
@@ -641,12 +641,12 @@ impl Documented {
 /// [`resolve`], for an example of a signature, at its place beside `documented`, whose components are named in it as
 /// they are there.
 pub(crate) fn resolve_documenting(
-    (text, parsed): (String, Parsed),
+    (text, parsed): (String, ParseResult),
     store: Store,
     host: Host<'_>,
     known: &mut Parses,
-    documented: Documented,
-) -> Resolved {
+    documented: SignatureHolder,
+) -> Resolution {
     load::Loader::new(store, documented.example.clone(), known, host.policy)
         .documenting(documented)
         .resolve(text, parsed, host.ambient)

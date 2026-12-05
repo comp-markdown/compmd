@@ -59,7 +59,10 @@ fn links_to(heading: &Heading, asked: &RequestContext) -> Vec<Location> {
 
 /// The links across the project to `heading` of the document, each with its file: the document's own, then each
 /// indexed file's.
-pub(super) fn links_reaching(heading: &Heading, asked: &RequestContext) -> Vec<(PathBuf, DocumentLink)> {
+pub(super) fn links_reaching(
+    heading: &Heading,
+    asked: &RequestContext,
+) -> Vec<(PathBuf, DocumentLink)> {
     let mut files: Vec<(PathBuf, Vec<DocumentLink>)> =
         vec![(asked.path.to_path_buf(), links(asked))];
     if let Some(index) = asked.index {

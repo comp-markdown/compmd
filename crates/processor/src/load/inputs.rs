@@ -7,13 +7,13 @@ use crate::cel::{Program, Value, Values};
 use crate::context::RenderContext;
 use crate::diagnostic::{Code, Diagnostic, Stage};
 use crate::expanded::{Input, Inputs};
-use crate::resolve::Resolved;
+use crate::resolve::Resolution;
 use crate::settings::Settings;
 use crate::tree::{DeclaredType, DefaultValue, ParamValue, StringPart, TypeName};
 use serde_json::Value as Json;
 
 /// The inputs of the processed document, and the errors of their defaults (F024).
-pub(super) fn of(resolved: &Resolved, context: &RenderContext) -> (Inputs, Vec<Diagnostic>) {
+pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec<Diagnostic>) {
     let settings = &resolved.document(resolved.main).settings;
     let mut diagnostics = Vec::new();
     let inputs = settings

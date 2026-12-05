@@ -31,7 +31,7 @@ fn param_start(param: &Param) -> Location {
 
 /// A container open around a nested parent, as that parent sees it.
 #[derive(Clone)]
-pub(super) struct Outer {
+pub(super) struct OuterContainer {
     name: String,
     opener: Point,
     /// Whether it opened past the nesting limit (F038), so what is too deep inside it is reported with it.
@@ -39,10 +39,10 @@ pub(super) struct Outer {
 }
 
 /// Which containers of the outer parents a closer in a nested parent closed (F032).
-type Closed = HashSet<usize>;
+type ClosedOuterContainers = HashSet<usize>;
 
 /// A container being built.
-struct Open {
+struct OpenContainer {
     container: Container,
     opener: Point,
     /// Where each named slot's line is.
@@ -56,7 +56,7 @@ struct Open {
     too_deep: Option<String>,
 }
 
-impl Open {
+impl OpenContainer {
     fn content(&mut self) -> &mut Vec<Node> {
         match self.current {
             Some(slot) => &mut self.container.slots[slot].children,
@@ -76,11 +76,11 @@ enum Owner {
 /// What building one parent's children keeps track of.
 struct Scope<'o> {
     /// The containers open around this parent, outermost first.
-    outer: &'o [Outer],
+    outer: &'o [OuterContainer],
     /// The containers open in this parent, innermost last.
-    open: Vec<Open>,
+    open: Vec<OpenContainer>,
     out: Vec<Node>,
-    closed_outer: Closed,
+    closed_outer: ClosedOuterContainers,
     owner: Owner,
     /// The line the previous child ends on, when it is a paragraph (W108).
     paragraph_end: Option<usize>,
@@ -105,7 +105,7 @@ impl Scope<'_> {
         }
     }
 
-    fn close(&mut self, open: Open) {
+    fn close(&mut self, open: OpenContainer) {
         let mut container = open.container;
         let Some(opener) = open.too_deep else {
             container.auto_closed = container.close_position.is_none();
@@ -125,8 +125,8 @@ impl Scope<'_> {
     }
 
     /// The containers open around a parent nested in this one.
-    fn nested(&self) -> Vec<Outer> {
-        let own = self.open.iter().map(|open| Outer {
+    fn nested(&self) -> Vec<OuterContainer> {
+        let own = self.open.iter().map(|open| OuterContainer {
             name: open.container.name.clone(),
             opener: open.opener,
             too_deep: open.too_deep.is_some(),
@@ -185,14 +185,14 @@ impl Converter<'_, '_> {
         &mut self,
         nodes: Vec<mdast::Node>,
         end: Point,
-        outer: &[Outer],
+        outer: &[OuterContainer],
         mut marks: Option<&mut Marks>,
-    ) -> (Vec<Node>, Closed) {
+    ) -> (Vec<Node>, ClosedOuterContainers) {
         let mut scope = Scope {
             outer,
             open: Vec::new(),
             out: Vec::new(),
-            closed_outer: Closed::new(),
+            closed_outer: ClosedOuterContainers::new(),
             owner: Owner::Nobody,
             paragraph_end: None,
         };
@@ -269,7 +269,11 @@ impl Converter<'_, '_> {
 
     /// One block, with the containers in `outer` open around it; shown as its text, F038, when they and the blocks
     /// around it nest it too deep (spec §8.5).
-    fn block(&mut self, node: mdast::Node, outer: &[Outer]) -> (Option<Node>, Closed) {
+    fn block(
+        &mut self,
+        node: mdast::Node,
+        outer: &[OuterContainer],
+    ) -> (Option<Node>, ClosedOuterContainers) {
         if nesting::too_deep(&node, self.depth + outer.len()) {
             let range = node
                 .position()
@@ -281,7 +285,10 @@ impl Converter<'_, '_> {
                     self.too_deep(at);
                 }
             }
-            return (self.leaf_block(nesting::plain(node)), Closed::new());
+            return (
+                self.leaf_block(nesting::plain(node)),
+                ClosedOuterContainers::new(),
+            );
         }
         let nests = nesting::nests(&node);
         self.depth += usize::from(nests);
@@ -291,8 +298,12 @@ impl Converter<'_, '_> {
     }
 
     /// One block within the nesting limit, with the containers in `outer` open around it.
-    fn nested_block(&mut self, node: mdast::Node, outer: &[Outer]) -> (Option<Node>, Closed) {
-        let mut closed = Closed::new();
+    fn nested_block(
+        &mut self,
+        node: mdast::Node,
+        outer: &[OuterContainer],
+    ) -> (Option<Node>, ClosedOuterContainers) {
+        let mut closed = ClosedOuterContainers::new();
         let mut children =
             |this: &mut Self, nodes: Vec<mdast::Node>, position: Option<Position>| {
                 let end = position.map_or(super::START, |position| position.end);

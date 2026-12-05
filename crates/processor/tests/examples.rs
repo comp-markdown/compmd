@@ -27,12 +27,12 @@ fn process(text: &str, options: &Options) -> Processor<compmd::processor::Expand
 }
 
 /// The host's files, recording each path read.
-struct Counting {
+struct ReadRecordingFiles {
     files: HashMap<String, String>,
     read: std::cell::RefCell<Vec<String>>,
 }
 
-impl compmd::host::Files for Counting {
+impl compmd::host::Files for ReadRecordingFiles {
     fn file(&self, path: &str) -> Option<String> {
         self.read.borrow_mut().push(path.to_string());
         self.files.get(path).cloned()
@@ -48,7 +48,7 @@ fn an_edit_resolves_again_only_the_examples_it_changed() {
         )
     };
     let text = format!("Intro.\n\n{}\n{}\nLast.\n", example(1), example(2));
-    let files = Rc::new(Counting {
+    let files = Rc::new(ReadRecordingFiles {
         files: HashMap::from([("card.comp.md".to_string(), card.to_string())]),
         read: std::cell::RefCell::default(),
     });

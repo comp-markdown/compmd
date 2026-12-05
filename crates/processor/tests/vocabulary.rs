@@ -4,7 +4,7 @@
 
 use compmd::ParseOptions;
 use compmd::tree::Node;
-use compmd::values::{Known, vocabulary};
+use compmd::values::{KnownParam, vocabulary};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -35,7 +35,7 @@ fn naming<'t>(text: &'t str, param: &str) -> Vec<&'t str> {
 
 /// What is wrong with how `text` (the file `file`) writes `param`: it isn't named, or no line naming it lists every
 /// token it takes.
-fn missing(text: &str, file: &str, param: &Known) -> Option<String> {
+fn missing(text: &str, file: &str, param: &KnownParam) -> Option<String> {
     let lines = naming(text, &param.name);
     if lines.is_empty() {
         return Some(format!("{file} doesn't name `{}`", param.name));

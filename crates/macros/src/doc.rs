@@ -16,14 +16,14 @@ pub(crate) struct Doc {
 #[derive(Debug)]
 pub(crate) struct Example {
     expression: String,
-    given: Vec<(String, Given)>,
+    given: Vec<(String, VariableValue)>,
     /// What it gives, as JSON.
     result: String,
 }
 
 /// A variable's value: JSON, or the name of a constant that holds it.
 #[derive(Debug, PartialEq, Eq)]
-enum Given {
+enum VariableValue {
     Json(String),
     Constant(String),
 }
@@ -98,7 +98,7 @@ fn examples(lines: &[String]) -> Result<Vec<Example>, String> {
             let (name, value) = binding
                 .split_once(" = ")
                 .ok_or_else(|| format!("has `{line}`, which isn't `let name = value`"))?;
-            given.push((name.to_string(), Given::of(value)));
+            given.push((name.to_string(), VariableValue::of(value)));
             continue;
         }
         let (expression, result) = line
@@ -117,7 +117,7 @@ fn examples(lines: &[String]) -> Result<Vec<Example>, String> {
     }
 }
 
-impl Given {
+impl VariableValue {
     /// A value as written: a constant's name is in upper case, which no JSON value is.
     fn of(value: &str) -> Self {
         let constant = value.starts_with(|c: char| c.is_ascii_uppercase())
@@ -138,8 +138,8 @@ impl Example {
         let expression = &self.expression;
         let result = &self.result;
         let given = self.given.iter().map(|(name, value)| match value {
-            Given::Json(json) => quote!((#name, #json)),
-            Given::Constant(constant) => {
+            VariableValue::Json(json) => quote!((#name, #json)),
+            VariableValue::Constant(constant) => {
                 let constant = Ident::new(constant, Span::call_site());
                 quote!((#name, #constant))
             }

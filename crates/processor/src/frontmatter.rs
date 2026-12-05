@@ -1,10 +1,10 @@
 //! What a document's frontmatter gives a render (spec §2.1, §6, §8.6, §8.7), for a tool that shows it: the author's
 //! own fields (`md.doc`), the settings under `md`, each data import with what was loaded for it, and the inputs with
-//! their values; and the frontmatter as written, for a tool that rewrites it ([`Written`]).
+//! their values; and the frontmatter as written, for a tool that rewrites it ([`WrittenFrontmatter`]).
 
 mod written;
 
-pub use written::{Syntax, Written};
+pub use written::{Syntax, WrittenFrontmatter};
 
 /// The keys under `md`, in the order spec §2.1 lists them.
 ///
@@ -19,7 +19,7 @@ pub fn md_keys() -> impl Iterator<Item = &'static str> {
 
 use crate::expanded::Inputs;
 use crate::load;
-use crate::resolve::{DocumentId, Resolved};
+use crate::resolve::{DocumentId, Resolution};
 use crate::settings::{Names, Settings};
 use crate::tree::DeclaredType;
 use serde::Serialize;
@@ -85,7 +85,7 @@ pub struct DataImport {
 }
 
 /// The frontmatter of the document `id` as `loaded` gives it.
-pub(crate) fn of(resolved: &Resolved, id: DocumentId, loaded: &load::Loaded) -> Frontmatter {
+pub(crate) fn of(resolved: &Resolution, id: DocumentId, loaded: &load::LoadedData) -> Frontmatter {
     let Settings {
         doc,
         imports,

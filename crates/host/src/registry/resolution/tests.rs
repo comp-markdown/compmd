@@ -10,7 +10,7 @@ use crate::registry::integrity::integrity_of;
 use crate::registry::step::KeptVersions;
 use crate::registry::tar::tests::tarball;
 use crate::registry::{
-    DEFAULT_MAX_PACK_SIZE, Denied, answered_versions, metadata_url, off_origin, versions_of,
+    DEFAULT_MAX_PACK_SIZE, DeniedPack, answered_versions, metadata_url, off_origin, versions_of,
 };
 
 mod fixtures;
@@ -21,8 +21,8 @@ fn name(text: &str) -> PackName {
     text.parse().expect("a pack's name")
 }
 
-fn import(pack: &str, range: &str) -> Needed {
-    Needed {
+fn import(pack: &str, range: &str) -> MissingPack {
+    MissingPack {
         pack: name(pack),
         range: range.into(),
         integrity: None,
@@ -34,17 +34,17 @@ fn import(pack: &str, range: &str) -> Needed {
 type ReleaseFiles<'a> = (&'a str, &'a str, &'a [(&'a str, &'a [u8])]);
 
 /// What an npm registry answers a request with: its status and body, or no answer, with why.
-type Served = Result<(u16, String), String>;
+type RegistryAnswer = Result<(u16, String), String>;
 
 /// A host whose registry speaks npm's protocol, as a Rust host's does: what the request imports, the registry's
 /// metadata and tarballs, the cache, and what it did.
 #[derive(Default)]
 struct Host {
-    imports: Vec<Needed>,
+    imports: Vec<MissingPack>,
     /// What a pack's release brings in turn, once added: its library packs.
-    brings: BTreeMap<String, Vec<Needed>>,
+    brings: BTreeMap<String, Vec<MissingPack>>,
     /// The registry's answers to metadata requests, by URL.
-    metadata: BTreeMap<String, Served>,
+    metadata: BTreeMap<String, RegistryAnswer>,
     tarballs: BTreeMap<String, Answer>,
     kept_versions: BTreeMap<String, KeptVersions>,
     kept_files: BTreeMap<String, Files>,
@@ -182,7 +182,7 @@ impl Host {
     }
 
     /// Resolves with `options`, as a host drives it.
-    fn resolve(&mut self, options: Options) -> Resolved {
+    fn resolve(&mut self, options: Options) -> ResolvedPacks {
         let mut resolution = Resolution::new(options);
         loop {
             match resolution.next_steps() {
@@ -409,7 +409,7 @@ fn the_policy_holds_before_any_download() {
         metadata["versions"]["1.0.0"]["dist"]["integrity"] = json!("sha1-abc");
     });
     let mut options = npm();
-    options.deny.push(Denied {
+    options.deny.push(DeniedPack {
         pack: name("@kit/old"),
         version: Some("<2".into()),
     });
@@ -520,7 +520,7 @@ fn a_tarball_past_the_cap_or_unreadable_is_a_problem() {
 #[test]
 fn a_pinned_integrity_is_checked_and_a_kept_pinned_release_needs_no_registry() {
     let mut host = Host::default().with_releases(&[("@kit/mermaid", "1.2.0", MERMAID)]);
-    let pinned = Needed {
+    let pinned = MissingPack {
         integrity: Some("sha512-other".parse().expect("an integrity")),
         ..import("@kit/mermaid", "1.2.0")
     };
@@ -554,7 +554,7 @@ fn a_pinned_integrity_is_checked_and_a_kept_pinned_release_needs_no_registry() {
 
 #[test]
 fn a_library_resolves_to_the_version_every_range_matches_and_a_release_is_fetched_once() {
-    let library = |range: &str| Needed {
+    let library = |range: &str| MissingPack {
         library: true,
         ..import("@kit/d3", range)
     };
@@ -658,7 +658,7 @@ fn steps_and_answers_are_json_a_host_in_javascript_passes() {
     assert_eq!(
         missing,
         Answer::Missing {
-            packs: vec![Needed {
+            packs: vec![MissingPack {
                 library: true,
                 ..import("@kit/d3", "^7")
             }]

@@ -73,30 +73,30 @@ impl Libraries {
 }
 
 /// A library a pack or library can't have (W121): where it is reported, who names it, and what is missing.
-pub(super) struct Unmet {
+pub(super) struct UnmetLibrary {
     pub(super) at: (DocumentId, Location),
     pub(super) asker: ReleaseId,
     pub(super) missing: String,
 }
 
 /// What choosing gave: the libraries, those that can't be had, and those to fetch.
-pub(super) struct Chosen {
+pub(super) struct LibraryChoice {
     pub(super) libraries: Libraries,
-    pub(super) unmet: Vec<Unmet>,
+    pub(super) unmet: Vec<UnmetLibrary>,
     /// Each once, in the order they are asked for.
     pub(super) needed: IndexSet<NeededPack>,
 }
 
 /// Why an ask has no library.
 #[derive(Clone, Debug)]
-enum Unhad {
+enum LibraryGap {
     /// No release matches its range: the host may fetch one.
     Absent,
     /// What the message says after the library and its range.
     Why(String),
 }
 
-type Outcome = Result<Place, Unhad>;
+type Outcome = Result<Place, LibraryGap>;
 
 /// Chooses a version of each library the packs' `asks` name, in the order they were loaded, from the releases in
 /// `store`, under `policy`; then those the chosen libraries name, until none is new.
@@ -105,7 +105,7 @@ pub(super) fn choose(
     policy: &Policy,
     ambient: &[PackName],
     asks: &[Ask],
-) -> Chosen {
+) -> LibraryChoice {
     let chooser = Chooser {
         store,
         policy,
@@ -137,7 +137,7 @@ struct Chooser<'s, 'h> {
 impl Chooser<'_, '_> {
     /// Each ask's library, as one round chooses it: each library's asks together.
     fn round(&self, asks: &[Ask]) -> Vec<Outcome> {
-        let mut outcomes = vec![Err(Unhad::Absent); asks.len()];
+        let mut outcomes = vec![Err(LibraryGap::Absent); asks.len()];
         let names: IndexSet<&PackName> = asks.iter().map(|ask| &ask.library).collect();
         for name in names {
             let indices: Vec<usize> = (0..asks.len())
@@ -162,7 +162,10 @@ impl Chooser<'_, '_> {
                 .map(|why| format!("but {why}"))
         };
         if let Some(why) = refusal {
-            return asks.iter().map(|_| Err(Unhad::Why(why.clone()))).collect();
+            return asks
+                .iter()
+                .map(|_| Err(LibraryGap::Why(why.clone())))
+                .collect();
         }
         let releases = self.store.releases(name);
         let newest = |ranges: &[&VersionReq]| {
@@ -184,8 +187,8 @@ impl Chooser<'_, '_> {
         asks.iter()
             .zip(own)
             .map(|(ask, release)| match (release, single) {
-                (None, _) => Err(Unhad::Absent),
-                (Some(_), Some((first, decided))) if !ask.range.matches(&decided.version) => Err(Unhad::Why(format!(
+                (None, _) => Err(LibraryGap::Absent),
+                (Some(_), Some((first, decided))) if !ask.range.matches(&decided.version) => Err(LibraryGap::Why(format!(
                     "which can't have two copies in one sandbox, and this document has {}, for `{}`",
                     decided.version, first.written
                 ))),
@@ -200,17 +203,17 @@ impl Chooser<'_, '_> {
         let version = &release.version;
         let id = ReleaseId::new(name.clone(), version.clone());
         if let Some(why) = self.policy.denial(name, version) {
-            return Err(Unhad::Why(format!("but {why}")));
+            return Err(LibraryGap::Why(format!("but {why}")));
         }
         if let Some(why) = &release.broken {
-            return Err(Unhad::Why(format!("but `{id}`: {why}")));
+            return Err(LibraryGap::Why(format!("but `{id}`: {why}")));
         }
         let Some(path) = self.library_path(&id) else {
-            return Err(Unhad::Why(format!("but `{id}` isn't a library pack")));
+            return Err(LibraryGap::Why(format!("but `{id}` isn't a library pack")));
         };
         let module = Place::new(id, path);
         if self.store.read(&Origin::Pack(module.clone())).is_none() {
-            return Err(Unhad::Why(format!(
+            return Err(LibraryGap::Why(format!(
                 "but `{}` doesn't have its module `{}`",
                 module.release, module.path
             )));
@@ -273,7 +276,7 @@ impl Chooser<'_, '_> {
 
     /// What the last round chose: each ask's library, or why it has none; with the runtimes and libraries the host
     /// provides that a chosen library needs, and libraries that name each other, as W121.
-    fn chosen(&self, asks: &[Ask], outcomes: &[Outcome]) -> Chosen {
+    fn chosen(&self, asks: &[Ask], outcomes: &[Outcome]) -> LibraryChoice {
         let mut libraries: HashMap<ReleaseId, BTreeMap<String, Place>> = HashMap::new();
         let mut unmet = Vec::new();
         let mut needed: IndexSet<NeededPack> = IndexSet::new();
@@ -286,7 +289,7 @@ impl Chooser<'_, '_> {
                         .insert(ask.library.to_string(), place.clone());
                     continue;
                 }
-                Err(Unhad::Absent) => {
+                Err(LibraryGap::Absent) => {
                     needed.insert(NeededPack {
                         pack: ask.library.clone(),
                         range: ask.written.clone(),
@@ -295,9 +298,9 @@ impl Chooser<'_, '_> {
                     });
                     "which this host couldn't get"
                 }
-                Err(Unhad::Why(why)) => why,
+                Err(LibraryGap::Why(why)) => why,
             };
-            unmet.push(Unmet {
+            unmet.push(UnmetLibrary {
                 at: ask.at,
                 asker: ask.asker.clone(),
                 missing: format!("`{}` `{}`, {why}", ask.library, ask.written),
@@ -315,7 +318,7 @@ impl Chooser<'_, '_> {
                 .map(|name| format!("`{name}`"))
                 .collect::<Vec<_>>()
                 .join(" → ");
-            unmet.push(Unmet {
+            unmet.push(UnmetLibrary {
                 at: ask.at,
                 asker,
                 missing: format!(
@@ -333,7 +336,7 @@ impl Chooser<'_, '_> {
                     .flatten()
                     .and_then(|range| self.policy.unmet(&need, &range));
                 if let Some(missing) = missing {
-                    unmet.push(Unmet {
+                    unmet.push(UnmetLibrary {
                         at,
                         asker: named.clone(),
                         missing,
@@ -341,7 +344,7 @@ impl Chooser<'_, '_> {
                 }
             }
         }
-        Chosen {
+        LibraryChoice {
             libraries: Libraries(libraries),
             unmet,
             needed,

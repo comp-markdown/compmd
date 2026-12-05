@@ -10,7 +10,7 @@ pub const DEFAULT_MAX_PACK_SIZE: u64 = 10_000_000;
 
 /// A pack the host's policy denies, all versions or those in `version`, as its configuration's `deny` writes it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Denied {
+pub struct DeniedPack {
     /// The pack.
     pub pack: PackName,
     /// The range denied, read as an import's is; all versions when absent.
@@ -29,7 +29,7 @@ pub struct Options {
     pub max_pack_size: u64,
     /// The packs the host's policy denies: a denied version is downloaded for nothing, so it never is.
     #[serde(default)]
-    pub deny: Vec<Denied>,
+    pub deny: Vec<DeniedPack>,
 }
 
 /// The size cap when the host sets none.

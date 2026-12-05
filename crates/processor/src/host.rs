@@ -2,7 +2,7 @@
 //! and the time zones through these traits, each on its own, so a stage takes only the ones it uses and a host can
 //! reuse an implementation, such as a pack store or a time zone database, in another host. `()` implements each as
 //! "none", and maps implement the data traits for what a host holds in memory: `HashMap<String, String>` for files,
-//! `HashMap<String, Vec<LoadedRelease>>` for packs, `HashMap<String, Fetched>` for remote data by URL and
+//! `HashMap<String, Vec<LoadedRelease>>` for packs, `HashMap<String, RemoteResponse>` for remote data by URL and
 //! `HashMap<String, Json>` for host data by source. A host's object types ([`ObjectTypes`]) and its objects
 //! ([`Objects`]) are its graph of linked records (spec §8.6).
 //!
@@ -100,7 +100,7 @@ impl KnownPack {
 pub trait Fetch {
     /// What the host fetched for `url`, or `None` when it couldn't. Only `https:` URLs of origins the host allows
     /// reach this; the host fetches without credentials, and decides how long a copy is kept (`cache`).
-    fn fetch(&self, url: &str) -> Option<Fetched>;
+    fn fetch(&self, url: &str) -> Option<RemoteResponse>;
 
     /// Whether the host is still getting `url` (spec §8.6): when it can't give it yet, the import loads its
     /// `fallback` or `null`, without F026. None is, by default.
@@ -163,7 +163,7 @@ pub struct LoadedRelease {
 /// What a render needs that the host hasn't given, for it to get before it processes or loads: each once, in the
 /// order they are first written.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct Needed {
+pub struct MissingResources {
     /// The `https:` URLs [`Fetch`] will be asked for, their values filled in.
     pub remote: Vec<String>,
     /// The sources [`Data`] will be asked for, without `host:`.
@@ -182,7 +182,7 @@ pub struct Needed {
 /// What a render treated as pending (spec §6.4, §8.6): of what it needed, what the host said it was still getting,
 /// for a host's UI ("loading 1 pack"). Each once, in the order they are first written.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct Pending {
+pub struct PendingResources {
     /// The packs.
     pub packs: Vec<PackName>,
     /// The `https:` URLs, their values filled in.
@@ -221,14 +221,14 @@ pub struct NeededPack {
 }
 
 /// The newest of the versions a range takes, as the processor reads an import's: a host that fetches the packs
-/// [`Needed`] lists picks a version with this, so the processor takes the release it was given. It is `compmd-pack`'s,
+/// [`MissingResources`] lists picks a version with this, so the processor takes the release it was given. It is `compmd-pack`'s,
 /// which hosts that don't link the processor have too.
 pub use compmd_pack::newest_matching;
 
 /// What a remote source gave.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Fetched {
+pub struct RemoteResponse {
     /// The body, as text.
     pub text: String,
     /// The `Content-Type` header, which decides the format; without one, the URL's extension does.
@@ -307,14 +307,14 @@ impl<S: BuildHasher> Packs for HashMap<String, Vec<LoadedRelease>, S> {
 
 /// No remote data: every URL fails, so data imports from URLs load their fallback.
 impl Fetch for () {
-    fn fetch(&self, _url: &str) -> Option<Fetched> {
+    fn fetch(&self, _url: &str) -> Option<RemoteResponse> {
         None
     }
 }
 
 /// Remote data fetched beforehand, by URL.
-impl<S: BuildHasher> Fetch for HashMap<String, Fetched, S> {
-    fn fetch(&self, url: &str) -> Option<Fetched> {
+impl<S: BuildHasher> Fetch for HashMap<String, RemoteResponse, S> {
+    fn fetch(&self, url: &str) -> Option<RemoteResponse> {
         self.get(url).cloned()
     }
 }
@@ -361,7 +361,7 @@ impl<T: Packs + ?Sized> Packs for Rc<T> {
 
 /// Remote data a host shares with the processor.
 impl<T: Fetch + ?Sized> Fetch for Rc<T> {
-    fn fetch(&self, url: &str) -> Option<Fetched> {
+    fn fetch(&self, url: &str) -> Option<RemoteResponse> {
         (**self).fetch(url)
     }
 
@@ -395,7 +395,7 @@ impl<T: Data + ?Sized> Data for Rc<T> {
 /// let packs = WithPending { held: (), pending: HashSet::from(["@kit/mermaid".to_string()]) };
 /// assert!(packs.pending(&"@kit/mermaid".parse()?));
 /// assert!(!packs.pending(&"@kit/charts".parse()?));
-/// # Ok::<(), compmd::pack::Invalid>(())
+/// # Ok::<(), compmd::pack::InvalidInput>(())
 /// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WithPending<T> {
@@ -424,7 +424,7 @@ impl<T: Packs> Packs for WithPending<T> {
 }
 
 impl<T: Fetch> Fetch for WithPending<T> {
-    fn fetch(&self, url: &str) -> Option<Fetched> {
+    fn fetch(&self, url: &str) -> Option<RemoteResponse> {
         self.held.fetch(url)
     }
 
@@ -549,7 +549,7 @@ mod tests {
 
     #[test]
     fn data_in_memory_is_served_by_url_and_source() {
-        let fetched = Fetched {
+        let fetched = RemoteResponse {
             text: "{}".to_string(),
             content_type: Some("application/json".to_string()),
         };

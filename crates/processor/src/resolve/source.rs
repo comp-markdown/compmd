@@ -43,7 +43,7 @@ pub(crate) enum Unloadable {
     #[error("`@compmd/core` is built into every processor, and it is never imported")]
     Core,
     #[error("{0}")]
-    Name(compmd_pack::Invalid),
+    Name(compmd_pack::InvalidInput),
     #[error("`{0}` isn't a version or a version range")]
     Version(String),
     #[error(

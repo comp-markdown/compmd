@@ -5,7 +5,7 @@ use super::{Expanded, Processor, Splice, back};
 use crate::context::RenderContext;
 use crate::diagnostic::Location;
 use crate::expanded;
-use crate::host::{CacheKey, Data, Fetch, Needed, Pending};
+use crate::host::{CacheKey, Data, Fetch, MissingResources, PendingResources};
 use crate::resolve::{HostComponent, Origin};
 use crate::{load, tree};
 use compmd_pack::ReleaseId;
@@ -183,7 +183,7 @@ impl Processor<Expanded> {
     /// assert_eq!((defined.file, defined.range.map(|range| range.start.line)), (None, Some(1)));
     /// ```
     #[must_use]
-    pub fn definition_at(&self, offset: usize) -> Option<crate::hints::Defined> {
+    pub fn definition_at(&self, offset: usize) -> Option<crate::hints::DefinitionSite> {
         if self.is_plain_markdown() {
             return None;
         }
@@ -476,8 +476,8 @@ impl Processor<Expanded> {
     /// assert_eq!(json["children"][0]["type"], "componentPending");
     /// ```
     #[must_use]
-    pub fn pending(&self) -> Pending {
-        let mut pending = Pending {
+    pub fn pending(&self) -> PendingResources {
+        let mut pending = PendingResources {
             packs: self.state.validated.resolved.pending.clone(),
             ..self.state.data.pending.clone()
         };
@@ -669,7 +669,7 @@ impl Processor<Expanded> {
     /// frontmatter, a host that fetches ahead fetches what it hasn't yet and calls
     /// [`reload`](Processor#method.reload-1); a pack it gets needs the document processed again with it.
     #[must_use]
-    pub fn sources(&self) -> Needed {
+    pub fn sources(&self) -> MissingResources {
         let validated = &self.state.validated;
         let mut needed = load::sources(
             &validated.resolved,

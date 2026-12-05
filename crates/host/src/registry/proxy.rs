@@ -56,19 +56,22 @@ fn decoded(path: &str) -> Option<String> {
 }
 
 /// What a request under the proxy's base asks for.
-enum Asked {
+enum ProxyRequest {
     Metadata(PackName),
     Tarball(PackName, String),
 }
 
 /// What `path`, under the proxy's base, asks for: `<name>`, or `-/tarball/<name>/<version>`.
-fn asked(path: &str) -> Option<Asked> {
+fn asked(path: &str) -> Option<ProxyRequest> {
     let path = decoded(path)?;
     let Some(tarball) = path.strip_prefix(TARBALL) else {
-        return path.parse().ok().map(Asked::Metadata);
+        return path.parse().ok().map(ProxyRequest::Metadata);
     };
     let (name, version) = tarball.rsplit_once('/')?;
-    Some(Asked::Tarball(name.parse().ok()?, version.to_owned()))
+    Some(ProxyRequest::Tarball(
+        name.parse().ok()?,
+        version.to_owned(),
+    ))
 }
 
 impl Proxy {
@@ -88,14 +91,14 @@ impl Proxy {
             return not_found();
         };
         let pack = match &asked {
-            Asked::Metadata(pack) | Asked::Tarball(pack, _) => pack,
+            ProxyRequest::Metadata(pack) | ProxyRequest::Tarball(pack, _) => pack,
         };
         let Some(registry) = self.options.registry_of(pack) else {
             return not_found();
         };
         let answered = match &asked {
-            Asked::Metadata(pack) => self.metadata(registry, pack, base),
-            Asked::Tarball(pack, version) => self.tarball(registry, pack, version),
+            ProxyRequest::Metadata(pack) => self.metadata(registry, pack, base),
+            ProxyRequest::Tarball(pack, version) => self.tarball(registry, pack, version),
         };
         answered.unwrap_or_else(|| text(StatusCode::BAD_GATEWAY, "Bad gateway"))
     }

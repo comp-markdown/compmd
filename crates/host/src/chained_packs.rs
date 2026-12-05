@@ -87,9 +87,9 @@ mod tests {
     }
 
     /// A source still getting `@kit/late`.
-    struct Getting;
+    struct GettingSource;
 
-    impl Packs for Getting {
+    impl Packs for GettingSource {
         fn releases(&self, _pack: &PackName) -> Vec<Release> {
             Vec::new()
         }
@@ -109,7 +109,7 @@ mod tests {
             source("@kit/notes", "1.0.0", "# Folder"),
             source("@kit/notes", "2.0.0", "# Installed"),
             source("@kit/mermaid", "1.0.0", "# Mermaid"),
-            Box::new(Getting),
+            Box::new(GettingSource),
         ]);
         let name = |text: &str| text.parse::<PackName>().expect("a name");
         let place = |text: &str| text.parse::<Place>().expect("a place");

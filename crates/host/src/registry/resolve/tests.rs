@@ -58,10 +58,10 @@ fn client() -> Client {
 /// The host's answer to what is missing: `packs` first, then nothing, as a request that imports only them.
 fn only(
     packs: &[(&str, &str)],
-) -> impl FnMut(Vec<(PackName, Release)>, BTreeMap<PackName, String>) -> Vec<Needed> {
-    let mut first: Vec<Needed> = packs
+) -> impl FnMut(Vec<(PackName, Release)>, BTreeMap<PackName, String>) -> Vec<MissingPack> {
+    let mut first: Vec<MissingPack> = packs
         .iter()
-        .map(|(name, range)| Needed {
+        .map(|(name, range)| MissingPack {
             pack: pack(name),
             range: (*range).to_owned(),
             integrity: None,

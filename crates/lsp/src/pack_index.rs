@@ -87,7 +87,11 @@ fn file(
 /// The components the index at `root` lists: each listed pack's newest version's, from its entry; not the built-ins',
 /// which the processor has. Read with `client`, or from `cache` alone without one (the `compmd.packs.network`
 /// setting off): `packs.json` when it is older than [`FRESH`], an entry once.
-pub(crate) fn indexed(root: &str, client: Option<&IndexClient>, cache: &IndexCache) -> IndexContents {
+pub(crate) fn indexed(
+    root: &str,
+    client: Option<&IndexClient>,
+    cache: &IndexCache,
+) -> IndexContents {
     let mut indexed = IndexContents::default();
     let (lists, why) = file((root, "packs.json"), FRESH, client, cache);
     indexed.unread.extend(why);

@@ -6,12 +6,12 @@
 
 use super::names::{Binding, Renderer};
 use super::uses::{code_blocks, invocations};
-use super::{Body, ComponentId, DocumentId, Resolved};
+use super::{Body, ComponentId, DocumentId, Resolution};
 use crate::tree::Node;
 use std::collections::HashSet;
 
 /// Every component the processed document reaches.
-pub(super) fn reached(resolved: &Resolved) -> HashSet<ComponentId> {
+pub(super) fn reached(resolved: &Resolution) -> HashSet<ComponentId> {
     let mut found = HashSet::new();
     let body: Vec<&Node> = resolved
         .document(resolved.main)
@@ -39,7 +39,7 @@ pub(super) fn reached(resolved: &Resolved) -> HashSet<ComponentId> {
 }
 
 /// The components `nodes`, in the document `id`, invoke or render a code block with.
-fn callees(resolved: &Resolved, id: DocumentId, nodes: &[Node]) -> Vec<ComponentId> {
+fn callees(resolved: &Resolution, id: DocumentId, nodes: &[Node]) -> Vec<ComponentId> {
     let document = resolved.document(id);
     let component = |name: &str| match document.names.get(name) {
         Some(Binding::Component(callee, _)) => Some(*callee),

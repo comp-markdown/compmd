@@ -6,7 +6,7 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 
 use crate::file_path::FilePath;
-use crate::invalid::Invalid;
+use crate::invalid::InvalidInput;
 use crate::release::ReleaseId;
 
 /// A file of a pack, by its place. In JSON it is `{"pack": …, "version": …, "path": …}`.
@@ -57,11 +57,11 @@ impl fmt::Display for Place {
 }
 
 impl FromStr for Place {
-    type Err = Invalid;
+    type Err = InvalidInput;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let parts: Vec<&str> = text.split('/').collect();
-        Self::from_parts(&parts).ok_or_else(|| Invalid::Path(text.to_owned()))
+        Self::from_parts(&parts).ok_or_else(|| InvalidInput::Path(text.to_owned()))
     }
 }
 
@@ -112,7 +112,7 @@ mod tests {
         ] {
             assert_eq!(
                 text.parse::<Place>(),
-                Err(Invalid::Path(text.to_owned())),
+                Err(InvalidInput::Path(text.to_owned())),
                 "{text}"
             );
         }

@@ -114,7 +114,7 @@ fn each_source_is_needed_once_at_its_first_place() {
     );
     assert_eq!(
         rendered.sources,
-        Needed {
+        MissingResources {
             remote: vec![
                 "https://api.example.com/b.json".into(),
                 "https://api.example.com/a.json".into(),
@@ -173,7 +173,7 @@ fn data_comes_from_packs_urls_and_hosts() {
     );
     assert_eq!(
         rendered.sources,
-        Needed {
+        MissingResources {
             remote: vec![
                 "https://api.example.com/s?r=eu".into(),
                 "https://api.example.com/plain".into(),

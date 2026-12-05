@@ -23,7 +23,7 @@ pub(super) enum Format {
 
 /// A source's data, with where each of its records is when the format tells, and the records already dropped.
 #[derive(Debug, Default)]
-pub(super) struct Parsed {
+pub(super) struct SourceRecords {
     pub(super) value: Value,
     /// The file, and where each record of a list starts in it.
     pub(super) records: Option<(String, Vec<Location>)>,
@@ -33,7 +33,7 @@ pub(super) struct Parsed {
     pub(super) text: bool,
 }
 
-impl Parsed {
+impl SourceRecords {
     /// Data given as a value, with no file behind it.
     pub(super) fn value(value: Value) -> Self {
         Self {
@@ -73,16 +73,16 @@ impl Format {
     }
 
     /// Reads `text`, the file `name`.
-    pub(super) fn parse(self, name: &str, text: &str) -> Result<Parsed, Failure> {
+    pub(super) fn parse(self, name: &str, text: &str) -> Result<SourceRecords, Failure> {
         match self {
             Self::Json => serde_json::from_str(text)
-                .map(Parsed::value)
+                .map(SourceRecords::value)
                 .map_err(|error| {
                     let at = Location::new(error.line(), error.column());
                     Failure::inside(format!("`{name}` isn't JSON: {error}"), name, at)
                 }),
             Self::Yaml => {
-                let document = yaml::parse(text).map_err(|yaml::Refused(mark, why)| {
+                let document = yaml::parse(text).map_err(|yaml::YamlRefusal(mark, why)| {
                     let at = Location::new(mark.line, mark.column + 1);
                     Failure::inside(format!("`{name}` isn't YAML 1.2 core: {why}"), name, at)
                 })?;
@@ -97,16 +97,16 @@ impl Format {
                         Location::new(line, 1)
                     })
                     .collect();
-                Ok(Parsed {
+                Ok(SourceRecords {
                     value: document.value,
                     records: Some((name.to_string(), records)),
-                    ..Parsed::default()
+                    ..SourceRecords::default()
                 })
             }
             Self::Delimited(delimiter) => table(name, text, delimiter),
             Self::Compmd => {
                 let parsed = parse(text, &ParseOptions::default());
-                Ok(Parsed::value(Value::Object(parsed.settings.doc)))
+                Ok(SourceRecords::value(Value::Object(parsed.settings.doc)))
             }
         }
     }
@@ -114,7 +114,7 @@ impl Format {
 
 /// CSV (RFC 4180) as a list of records keyed by the header row, every value a string. No header, or one with an
 /// empty or repeated name, is F026; a record with more or fewer cells than the header is dropped (F027).
-fn table(name: &str, text: &str, delimiter: u8) -> Result<Parsed, Failure> {
+fn table(name: &str, text: &str, delimiter: u8) -> Result<SourceRecords, Failure> {
     let at = |line: usize| Some((name.to_string(), Location::new(line, 1)));
     let mut reader = ReaderBuilder::new()
         .delimiter(delimiter)
@@ -137,9 +137,9 @@ fn table(name: &str, text: &str, delimiter: u8) -> Result<Parsed, Failure> {
             Location::new(1, 1),
         ));
     }
-    let mut parsed = Parsed {
+    let mut parsed = SourceRecords {
         text: true,
-        ..Parsed::default()
+        ..SourceRecords::default()
     };
     let mut records = Vec::new();
     let mut lines = Vec::new();

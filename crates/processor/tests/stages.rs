@@ -36,10 +36,10 @@ impl With for Packs {
     }
 }
 
-type Found = Vec<(String, usize, usize, Option<String>)>;
+type StageFindings = Vec<(String, usize, usize, Option<String>)>;
 
 /// Resolves and validates `input.comp.md` among `files`, with `packs` and the `ambient` packs.
-fn run(files: &[(&str, &str)], packs: &Packs, ambient: &[&str]) -> Found {
+fn run(files: &[(&str, &str)], packs: &Packs, ambient: &[&str]) -> StageFindings {
     let files: HashMap<String, String> = files
         .iter()
         .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
@@ -56,7 +56,7 @@ fn run(files: &[(&str, &str)], packs: &Packs, ambient: &[&str]) -> Found {
         .parse(&ParseOptions::default())
         .resolve(files, packs.clone(), &ambient)
         .validate(&[]);
-    let mut found: Found = validated
+    let mut found: StageFindings = validated
         .diagnostics()
         .iter()
         .map(|d| {

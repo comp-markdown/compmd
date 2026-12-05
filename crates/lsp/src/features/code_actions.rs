@@ -106,7 +106,10 @@ fn asked_for(action: &CodeAction, only: &[CodeActionKind]) -> bool {
 
 /// The diagnostics of the document itself (not of one it imports) that meet `range`: their own range, or the text
 /// their fix replaces, which a diagnostic at a point (a name's start) is about.
-fn diagnostics_at<'a>(range: Range, asked: &'a RequestContext) -> impl Iterator<Item = &'a Diagnostic> + 'a {
+fn diagnostics_at<'a>(
+    range: Range,
+    asked: &'a RequestContext,
+) -> impl Iterator<Item = &'a Diagnostic> + 'a {
     let meets = move |at: &compmd::diagnostic::Range| {
         let at = asked.encoding.range(asked.text, at);
         at.start <= range.end && range.start <= at.end
@@ -122,7 +125,12 @@ fn diagnostics_at<'a>(range: Range, asked: &'a RequestContext) -> impl Iterator<
 }
 
 /// A quick fix titled `title`, fixing `diagnostic` with `edit`.
-fn quick_fix(title: String, diagnostic: &Diagnostic, edit: TextEdit, asked: &RequestContext) -> CodeAction {
+fn quick_fix(
+    title: String,
+    diagnostic: &Diagnostic,
+    edit: TextEdit,
+    asked: &RequestContext,
+) -> CodeAction {
     CodeAction {
         title,
         kind: Some(CodeActionKind::QUICKFIX),

@@ -92,7 +92,7 @@ fn documents() -> Vec<(String, String)> {
 }
 
 /// The units of `parsed`, each with its text from `text`.
-fn units_of(parsed: &Parsed, text: &str) -> String {
+fn units_of(parsed: &ParseResult, text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut written = String::new();
     for (index, unit) in parsed.units.iter().enumerate() {
@@ -113,11 +113,11 @@ fn units_of(parsed: &Parsed, text: &str) -> String {
 
 /// `text` after `edit`, parsed again from `previous`, the parse of `text`.
 fn reparsed(
-    previous: Parsed,
+    previous: ParseResult,
     text: &str,
     edit: &TextEdit,
     options: &ParseOptions,
-) -> (String, Parsed, Change) {
+) -> (String, ParseResult, Change) {
     let mut lines = LineIndex::new(text);
     let reparsed = reparse(previous, text, &mut lines, edit, options);
     assert_eq!(lines, LineIndex::new(&reparsed.0), "the line starts");
@@ -126,7 +126,7 @@ fn reparsed(
 
 /// How `edit` of `text`, parsed as `previous`, parses incrementally: the units before, each slice it tried and
 /// what came of it, and the units a parse of the whole new text gives.
-fn explain(previous: &Parsed, text: &str, edit: &TextEdit, options: &ParseOptions) -> String {
+fn explain(previous: &ParseResult, text: &str, edit: &TextEdit, options: &ParseOptions) -> String {
     let lines = LineIndex::new(text);
     let (new_text, bom, applied) = apply(text, &lines, edit);
     let mut tried = Vec::new();
@@ -160,7 +160,7 @@ fn explain(previous: &Parsed, text: &str, edit: &TextEdit, options: &ParseOption
 
 /// Why `change`, from `previous` to `parsed`, is wrong: a block outside its changed blocks isn't as it was, or
 /// moved.
-fn wrong_blocks(previous: &Parsed, parsed: &Parsed, change: &Change) -> Option<String> {
+fn wrong_blocks(previous: &ParseResult, parsed: &ParseResult, change: &Change) -> Option<String> {
     let Change::Blocks(spliced) = change else {
         return None;
     };

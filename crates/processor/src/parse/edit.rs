@@ -8,7 +8,7 @@
 
 use super::blocks::Marks;
 use super::source::START;
-use super::{Converter, Labels, ParseOptions, Parsed, Source, frontmatter, parse};
+use super::{Converter, Labels, ParseOptions, ParseResult, Source, frontmatter, parse};
 use crate::diagnostic::Diagnostic;
 use crate::line_index::{LineIndex, Place};
 use crate::tree::{Move, Moved, Node, Point, Root, Shift};
@@ -149,13 +149,13 @@ pub(crate) enum Change {
     /// whole document again.
     Whole,
     /// The top-level blocks of some units changed, and the blocks after them moved.
-    Blocks(Spliced),
+    Blocks(BlockSplice),
 }
 
 /// The top-level blocks an edit changed, those of whole units. The blocks of the old tree before them are the new
 /// tree's, as they were; those after them are the new tree's after `inserted`, moved.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Spliced {
+pub(crate) struct BlockSplice {
     /// The blocks of the old tree that changed.
     pub(crate) blocks: ops::Range<usize>,
     /// How many blocks of the new tree replace them.
@@ -167,12 +167,12 @@ pub(crate) struct Spliced {
 /// The parse of `text` after `edit`, from `previous`, the parse of `text`; the new text; and what changed. `lines`, the
 /// line starts of `text`, become those of the new text.
 pub(crate) fn reparse(
-    previous: Parsed,
+    previous: ParseResult,
     text: &str,
     lines: &mut LineIndex,
     edit: &TextEdit,
     options: &ParseOptions,
-) -> (String, Parsed, Change) {
+) -> (String, ParseResult, Change) {
     let (new_text, bom, edit) = apply(text, lines, edit);
     let (old, new) = (&text[bom..], &new_text[bom..]);
     let slice = Slicer {
@@ -199,8 +199,14 @@ pub(crate) fn reparse(
 }
 
 /// What changed from `previous` to `parsed`, the parse of the whole text after `edit`.
-fn whole_change(previous: &Parsed, parsed: &Parsed, old: &str, new: &str, edit: &Edit) -> Change {
-    let frontmatter = |parsed: &Parsed| {
+fn whole_change(
+    previous: &ParseResult,
+    parsed: &ParseResult,
+    old: &str,
+    new: &str,
+    edit: &Edit,
+) -> Change {
+    let frontmatter = |parsed: &ParseResult| {
         parsed
             .root
             .children
@@ -300,7 +306,7 @@ fn change(
         return Change::Whole;
     }
     let from = old.units.get(removed.end).map(|unit| unit.start).or(after);
-    Change::Blocks(Spliced {
+    Change::Blocks(BlockSplice {
         blocks: first + old.starts[removed.start]..first + old.starts[removed.end],
         inserted: new.starts[inserted.end] - new.starts[inserted.start],
         moved: from.map_or(Moved::NOTHING, |from| Moved { from, by }),
@@ -355,7 +361,7 @@ impl Edit {
     not(test),
     allow(dead_code, reason = "the tests read it to explain a parse")
 )]
-struct Tried {
+struct SpliceAttempt {
     first: usize,
     last: usize,
     outcome: &'static str,
@@ -363,7 +369,7 @@ struct Tried {
 
 /// Parses an edit's slice of the units again.
 struct Slicer<'a> {
-    previous: &'a Parsed,
+    previous: &'a ParseResult,
     old: &'a str,
     new: &'a str,
     /// The line starts of the old text.
@@ -374,7 +380,7 @@ struct Slicer<'a> {
 impl Slicer<'_> {
     /// The slice to splice into the previous parse, or `None` when the whole text has to be parsed again: the edit
     /// may touch the frontmatter, or the labels the document defines. With `tried`, notes each slice it tries.
-    fn parse(&self, mut tried: Option<&mut Vec<Tried>>) -> Option<Slice> {
+    fn parse(&self, mut tried: Option<&mut Vec<SpliceAttempt>>) -> Option<Slice> {
         let units = &self.previous.units;
         let last = units.len().checked_sub(1)?;
         let frontmatter = matches!(
@@ -402,7 +408,7 @@ impl Slicer<'_> {
             let last_unit = (high + after).min(last);
             let attempt = self.attempt(first, last_unit);
             if let Some(tried) = tried.as_deref_mut() {
-                tried.push(Tried {
+                tried.push(SpliceAttempt {
                     first,
                     last: last_unit,
                     outcome: match attempt {
@@ -489,7 +495,7 @@ struct Slice {
 
 impl Slice {
     /// What `edit` changed from units `first..=last` of `previous` to the slice.
-    fn change(&self, previous: &Parsed, edit: &Edit) -> Change {
+    fn change(&self, previous: &ParseResult, edit: &Edit) -> Change {
         let (nodes, _) = Self::kept(previous, self.first, self.last + 1);
         let old = Run::new(
             &previous.units[self.first..=self.last],
@@ -502,7 +508,7 @@ impl Slice {
 
     /// Where units `first..last` of `previous` start, as blocks and diagnostics.
     fn kept(
-        previous: &Parsed,
+        previous: &ParseResult,
         first: usize,
         last: usize,
     ) -> (ops::Range<usize>, ops::Range<usize>) {
@@ -517,7 +523,7 @@ impl Slice {
     }
 
     /// Whether its last unit came out as unit `last` of `previous`, moved: then what follows it parses as before.
-    fn ends_as(&self, previous: &Parsed) -> bool {
+    fn ends_as(&self, previous: &ParseResult) -> bool {
         let (nodes, diagnostics) = Self::kept(previous, self.last, self.last + 1);
         let mut unit = previous.units[self.last].clone();
         unit.shift(self.by);
@@ -535,7 +541,7 @@ impl Slice {
 
     /// `previous` with the slice in place of its units `first..=last`, and what follows them moved. The tree changes
     /// in place unless something else still shares it.
-    fn splice_into(self, mut previous: Parsed) -> Parsed {
+    fn splice_into(self, mut previous: ParseResult) -> ParseResult {
         let (nodes, diagnostics) = Self::kept(&previous, self.first, self.last + 1);
         let root = Rc::make_mut(&mut previous.root);
         if !self.to_end {

@@ -3,7 +3,7 @@
 //! and NaN, with no JSON form, their text), tables are mappings in the order they are written, and arrays of tables
 //! lists of mappings. Keys and values keep their places.
 
-use super::yaml::{Document, Mark, Refused};
+use super::yaml::{Document, Mark, YamlRefusal};
 use ::toml::Spanned;
 use ::toml::de::{DeTable, DeValue};
 use serde_json::{Map, Number, Value};
@@ -13,7 +13,7 @@ use serde_json::{Map, Number, Value};
 /// # Errors
 ///
 /// Where the text isn't TOML, a repeated key among the ways it can't be.
-pub(crate) fn parse(text: &str) -> Result<Document, Refused> {
+pub(crate) fn parse(text: &str) -> Result<Document, YamlRefusal> {
     let table = DeTable::parse(text).map_err(|error| {
         let at = error.span().map_or(0, |span| span.start);
         let why = if error.message().contains("duplicate") {
@@ -21,7 +21,7 @@ pub(crate) fn parse(text: &str) -> Result<Document, Refused> {
         } else {
             "invalid TOML"
         };
-        Refused(mark(text, at), why)
+        YamlRefusal(mark(text, at), why)
     })?;
     let mut builder = Builder {
         text,
@@ -102,7 +102,7 @@ mod tests {
         parse(text).expect("valid TOML").value
     }
 
-    fn refused(text: &str) -> Refused {
+    fn refused(text: &str) -> YamlRefusal {
         parse(text).expect_err("refused")
     }
 
@@ -167,7 +167,7 @@ mod tests {
     #[test]
     fn refuses_what_isnt_toml_with_where() {
         assert_eq!(refused("a = 1\na = 2").1, "a repeated key");
-        let Refused(at, why) = refused("a = 1\nb = = 2");
+        let YamlRefusal(at, why) = refused("a = 1\nb = = 2");
         assert_eq!((at.line, why), (2, "invalid TOML"));
     }
 

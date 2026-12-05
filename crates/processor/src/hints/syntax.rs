@@ -3,13 +3,13 @@
 //! value subtracts and one before a value negates, a `?` after `.` or `[` is optional selection or indexing and
 //! another is the conditional, a `[` after a value indexes and another opens a list.
 
-use super::{Completion, Found, Subject};
+use super::{Completion, HintMatch, Subject};
 use crate::cel::lexer::{Token, tokens};
 use crate::syntax::{self, SyntaxKind};
 
 /// The hint on the operator or literal at `at` of the expression `source`; `None` on a name, or in an expression the
 /// lexer can't read yet.
-pub(super) fn syntax_at(source: &[char], at: usize) -> Option<Found> {
+pub(super) fn syntax_at(source: &[char], at: usize) -> Option<HintMatch> {
     let text: String = source.iter().collect();
     let tokens = tokens(&text).ok()?;
     let ends: Vec<usize> = tokens
@@ -26,7 +26,7 @@ pub(super) fn syntax_at(source: &[char], at: usize) -> Option<Found> {
         .collect();
     let index = (0..tokens.len()).find(|&index| tokens[index].1 <= at && at < ends[index])?;
     let id = id_of(&tokens, index, source)?;
-    Some(Found {
+    Some(HintMatch {
         start: tokens[index].1,
         end: ends[index],
         subject: Subject::Syntax {

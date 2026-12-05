@@ -2,12 +2,12 @@
 //! lines and closers, with their params and the diagnostics of each: F003–F005, F007, F011, F012, F015–F017, F032,
 //! W101 and W108.
 
-use super::{ComponentLine, Open, Owner, Scope};
+use super::{ComponentLine, OpenContainer, Owner, Scope};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::nesting::NESTING;
 use crate::parse::Converter;
 use crate::parse::line::{Form, classify};
-use crate::parse::params::{List, Written, identity};
+use crate::parse::params::{List, WrittenParam, identity};
 use crate::parse::source::right;
 use crate::tree::{Container, Leaf, Literal, Node, Param, Parent, Point, Position, Slot};
 
@@ -47,7 +47,7 @@ impl Converter<'_, '_> {
                     }
                     line.text.iter().collect()
                 });
-                scope.open.push(Open {
+                scope.open.push(OpenContainer {
                     container,
                     opener: line.start,
                     slot_lines: Vec::new(),
@@ -294,7 +294,7 @@ impl Converter<'_, '_> {
     }
 }
 
-fn param(written: Written, place: &impl Fn(usize) -> Point) -> Param {
+fn param(written: WrittenParam, place: &impl Fn(usize) -> Point) -> Param {
     Param {
         key: written.key,
         breakpoint: written.breakpoint,

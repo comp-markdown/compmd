@@ -10,14 +10,14 @@ use std::ops;
 
 /// What an expansion spent of its limits (spec §8.5).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Used {
+pub(crate) struct LimitUsage {
     /// The nodes it made.
     pub(crate) made: usize,
     /// The iterations and invocations it did.
     pub(crate) worked: usize,
 }
 
-impl ops::Add for Used {
+impl ops::Add for LimitUsage {
     type Output = Self;
 
     fn add(self, other: Self) -> Self {
@@ -32,7 +32,7 @@ impl Options {
     /// These options with what `used` spent taken from their limits: for what expands after it and counts toward the
     /// same limits, as a document after its examples (spec §8.5).
     #[must_use]
-    pub(crate) fn after(&self, used: Used) -> Self {
+    pub(crate) fn after(&self, used: LimitUsage) -> Self {
         Self {
             limit: self.limit.saturating_sub(used.made),
             work: self.work.saturating_sub(used.worked),
@@ -43,8 +43,8 @@ impl Options {
 
 impl Expander<'_> {
     /// What expanding has spent so far.
-    pub(super) fn used(&self) -> Used {
-        Used {
+    pub(super) fn used(&self) -> LimitUsage {
+        LimitUsage {
             made: self.made,
             worked: self.worked,
         }

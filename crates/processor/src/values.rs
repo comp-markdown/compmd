@@ -21,7 +21,7 @@ use crate::nearest::nearest;
 use crate::tree::{DeclaredType, ParamValue, StringPart, TypeName};
 pub use forms::Form;
 use std::borrow::Cow;
-pub use vocabulary::{Known, Vocabulary, vocabulary};
+pub use vocabulary::{KnownParam, Vocabulary, vocabulary};
 
 /// A kind of value: the words it takes, the forms it also takes, and examples of those forms.
 #[derive(Clone, Debug, PartialEq, Eq)]

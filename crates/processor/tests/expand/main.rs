@@ -15,7 +15,7 @@ mod tree;
 use common::{CaseHost, case_types, place};
 use compmd::context::RenderContext;
 use compmd::expand;
-use compmd::host::{CacheKey, Fetched, LoadedRelease, Needed, Release};
+use compmd::host::{CacheKey, LoadedRelease, MissingResources, Release, RemoteResponse};
 use compmd::{Ambient, Language, ParseOptions, Processor};
 use semver::Version;
 use serde_json::Value;
@@ -38,11 +38,11 @@ struct Setup {
 }
 
 /// What a render gave: the tree as JSON, the diagnostics of every stage, and the sources the host provides.
-struct Rendered {
+struct RenderOutcome {
     tree: Value,
     found: Vec<(String, usize, usize)>,
     files: Vec<Option<String>>,
-    sources: Needed,
+    sources: MissingResources,
     /// The host-language components, by name and language (none for one the host implements).
     components: Vec<(String, Option<Language>)>,
     /// Whether processing failed, in the setup's mode.
@@ -50,7 +50,7 @@ struct Rendered {
     cache_keys: Vec<CacheKey>,
 }
 
-fn render(input: &str, setup: Setup) -> Rendered {
+fn render(input: &str, setup: Setup) -> RenderOutcome {
     let mut files: HashMap<String, String> = setup
         .files
         .iter()
@@ -70,11 +70,11 @@ fn render(input: &str, setup: Setup) -> Rendered {
             .collect(),
     };
     let packs = HashMap::from([("@acme/kit".to_string(), vec![kit])]);
-    let web: HashMap<String, Fetched> = setup
+    let web: HashMap<String, RemoteResponse> = setup
         .web
         .iter()
         .map(|(url, text, content_type)| {
-            let fetched = Fetched {
+            let fetched = RemoteResponse {
                 text: (*text).to_string(),
                 content_type: content_type.map(str::to_string),
             };
@@ -110,7 +110,7 @@ fn render(input: &str, setup: Setup) -> Rendered {
     let diagnostics = expanded.diagnostics();
     let mut found: Vec<(String, usize, usize)> = diagnostics.iter().map(place).collect();
     found.sort();
-    Rendered {
+    RenderOutcome {
         tree: serde_json::to_value(expanded.expanded()).expect("the tree serializes"),
         found,
         files: diagnostics.iter().map(|d| d.file.clone()).collect(),

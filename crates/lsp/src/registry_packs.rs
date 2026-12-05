@@ -13,7 +13,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use compmd_host::pack::PackName;
-use compmd_host::registry::{Client, FolderCache, Needed, Options, Resolved, resolve};
+use compmd_host::registry::{Client, FolderCache, MissingPack, Options, ResolvedPacks, resolve};
 use crossbeam_channel::{Sender, unbounded};
 
 use crate::pack_components::PackComponent;
@@ -29,7 +29,7 @@ enum WorkerRequest {
     Packs {
         /// How its document's configuration resolves them.
         options: Options,
-        packs: Vec<Needed>,
+        packs: Vec<MissingPack>,
         /// Where the worker takes what was got.
         reply: Sender<Job>,
     },
@@ -117,7 +117,7 @@ fn suggested(
     scopes: &[String],
     searched: &mut ScopeSearches,
     (client, cache, npm): (Option<&Client>, &FolderCache, &str),
-) -> (Resolved, Vec<String>) {
+) -> (ResolvedPacks, Vec<String>) {
     let mut unsearched = Vec::new();
     let mut needed = Vec::new();
     for scope in scopes {
@@ -138,7 +138,7 @@ fn suggested(
             (None, None) => cache.packs_in(&registry, scope),
         };
         options.registries.entry(scope.clone()).or_insert(registry);
-        needed.extend(listed.into_iter().map(|pack| Needed {
+        needed.extend(listed.into_iter().map(|pack| MissingPack {
             pack,
             range: "*".into(),
             integrity: None,
@@ -255,7 +255,7 @@ impl RegistryPacks {
     }
 
     /// Asks for `packs`, resolved with `options`; what was got comes to `reply` as [`Job::Fetched`].
-    pub(crate) fn fetch(&self, options: Options, packs: Vec<Needed>, reply: Sender<Job>) {
+    pub(crate) fn fetch(&self, options: Options, packs: Vec<MissingPack>, reply: Sender<Job>) {
         let _ = self.asked.send(WorkerRequest::Packs {
             options,
             packs,

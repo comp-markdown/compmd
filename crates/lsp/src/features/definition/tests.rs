@@ -16,7 +16,7 @@ fn uri_of(path: &Path) -> Uri {
 }
 
 /// `defined` asked from the document `a.comp.md` in `root`, whose text is `text`.
-fn located(defined: &Defined, root: &Path, text: &str) -> Option<Location> {
+fn located(defined: &DefinitionSite, root: &Path, text: &str) -> Option<Location> {
     let (uri, places) = (uri_of(&root.join("a.comp.md")), Places::new(root, []));
     let asked = RequestContext {
         processor: None,
@@ -46,7 +46,7 @@ fn a_definition_here_in_a_file_or_in_a_pack_that_isnt_on_the_disk() {
         end: Some(Place::new(line, column + 1)),
     };
     let here = located(
-        &Defined {
+        &DefinitionSite {
             file: None,
             range: Some(on(1, 2)),
         },
@@ -64,7 +64,7 @@ fn a_definition_here_in_a_file_or_in_a_pack_that_isnt_on_the_disk() {
             }
         )
     );
-    let there = Defined {
+    let there = DefinitionSite {
         file: Some("notes.comp.md".into()),
         range: Some(on(1, 3)),
     };
@@ -74,7 +74,7 @@ fn a_definition_here_in_a_file_or_in_a_pack_that_isnt_on_the_disk() {
         (uri_of(&root.join("notes.comp.md")), 2)
     );
     let whole = located(
-        &Defined {
+        &DefinitionSite {
             file: Some("notes.comp.md".into()),
             range: None,
         },
@@ -83,7 +83,7 @@ fn a_definition_here_in_a_file_or_in_a_pack_that_isnt_on_the_disk() {
     )
     .expect("the file");
     assert_eq!(whole.range.start, Position::default());
-    let core = Defined {
+    let core = DefinitionSite {
         file: Some("@compmd/core@1.0.0/index.comp.md".into()),
         range: None,
     };

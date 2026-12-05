@@ -20,7 +20,7 @@ use crate::store::Store;
 
 /// A pack's versions at one registry, as the cache keeps them.
 #[derive(Serialize, Deserialize)]
-struct Listed {
+struct CachedVersions {
     versions: Vec<VersionInfo>,
     /// Until when they are fresh, in seconds since 1970.
     until: u64,
@@ -34,7 +34,7 @@ struct Listed {
 ///
 /// let cache = FolderCache::new(std::env::temp_dir().join("compmd-doc-cache"));
 /// assert_eq!(cache.kept_versions("https://registry.npmjs.org/", &"@kit/none".parse()?), None);
-/// # Ok::<(), compmd_host::pack::Invalid>(())
+/// # Ok::<(), compmd_host::pack::InvalidInput>(())
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FolderCache {
@@ -69,7 +69,7 @@ impl FolderCache {
     }
 
     /// Every registry's versions of `pack` kept.
-    fn listed(&self, pack: &PackName) -> BTreeMap<String, Listed> {
+    fn listed(&self, pack: &PackName) -> BTreeMap<String, CachedVersions> {
         fs::read(self.versions_file(pack))
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -120,7 +120,7 @@ impl FolderCache {
     ) -> io::Result<()> {
         let mut listed = self.listed(pack);
         let until = now().saturating_add(max_age);
-        listed.insert(registry.to_owned(), Listed { versions, until });
+        listed.insert(registry.to_owned(), CachedVersions { versions, until });
         let file = self.versions_file(pack);
         if let Some(folder) = file.parent() {
             fs::create_dir_all(folder)?;
@@ -150,7 +150,7 @@ impl FolderCache {
     /// An I/O error, or a release whose integrity or paths aren't ones a store keeps.
     pub fn keep(&self, release: &KeptRelease, files: Files) -> io::Result<()> {
         let invalid =
-            |error: compmd_pack::Invalid| io::Error::new(io::ErrorKind::InvalidInput, error);
+            |error: compmd_pack::InvalidInput| io::Error::new(io::ErrorKind::InvalidInput, error);
         let integrity: Integrity = release.integrity.parse().map_err(invalid)?;
         let id = ReleaseId::new(release.pack.clone(), release.version.clone());
         let texts = files

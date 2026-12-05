@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use compmd::host::{LoadedRelease, NeededPack, Packs, Release, WithPending};
 use compmd_host::pack::PackName;
-use compmd_host::registry::{Needed, Problem, Resolved};
+use compmd_host::registry::{MissingPack, Problem, ResolvedPacks};
 
 /// The releases fetched, by pack, with the packs on their way.
 type FetchedReleases = WithPending<HashMap<String, Vec<LoadedRelease>>>;
@@ -62,7 +62,7 @@ impl FetchedPacks {
 
     /// The imports of `needed` not asked yet, as the registry rules take them: each is now asked, and its pack on
     /// its way.
-    pub(crate) fn ask(&mut self, needed: Vec<NeededPack>) -> Vec<Needed> {
+    pub(crate) fn ask(&mut self, needed: Vec<NeededPack>) -> Vec<MissingPack> {
         let new: Vec<NeededPack> = needed
             .into_iter()
             .filter(|needed| self.asked.insert(key_of(needed)))
@@ -75,7 +75,7 @@ impl FetchedPacks {
         }
         self.update_pending();
         new.into_iter()
-            .map(|needed| Needed {
+            .map(|needed| MissingPack {
                 pack: needed.pack,
                 range: needed.range,
                 integrity: needed.integrity,
@@ -86,7 +86,7 @@ impl FetchedPacks {
 
     /// What an ask for `packs` got: its releases are held, its refusals kept, and the packs no longer on their way.
     /// Gives what couldn't be got, for the log.
-    pub(crate) fn add(&mut self, packs: &[PackName], resolved: Resolved) -> Vec<Problem> {
+    pub(crate) fn add(&mut self, packs: &[PackName], resolved: ResolvedPacks) -> Vec<Problem> {
         for pack in packs {
             if let Some(count) = self.on_their_way.get_mut(pack.as_str()) {
                 *count -= 1;

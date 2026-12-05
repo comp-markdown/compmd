@@ -2,7 +2,7 @@
 //! exports, data imports and long declarations, and the type names of inputs and schemas. A line's keys are found by
 //! its indentation, as YAML nests them.
 
-use super::{Completion, Found, KindHint, Place, Subject};
+use super::{Completion, HintMatch, KindHint, Place, Subject};
 use crate::parse::frontmatter::{MD_KEYS, SYNTAX_NAMES};
 use crate::tree::TypeName;
 
@@ -166,7 +166,7 @@ fn declares(path: &[&str]) -> bool {
 }
 
 /// The hint on the frontmatter's line at the caret.
-pub(super) fn hint(place: &Place) -> Option<Found> {
+pub(super) fn hint(place: &Place) -> Option<HintMatch> {
     let text = &place.text;
     let at = place.at;
     let line = read(text);
@@ -187,7 +187,7 @@ pub(super) fn hint(place: &Place) -> Option<Found> {
 }
 
 /// The hint on the key `key` at `start..end`, under `path`.
-fn key_hint(path: &[&str], key: &str, start: usize, end: usize) -> Found {
+fn key_hint(path: &[&str], key: &str, start: usize, end: usize) -> HintMatch {
     let known = keys(path);
     let about = known
         .iter()
@@ -205,7 +205,7 @@ fn key_hint(path: &[&str], key: &str, start: usize, end: usize) -> Found {
         });
     let mut written: Vec<String> = path.iter().map(ToString::to_string).collect();
     written.push(key.to_string());
-    Found {
+    HintMatch {
         start,
         end,
         subject: Subject::Frontmatter {
@@ -220,7 +220,7 @@ fn key_hint(path: &[&str], key: &str, start: usize, end: usize) -> Found {
 }
 
 /// The hint on the value at `path`, which starts at `value` of `text`.
-fn value_hint(path: &[&str], text: &[char], value: usize, at: usize) -> Option<Found> {
+fn value_hint(path: &[&str], text: &[char], value: usize, at: usize) -> Option<HintMatch> {
     let word = |from: usize| {
         let end = from
             + text[from..]
@@ -257,7 +257,7 @@ fn value_hint(path: &[&str], text: &[char], value: usize, at: usize) -> Option<F
         .iter()
         .find(|(name, _)| Some(name) == path.last())
         .map(|(_, about)| (*about).to_string());
-    Some(Found {
+    Some(HintMatch {
         start,
         end,
         subject: Subject::Frontmatter {
@@ -272,9 +272,9 @@ fn value_hint(path: &[&str], text: &[char], value: usize, at: usize) -> Option<F
 }
 
 /// The hint on the type name at `start..end` of `text`.
-fn type_hint(text: &[char], start: usize, end: usize) -> Found {
+fn type_hint(text: &[char], start: usize, end: usize) -> HintMatch {
     let name: String = text[start..end].iter().collect();
-    Found {
+    HintMatch {
         start,
         end,
         subject: Subject::Type {

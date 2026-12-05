@@ -71,7 +71,7 @@ fn each_state_gives_what_its_stage_made_with_the_diagnostics_so_far() {
     );
     let expanded = loaded.expand(&expand::Options::default());
     assert_eq!(written(&expanded), json!("1 y"));
-    assert_eq!(expanded.sources(), Needed::default());
+    assert_eq!(expanded.sources(), MissingResources::default());
 }
 
 #[test]
