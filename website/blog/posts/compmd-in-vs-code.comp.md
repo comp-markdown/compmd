@@ -21,18 +21,17 @@ every editor.
 ## Getting started
 
 ::: box {padding=m background=subtle border-radius=m}
-**Install the extension**: search for *CompMD* in the extensions view, or run
-
-```sh
-code --install-extension comp-markdown.compmd
-```
-
-In VSCodium, Cursor and the other editors that install from Open VSX, the same search finds it, or use their own
-command (`codium --install-extension comp-markdown.compmd` for VSCodium).
+**Install the extension**: open the Extensions view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on a Mac), search for
+*CompMD*, and click **Install**. VSCodium, Cursor and the other editors that install from Open VSX find it the same
+way.
 
 That's all. The extension brings the language server for your computer with it, so there is nothing else to install.
 Open a `.comp.md` file, or any Markdown file.
 ::: /box
+
+:: figure[**Figure 1.** CompMD in VS Code's Extensions view.] {src="compmd-in-vs-code/install.png"}
+
+If you prefer the terminal, `code --install-extension comp-markdown.compmd` does the same.
 
 ## What you get
 
@@ -50,7 +49,7 @@ wrote it: headings with their level and colour, bullets and checkboxes as glyphs
 tables with their borders and their cells padded, a container's lines with a gutter, a component's params set back.
 The line the cursor is on shows its plain text again.
 
-:: figure[**Figure 1.** VS Code: the frontmatter, headings, a table and a container drawn in place, with the preview beside it.] {src="compmd-in-vs-code/drawn.png"}
+:: figure[**Figure 2.** VS Code: the frontmatter, headings, a table and a container drawn in place, with the preview beside it.] {src="compmd-in-vs-code/drawn.png"}
 
 VS Code draws with decorations, which can colour and add text but can't draw a line of their own, so a code block's
 language sits on its fence rather than on a rule above it. Each style is a theme colour (`compmd.heading1`,
@@ -65,7 +64,7 @@ you are in, a `row` of two boxes, a component definition. They come from the com
 own included, so a pack's component gets its template the moment you import it. Its optional params are one `{`
 away, in the param completion.
 
-:: figure[**Figure 2.** A container from its template: its required params as tab stops, then an optional one from the param completion.] {src="compmd-in-vs-code/template.gif"}
+:: figure[**Figure 3.** A container from its template: its required params as tab stops, then an optional one from the param completion.] {src="compmd-in-vs-code/template.gif"}
 
 ### Refactorings
 
@@ -78,7 +77,7 @@ This is the part I've been wanting for my own notes. Select some text and ask fo
 - **A leaf as a container**, and back, where its slots allow.
 - **Rename** a component (`F2`): its definition and every use, across the files that import it.
 
-:: figure[**Figure 3.** Three cards that repeat themselves, extracted into a component and named.] {src="compmd-in-vs-code/extract.gif"}
+:: figure[**Figure 4.** Three cards that repeat themselves, extracted into a component and named.] {src="compmd-in-vs-code/extract.gif"}
 
 ### Formatting
 
