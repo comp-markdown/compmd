@@ -1,7 +1,7 @@
 ---
 title: "CompMD in VS Code"
 date: 2026-12-04
-summary: CompMD's extension for VS Code is out, on the VS Code Marketplace and on Open VSX, for VSCodium, Cursor and the other editors built on VS Code. Highlighting, the document drawn in place, the preview, and a language server that now writes components for you, formats them and refactors them.
+summary: CompMD's extension for VS Code is out, on the VS Code Marketplace and on Open VSX, for VSCodium, Cursor and the other editors built on VS Code. Highlighting, the document drawn in place, the preview, and a language server that now has templates for components, formatting and refactorings.
 tags: [editors, tools]
 socialImage: { url: "compmd-in-vs-code/social.png", alt: "CompMD in VS Code: a CompMD document drawn in place, with its live preview beside it." }
 md:
@@ -14,8 +14,8 @@ A week ago [CompMD came to Neovim, Emacs and Helix](https://compmd.dev/blog/comp
 VS Code was next. It's here now: CompMD for VS Code is on the
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=comp-markdown.compmd), and on
 [Open VSX](https://open-vsx.org/extension/comp-markdown/compmd) for the editors built on VS Code that install from
-there, such as VSCodium and Cursor. It comes with something the other editors are getting at the same time: a language
-server that writes components for you, formats them and refactors them.
+there, such as VSCodium and Cursor. It comes with something the other editors are getting at the same time: the
+language server now has templates for components, formatting and refactorings.
 
 ## Getting started
 

@@ -8813,7 +8813,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-04T10:17:05Z",
+      "updated_at": "2026-12-04T23:59:50Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -8847,7 +8847,7 @@
       ],
       "started_at": "2026-12-04T10:15:44Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "d8facb622c90b3c92a2ad1d942bd36ffa69b4245",
+      "commit": "b49c3d30e0663fd67627b45dab2a3a0714b3c128",
       "code_reviews": [
         {
           "id": "01a2408e-bbf4-7299-aa7b-116f7fb9f801",
