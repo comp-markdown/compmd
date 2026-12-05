@@ -48,6 +48,15 @@ export function fitImage(box: HTMLElement, params: readonly ExpandedParam[], on:
 }
 
 /**
+ * The base rule of every image of a page: never wider than its column, its proportions kept, never enlarged, as GitHub's
+ * and most sites' styles have it, so a large screenshot fits the page. No cap on its height: an image box (below) or a
+ * `figure` with `height` gives one. At no specificity, so an image box's rules and a host's own win.
+ */
+export const IMAGE_RULES = `
+:where(.compmd-page img) { max-inline-size: 100%; block-size: auto; }
+`;
+
+/**
  * The base rules of an image box: a grid of one cell, whose image fills the cell, so it takes the box's inside when
  * the box has a height and its own height at the box's width when it hasn't. At no specificity, so a host's own rules
  * win; on paper as on screen.

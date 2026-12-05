@@ -7886,7 +7886,7 @@
       "description": "Item 15 of [the first list](docs/first-components.md#jq): a code renderer for ` ```jq `, wrapping `jq-wasm` (MIT, jq 1.8; its `inline` entry, nothing fetched, no worker), strict. With `render=both`: the query, then its output, over JSON from a data import or a param; with an input the reader changes, a playground in the page.\n\n## Do\nThe pack, the error shown as jq gives it, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7896,9 +7896,9 @@
         "compmd-packs/jq/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:20:50Z",
+      "updated_at": "2026-12-05T09:44:37Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 326,
       "sprint_history": [
         {
@@ -7906,7 +7906,15 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T09:43:54Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "jq’s `input` takes any JSON value (`input=(md.data.releases)` is a list; others are objects, strings or numbers), but the spec’s type grammar (§7.3) has none for that: `array` and `object` each take one shape, and no union of types exists. Recommended: a spec change adding a `json` type (CEL `dyn`, any value JSON has: null, boolean, number, string, list, map), with its changelog entry and conformance cases. Or should `input` be `object` only, or JSON text (`string`)?",
+        "The design says \"with an input the reader changes, a playground in the page\". Does that mean only that `input` may be bound to a document input (the output follows as the reader edits it, nothing new in the pack), or also that the query itself is editable in the page? Recommended: the first, since a block’s code is the document’s and the second needs an editor in the frame."
+      ],
+      "blocked_at": "2026-12-05T09:44:37Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
@@ -22799,7 +22807,7 @@
       "description": "Asked by the maintainer on 2026-12-03: a post whose `date` is after the day of the build is left out until that day, so a post can be written, committed and pushed ahead and appear on its date.\n\nToday only `draft: true` holds a post back (`readPosts` in `npm-packages/blog/src/posts.ts`); a post dated tomorrow is published at once, with tomorrow's date.\n\n## Settle first, with the maintainer\n- **Whose day:** the build's local day (`localDay`), UTC, or a `timezone` in the blog's config.\n- **The dev server and `cblo build --drafts`:** show scheduled posts as drafts are shown, marked as scheduled.\n- **What appears on the day:** a static site changes only when it is built again, so the site's Pages workflow needs a daily scheduled run for a post to appear on its date; whether to add one, and when in the day it runs.\n- Whether the feed, the sitemap, the tags' pages and the next/previous links leave it out too (they should: one rule for every list).\n\n## Then\n- The rule in `posts.ts`, from `buildSite`'s `now`; the CLI's `build` and `dev` pass it.\n- Tests in `posts.test.ts` and `build.test.ts`: a post dated tomorrow is left out of every list and page, appears with `now` on its day, and shows with `--drafts`.\n- The package's README and its guide chapter say how to schedule a post.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/blog/src/posts.ts",
@@ -22807,7 +22815,7 @@
         "npm-packages/blog/README.md"
       ],
       "created_at": "2026-12-03T00:29:29Z",
-      "updated_at": "2026-12-05T09:43:34Z",
+      "updated_at": "2026-12-05T09:43:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22830,11 +22838,25 @@
           "kind": "note",
           "text": "Settled 2026-12-05, as Hugo, Jekyll and Eleventy do: cblo leaves a future-dated post out of the build, and has no daily run of its own; its README and guide chapter say how to schedule a rebuild, with a GitHub Actions example (free for public repositories; scheduled runs stop after 60 days without activity, and may be delayed at busy times). The website’s own daily run is CMD-568.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:43:52Z",
+          "kind": "review",
+          "text": "CR-328: Scheduled posts: a post dated ahead waits for its day",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-05T09:39:56Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "1602ae80d65848e94b32e13ebc52a45ff8ff1714"
+      "commit": "b6ada601657457f90958d09f2a711e257e35541c",
+      "code_reviews": [
+        {
+          "id": "01a24596-ad7f-71a3-8d7d-c20f5006fc6c",
+          "ref": "CR-328"
+        }
+      ],
+      "review_requested_at": "2026-12-05T09:43:52Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
@@ -23657,14 +23679,14 @@
       "description": "From the inbox (2026-12-05): the editors' preview shows an image at its natural size, so a large screenshot overflows the page, where the blog fits it to its column.\n\nAs GitHub, Hugo, Docusaurus and the blog's theme do: an image is never wider than its container, keeps its proportions and is never enlarged (`max-inline-size: 100%`, `block-size: auto`). Settled with the maintainer: in the renderer's base styles, so every host and the preview get it, at no specificity so a host's rules win; no cap on height by default.\n\n## Change\n- `npm-packages/render`: the base rule for images, beside the image box's (`image-box.ts`); an image box keeps sizing its image as it does.\n- The Author's Guide: an image box (`::: box {height=… fit=contain}`) or `figure` with `height` and `fit`, for a tall image or one of a given size.\n- Tests in Chrome and WebKit: an image wider than its column fits it; one narrower keeps its size; an image box is unchanged.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/image-box.ts",
         "guides/authors"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T05:35:19Z",
+      "updated_at": "2026-12-05T09:44:38Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23677,7 +23699,9 @@
       "number": 552,
       "from": [
         "IN-15"
-      ]
+      ],
+      "started_at": "2026-12-05T09:44:38Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244b3-2144-770a-bb66-7fb61b9c5db5",

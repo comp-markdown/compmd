@@ -77,3 +77,27 @@ describe("an image box", () => {
     expect(getComputedStyle(img).objectFit).toBe("fill");
   });
 });
+
+/** A page `width` wide holding `src` as an image in a paragraph; the image once it has loaded. */
+async function inColumn(width: string, src: string) {
+  root = document.body.appendChild(document.createElement("main"));
+  root.style.cssText = `width: ${width}`;
+  createPage(root, { images: () => Promise.resolve(src) }).render({ type: "root", children: [{ type: "paragraph", children: [image] }] });
+  return vi.waitFor(() => {
+    const found = root.querySelector("img");
+    if (!found?.complete) throw new Error("not loaded yet");
+    return found;
+  });
+}
+
+const SMALL = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="teal"/></svg>')}`;
+
+describe("an image", () => {
+  it("fits a column narrower than it, its proportions kept", async () => {
+    expect(size(await inColumn("200px", WIDE))).toEqual([200, 100]);
+  });
+
+  it("keeps its own size in a column wider than it, never enlarged", async () => {
+    expect(size(await inColumn("600px", SMALL))).toEqual([100, 50]);
+  });
+});

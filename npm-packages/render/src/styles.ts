@@ -6,7 +6,7 @@
 import { CODE_FRAME_RULES } from "./code-frame.ts";
 import { familyCss } from "./fonts.ts";
 import { followsDirection, gradientFor } from "./gradient.ts";
-import { IMAGE_BOX_RULES } from "./image-box.ts";
+import { IMAGE_BOX_RULES, IMAGE_RULES } from "./image-box.ts";
 import type { ExpandedParam } from "./tree.ts";
 
 /** The breakpoints and the widths they start at (spec §9.3), narrowest first. */
@@ -366,7 +366,7 @@ const BASE_RULES = `
   :where(.compmd-page) :where(.compmd-component, .compmd-box, table, pre, img, figure) { break-inside: avoid; }
   :where(.compmd-page) :where(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
 }
-${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
+${IMAGE_RULES}${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
 
 const declarationsText = (declarations: Declarations) => Object.entries(declarations).map(([property, value]) => `${property}: ${value};`).join(" ");
 
