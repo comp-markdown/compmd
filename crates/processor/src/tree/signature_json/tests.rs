@@ -121,6 +121,22 @@ fn reads_a_signature_with_only_what_it_needs() {
 }
 
 #[test]
+fn reads_how_tools_list_the_component() {
+    let listed = Signature::from_json(&json!({
+        "params": [], "parent": "timeline", "category": "history", "keywords": ["date", "milestone"]
+    }))
+    .expect("a signature");
+    assert_eq!(listed.parent(), Some("timeline"));
+    assert_eq!(listed.category(), Some("history"));
+    assert_eq!(listed.keywords(), ["date", "milestone"]);
+    let plain = Signature::from_json(&json!({ "params": [] })).expect("a signature");
+    assert_eq!(
+        (plain.parent(), plain.category(), plain.keywords().len()),
+        (None, None, 0)
+    );
+}
+
+#[test]
 fn refuses_what_isnt_a_signature() {
     let declaration = |declaration: Value| json!({ "params": [declaration] });
     let param = json!({ "name": "n", "type": "string", "optional": false });

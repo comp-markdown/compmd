@@ -22332,14 +22332,14 @@
       "description": "Decided by the maintainer in CR-286 (2026-12-02), for every component; the built-ins have theirs from CMD-529 as the index's own data (`builtins/*/components.json`).\n\n## Change\n\n- **The spec, section 7.3** (the maintainer's go on the wording): a signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`), `category`, its own when it differs from its pack's, and `keywords`, words a search finds it by. A component used outside its parent is a new diagnostic; conformance cases; a changelog entry.\n- **The processor** reads and checks them; **the language server** completes a component with a parent only inside it, and shows its keywords nowhere but search.\n- **The built-ins** give them in their signatures (core's in the processor, the basics' in `basics.comp.md`), and the index's `builtins/*/components.json` goes.\n- **Our packs** give them (`timeline`'s `event` has `timeline` as its parent; keywords so a search for *design* finds mermaid and wireframe).\n- **The builder** carries them from the signatures; **the Components page** reads them there: a component with a parent has no card, its parent's card names it, and the filter searches keywords.\n\n## Tests\n\nConformance cases, the processor's and the language server's tests, the builder's and the page's.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-02T18:57:51Z",
-      "updated_at": "2026-12-05T08:01:40Z",
+      "updated_at": "2026-12-05T08:19:23Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22356,10 +22356,38 @@
           "kind": "note",
           "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review. A component used outside its parent is a warning (the next free W code): it renders as it would anywhere.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:18:52Z",
+          "kind": "review",
+          "text": "CR-325: A component’s parent, category and keywords in its signature",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:19:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-325 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T08:19:23Z",
+          "kind": "note",
+          "text": "Push order: the index commit a8299fe (components.json gone) goes out only with the index’s @compmd/processor bumped to the release that has signature listing keys (0.17.0). Built-in entries are rewritten when they change, so pushing it earlier drops the built-ins’ groups, parts and keywords from the Components page.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-05T08:01:40Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "58f4bcc7dca4ec8397d04caa5f543ef5d7590d91",
+      "code_reviews": [
+        {
+          "id": "01a24548-dd48-733e-8b5a-0fbd1cc216fe",
+          "ref": "CR-325"
+        }
+      ],
+      "review_requested_at": "2026-12-05T08:18:52Z",
+      "review_state": "approved",
+      "reviewed_at": "2026-12-05T08:19:03Z"
     },
     {
       "id": "01a2382d-41b7-729f-9316-1002bda223a7",
@@ -22373,7 +22401,7 @@
       "description": "Decided by the maintainer (2026-12-02): show how much each pack is used, and sort by it. Likes are left for later (GitHub reactions on a Discussion per pack, if ever).\n\n## Change\n\n- **The builder** (`comp-markdown/index`): once a day, each listed pack's npm downloads, from npm's public API (`https://api.npmjs.org/downloads/point/last-week/<name>` and `last-month`, one request per pack, or the bulk endpoint where it allows scoped names), written into `packs.json` as `downloads: { week, month }`: this index's own key (a client ignores it), not the companion's. A pack npm has no count for, or a request that fails, keeps the last count it had, with a line in the report. The built-ins have none.\n- **`@compmd/registry`**: `Listed` and the component cards carry the pack's `downloads`.\n- **The Components page**: a sort control beside the filter, *by category* (as now), *most downloaded* and *by name*; a card shows its pack's weekly downloads. Sorting by downloads lists the cards in one list, not by category. A component's number is its pack's.\n\n## Notes\n\nnpm's counts include CI and mirrors: a trend, not a count of people. Sorting by totals favours CompMD's own packs; *recently added* or growth over a week can come later.\n\n## Tests\n\nThe builder's (a downloads API served from the test, a failing one keeping the last count), the registry's, the page's (the sort control, a fixture `packs.json` with downloads).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/registry/src/pack-index.ts",
@@ -22381,7 +22409,7 @@
         "website/components/test/page.test.ts"
       ],
       "created_at": "2026-12-02T19:13:39Z",
-      "updated_at": "2026-12-02T19:13:39Z",
+      "updated_at": "2026-12-05T08:18:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22391,7 +22419,9 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 534
+      "number": 534,
+      "started_at": "2026-12-05T08:18:58Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23878-7692-7170-a2c0-5aa8ff0c3b24",
