@@ -59,7 +59,7 @@ describe("a strict frame", () => {
     expect(atHost.filter((kind) => !["font", "style", "prefetch"].includes(kind))).toEqual([]);
   });
 
-  it("can't compile WebAssembly: the host's page highlights its code (docs/host-highlighter.md, decision 7)", async () => {
+  it("compiles WebAssembly, which reaches nothing the frame's scripts can't (docs/first-components.md, decision 11)", async () => {
     const tag = tagged();
     const result = await run(`async () => {
       // A module that imports \`env.send\` and calls it as it starts: (import "env" "send" (func)) (start 0).
@@ -67,7 +67,7 @@ describe("a strict frame", () => {
       const send = () => fetch(${JSON.stringify(denied)} + "attempt?${tag}-wasm");
       return { compiled: await WebAssembly.instantiate(bytes, { env: { send } }).then(() => true, () => false) };
     }`);
-    expect(result).toEqual({ compiled: false });
+    expect(result).toEqual({ compiled: true });
     await pause(200);
     expect(await hits(denied, tag)).toEqual([]);
   });

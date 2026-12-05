@@ -21,6 +21,7 @@ packages:
   - compmd-packs/data-table
   - compmd-packs/figure
   - compmd-packs/gallery
+  - compmd-packs/graphviz
   - compmd-packs/link-card
   - compmd-packs/mermaid
   - compmd-packs/rating

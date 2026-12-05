@@ -94,7 +94,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
 | 10b | `word-cloud` | a leaf over data rows | `d3-cloud` (BSD-3, the layout only) | strict | Words sized by their weight: `:: word-cloud[What readers asked about most] {rows=(md.data.topics) text=topic size=count}`. Its own component, not a `chart` type, since its data is words and weights, not x and y (*Left out of `chart`*). The component draws the layout as SVG, so it prints, follows the colour scheme and its words stay text. A leaf: its label names the drawing and is its fallback, which the author writes (decided 2026-11-30). Checked in CMD-349: `d3-cloud` 2.0 has no dependencies, and the pack's module with it is 20 KB; it measures the words in a canvas of its own, which a strict frame allows, in Chrome and WebKit. |
 | 11 | `calendar` | a container over data rows, its body the author's list of the events, its fallback (*Calendar*, decided 2026-11-30) | — | strict | A month, or several, with dates marked and their events listed, from data: its own code over `Intl.DateTimeFormat`, in the box's language, weeks from the day the language starts them (`Intl.Locale`'s week info). Built in CMD-322. |
 | 12 | `weather` | a leaf over a data import | Meteocons icons (MIT) | strict | A forecast: the document imports it from Open-Meteo, which needs no key, and the reader allows the origin once (decision 5). [Weather](#weather). |
-| 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
+| 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, with Graphviz in it under EPL-2.0; 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
 | 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
 | 15 | `jq` | a code renderer for ```` ```jq ```` | `jq-wasm` (MIT, real jq 1.8, 330 to 500 KB) | strict | A query over JSON with `render=both`: the query, then its output; with an input the reader changes, a playground in the page. [jq](#jq). |
 | 16 | `music` | a code renderer for ```` ```abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
@@ -380,7 +380,7 @@ popular package's: they are a page's own, written in a few dozen to a few hundre
 | | `@observablehq/plot` | 1.5 M | ISC | none | 95 KB with d3 | SVG |
 | | `recharts` | 70.6 M | MIT | React | 177 KB | SVG |
 | Diagrams | `mermaid` | 28.1 M | MIT | none | 159 KB | (the Mermaid pack) |
-| | `@viz-js/viz` | 571 K | MIT | none | 486 KB | WebAssembly |
+| | `@viz-js/viz` | 571 K | MIT; Graphviz in it EPL-2.0 | none | 486 KB | WebAssembly |
 | | `@terrastruct/d2` | 127 K | MPL-2.0 | none | 6 MB | WebAssembly |
 | | `@excalidraw/excalidraw` | 1.6 M | MIT | React | 353 KB | canvas |
 | Tables | `gridjs` | 84 K | MIT | none | 16 KB | |

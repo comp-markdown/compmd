@@ -7,12 +7,13 @@ import { createHash } from "node:crypto";
 import { withSource } from "../frame/source.ts";
 
 /**
- * The directives both documents start with: scripts from the frames' origin and the import map, styles, no objects.
- * No WebAssembly: the host's page highlights the frames' code (docs/host-highlighter.md, decision 7).
+ * The directives both documents start with: scripts from the frames' origin and the import map, WebAssembly compiled
+ * from bytes (the packs that are WebAssembly, graphviz and jq: docs/first-components.md, decision 11), styles, no
+ * objects. WebAssembly reaches only what the frame's scripts reach (docs/webassembly-in-the-frames.md).
  */
 function common(importMap: string): string[] {
   const hash = createHash("sha256").update(importMap).digest("base64");
-  return [`script-src 'self' blob: 'sha256-${hash}'`, "style-src 'self' 'unsafe-inline'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "worker-src 'none'"];
+  return [`script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-${hash}'`, "style-src 'self' 'unsafe-inline'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "worker-src 'none'"];
 }
 
 /**
