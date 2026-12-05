@@ -20,18 +20,23 @@ every editor.
 
 ## Getting started
 
-::: box {padding=m background=subtle border-radius=m}
-**Install the extension**: open the Extensions view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on a Mac), search for
-*CompMD*, and click **Install**. VSCodium, Cursor and the other editors that install from Open VSX find it the same
-way.
+::: tabs
+::: tab {label="In the editor"}
+Open the Extensions view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on a Mac), search for *CompMD*, and click **Install**.
+VSCodium, Cursor and the other editors that install from Open VSX find it the same way.
+
+:: figure[**Figure 1.** CompMD in VS Code's Extensions view.] {src="compmd-in-vs-code/install.png"}
+::: /tab
+::: tab {label="From the terminal"}
+```sh
+code --install-extension comp-markdown.compmd     # VS Code
+codium --install-extension comp-markdown.compmd   # VSCodium
+```
+::: /tab
+::: /tabs
 
 That's all. The extension brings the language server for your computer with it, so there is nothing else to install.
 Open a `.comp.md` file, or any Markdown file.
-::: /box
-
-:: figure[**Figure 1.** CompMD in VS Code's Extensions view.] {src="compmd-in-vs-code/install.png"}
-
-If you prefer the terminal, `code --install-extension comp-markdown.compmd` does the same.
 
 ## What you get
 
