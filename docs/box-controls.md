@@ -33,16 +33,22 @@ holds them.
    gives any box default (spec §7, *The component's box*), and a use turns them off with `controls=false`. No special
    case for images in the spec: an image box that wants them (spec §9.2) writes `controls` as any box does.
 
-4. **Zoom scales the drawing in the box, and the box scrolls it.** The view starts as the box shows it without
-   controls (CMD-363: at its natural size, the box scrolling a drawing wider than it). *Fit* scales it down to the box's
+4. **Zoom scales the drawing in the box, and the box scrolls it.** Where the view starts is the document's: a second
+   common param, `zoom=natural | fit` (decided in CR-334), `natural` by default, the box as it shows without controls
+   (CMD-363: at its natural size, the box scrolling a drawing wider than it), `fit` the whole drawing scaled down to the
+   box's width. A bare value, no breakpoint; on a box without the `zoom` control it means nothing (W131, new). *Fit*
+   scales it down to the box's
    width, *Zoom in* and *Zoom out* by steps of 1.25, from fitting to 4 times the natural size. The box scrolls a view
    larger than it, so a reader pans it as they scroll anything: a trackpad, a wheel, a finger, the scroll bars, or the
    arrow keys once the box has focus. A framed drawing is scaled from outside its frame (a CSS transform on the frame),
    so the frame is told nothing and the protocol doesn't change for zooming; vector drawings stay sharp.
-   - **Not by dragging, nor by a pinch on the drawing.** Over a frame, a pointer's drag and a trackpad's pinch go to
-     the frame's document, which the host page can't see; catching them would need a layer over the frame that takes
-     its clicks, so a diagram's links and a chart's tooltips would stop working while zoomed. Scrolling reaches the box
-     through the frame (it chains to the page around it), so it pans framed and unframed drawings alike.
+   - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
+     it. Off, the drawing is itself (its links, tooltips and inputs work) and the view pans by scrolling. On
+     (`aria-pressed`), a transparent layer the host owns covers the drawing, the pointer is a grab hand, and dragging
+     pans it, a framed drawing too: over a frame, a drag would otherwise go to the frame's document, which the host
+     page can't see. Pressing it again, Escape or *Fit* turns it off. It comes with `zoom`, no control of its own. On
+     touch a finger already scrolls the view. A trackpad's pinch over a frame stays the frame's; the buttons and `+`,
+     `-` and `0` zoom.
 
 5. **Expand shows the box in the browser's top layer, not the operating system's full screen.** *Expand* makes the box
    a popover (`popover`, `showPopover()`), which the browser draws over the whole page, the window's size, without
@@ -89,19 +95,18 @@ holds them.
 - §7.7, *What shows*: a rendered block's default `controls`.
 - §14: controls don't print.
 - §12.3: the expanded tree writes `controls` as a list, the default included.
-- §10.2: W130, *`controls` on an inline box*.
+- §10.2: W130, *`controls` on an inline box*; W131, *`zoom` on a box without the `zoom` control*.
+- §9.2, a second row: `zoom` | `natural` or `fit`; no breakpoint | `zoom=fit`.
 - The changelog's entry, *Controls on a box (§7.7, §9.2, §12.3, §14)*: not breaking, since a renderer that ignores the
   param shows what it showed.
 - Conformance: `validate/controls-F009` (an expression, an unknown name, a breakpoint), `validate/controls-inline-W130`,
-  `expand/controls` (a rendered block's default written in, `controls=false` kept, a list, a `figure` whose fence gives
+  `validate/zoom-W131`, `expand/controls` (a rendered block's default written in, `controls=false` kept, a list, a `figure` whose fence gives
   them).
 
 ## Open questions
 
-1. **Where the view starts with `zoom`**: as CMD-363 leaves it (natural size, the box scrolling), as proposed, or
-   fitted to the box, so a reader sees the whole diagram first, small, and zooms in?
-2. **Panning by dragging** (decision 4): left out, so a zoomed drawing's links and tooltips keep working. Would you
-   rather have drag to pan, with the drawing's own interactions off while zoomed in?
+1. ~~Where the view starts~~: the document's, `zoom=natural | fit` (decision 4, settled in CR-334).
+2. **The hand tool** (decision 4): off until a reader turns it on, as proposed, or on by itself once they zoom in?
 3. **`figure`'s default** (decision 3): both controls, or `expand` alone (an image's lightbox), since a photo zoomed in
    a column is seldom what a reader wants?
 4. **W130**, or ignore `controls` on an inline box silently, as a renderer may ignore what it can't do?

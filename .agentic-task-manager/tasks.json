@@ -8078,7 +8078,7 @@
       "description": "Item 20 of [the first list](docs/first-components.md#:~:text=A%20link%20on%20paper): a link on paper (newsletters, posters, slides), a leaf wrapping `qrcode` (MIT, 9 KB), strict; its fallback is the link.\n\n## Do\nThe pack, print, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -8087,7 +8087,7 @@
         "compmd-packs/qr-code/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T20:25:54Z",
+      "updated_at": "2026-12-05T20:33:04Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 331,
@@ -8108,15 +8108,35 @@
         }
       ],
       "review_requested_at": "2026-12-05T10:22:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T10:22:33Z",
           "kind": "review",
           "text": "CR-333: The qr-code pack: a link on paper",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:27:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-333 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:33:04Z",
+          "kind": "outcome",
+          "text": "Approved in CR-333 (round 2: the kinds as compmd definitions over qr-code, and caption); ci green.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:22:33Z",
+          "to": "2026-12-05T20:27:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:33:04Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dbe40450cc",
@@ -22845,7 +22865,7 @@
       "description": "Asked by the maintainer on 2026-12-03: a post whose `date` is after the day of the build is left out until that day, so a post can be written, committed and pushed ahead and appear on its date.\n\nToday only `draft: true` holds a post back (`readPosts` in `npm-packages/blog/src/posts.ts`); a post dated tomorrow is published at once, with tomorrow's date.\n\n## Settle first, with the maintainer\n- **Whose day:** the build's local day (`localDay`), UTC, or a `timezone` in the blog's config.\n- **The dev server and `cblo build --drafts`:** show scheduled posts as drafts are shown, marked as scheduled.\n- **What appears on the day:** a static site changes only when it is built again, so the site's Pages workflow needs a daily scheduled run for a post to appear on its date; whether to add one, and when in the day it runs.\n- Whether the feed, the sitemap, the tags' pages and the next/previous links leave it out too (they should: one rule for every list).\n\n## Then\n- The rule in `posts.ts`, from `buildSite`'s `now`; the CLI's `build` and `dev` pass it.\n- Tests in `posts.test.ts` and `build.test.ts`: a post dated tomorrow is left out of every list and page, appears with `now` on its day, and shows with `--drafts`.\n- The package's README and its guide chapter say how to schedule a post.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/blog/src/posts.ts",
@@ -22853,7 +22873,7 @@
         "npm-packages/blog/README.md"
       ],
       "created_at": "2026-12-03T00:29:29Z",
-      "updated_at": "2026-12-05T09:43:52Z",
+      "updated_at": "2026-12-05T20:33:11Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22882,6 +22902,18 @@
           "kind": "review",
           "text": "CR-328: Scheduled posts: a post dated ahead waits for its day",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:33:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-328 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:33:11Z",
+          "kind": "outcome",
+          "text": "Approved in CR-328; ci green.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-05T09:39:56Z",
@@ -22894,7 +22926,15 @@
         }
       ],
       "review_requested_at": "2026-12-05T09:43:52Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-05T09:43:52Z",
+          "to": "2026-12-05T20:33:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:33:11Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
@@ -23724,14 +23764,14 @@
       "description": "From the inbox (2026-12-05): the editors' preview shows an image at its natural size, so a large screenshot overflows the page, where the blog fits it to its column.\n\nAs GitHub, Hugo, Docusaurus and the blog's theme do: an image is never wider than its container, keeps its proportions and is never enlarged (`max-inline-size: 100%`, `block-size: auto`). Settled with the maintainer: in the renderer's base styles, so every host and the preview get it, at no specificity so a host's rules win; no cap on height by default.\n\n## Change\n- `npm-packages/render`: the base rule for images, beside the image box's (`image-box.ts`); an image box keeps sizing its image as it does.\n- The Author's Guide: an image box (`::: box {height=… fit=contain}`) or `figure` with `height` and `fit`, for a tall image or one of a given size.\n- Tests in Chrome and WebKit: an image wider than its column fits it; one narrower keeps its size; an image box is unchanged.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/image-box.ts",
         "guides/authors"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T09:45:50Z",
+      "updated_at": "2026-12-05T20:33:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23755,15 +23795,35 @@
         }
       ],
       "review_requested_at": "2026-12-05T09:45:50Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T09:45:50Z",
           "kind": "review",
           "text": "CR-329: Images fit their column by default",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:31:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-329 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:33:04Z",
+          "kind": "outcome",
+          "text": "Approved in CR-329; ci green.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T09:45:50Z",
+          "to": "2026-12-05T20:31:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:33:04Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244b3-2144-770a-bb66-7fb61b9c5db5",
@@ -24298,14 +24358,14 @@
       "description": "Asked by the maintainer (2026-12-05): a chapter in Part VII, *Your editor*, beside Neovim's, Emacs's and Helix's (chapters 20 to 22, whose shape it follows).\n\n- Installing: the Extensions view, or `code --install-extension comp-markdown.compmd`; VSCodium, Cursor and the others from Open VSX; the language server comes with it.\n- What you get: highlighting (a pack's block by its grammar), the document drawn in place and its settings, completion with each component's documentation, templates, hover, diagnostics and their fixes, refactorings and formatting, the preview, Markdown files.\n- Its settings, and turning one of two Markdown supports off (the extension's README has the table).\n- Chapter 23, `23-writing-in-vs-code.md`: the appendices move to 25 and 26, with every link to them (the guides, the website, the README's contents); its example tested as the others.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "guides/authors/23-writing-in-vs-code.md",
         "guides/authors/README.md"
       ],
       "created_at": "2026-12-05T05:46:43Z",
-      "updated_at": "2026-12-05T10:09:14Z",
+      "updated_at": "2026-12-05T20:35:45Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24326,15 +24386,35 @@
         }
       ],
       "review_requested_at": "2026-12-05T10:09:14Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T10:09:14Z",
           "kind": "review",
           "text": "CR-331: Author’s Guide: Writing in VS Code",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:35:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-331 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:35:45Z",
+          "kind": "outcome",
+          "text": "Approved in CR-331; ci and the site check green.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:09:14Z",
+          "to": "2026-12-05T20:35:39Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:35:45Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244bd-8e34-750e-bc10-669140ecfae6",
@@ -24385,9 +24465,9 @@
         "docs/box-controls.md"
       ],
       "created_at": "2026-12-05T06:01:08Z",
-      "updated_at": "2026-12-05T10:24:26Z",
+      "updated_at": "2026-12-05T20:44:13Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -24407,15 +24487,22 @@
         }
       ],
       "review_requested_at": "2026-12-05T10:24:26Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-05T10:24:26Z",
           "kind": "review",
           "text": "CR-334: Design: controls on a box (zoom, pan, expand)",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:44:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-334 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-05T20:44:13Z"
     },
     {
       "id": "01a244cf-bc9b-7465-80d3-2ecedf01d926",
@@ -24429,7 +24516,7 @@
       "description": "Decided by the maintainer (2026-12-05): `cblo` leaves a future-dated post out of the build and runs nothing on a schedule (CMD-539); the website, a `cblo` user, rebuilds once a day so its blog's scheduled posts appear on their date.\n\n- `.github/workflows/pages.yml`: a `schedule` (cron, shortly after midnight UTC, at an odd minute so GitHub's busy times don't delay it), beside its `push`; the blog's `timezone` is UTC unless it says otherwise.\n- [CI on GitHub](docs/ci.md) and [the website's design](website/docs/design.md) say so, and that GitHub stops a public repository's scheduled runs after 60 days without activity.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a2394e-6667-7464-ba71-d87b0f3827a5"
       ],
@@ -24438,7 +24525,7 @@
         "docs/ci.md"
       ],
       "created_at": "2026-12-05T06:06:34Z",
-      "updated_at": "2026-12-05T06:06:34Z",
+      "updated_at": "2026-12-05T20:33:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24448,7 +24535,14 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 568
+      "number": 568,
+      "started_at": "2026-12-05T20:33:16Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "This edits a CI workflow, `.github/workflows/pages.yml` (a `schedule:` beside its `push:`, once a day just after midnight UTC, at an odd minute, so scheduled posts appear on their date), and `docs/ci.md` and the website’s design say so. My rules say a task’s text alone doesn’t authorize a CI workflow change: may I make it?"
+      ],
+      "blocked_at": "2026-12-05T20:33:17Z"
     },
     {
       "id": "01a244f4-6c90-7248-a921-f35517779f89",
@@ -24461,14 +24555,14 @@
       "description": "Asked by the maintainer (2026-12-05): a single-page host showing many documents, a review's two revisions side by side among them, gives each view its document's base. A page has one base URL, and the processor writes relative destinations relative to the processed document (spec §12.3), so each view needs its own.\n\nToday `createPage` takes `images` (each image's URL, or a refusal) and `fonts`, but no resolver for links: a relative `href` resolves against the page's URL, wrong in such a host.\n\n## Change\n- `@compmd/render`: one option, `resolve(destination, kind)` (`kind`: `link`, `image`, `font`), used for every relative destination a page shows (Markdown and raw HTML links, images by reference, a font's files), an example's too; without it, destinations stay as written. `images` still decides how an image is fetched or refused, from the resolved URL; a pack's file still goes through `packFile`.\n- The README and the Developer's Guide: a host with several views gives each its document's base, with a review's two revisions as the example.\n- Tests: two pages on one document with different bases, each link, image and font resolved against its own; `#anchor` links and URLs with a scheme untouched.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/render/src",
         "npm-packages/render/README.md"
       ],
       "created_at": "2026-12-05T06:46:38Z",
-      "updated_at": "2026-12-05T10:12:48Z",
+      "updated_at": "2026-12-05T20:36:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24489,15 +24583,35 @@
         }
       ],
       "review_requested_at": "2026-12-05T10:12:48Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T10:12:48Z",
           "kind": "review",
           "text": "CR-332: The renderer resolves relative destinations by the host’s resolver",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:36:02Z",
+          "kind": "note",
+          "text": "Approved: in CR-332 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:36:08Z",
+          "kind": "outcome",
+          "text": "Approved in CR-332; ci green.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:12:48Z",
+          "to": "2026-12-05T20:36:02Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:36:08Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2450d-b586-75f9-96c0-da73b9b61535",
@@ -24998,13 +25112,13 @@
       "description": "Asked by the maintainer in CR-333 (2026-12-05), from the qr-code pack: `qr-email` needs percent-encoding, which the expression profile (spec §8.2) has no function for, and the pack's definitions repeat long escaping chains.\n\n## Settled in CR-333\n- **CEL's common extensions join the profile**, all but encoders and `bytes`, and `type()`, `dyn()`, `uint()` and protobuf: `cel.bind` (bindings); the lists extension (`sort`, `sortBy`, `distinct`, `flatten`, `slice`, `reverse`, `first`, `last`, `lists.range`); the math extension (`math.round`, `ceil`, `floor`, `trunc`, `abs`, `sign`, `greatest`, `least`, `isNaN`, …); strings' `reverse` and `strings.quote`; two-variable comprehensions (`all(k, v, …)`, `transformList`, `transformMap`); regex (`regex.replace`, `regex.extract`); sets (`sets.contains`, `intersects`, `equivalent`).\n- **`md.encodeUriComponent(text)`**, CompMD's own: the text percent-encoded as one component of a URL, UTF-8, as JavaScript's `encodeURIComponent`.\n- **Pure functions defined like components**: a document, a CEL file next to it, a pack, or `@compmd/core` defines functions its expressions call, imported and exported as components are.\n\n## The design settles, decisions first\n- Each extension function's exact behaviour, edge cases and cost against the evaluation bound (§8.2, §8.5), as cel-go has them where they exist.\n- Defined functions: where they are written (a fence in a document, a `.cel` file), their signature and types (checked when defined), purity and termination (no recursion, or bounded), how `import` and `export` name them, collisions with CEL's and `md.` functions, and how a processor without them degrades.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it (the processor, the language server's completion and hover, the guides).\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/expression-functions.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-05T20:26:01Z",
+      "updated_at": "2026-12-05T20:26:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25017,7 +25131,24 @@
       "with": "user",
       "number": 588,
       "started_at": "2026-12-05T20:26:01Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "3c314327b6e137c9fb8704d52170c25ddcee37b6",
+      "code_reviews": [
+        {
+          "id": "01a247e3-65b2-7151-be54-5304831660ec",
+          "ref": "CR-336"
+        }
+      ],
+      "review_requested_at": "2026-12-05T20:26:54Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T20:26:54Z",
+          "kind": "review",
+          "text": "CR-336: Design: functions in expressions",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a247e2-766f-729a-8381-852114fba138",
