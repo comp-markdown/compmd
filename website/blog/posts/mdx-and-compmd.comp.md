@@ -13,7 +13,8 @@ differ, and ends with when MDX is the better choice.
 
 ## One page, twice
 
-A harbour newsletter's section: a notice in a box, and the week's events from a list.
+A harbour newsletter's week, as most documents are: paragraphs, with one thing that needs a component, a notice in a
+box.
 
 In MDX:
 
@@ -24,22 +25,20 @@ title: Harbour notes
 
 import { Callout } from "../components/Callout";
 
-export const events = [
-  { day: "Saturday", what: "The regatta" },
-  { day: "Sunday", what: "The fish market" },
-];
+# Harbour notes
+
+The regatta is on Saturday. Boats leave the north quay at ten, and the race finishes off the lighthouse around three.
+Bring a coat: the forecast says wind from the west all afternoon.
 
 <Callout type="warning">
-  The north quay is closed for repairs until **Friday**.
+  The north quay is closed for repairs until **Friday**. Moor at the south pontoon until then.
 </Callout>
 
-<ul>
-  {events.map((event) => (
-    <li key={event.what}>
-      <strong>{event.day}</strong>: {event.what}
-    </li>
-  ))}
-</ul>
+On Sunday the fish market moves into the old boathouse while its roof is mended. It opens at seven, as always, and
+the café stays where it is.
+
+Thanks to everyone who came to the clean-up last week: forty bags of rubbish, two shopping trolleys and one very
+surprised crab.
 ```
 
 In CompMD:
@@ -48,21 +47,28 @@ In CompMD:
 ---
 md:
   version: 1
-events:
-  - { day: Saturday, what: The regatta }
-  - { day: Sunday, what: The fish market }
+title: Harbour notes
 ---
 
+# Harbour notes
+
+The regatta is on Saturday. Boats leave the north quay at ten, and the race finishes off the lighthouse around three.
+Bring a coat: the forecast says wind from the west all afternoon.
+
 ::: box {padding=m border=subtle background=subtle}
-The north quay is closed for repairs until **Friday**.
+The north quay is closed for repairs until **Friday**. Moor at the south pontoon until then.
 ::: /box
 
-::: each {in=(md.doc.events) as=event join=list}
-- **{{event.day}}**: {{event.what}}
-::: /each
+On Sunday the fish market moves into the old boathouse while its roof is mended. It opens at seven, as always, and
+the café stays where it is.
+
+Thanks to everyone who came to the clean-up last week: forty bags of rubbish, two shopping trolleys and one very
+surprised crab.
 ```
 
-They show the same page. They are not the same kind of file.
+For a page like this they look alike: the text is the text, and the difference is one notice. They are still not the
+same kind of file, and the difference grows with what the page does: an MDX page that shows a list from data maps it
+in JavaScript, where CompMD's `::: each` repeats Markdown.
 
 ## A program, or a document
 
@@ -81,11 +87,11 @@ its strength too: a writer who has never programmed can read and change it, and 
 Most of what people write is read where its own tools aren't: a repository's file view, an editor's preview, a search
 result.
 
-- **MDX** shows its source there: the `import` and `export` lines, the JSX tags, the `map` and its arrow function. A
-  reader sees code.
+- **MDX** shows its source there: the `import` line and the JSX tags, and in a page that does more, its JavaScript. A
+  reader sees code among the text.
 - **CompMD** is written to degrade: `:::` lines and `{…}` lists read as plain text around the content, and a
-  component's fallback, the text in `[…]`, is what it shows. The box above reads as its sentence; the list reads as
-  its line with the two braces in it. Not as nice as the page, but the words are all there, in order.
+  component's fallback, the text in `[…]`, is what it shows. In the page above, the notice reads as its sentence
+  between two short lines. Not as nice as the page, but the words are all there, in order.
 
 MDX also changes some of Markdown itself to make room for JSX: `<` and `{` have to be escaped in text, an HTML comment
 is no longer one, and an indented line is no longer code. A Markdown file is often not valid MDX as it is. Almost any
