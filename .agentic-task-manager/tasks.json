@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 550,
+    "next_number": 551,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -8347,7 +8347,7 @@
       "description": "A post on writing CompMD in VS Code: the extension (`comp-markdown.compmd`, on the Marketplace), highlighting, the document drawn in place, the preview, and the language server's templates, formatter and refactorings, with screenshots. Written as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published.\n\nSplit by the maintainer (2026-12-04): Zed gets a post of its own once its listing is merged (the Zed post task, after the listing's follow-up).\n\nPublishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68f60d5336b0",
         "01a23b47-4d0b-76b5-a917-ed45b6eb29cd"
@@ -8356,9 +8356,9 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-05T01:21:59Z",
+      "updated_at": "2026-12-05T01:30:13Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Editors 2: VS Code and Zed",
@@ -8392,6 +8392,12 @@
           "kind": "note",
           "text": "Approved: in CR-316 (round 10)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T01:30:13Z",
+          "kind": "outcome",
+          "text": "Published: the VS Code post (website/blog/posts/compmd-in-vs-code.comp.md), with install tabs, the drawing, templates and docs, and its social card (CR-316).",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-04T10:15:44Z",
@@ -8404,8 +8410,15 @@
         }
       ],
       "review_requested_at": "2026-12-04T10:17:05Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-05T01:21:59Z"
+      "reviews": [
+        {
+          "from": "2026-12-04T10:17:05Z",
+          "to": "2026-12-05T01:21:59Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T01:30:13Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef71a97a56a",
@@ -23164,6 +23177,42 @@
       ],
       "completed_at": "2026-12-05T01:25:30Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a243fa-9e06-75a7-a43e-275f625684f3",
+      "name": "Release 0.16.1 and the VS Code extension 0.1.1",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Asked by the maintainer (2026-12-05): the language server's fix for an empty heading's symbol (CMD-549) to VS Code users, and the first release of the extension by its workflow.\n\n## The implementation, `v0.16.1` ([RELEASING.md](RELEASING.md))\n- Since 0.16.0 only `compmd-lsp` changed (CMD-549); every package takes 0.16.1, the spec stays at draft 27.\n- The version in every manifest and the lock files, in one commit; the language server's READMEs say what changed.\n- Checks: `cargo make ci`, and the Linux checks.\n- The push and the tag on the maintainer's go; the maintainer approves the staged packages and the crates. The GitHub release `v0.16.1` holds the `compmd-lsp` binaries.\n\n## The extension, `vscode-v0.1.1` ([editors/vscode/README.md](editors/vscode/README.md), *Publishing*)\n- `editors/vscode/package.json`: version 0.1.1, `compmdLsp` 0.16.1.\n- Tagged once the binaries are on the GitHub release; the maintainer approves the environments `vscode-marketplace` and `open-vsx`. The first publish to Open VSX by trusted publishing: once it has published, the maintainer deletes `OVSX_TOKEN` and revokes the token.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a243b4-6b7b-748b-9317-08be69d4b624"
+      ],
+      "files": [
+        "Cargo.toml",
+        "editors/vscode/package.json",
+        "crates/lsp/README.md",
+        "npm-packages/lsp/README.md"
+      ],
+      "created_at": "2026-12-05T02:13:47Z",
+      "updated_at": "2026-12-05T02:13:52Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-05T02:13:47Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 550,
+      "started_at": "2026-12-05T02:13:52Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }
