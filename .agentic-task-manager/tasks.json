@@ -24364,14 +24364,14 @@
       "description": "Found by the maintainer in VS Code (2026-12-05): typing a new document's first heading, the line is `#` with no text yet, and `textDocument/documentSymbol` fails in VS Code with *name must not be falsy*: the server gives the heading's symbol an empty name, which LSP doesn't allow (a `DocumentSymbol`'s name \"must not be an empty string or a string only consisting of white spaces\"), so VS Code drops the whole outline.\n\n## Change\n- `crates/lsp/src/features/symbols.rs`: a heading with no text is named by its markers (`#`, `##`, …).\n- A test in `symbols/tests.rs`: an empty heading, at each depth, and one with only spaces.\n- The server's README, its next version's line.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/lsp/src/features/symbols.rs",
         "crates/lsp/src/features/symbols/tests.rs"
       ],
       "created_at": "2026-12-05T00:57:07Z",
-      "updated_at": "2026-12-05T00:57:17Z",
+      "updated_at": "2026-12-05T00:58:28Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24383,7 +24383,24 @@
       "sprint": "Editors 2: VS Code and Zed",
       "number": 549,
       "started_at": "2026-12-05T00:57:17Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "9b0522b99d07137c13cbb1cb2effa969d6e1e903",
+      "code_reviews": [
+        {
+          "id": "01a243b5-aa92-7080-bf7c-0278ba1ad01b",
+          "ref": "CR-318"
+        }
+      ],
+      "review_requested_at": "2026-12-05T00:58:28Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-05T00:58:28Z",
+          "kind": "review",
+          "text": "CR-318: An empty heading’s document symbol has a name",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

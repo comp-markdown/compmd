@@ -59,34 +59,19 @@ The line the cursor is on shows its plain text again.
 The colours come from your theme, so it fits right in, and if you'd rather see the plain text, one setting turns the
 drawing off.
 
-### Templates
+### Templates, and the documentation as you go
 
 Type `::` at the start of a line, and the completion offers templates as well as names: a container with its
-required params as tab stops and its closer already written, a leaf, an inline component, a slot of the container
-you are in, a `row` of two boxes, a component definition. They come from the components your document can use, your
-own included, so a pack's component gets its template the moment you import it. Its optional params are one `{`
-away, in the param completion.
+required params as tab stops and its closer already written, a leaf, a slot, a `row` of two boxes, a component
+definition. They come from the components your document can use, your own included. And you don't need to look
+anything up: each component's documentation shows right in the completion list, and again when you hover over it.
 
-:: figure[**Figure 3.** A container from its template: its required params as tab stops, then an optional one from the param completion.] {src="compmd-in-vs-code/template.gif"}
+:: figure[**Figure 3.** Templates, completion and documentation in VS Code.] {src="compmd-in-vs-code/screen-capture.gif"}
 
-### Refactorings
+### Refactorings and formatting
 
-This is the part I've been wanting for my own notes. Select some text and ask for a refactoring (`Ctrl+.` or
-`Cmd+.`):
-
-- **Extract** the selection into a component of its own, defined in the document, or in a file of its own that the
-  document imports; VS Code then lets you name it right away.
-- **Inline** a use of a component, as what it expands to.
-- **A leaf as a container**, and back, where its slots allow.
-- **Rename** a component (`F2`): its definition and every use, across the files that import it.
-
-:: figure[**Figure 4.** Three cards that repeat themselves, extracted into a component and named.] {src="compmd-in-vs-code/extract.gif"}
-
-### Formatting
-
-*Format Document* writes each component line in one canonical form, one space where one goes and none where none
-does, puts a blank line where a component line and text would run together, and aligns tables. It leaves Markdown's
-own text as you wrote it, and it never changes what your document means. Tables also align as you type them.
+Select some text, and a refactoring turns it into a component of its own; a component can be renamed everywhere it is
+used. *Format Document* tidies your component lines and aligns your tables, and leaves the rest as you wrote it.
 
 ### The preview
 
