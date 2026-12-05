@@ -19,11 +19,16 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 ];
 
 const LABELS = [
-  "Draft, then review, then published",
-  "The harbour, the market and the ferry, each linked to the others",
+  "A newsletter's pipeline: a draft is stored, reviewed, sent back with changes or published to the site and the mailing list",
+  "A post's states: draft, in review, scheduled and published; changes send it back to draft",
+  "A post and its author: the post's author field points to the author's id",
+  "The ferry routes between the harbour, the island and the two villages, with how long each takes",
   "The steps: draft, review, published",
   "Idea, then plan, in colour",
 ];
+
+/** The graph in colour, whose own attributes win. */
+const OWN_COLOURS = LABELS[5] ?? "";
 
 /** `inkOf` in `src/graphviz.ts`: the lines' colour in each scheme. */
 const INK = { light: "#1f2328", dark: "#e6edf3" };
@@ -102,9 +107,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("draws every graph, as a block and as a leaf, with nothing refused", async () => {
     const { page, problems } = await lightPage();
     const svgOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).innerHTML();
-    expect(await svgOf(LABELS[0] ?? "")).toContain("Published");
-    expect(await svgOf(LABELS[1] ?? "")).toContain("Ferry");
-    expect(await svgOf(LABELS[2] ?? "")).toContain("Review");
+    expect(await svgOf(LABELS[0] ?? "")).toContain("Mailing list");
+    expect(await svgOf(LABELS[1] ?? "")).toContain("Scheduled");
+    expect(await svgOf(LABELS[2] ?? "")).toContain("email");
+    expect(await svgOf(LABELS[3] ?? "")).toContain("South village");
+    expect(await svgOf(LABELS[4] ?? "")).toContain("Review");
     expect(problems).toEqual([]);
   }, 60_000);
 
@@ -115,10 +122,18 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 graphviz shows its fallback in frame \d+: Graphviz couldn't read this graph: /)]);
   }, 60_000);
 
+  it("draws each graph no wider than Graphviz laid it out, the small ones not blown up to the page's width", async () => {
+    const { page } = await lightPage();
+    const widthOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).evaluate((svg) => svg.getBoundingClientRect().width);
+    const column = await page.locator(".page-frame").evaluate((frame) => frame.getBoundingClientRect().width);
+    expect(await widthOf(OWN_COLOURS)).toBeLessThan(column / 2);
+    expect(await widthOf(OWN_COLOURS)).toBeLessThan(await widthOf(LABELS[0] ?? ""));
+  }, 60_000);
+
   it("draws in the page's colour, and keeps a graph's own", async () => {
     const { page } = await lightPage();
     expect(await edgeStroke(page, LABELS[0] ?? "")).toBe(INK.light);
-    const own = (await frameWith(page, drawing(LABELS[3] ?? ""))).locator(`${drawing(LABELS[3] ?? "")} .node ellipse`).first();
+    const own = (await frameWith(page, drawing(OWN_COLOURS))).locator(`${drawing(OWN_COLOURS)} .node ellipse`).first();
     expect(await own.getAttribute("fill")).toBe("#fde68a");
   }, 60_000);
 

@@ -32,6 +32,21 @@ export function defaultsOf(scheme: Scheme, type?: TypeStyle): Pick<RenderOptions
   };
 }
 
+/**
+ * The SVG Graphviz wrote, as an element no wider than Graphviz drew it: a graph keeps its own size, its labels the
+ * size of the box's text, in a box wider than it, and shrinks to fit a narrower one.
+ */
+export function atNaturalSize(markup: string): Element {
+  // As HTML, as inline SVG reaches a page: Graphviz's XML prologue is left out.
+  const template = document.createElement("template");
+  template.innerHTML = markup;
+  const svg = template.content.querySelector("svg");
+  if (svg === null) throw new Error("Graphviz drew no SVG");
+  const width = svg.getAttribute("width");
+  if (width !== null) svg.style.setProperty("max-width", width);
+  return svg;
+}
+
 /** Graphviz, compiled once per frame. */
 let viz: Promise<Viz> | undefined;
 
@@ -43,7 +58,7 @@ export default draw<Params>(
       const found = result.errors.find((error) => error.level === "error") ?? result.errors[0];
       throw new Error(`Graphviz couldn't read this graph: ${found?.message.trim() ?? "no output"}`);
     }
-    return result.output;
+    return atNaturalSize(result.output);
   },
   { role: "img" },
 );

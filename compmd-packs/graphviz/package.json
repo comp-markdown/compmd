@@ -16,9 +16,10 @@
   "compmd": {
     "document": "./index.comp.md",
     "category": "diagrams",
-    "demo": "./demo.comp.md"
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png"
   },
-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
+  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
   "scripts": {
     "build": "compmd-pack build",
     "dev": "compmd-pack dev",

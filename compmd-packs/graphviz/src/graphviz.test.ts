@@ -31,6 +31,18 @@ describe("graphviz", () => {
     shown.destroy();
   });
 
+  it("draws the graph no wider than Graphviz laid it out, so a small graph isn't blown up to the box's width", async () => {
+    const small = drawing("digraph { A -> B }");
+    const wide = drawing("digraph { rankdir=LR; A -> B -> C -> D -> E -> F }");
+    await small.settled();
+    await wide.settled();
+    const maxWidth = (shown: typeof small) => shown.target.querySelector<SVGSVGElement>("svg")?.style.maxWidth;
+    expect(maxWidth(small)).toMatch(/^\d+pt$/);
+    expect(Number.parseFloat(maxWidth(wide) ?? "")).toBeGreaterThan(Number.parseFloat(maxWidth(small) ?? ""));
+    small.destroy();
+    wide.destroy();
+  });
+
   it("draws again in the other scheme's colour when the page's changes", async () => {
     const shown = drawing("digraph { A -> B }", "dot", "dark");
     await shown.settled();

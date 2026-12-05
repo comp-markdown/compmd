@@ -27,6 +27,7 @@ digraph {
 - **A leaf** takes the graph's source as its `code` param, for a graph made from data or inputs: a code block is never interpolated.
 - **`engine`**: Graphviz's layout, `dot` (the default) for a graph with a direction; `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage` and `patchwork` as Graphviz has them: ```` ```dot {engine=neato} ````.
 - **Colours and font** follow the page: lines and labels in the page's text colour, on no background, in light and dark, and labels in the box's font. A graph's own attributes (`color`, `fontcolor`, `bgcolor`, `fontname`) win over them.
+- **Its size** is the one Graphviz lays it out at, so the labels of every graph are one size: a small graph stays small in a wide box, and a graph wider than its box shrinks to fit it.
 - **A graph Graphviz can't read** shows its code, and the host reports what Graphviz found as W118 (an editor shows it on the block); the graph draws again once the code is fixed.
 
 ## Size

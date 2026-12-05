@@ -22339,7 +22339,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-02T18:57:51Z",
-      "updated_at": "2026-12-05T08:19:23Z",
+      "updated_at": "2026-12-05T08:22:44Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22378,7 +22378,7 @@
       ],
       "started_at": "2026-12-05T08:01:40Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "58f4bcc7dca4ec8397d04caa5f543ef5d7590d91",
+      "commit": "ab2c2c393806367520b69822fb69e3a12a87e950",
       "code_reviews": [
         {
           "id": "01a24548-dd48-733e-8b5a-0fbd1cc216fe",
