@@ -36,7 +36,7 @@ The line the cursor is on shows its text as written, so you always edit what is 
 
 ### Fixing a mistake
 
-A mistake is underlined where it is, by Flymake, with the diagnostic's code and message: a component that isn't imported, a param it doesn't take, a value of the wrong type. `M-x flymake-show-buffer-diagnostics` lists them all. When there is a fix, `M-x eglot-code-actions` offers it at the mistake: import the pack that has a component, add a registry. [The diagnostics and their fixes](24-the-diagnostics-and-their-fixes.md) has every code.
+A mistake is underlined where it is, by Flymake, with the diagnostic's code and message: a component that isn't imported, a param it doesn't take, a value of the wrong type. `M-x flymake-show-buffer-diagnostics` lists them all. When there is a fix, `M-x eglot-code-actions` offers it at the mistake: import the pack that has a component, add a registry. [The diagnostics and their fixes](25-the-diagnostics-and-their-fixes.md) has every code.
 
 ### Adding a component
 

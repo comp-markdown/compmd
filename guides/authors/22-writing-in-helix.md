@@ -30,7 +30,7 @@ hx --grammar build
 
 ### Fixing a mistake
 
-A mistake is underlined where it is, with the diagnostic's code and message: a component that isn't imported, a param it doesn't take, a value of the wrong type. `]d` and `[d` go from one to the next, `space d` lists them all. When there is a fix, `space a` (the *code actions*) offers it at the mistake: import the pack that has a component, add a registry. [The diagnostics and their fixes](24-the-diagnostics-and-their-fixes.md) has every code.
+A mistake is underlined where it is, with the diagnostic's code and message: a component that isn't imported, a param it doesn't take, a value of the wrong type. `]d` and `[d` go from one to the next, `space d` lists them all. When there is a fix, `space a` (the *code actions*) offers it at the mistake: import the pack that has a component, add a registry. [The diagnostics and their fixes](25-the-diagnostics-and-their-fixes.md) has every code.
 
 ### Adding a component
 
@@ -82,4 +82,4 @@ display-inlay-hints = true
 
 **Markdown files.** To keep `compmd-lsp` out of `.md` files, leave it out of `markdown`'s `language-servers` in your `languages.toml`, or set `config = { markdown = { enabled = false } }`.
 
-Next: the appendices, starting with [the syntax at a glance](23-the-syntax-at-a-glance.md), everything a writer types in one place.
+Next: [writing in VS Code](23-writing-in-vs-code.md), and in the editors built on it.
