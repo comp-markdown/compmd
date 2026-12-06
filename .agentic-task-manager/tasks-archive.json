@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-05T01:25:35Z",
+    "archived_at": "2026-12-06T04:53:58Z",
     "format": 2
   },
   "tasks": [
@@ -14956,6 +14956,1571 @@
         }
       ],
       "completed_at": "2026-11-20T22:48:27Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68e63c5137a7",
+      "name": "Wrap an npm package as a pack in one command",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "Implement the design approved in CMD-8 (`docs/wrapping-an-npm-package.md`) in `create-pack`.\n\n- The command and what it generates, with unit tests and a test that wraps a real package and renders its demo.\n- Update `docs/create-pack.md`, `docs/writing-a-pack.md` and `npm-packages/create-pack/README.md`.\n- Same checks as the rest of the repository (`pnpm lint`, `pnpm test`).\n\nEach push needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e5ebcaa0da",
+        "01a1faa3-d27f-73b4-9632-1835b3071707"
+      ],
+      "files": [
+        "docs/create-pack.md",
+        "docs/writing-a-pack.md",
+        "npm-packages/create-pack/src/"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-11-21T14:25:04Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-19T10:12:52Z"
+        },
+        {
+          "sprint": "Packs & Blog",
+          "from": "2026-11-19T10:12:52Z",
+          "to": "2026-11-20T10:10:28Z"
+        },
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "number": 9,
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "started_at": "2026-11-21T13:27:42Z",
+      "started_by": "claude:79612601",
+      "commit": "4507703dae9472238387173f47b209732699d438",
+      "code_reviews": [
+        {
+          "id": "01a1fe67-7944-7232-9b31-9af6149afe05",
+          "ref": "CR-43"
+        }
+      ],
+      "review_requested_at": "2026-11-21T13:59:16Z",
+      "notes": [
+        {
+          "at": "2026-11-21T13:59:16Z",
+          "kind": "review",
+          "text": "CR-43: Wrap an npm package as a pack in one command",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T14:06:46Z",
+          "kind": "rejection",
+          "text": "CR-43 round 1: 1 open comment",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T14:24:50Z",
+          "kind": "note",
+          "text": "Approved: in CR-43 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T14:25:04Z",
+          "kind": "outcome",
+          "text": "Approved in CR-43: `create-pack --from` writes a pack of an npm package (glue per kind, `compmd.wrap.json`, generated signature), and `compmd-pack build` writes the signature from the package’s types at each build; react-qr-code wrapped and drawn in the strict sandbox in its test.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T13:59:16Z",
+          "to": "2026-11-21T14:24:50Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T14:25:04Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57c971faed2b",
+      "name": "Component: link-card",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 4 of [the first list](docs/first-components.md#:~:text=8%20of%2011%20frameworks%20ship%20cards): a card that is a link, a `compmd` definition on `card`: a title, a description and where it goes, the whole card the link. Its fallback is the link.\n\n## Do\nThe definition, a demo, tests of its expanded tree.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57c89c4468ad",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb",
+        "01a1fb25-2be2-70ce-b996-5795d8c8fb48"
+      ],
+      "files": [
+        "compmd-packs/link-card/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T15:49:31Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 314,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "blocks": [
+        {
+          "from": "2026-11-20T22:33:31Z",
+          "to": "2026-11-20T22:48:40Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-20T22:48:40Z",
+          "kind": "answer",
+          "text": "The whole card as the link: Markdown links are inline, so a link can’t hold the card’s heading and text. Should (a) the title alone be the link, (b) the title be the link with CSS stretching its click area over the card, which a no-code pack can’t ship today (a spec change: a pack’s styles, or a box param for it), or (c) something else? → The title is the link, and the box has `stretch-link`, which makes it cover the card (docs/no-code-components.md, decision 3, approved in CR-37).; Where the link goes: a relative destination in a definition’s body resolves against the pack’s file (spec, Relative paths), so `href=harbour.comp.md` would point into the pack. The processor keeps it as written; the host resolves it. Should the caller write the link themselves (the title as a Markdown link in the card, so its path is theirs, as slot content’s is), or should the spec say a destination made from a param resolves where the param was written? → A destination that starts with a param resolves against the caller, so `href` is the caller’s (decision 1).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:28:08Z",
+          "kind": "review",
+          "text": "CR-50: The link-card pack: a card that is a link",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:37:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-50 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T15:49:31Z",
+          "kind": "outcome",
+          "text": "The link-card pack, its card filling its box in a grid row, the renderer’s stretch-link fix for a link in a nested box, and a card with stretch-link for rich content (fee46cc, after CR-50’s approval). Equal rows: CMD-369.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T15:18:09Z",
+      "started_by": "claude:79612601",
+      "commit": "fee46ccd347d1b465f5369557df8daf34d8a9d0d",
+      "code_reviews": [
+        {
+          "id": "01a1feb8-d4b9-772b-85a6-9850d4116c0b",
+          "ref": "CR-50"
+        }
+      ],
+      "review_requested_at": "2026-11-21T15:28:08Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T15:28:08Z",
+          "to": "2026-11-21T15:37:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T15:49:31Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57ca797541ca",
+      "name": "Component: gallery",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 4 of [the first list](docs/first-components.md#:~:text=A%20gallery%20is%20a%20grid%20of%20cards): a grid of cards, each an image, a title and a description, a `compmd` definition, so it needs no code and its images are the document's. A zoom or a lightbox waits for CMD-266.\n\n## Do\nThe definition (over a slot's items or a list in data), a demo, tests of its expanded tree.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57c89c4468ad",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb"
+      ],
+      "files": [
+        "compmd-packs/gallery/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T15:17:22Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 315,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "blocks": [
+        {
+          "from": "2026-11-20T22:34:19Z",
+          "to": "2026-11-20T22:48:42Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-20T22:48:42Z",
+          "kind": "answer",
+          "text": "What should gallery add over `::: grid {min=14rem gap=m}` of cards? A definition places a slot’s items all at once, so it can’t make each item a card. (a) a grid with a template slot over data rows, the caller’s template per item; (b) a spec change so a definition wraps each item in a box, and gallery makes the cards; (c) no gallery: the grid of cards in the Author’s Guide. → A leaf over data rows, each a `card` made in the definition with `each`; its images’ paths are the caller’s by decision 1 (docs/no-code-components.md, decision 7, approved in CR-37).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T14:22:24Z",
+          "kind": "review",
+          "text": "CR-45: Component: gallery",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:05:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-45 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T15:17:22Z",
+          "kind": "outcome",
+          "text": "The gallery with min, columns and gap, its demo as render=both examples, and the breakpoint fix for a compmd component’s expression params (8e035a1, after CR-45’s approval). Cropping is CMD-366 and CMD-367.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T14:12:45Z",
+      "started_by": "claude:79612601",
+      "commit": "8e035a11f85c6c8b4288230e0d76c7e77f11e9ca",
+      "code_reviews": [
+        {
+          "id": "01a1fe7c-a607-714d-a899-b2e4baa1f33a",
+          "ref": "CR-45"
+        }
+      ],
+      "review_requested_at": "2026-11-21T14:22:24Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T14:22:24Z",
+          "to": "2026-11-21T15:05:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T15:17:22Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57cb4e452c2e",
+      "name": "Component: figure",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 5 of [the first list](docs/first-components.md#:~:text=Posts%20and%20newsletters%20caption%20their%20images): an image and its caption, the caption its text alternative too, a `compmd` definition. Posts and newsletters caption their images.\n\n## Do\nThe definition, a demo, print, tests of its expanded tree.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb"
+      ],
+      "files": [
+        "compmd-packs/figure/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T14:32:35Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 316,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "blocks": [
+        {
+          "from": "2026-11-20T22:34:35Z",
+          "to": "2026-11-20T22:48:43Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-20T22:48:43Z",
+          "kind": "answer",
+          "text": "One text as both caption and alt needs the image’s path as a param (`:: figure[Boats at dusk] {src=\"harbour.jpg\"}`), and a caller’s relative path in a param resolves against the pack, as in CMD-314’s second question. Should figure wait for that answer, or take the image as a slot (the caller’s own Markdown image) with the caption written separately? → Wait for it: `src` is the caller’s by decision 1, and the caption is `md.fallback`, its text the image’s alt too (docs/no-code-components.md, decisions 1 and 2, approved in CR-37).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T14:29:56Z",
+          "kind": "review",
+          "text": "CR-46: Component: figure",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T14:32:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-46 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T14:32:35Z",
+          "kind": "outcome",
+          "text": "Approved in CR-46: `@comp-markdown/figure`, an image with its caption under it, the caption the use’s fallback and the image’s alt; `src` the caller’s.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T14:22:24Z",
+      "started_by": "claude:79612601",
+      "commit": "13153ac052ba26d4312d7e728712357d4904c638",
+      "code_reviews": [
+        {
+          "id": "01a1fe83-8af0-77e6-9d15-12fa5b05d653",
+          "ref": "CR-46"
+        }
+      ],
+      "review_requested_at": "2026-11-21T14:29:56Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T14:29:56Z",
+          "to": "2026-11-21T14:32:09Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T14:32:35Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57cc97043c32",
+      "name": "Component: badge",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 6 of [the first list](docs/first-components.md#:~:text=6%20of%2011%20frameworks): an inline `compmd` definition, \"new\", \"beta\", a version, its tone from the visual tokens.\n\n## Do\nThe definition (inline), a demo, tests of its expanded tree.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb",
+        "01a1fb25-2be2-70ce-b996-5795d8c8fb48"
+      ],
+      "files": [
+        "compmd-packs/badge/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T16:47:24Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 317,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "blocks": [
+        {
+          "from": "2026-11-20T22:35:16Z",
+          "to": "2026-11-20T22:48:45Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-20T22:48:45Z",
+          "kind": "answer",
+          "text": "An inline invocation of a compmd definition has no box, so its fence’s params don’t apply (spec §7.2), and the spec has no inline `box`: a no-code badge can’t take a tone (background, border, radius) from the visual tokens. Should the spec add an inline box (`:box[beta]{background=accent border-radius=full}`, or an inline invocation’s box styled by its fence), or should badge be a strict component with its own code? → An inline invocation is one inline box styled by its fence (decision 4), and the badge’s text is `md.fallback` (decision 2); no code (docs/no-code-components.md, approved in CR-37).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:49:31Z",
+          "kind": "review",
+          "text": "CR-51: The badge pack: a word or two in a tinted box",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T16:47:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-51 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T16:47:24Z",
+          "kind": "outcome",
+          "text": "The badge pack, its demo as # sections, and a project’s own badges defined once in labels.comp.md, in the demo and the README; approved in CR-51. Type params: CMD-370.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T15:21:02Z",
+      "started_by": "claude:79612601",
+      "commit": "b056ad05ca46d2be315109da3ba0ec15d06a72b4",
+      "code_reviews": [
+        {
+          "id": "01a1fecc-6859-72aa-a393-585a33967eaf",
+          "ref": "CR-51"
+        }
+      ],
+      "review_requested_at": "2026-11-21T15:49:31Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T15:49:31Z",
+          "to": "2026-11-21T16:47:13Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T16:47:24Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57cd298ee930",
+      "name": "Component: sticky-note",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 7 of [the first list](docs/first-components.md#:~:text=A%20note%20pinned%20on%20the%20page): a note pinned on the page, a tinted box, tilted, with a shadow, placed with `inset-*` (spec §9.2) where it should sit; a `compmd` definition.\n\n## Do\nThe definition, a demo, print and the phone width checked, tests of its expanded tree.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb",
+        "01a1fb25-2be2-70ce-b996-5795d8c8fb48"
+      ],
+      "files": [
+        "compmd-packs/sticky-note/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T16:48:05Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 318,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "started_at": "2026-11-21T15:29:06Z",
+      "started_by": "claude:79612601",
+      "commit": "ecd0b12b3cb51d1698f95e48312d94042413a86a",
+      "code_reviews": [
+        {
+          "id": "01a1fede-f29f-714f-8961-b430063ff324",
+          "ref": "CR-52"
+        }
+      ],
+      "review_requested_at": "2026-11-21T16:09:46Z",
+      "notes": [
+        {
+          "at": "2026-11-21T16:09:46Z",
+          "kind": "review",
+          "text": "CR-52: The sticky-note pack, and W119 for a box with nothing in its flow",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T16:47:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-52 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T16:48:05Z",
+          "kind": "outcome",
+          "text": "The sticky-note pack, tilted with a shadow, pinned from sm up and in the flow on a phone, printed; and W119 only for a box whose blocks are all placed (spec §9.2); approved in CR-52.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T16:09:46Z",
+          "to": "2026-11-21T16:47:54Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T16:48:05Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57ce340e98a8",
+      "name": "Component: timeline",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 8 of [the first list](docs/first-components.md#:~:text=Dates%20and%20what%20happened): dates and what happened, in a post or notes, `compmd` definitions on `box`; a list of items is enough.\n\n## Do\nThe definitions, a demo, tests of their expanded tree.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb",
+        "01a1fb25-2be2-70ce-b996-5795d8c8fb48",
+        "01a1feeb-aada-7653-96de-3c47766d3f06"
+      ],
+      "files": [
+        "compmd-packs/timeline/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T20:00:06Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 319,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "notes": [
+        {
+          "at": "2026-11-20T22:42:05Z",
+          "kind": "handoff",
+          "text": "Needs border’s logical sides for its line (docs/no-code-components.md, decision 6, CR-37); written as a list with the dates in the caller’s text.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T16:54:15Z",
+          "kind": "review",
+          "text": "CR-55: The timeline pack: dates and what happened, along a line",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T19:59:49Z",
+          "kind": "note",
+          "text": "Approved: in CR-55 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T20:00:06Z",
+          "kind": "outcome",
+          "text": "The timeline pack: events with a dot on the line, the date small and muted, a title, tone for the current one, and a quick list form; tested in Chrome and WebKit; approved in CR-55.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T16:35:03Z",
+      "started_by": "claude:79612601",
+      "commit": "78664498b65e3d4c977c2beeb89e453f95b3db86",
+      "code_reviews": [
+        {
+          "id": "01a1ff07-ae06-738b-942c-1293e6d53e06",
+          "ref": "CR-55"
+        }
+      ],
+      "review_requested_at": "2026-11-21T16:54:15Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T16:54:15Z",
+          "to": "2026-11-21T19:59:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T20:00:06Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57cf1d3cd690",
+      "name": "Component: rating",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 9 of [the first list](docs/first-components.md#:~:text=Stars%20from%20a%20value): stars from a value, half stars included, read-only, its own code in the plain binding, strict: a few dozen lines. The website's own pack has one (`website/content/app/`); this is the published one.\n\n## Do\nSignature (`value`, `of`), its label as the text alternative (\"Rated 4 of 5\"), fallback, print, a demo, tests in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1faa3-d27f-73b4-9632-1835b3071707"
+      ],
+      "files": [
+        "compmd-packs/rating/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-11-21T15:29:47Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "number": 320,
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T10:26:02Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "notes": [
+        {
+          "at": "2026-11-21T14:55:11Z",
+          "kind": "handoff",
+          "text": "Parked for CR-45’s changes and CMD-366. Written, uncommitted in the tree: `compmd-packs/rating/` (src, unit tests passing, demo of `render=both` examples, page test), the workspace and versions.json entries. Left: `test/page.test.ts` finds no frame drawing the stars in either browser; check how examples’ uses frame in host mode first.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:18:00Z",
+          "kind": "review",
+          "text": "CR-48: The rating pack: a value as stars",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:29:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-48 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T15:29:47Z",
+          "kind": "outcome",
+          "text": "The rating pack: stars from a value, half stars included, labelled, printed, in Chrome and WebKit; approved in CR-48.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T15:17:34Z",
+      "started_by": "claude:79612601",
+      "commit": "011e2cf1c9f2c1328ffd2812072ee1b90f6acb55",
+      "code_reviews": [
+        {
+          "id": "01a1feaf-8c3d-716d-b4c1-8244f5efa3c4",
+          "ref": "CR-48"
+        }
+      ],
+      "review_requested_at": "2026-11-21T15:18:00Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T15:18:00Z",
+          "to": "2026-11-21T15:29:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T15:29:47Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fa57-79f1-7065-863a-4b37c9e0e203",
+      "name": "Component: columns",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 4b of [the first list](docs/first-components.md#:~:text=Two%20or%20three%20columns): a `compmd` definition on `grid` (no code), in its own pack. The first column is the default slot, `:: #middle` and `:: #end` the others, so a column holds any blocks with no `box`; `split=even | wide-start | wide-middle | wide-end` sets the widths (`wide-middle` for three only), and below `md` the columns stack. Slot names are logical (spec §9.2).\n\n## Do\nThe definition with its signature; a demo with two and three columns and each `split`, in a right-to-left document too; plain-renderer reading checked (the columns in order); a conformance-style test of its expanded tree.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273",
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb"
+      ],
+      "files": [
+        "compmd-packs/columns/"
+      ],
+      "created_at": "2026-11-20T19:03:19Z",
+      "updated_at": "2026-11-21T17:10:36Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T19:03:19Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 348,
+      "blocks": [
+        {
+          "from": "2026-11-20T22:35:55Z",
+          "to": "2026-11-20T22:48:46Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-20T22:48:46Z",
+          "kind": "answer",
+          "text": "A compmd definition can’t tell whether `:: #middle` was given (no expression or `if` sees a slot), so columns can’t choose two tracks or three, and an empty middle box would still take a track. Should columns take the count as a param (`::: columns {count=3 split=wide-middle}`), or should the spec let a definition test a slot (`md.slots.middle`, true when given)? → The spec gets `md.slots.<name>`, true when the caller gave that slot; no `count` param (docs/no-code-components.md, decision 5, approved in CR-37).",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T17:04:16Z",
+          "kind": "review",
+          "text": "CR-56: The columns pack: two or three columns side by side",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T17:10:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-56 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T17:10:36Z",
+          "kind": "outcome",
+          "text": "The columns pack: two or three, split, side by side from sm up and stacked below, right to left by dir, a gap param; its demo with paragraphs; approved in CR-56. A document’s dir: CMD-371.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T16:55:15Z",
+      "started_by": "claude:79612601",
+      "commit": "7c6c2407e39e5240c4603f6d08c4770166651628",
+      "code_reviews": [
+        {
+          "id": "01a1ff10-d914-74ed-9166-bf9e0af14ad1",
+          "ref": "CR-56"
+        }
+      ],
+      "review_requested_at": "2026-11-21T17:04:16Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T17:04:16Z",
+          "to": "2026-11-21T17:10:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T17:10:36Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1faa3-d27f-73b4-9632-1835b3071707",
+      "name": "Sizing: `@compmd/pack` fits what a component draws, and shows its box",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "sizing",
+        "packs"
+      ],
+      "description": "[Sizing a component in its box](docs/sizing-components.md), *What changes*, `@compmd/pack`.\n\n## Do\n- `draw()` fits what it is given from `context.fit`: an SVG by its `preserveAspectRatio`, an `img` or a `canvas` by CSS's `object-fit`; its own `div` is the box's size.\n- `fitBox(element, fit)` and `fillBox(element)` in `@compmd/pack/component`: the second contains its size (`contain: size`, CSS's 300 by 150 as its natural size).\n- `mountForTest` takes `fit`, and has `setFit`.\n- The test page's **Show boxes** switch, which outlines every use's box.\n- `create-pack`'s templates fit their box; their demos have a use with `width`, one with `height` and one with `object-fit=cover`.\n- The Mermaid and wireframe packs checked in a sized box, and their demos given such a use.\n- [Writing a pack](docs/writing-a-pack.md) and the Developer's Guide say it.\n\n## Tests\nUnit tests of each helper and each mode; the test page's switch in its browser test.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1faa3-d27f-73b4-9632-1833aa21548d"
+      ],
+      "files": [
+        "npm-packages/pack/src/",
+        "npm-packages/create-pack/template/",
+        "compmd-packs/mermaid/",
+        "compmd-packs/wireframe/",
+        "docs/writing-a-pack.md",
+        "guides/"
+      ],
+      "created_at": "2026-11-20T20:26:42Z",
+      "updated_at": "2026-11-21T13:27:37Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T20:26:42Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 356,
+      "notes": [
+        {
+          "at": "2026-11-21T03:08:00Z",
+          "kind": "failure",
+          "text": "lease expired (claude:79612601)"
+        },
+        {
+          "at": "2026-11-21T12:46:55Z",
+          "kind": "failure",
+          "text": "lease expired (claude:79612601)"
+        },
+        {
+          "at": "2026-11-21T12:47:25Z",
+          "kind": "review",
+          "text": "CR-41: Sizing: @compmd/pack fits what a component draws, and shows its box",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T13:27:23Z",
+          "kind": "note",
+          "text": "Approved: in CR-41 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T13:27:37Z",
+          "kind": "outcome",
+          "text": "Approved in CR-41: `fitBox` and `fillBox`, `draw()` fits its drawing, `mountForTest` `fit` and `setFit`, the Show boxes switch, the templates and the guides.",
+          "by": "claude:79612601"
+        }
+      ],
+      "commit": "5efc41a223ff4548f249940ff0b1dd81666e918e",
+      "started_at": "2026-11-21T12:47:16Z",
+      "started_by": "claude:79612601",
+      "code_reviews": [
+        {
+          "id": "01a1fe25-af46-764a-8ba4-04413b521e7a",
+          "ref": "CR-41"
+        }
+      ],
+      "review_requested_at": "2026-11-21T12:47:25Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T12:47:25Z",
+          "to": "2026-11-21T13:27:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T13:27:37Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fb25-2be2-70ce-b996-5794d92f0cfb",
+      "name": "No-code components: the spec, its conformance cases and the processor",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "[What `compmd` definitions need for the no-code components](docs/no-code-components.md), decisions 1 to 6, *What changes*. The spec's text needs the maintainer's go before it is pushed.\n\n## The spec\n- §8.6, *Relative paths*: a destination that starts with a param, a field of one, or an `each` or template slot name over one resolves against the caller (decision 1).\n- §7.2 and §8.1: `md.fallback` in a leaf's or inline invocation's body, F014 in a container's; interpolation in image alt text (decision 2).\n- §7.2 and §12.3: an inline invocation is one inline box, styled by its fence under the caller's, a `componentInline` named `box`; layout params left out (decision 4).\n- §7.2 and §8.1: `md.slots.<name>` in a definition's expressions (decision 5).\n- §9.2, §9.4 and §10: `stretch-link` with W124 (decision 3); `shadow`, `rotate`, and `border`'s four logical sides in the cascade as `padding`'s (decision 6).\n- The changelog under *Unreleased*.\n\n## Conformance\nThe design's table: the eight new cases, and the existing ones it lists unchanged. Before the spec text, check *Gaps left*'s second point: where the processor or the host resolves a pack's relative destinations.\n\n## Done when\n`cargo make ci` is green, and the guides' chapters on definitions and the common params say it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1fb1a-5845-722a-88c3-17bf2a8c3273"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/processor/src/",
+        "guides/"
+      ],
+      "created_at": "2026-11-20T22:47:59Z",
+      "updated_at": "2026-11-21T13:40:24Z",
+      "created_by": "claude:79612601",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T22:47:59Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 360,
+      "notes": [
+        {
+          "at": "2026-11-21T03:08:00Z",
+          "kind": "failure",
+          "text": "lease expired (claude:79612601)"
+        },
+        {
+          "at": "2026-11-21T12:46:55Z",
+          "kind": "failure",
+          "text": "lease expired (claude:79612601)"
+        },
+        {
+          "at": "2026-11-21T12:47:16Z",
+          "kind": "review",
+          "text": "CR-40: No-code components: the spec, conformance, processor and renderer",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T13:39:58Z",
+          "kind": "note",
+          "text": "Approved: in CR-40 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T13:40:24Z",
+          "kind": "outcome",
+          "text": "Approved in CR-40: the spec (§7.2, §8.1, §8.6, §9.2, §9.4, §10, §12), seven conformance cases, the processor, the renderer’s part (CMD-361’s scope) and the guides.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T12:46:55Z",
+      "started_by": "claude:79612601",
+      "commit": "ddb9be5c7fc3ee38058395198606eaf96315544e",
+      "code_reviews": [
+        {
+          "id": "01a1fe25-8eef-77c8-b9ef-b967352ba983",
+          "ref": "CR-40"
+        }
+      ],
+      "review_requested_at": "2026-11-21T12:47:16Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T12:47:16Z",
+          "to": "2026-11-21T13:39:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T13:40:24Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fb25-2be2-70ce-b996-5795d8c8fb48",
+      "name": "No-code components: the renderer draws the inline box, stretch-link, shadow, rotate and the border sides",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "[What `compmd` definitions need for the no-code components](docs/no-code-components.md), decisions 3, 4 and 6, `@compmd/render`.\n\n## Do\n- An inline `box` (`componentInline`): a `span`, laid out as an inline block, its common params as a block's.\n- `stretch-link`: the box's first link's `::after` over the box; the other links above it.\n- `shadow` from `--compmd-shadow-s|m|l` (with defaults), `rotate`, and `border-inline-start`, `border-inline-end`, `border-block-start` and `border-block-end` from `border`'s values; all of them printed.\n\n## Tests\nUnit tests of each param's CSS; browser tests in Chrome and WebKit of `stretch-link` (a click on the card's text follows the link, one on another link follows that one) and of an inline box in a line of text.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1fb25-2be2-70ce-b996-5794d92f0cfb"
+      ],
+      "files": [
+        "npm-packages/render/src/"
+      ],
+      "created_at": "2026-11-20T22:47:59Z",
+      "updated_at": "2026-11-21T15:08:15Z",
+      "created_by": "claude:79612601",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T22:47:59Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 361,
+      "started_at": "2026-11-21T14:48:56Z",
+      "started_by": "claude:79612601",
+      "review_requested_at": "2026-11-21T14:48:56Z",
+      "notes": [
+        {
+          "at": "2026-11-21T14:48:56Z",
+          "kind": "review",
+          "text": "Nothing left to do: its scope is in CMD-360’s commit ddb9be5, approved in CR-40, since the renderer’s vocabulary test needed it. `styles.ts`: the inline box (`:where(span).compmd-box`), `stretch-link` (`stretch-link.ts`, the `::after` rules), `--compmd-shadow-s|m|l` with defaults, `rotate`, the four border sides, none removed for print. `test/browser/boxes.test.ts`: the stretched link, its update, the inline box, in Chrome and WebKit. Approve it to close it, or skip it.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:08:10Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer in conversation.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:08:15Z",
+          "kind": "outcome",
+          "text": "Its scope landed in CMD-360’s commit ddb9be5 (CR-40); approved.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T14:48:56Z",
+          "to": "2026-11-21T15:08:10Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T15:08:15Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fb63-8662-766e-a404-898f1f749430",
+      "name": "A pack's own relative links and images reach the pack's files",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "The spec (§8.6, *Relative paths*) says a destination written in a `compmd` definition's body resolves against the definition's file, and that \"making a pack's files reachable in the output is the processor's job\". Nothing does it yet: the processor writes `![](./icons/star.svg)` from a pack's body into the expanded tree as written, and the host resolves it against the processed document, so it points at a file next to the document that isn't there. Found while checking [the no-code components design](docs/no-code-components.md), *Gaps left*.\n\n## Decide first\nHow the expanded tree says where a pack's file is: the pack's place (`@scope/pack@1.0.0/icons/star.svg`), which a host maps to where it serves the pack's files (the Vite plugin and the bundle serve them at `packs/<place>`), or a URL the request gives the processor. Settle it with the maintainer, then the spec text, a conformance case, the processor and the hosts.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "crates/processor/src/",
+        "npm-packages/vite/src/",
+        "npm-packages/host-js/src/"
+      ],
+      "created_at": "2026-11-20T23:56:06Z",
+      "updated_at": "2026-11-21T13:43:27Z",
+      "created_by": "claude:79612601",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-20T23:56:06Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 362,
+      "blocks": [
+        {
+          "from": "2026-11-21T12:47:38Z",
+          "to": "2026-11-21T12:52:00Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-21T12:52:00Z",
+          "kind": "answer",
+          "text": "How does the expanded tree say where a pack’s own file is? (a) the pack’s place, `@scope/pack@1.0.0/icons/star.svg`, which each host maps to where it serves pack files (the Vite plugin and the bundle use `packs/<place>`); or (b) a base URL for packs given in the processor’s request. I’d take (a): the tree stays host-independent, and the hosts already serve packs by place. → (a) The pack’s place, `@scope/pack@1.0.0/icons/star.svg`, which each host maps to where it serves pack files.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T13:32:36Z",
+          "kind": "review",
+          "text": "CR-42: A pack’s own links and images reach the pack’s files",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T13:43:08Z",
+          "kind": "note",
+          "text": "Approved: in CR-42 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T13:43:27Z",
+          "kind": "outcome",
+          "text": "Approved in CR-42: the tree writes a pack’s file by its place with `pack: true`, an imported file relative to the document; the renderer’s `packFile`, the sandbox’s host mode. Frame mode is CMD-364, registry packs CMD-365.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T12:55:08Z",
+      "started_by": "claude:79612601",
+      "commit": "a0a5d6da1778584705550669890cc22e2f8f99a4",
+      "code_reviews": [
+        {
+          "id": "01a1fe4f-0d1e-72fd-8650-d5e9a46ec24b",
+          "ref": "CR-42"
+        }
+      ],
+      "review_requested_at": "2026-11-21T13:32:36Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T13:32:36Z",
+          "to": "2026-11-21T13:43:08Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T13:43:27Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fe46-7ec4-7664-a5d9-7a474f8cf7d6",
+      "name": "A pack's own files in a page frame (frame mode)",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "sandbox"
+      ],
+      "description": "CMD-362 gives a link or image from a pack's definition its file's place with `pack: true` (spec §12.3), and the sandbox's host mode gives the renderer `packFile`, from where the bundle serves packs (`<base>packs/<place>`). A page frame (frame mode) renders the page with no network: its images come from the host's page (`PageImages`), only those of the trees it was sent.\n\n## Do\n- The frame gets the mapping, as it gets the host's own schemes with `level`: a protocol change, with its schema and docs.\n- `imageSources` takes the same mapping, so `PageImages` lists a pack image by the URL the frame asks for, and fetches it.\n- A link to a pack's file in the frame has the same `href` as in host mode.\n\n## Tests\nThe sandbox's browser tests in Chrome and WebKit: a pack's image shows in a page frame, and one not in the trees it was sent is refused.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1fb63-8662-766e-a404-898f1f749430"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/",
+        "npm-packages/render/src/images.ts"
+      ],
+      "created_at": "2026-11-21T13:23:15Z",
+      "updated_at": "2026-11-21T14:26:24Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-21T13:23:15Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 364,
+      "started_at": "2026-11-21T13:59:16Z",
+      "started_by": "claude:79612601",
+      "commit": "b838d4fd6ca45f66de3a187168a827729d1dbce6",
+      "code_reviews": [
+        {
+          "id": "01a1fe73-6152-7596-9bee-7a652fe20ebb",
+          "ref": "CR-44"
+        }
+      ],
+      "review_requested_at": "2026-11-21T14:12:16Z",
+      "notes": [
+        {
+          "at": "2026-11-21T14:12:16Z",
+          "kind": "review",
+          "text": "CR-44: A pack’s own files in a page frame (frame mode)",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T14:26:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-44 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T14:26:24Z",
+          "kind": "outcome",
+          "text": "Approved in CR-44: frames get where the packs’ files are with their level (`packs`), so a pack’s image shows and its links match in frame mode and in every use frame; `PageImages` and `imageSources` map pack images.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T14:12:16Z",
+          "to": "2026-11-21T14:26:09Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T14:26:24Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fe46-7ec4-7664-a5d9-7a48f23b5fcd",
+      "name": "The files of a pack fetched from a registry while a document is open",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "packs",
+        "sandbox"
+      ],
+      "description": "A pack the host fetches from a registry while a reader views a document (spec §6.4) gives its component modules as blobs; nothing serves its other files, so after CMD-362 a link or image from its definitions has no URL and shows its text or its alt. The spec (§12.3) says a host serves every file of the packs it gives the processor.\n\n## Decide first\nHow such a file reaches the page: a `blob:` URL from the host's store, checked against the pack's integrity, or a route of the host's that serves its store. Settle it with the maintainer.\n\n## Tests\nAn image of a registry pack shows, in host mode and frame mode.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1fb63-8662-766e-a404-898f1f749430"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/",
+        "npm-packages/registry/src/"
+      ],
+      "created_at": "2026-11-21T13:23:15Z",
+      "updated_at": "2026-11-21T15:07:13Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-21T13:23:15Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 365,
+      "blocks": [
+        {
+          "from": "2026-11-21T14:07:46Z",
+          "to": "2026-11-21T14:27:18Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-21T14:27:18Z",
+          "kind": "answer",
+          "text": "How does a registry pack’s own file reach the page? (a) as its modules do: `resolvePacks` also gives `files(place)`, each file checked against the pack’s integrity, and the sandbox shows it from a `blob:` URL, the bundle’s `packs/<place>` for any other pack; or (b) a route of the host’s that serves its store. I’d take (a): it is how the modules come already, and needs no route on any host. → (a) `resolvePacks` also gives `files(place)`, each checked against the pack’s integrity, and the sandbox shows such a file from a `blob:` URL; the bundle’s `packs/<place>` for any other pack.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T14:48:27Z",
+          "kind": "review",
+          "text": "CR-47: A registry pack’s images, from blob: URLs",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:06:04Z",
+          "kind": "note",
+          "text": "Approved: in CR-47 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T15:07:13Z",
+          "kind": "outcome",
+          "text": "A registry pack’s images reach a document as blob: URLs, links never; approved in CR-47.",
+          "by": "claude:79612601"
+        }
+      ],
+      "started_at": "2026-11-21T14:29:56Z",
+      "started_by": "claude:79612601",
+      "commit": "e2f4b983431563c0e2c2405c952c7a4f310591ca",
+      "code_reviews": [
+        {
+          "id": "01a1fe94-8085-74d2-a573-eeb82ca10d0c",
+          "ref": "CR-47"
+        }
+      ],
+      "review_requested_at": "2026-11-21T14:48:27Z",
+      "reviews": [
+        {
+          "from": "2026-11-21T14:48:27Z",
+          "to": "2026-11-21T15:06:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T15:07:13Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1fe9a-821c-7292-b5a0-3d4962820c1a",
+      "name": "An image cropped to its box: object-fit and aspect-ratio for a box's image",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "A gallery's, a card's or a figure's images come in different shapes, so their cards are uneven. Galleries elsewhere crop each image to one shape: MUI's `ImageList` (`rowHeight`, `object-fit: cover`), react-photo-album's rows, card grids with a fixed image ratio. CompMD can't: `object-fit` and `object-position` style a component's box (spec §7.4, §9.2), and a `compmd` definition can't style the Markdown image in its body. Found in CR-45.\n\n## Decide first\nHow a definition crops an image to a shape: for example, a box whose only content is an image fits that image in it, by the box's `aspect-ratio` (or `height`), `object-fit` and `object-position`, as a component fits its drawing. Write the design with the maintainer, test it on the gallery, the card and the figure, then the spec text (§9.2, §12.3), its conformance cases, the processor and the renderer.\n\n## Tests\nConformance cases; the renderer's CSS; browser tests in Chrome and WebKit of an image cropped to a ratio, covering and contained, and printed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "conformance/",
+        "crates/processor/src/",
+        "npm-packages/render/src/",
+        "docs/"
+      ],
+      "created_at": "2026-11-21T14:55:01Z",
+      "updated_at": "2026-11-21T16:49:03Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-21T14:55:01Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 366,
+      "started_at": "2026-11-21T15:41:02Z",
+      "started_by": "claude:79612601",
+      "commit": "2ea3157e38fef8f813a99130db0a2c2fb8c8124e",
+      "code_reviews": [
+        {
+          "id": "01a1feaf-a323-755c-8b13-29050643f0b5",
+          "ref": "CR-49"
+        },
+        {
+          "id": "01a1fef4-82a6-7350-9a26-636a5d2d2f69",
+          "ref": "CR-53"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-21T15:18:05Z",
+          "kind": "review",
+          "text": "CR-49: The design: an image cropped to its box",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T15:39:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-49 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T16:33:19Z",
+          "kind": "review",
+          "text": "CR-53: An image cropped to its box: the spec, W125, the renderer",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T16:48:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-53 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T16:49:03Z",
+          "kind": "outcome",
+          "text": "An image box fits its image by object-fit and object-position (spec §9.2), W125 elsewhere, the renderer’s compmd-image-box, tested in Chrome and WebKit; print checked in CMD-367. Approved in CR-49 (design) and CR-53.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T15:18:05Z",
+          "to": "2026-11-21T15:39:01Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-21T16:33:19Z",
+          "to": "2026-11-21T16:48:47Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-21T16:33:19Z",
+      "completed_at": "2026-11-21T16:49:03Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1feeb-aada-7653-96de-3c47766d3f06",
+      "name": "Type in the common params: a box's font, size, weight and text colour",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "From CR-51: a box's text had no type of its own. [Type in a box](docs/type-params.md), approved in CR-54, decisions 1 to 4 and 6; decision 5 (a component's type) is CMD-372 and decision 7 (fonts of a document's own) CMD-373.\n\n## Do\n- **The spec:** §9.2, the ten params (`font-size`, `font-weight`, `font-style`, `font-family`, `color`, `text-align`, `line-height`, `letter-spacing`, `text-transform`, `text-decoration`), on every block and an inline box, with breakpoints, inherited; §9.4, their tokens and custom properties with defaults; §10, W126 (a `color` and a `background` both CSS colours on one box, below 4.5:1); the changelog; conformance for each param's grammar (F009 for a font name, a numeric weight), a breakpoint, an inline box, and W126.\n- **The processor:** the params in `Universal` with their kinds, W126 on the expanded tree, `params.json` and `llms.txt`.\n- **The renderer:** the CSS; browser tests in Chrome and WebKit (a badge's size in a heading, inheritance into a nested box, a theme changing a token, print).\n- **The guides:** the Author's Guide's chapter on params, and chapter 20's W126; the Developer's Guide's chapter 22.\n- **The badge demo's `labels.comp.md`** using them (an uppercase, spaced `beta`).\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/",
+        "spec/compmd-spec-v1.md",
+        "conformance/",
+        "crates/processor/src/",
+        "npm-packages/render/src/styles.ts"
+      ],
+      "created_at": "2026-11-21T16:23:39Z",
+      "updated_at": "2026-11-21T19:57:16Z",
+      "created_by": "claude:79612601",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-21T16:23:39Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 370,
+      "started_at": "2026-11-21T16:59:51Z",
+      "started_by": "claude:79612601",
+      "commit": "0c2679869a2cb241c8b6c066039b177a1dc320e4",
+      "code_reviews": [
+        {
+          "id": "01a1fef6-07ec-70f6-b314-5a4d04c302ad",
+          "ref": "CR-54"
+        },
+        {
+          "id": "01a1ff5b-35a0-759a-8a0b-f819ae98d482",
+          "ref": "CR-57"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-21T16:34:59Z",
+          "kind": "review",
+          "text": "CR-54: The design: type in a box",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T16:58:50Z",
+          "kind": "note",
+          "text": "Approved: in CR-54 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T18:25:30Z",
+          "kind": "review",
+          "text": "CR-57: Type in a box: ten params, their tokens, W126",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T19:57:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-57 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T19:57:16Z",
+          "kind": "outcome",
+          "text": "Ten type params with tokens, inherited, on inline boxes too, W126 for hex, rgb() and hsl() colours that contrast below 4.5:1; approved in CR-57. A component’s type: CMD-372; fonts: CMD-373.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T16:34:59Z",
+          "to": "2026-11-21T16:58:50Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-21T18:25:30Z",
+          "to": "2026-11-21T19:57:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-21T18:25:30Z",
+      "completed_at": "2026-11-21T19:57:16Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1ff0b-68af-74c9-888b-91ca206022ec",
+      "name": "A document's lang and dir reach its rendered page, and an example's its output",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "spec"
+      ],
+      "description": "Found in CMD-348 (columns): `md.lang` and `md.dir` (spec §2.1) set a document's language and direction, but the expanded tree's root (§12.3) carries neither, so no renderer can apply them: an Arabic document renders left to right unless its host sets `dir` itself, and an example (§7.8) whose own frontmatter says `lang: ar` renders in the page's direction. A component's `lang` and `dir` params work, since they are on its box.\n\n## Decide first\nWith the maintainer: the root gets `lang` and `dir` (the document's, `dir` resolved from `lang` when not written), and a renderer sets them on the element it renders into, and on an example's output box. Then a host that renders a document into a page of its own (a blog) sets the page's `<html lang dir>` from them.\n\n## Do\nThe spec (§2.1, §7.8, §12.3, the changelog), the tree schema and conformance; the processor; the renderer (the page's element, an example's box); the hosts that write a page (blog, Vite plugin); browser tests in Chrome and WebKit: an Arabic document and an Arabic example in an English page, laid out right to left. Then the columns demo's right-to-left example can use the frontmatter instead of `dir` on the columns.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "conformance/",
+        "crates/processor/src/expanded.rs",
+        "npm-packages/render/src/",
+        "npm-packages/blog/",
+        "npm-packages/vite/"
+      ],
+      "created_at": "2026-11-21T16:58:20Z",
+      "updated_at": "2026-11-21T20:33:54Z",
+      "created_by": "claude:79612601",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-21T16:58:20Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 371,
+      "started_at": "2026-11-21T19:50:02Z",
+      "started_by": "claude:79612601",
+      "commit": "fbad55a14b1f31a2dd2629eb706529b774d84e30",
+      "code_reviews": [
+        {
+          "id": "01a1ffbf-1da6-7296-9884-075bdce0085f",
+          "ref": "CR-58"
+        }
+      ],
+      "review_requested_at": "2026-11-21T20:14:37Z",
+      "notes": [
+        {
+          "at": "2026-11-21T20:14:37Z",
+          "kind": "review",
+          "text": "CR-58: A document’s lang and dir reach its page and its examples",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T20:26:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-58 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T20:33:54Z",
+          "kind": "outcome",
+          "text": "A document’s lang and dir on the expanded root when it writes them, set by the renderer on its page and an example’s box, kept by the blog; approved in CR-58.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T20:14:37Z",
+          "to": "2026-11-21T20:26:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T20:33:54Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a1ff0c-ad59-7684-8887-3abb938bc918",
+      "name": "A component's type: its frame's root, and type in the host contract",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "[Type in a box](docs/type-params.md), decision 5 (CR-54): a host-language component gets its box's type two ways, both defaults it may ignore. A sandbox gives the box's type, resolved (tokens as the host's fonts and sizes), to the root of the component's frame, so what it draws there inherits it as in the page; and the context carries it as values, `type: { family, size, weight, style, color, lineHeight, letterSpacing }`, the size in pixels and the colour resolved, `update` called when they change, for a component that draws on a canvas.\n\n## Do\nThe spec (§7.4, §7.6, the changelog); the renderer (the values from the box's computed style), the sandbox (the frame's root, the protocol), the React and Svelte bindings; the Mermaid pack's theme inheriting its labels' font; tests in Chrome and WebKit: a framed component's text following its box, a canvas component given its `type`, an update when the box's type changes.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1feeb-aada-7653-96de-3c47766d3f06"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "npm-packages/render/src/",
+        "npm-packages/sandbox/src/",
+        "compmd-packs/mermaid/"
+      ],
+      "created_at": "2026-11-21T16:59:43Z",
+      "updated_at": "2026-11-21T22:49:15Z",
+      "created_by": "claude:79612601",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-21T16:59:43Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 372,
+      "started_at": "2026-11-21T20:14:45Z",
+      "started_by": "claude:79612601",
+      "commit": "aad5a22555581cc6df2bcea6f14385609b496017",
+      "code_reviews": [
+        {
+          "id": "01a1ffde-8adc-73b8-bb8a-644200353d83",
+          "ref": "CR-59"
+        }
+      ],
+      "review_requested_at": "2026-11-21T20:48:57Z",
+      "notes": [
+        {
+          "at": "2026-11-21T20:48:57Z",
+          "kind": "review",
+          "text": "CR-59: A component’s type: its frame’s root, and type in the host contract",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-21T22:48:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-59 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-21T22:49:15Z",
+          "kind": "outcome",
+          "text": "A component gets its box’s type: inherited in the page and on a frame’s root, and as `context.type`; the Mermaid pack labels in it (0.1.3). CR-59 approved.",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-21T20:48:57Z",
+          "to": "2026-11-21T22:48:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-21T22:49:15Z",
       "completed_by": "claude:79612601"
     }
   ]
