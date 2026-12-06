@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 601,
+    "next_number": 602,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24032,7 +24032,7 @@
       "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf167b1a6981"
       ],
@@ -24040,9 +24040,9 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T06:29:43Z",
+      "updated_at": "2026-12-06T06:32:34Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 591,
       "sprint_history": [
         {
@@ -24088,11 +24088,23 @@
           "kind": "note",
           "text": "Approved: in CR-348 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:31:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-349 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:32:34Z",
+          "kind": "outcome",
+          "text": "CR-344, CR-348 and CR-349 approved: the controls, the framed-drawing fix, tooltips with Escape.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:54:18Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "18cd776885a8d36fd54c667c7bc1af75855a993e",
+      "commit": "0556b1991622c7388fca9f548f92ec0b1730899f",
       "code_reviews": [
         {
           "id": "01a249ce-1b0a-7513-87bf-0b0016c66b60",
@@ -24101,6 +24113,10 @@
         {
           "id": "01a24a06-92c5-7603-a675-4eecfa5cd76c",
           "ref": "CR-348"
+        },
+        {
+          "id": "01a24a0c-0cb4-71dd-8056-d26d4a7a938a",
+          "ref": "CR-349"
         }
       ],
       "reviews": [
@@ -24108,11 +24124,16 @@
           "from": "2026-12-06T05:22:53Z",
           "to": "2026-12-06T05:54:10Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-06T06:24:34Z",
+          "to": "2026-12-06T06:31:09Z",
+          "outcome": "approved"
         }
       ],
       "review_requested_at": "2026-12-06T06:24:34Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-06T06:29:43Z"
+      "completed_at": "2026-12-06T06:32:34Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf183eddd91f",
@@ -24191,7 +24212,7 @@
       "description": "Settled with the maintainer (2026-12-06): **the playground's data files are editable**, as its document is. At [the playground](https://compmd.dev/playground/), `tour.comp.md` can be edited but `books.csv` is read only. Every file of an example (CSV, JSON, YAML, TOML, the documents it imports) gets the same editor as the document, and the page renders again as the reader edits one, as it does for the document. Nothing else: no spec change, no new input type, no change to the renderer or the jq pack. The jq demo works through this as every other example does.\n\n## Done when\n- Each of an example's files opens in the playground's editor, with its language's highlighting where the editor has one.\n- An edit to a data file renders the page again, with the processor's diagnostics for it as for the document. A file that doesn't parse shows its F026 (or F027) as any broken data file does.\n- Switching between files keeps each one's edits until the example is reset or changed.\n- Tests in Chrome and WebKit: editing `books.csv` changes what the tour shows.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d520d37f01"
       ],
@@ -24199,9 +24220,9 @@
         "website/playground/"
       ],
       "created_at": "2026-12-06T04:12:06Z",
-      "updated_at": "2026-12-06T06:29:56Z",
+      "updated_at": "2026-12-06T06:32:33Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -24235,6 +24256,12 @@
           "kind": "note",
           "text": "Approved: in CR-346 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:32:33Z",
+          "kind": "outcome",
+          "text": "CR-346 approved: the playground’s folder files are editable.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:54:22Z",
@@ -24247,8 +24274,15 @@
         }
       ],
       "review_requested_at": "2026-12-06T06:01:32Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-06T06:29:56Z"
+      "reviews": [
+        {
+          "from": "2026-12-06T06:01:32Z",
+          "to": "2026-12-06T06:29:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T06:32:33Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11306dba322c",
@@ -24333,7 +24367,7 @@
       "description": "Task 2 of [functions in expressions](docs/expression-functions.md): the extensions of decision 1 and `md.encodeUriComponent` in the evaluator and the checker, with their costs against the evaluation bound; the removed `md.` functions out, a call to one F024 with the CEL form as its fix; the repository's uses (guides, website, playground tour, spec examples) rewritten to the CEL forms.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c"
       ],
@@ -24344,7 +24378,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T06:05:58Z",
+      "updated_at": "2026-12-06T06:32:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 596,
@@ -24379,6 +24413,12 @@
           "kind": "note",
           "text": "Maintainer (2026-12-06): a namespace wins over a variable for the extensions too, and a variable named as a namespace is W132 (spec §7.9, §8.2, §10.2). The processor side lands with CMD-597.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:32:31Z",
+          "kind": "outcome",
+          "text": "CR-345 approved; the namespace rule and W132 landed with CMD-597.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:02:08Z",
@@ -24391,8 +24431,15 @@
         }
       ],
       "review_requested_at": "2026-12-06T05:48:21Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-06T05:57:40Z"
+      "reviews": [
+        {
+          "from": "2026-12-06T05:48:21Z",
+          "to": "2026-12-06T05:57:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T06:32:31Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11320fcbad4a",
@@ -24405,7 +24452,7 @@
       "description": "Task 3 of [functions in expressions](docs/expression-functions.md): the function fence (decision 4), checked when defined; imports and exports with namespaces and `as`, a document's own called bare, F023 for two imports of one namespace (decision 5); `@compmd/core`'s `md.` functions declared by signature fences; cycles of calls refused.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c"
       ],
@@ -24413,9 +24460,9 @@
         "crates/processor/src/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T06:23:56Z",
+      "updated_at": "2026-12-06T06:32:31Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 597,
       "sprint_history": [
         {
@@ -24442,6 +24489,12 @@
           "kind": "note",
           "text": "Approved: in CR-347 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:32:31Z",
+          "kind": "outcome",
+          "text": "CR-347 approved: defined functions, imports, exports, F039 and W132.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:48:42Z",
@@ -24454,8 +24507,15 @@
         }
       ],
       "review_requested_at": "2026-12-06T06:22:01Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-06T06:23:56Z"
+      "reviews": [
+        {
+          "from": "2026-12-06T06:22:01Z",
+          "to": "2026-12-06T06:23:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T06:32:31Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113377863678",
@@ -24556,6 +24616,42 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
+      "name": "Controls on a box: an image box has them by default",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "sizing",
+        "render"
+      ],
+      "description": "Settled with the maintainer (2026-12-06): an **image box** (spec §9.2, a `box` around one lone image) has both controls unless it says `controls=false`, as a rendered code block does. A plain Markdown image has no box, so none. Spec §9.2 and §12.3, the changelog and [the design](docs/box-controls.md) (decision 3) already say so.\n\n## Done when\n- The processor writes an image box's default `controls` (`[\"zoom\", \"expand\"]`) into the expanded tree, as it does a rendered block's; `controls=false` keeps `[]`; W131 isn't raised for `zoom` on an image box that has the default.\n- Hints: `controls` on a `box` shows its default as an image box's where it is one.\n- The renderer names an image box's buttons for the image's alt text, not \"the drawing\".\n- Conformance: `expand/controls` gains an image box with the default, one with `controls=false`, a plain image with none, and a box with an image and a caption with none.\n- Browser test in Chrome and WebKit: an image box's toolbar zooms and expands the photo; a plain image has no toolbar.\n- The Author's Guide's chapter on images says so (with CMD-593's guide changes if that lands first).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf1733316f1a"
+      ],
+      "files": [
+        "crates/processor/src/",
+        "npm-packages/render/src/",
+        "conformance/expand/controls/"
+      ],
+      "created_at": "2026-12-06T06:33:55Z",
+      "updated_at": "2026-12-06T06:33:57Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T06:33:55Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 601,
+      "started_at": "2026-12-06T06:33:57Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

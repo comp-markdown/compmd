@@ -29,9 +29,12 @@ holds them.
    included, gets none unless it asks. A `render=source` block draws nothing, so it has none; a `render=both` block's
    controls are its drawing's, not its code's.
 
-3. **Images, through `figure`**: `figure` is a `compmd` definition, so its fence gives its box `controls`, as a fence
-   gives any box default (spec §7, *The component's box*), and a use turns them off with `controls=false`. No special
-   case for images in the spec: an image box that wants them (spec §9.2) writes `controls` as any box does.
+3. **Images: an image box has them, and `figure` gives them** (changed by the maintainer, 2026-12-06): an image box
+   (spec §9.2, a `box` around one lone image) has both controls unless it says `controls=false`, as a rendered code
+   block does, its default written into the expanded tree. A plain Markdown image has no box, so no controls. `figure`,
+   whose box holds a caption too and so isn't an image box, gets them from its fence, as a fence gives any box default
+   (spec §7, *The component's box*), and a use turns them off with `controls=false`. Its buttons are named for the
+   image's alt text.
 
 4. **Zoom scales the drawing in the box, and the box scrolls it.** Where the view starts is the document's: a second
    common param, `zoom=natural | fit` (decided in CR-334), `natural` by default, the box as it shows without controls
