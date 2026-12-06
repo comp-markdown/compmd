@@ -25032,7 +25032,7 @@
         "npm-packages/sandbox/package.json"
       ],
       "created_at": "2026-12-06T19:00:33Z",
-      "updated_at": "2026-12-06T22:31:16Z",
+      "updated_at": "2026-12-06T22:47:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25066,7 +25066,8 @@
         }
       ],
       "started_at": "2026-12-06T22:30:13Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "9108f49baf02b200819fd02f369ef3542c4a39d3"
     },
     {
       "id": "01a24ce5-b8e8-756c-becf-c8db71a9307c",
