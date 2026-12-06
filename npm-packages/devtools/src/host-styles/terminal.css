@@ -20,6 +20,10 @@
   --compmd-radius-m: 0;
   --compmd-radius-l: 0;
   --compmd-radius-full: 0;
+  /* A box's controls: phosphor on the screen, in a dashed frame. */
+  --compmd-control-background: var(--term-screen);
+  --compmd-control-color: var(--term);
+  --compmd-control-border: 1px dashed var(--term-dim);
   --viz-surface: var(--term-screen);
   --viz-primary: var(--term);
   --viz-secondary: var(--term-dim);

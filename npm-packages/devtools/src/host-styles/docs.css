@@ -25,3 +25,11 @@ body,
 :is(#page, .host-page) :is(code, pre) {
   font-size: 0.85em;
 }
+
+/* A box's controls, quiet beside the text: white paper in the light, the ink's own colour, a hairline edge. */
+:root,
+.host-body {
+  --compmd-control-background: light-dark(#ffffff, #1c2128);
+  --compmd-control-color: var(--viz-primary);
+  --compmd-control-border: 1px solid light-dark(#c9d1da, #343c47);
+}

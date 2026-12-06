@@ -58,6 +58,8 @@ Params go on the block's first line, in braces after the language, written as a 
 | `theme` | the Mermaid pack's own param: `auto`, the default, follows the page, Mermaid's dark theme on a dark page; `default`, `dark`, `neutral` and `forest` are Mermaid's themes |
 | `alt` | the drawing's text alternative, below; every drawn block takes it |
 | `render` | what shows: `output`, the drawing (the default); `source`, the code alone; `both`, the code, then the drawing; every drawn block takes it, below |
+| `controls` | the buttons that zoom and expand the drawing, on unless the block says `controls=false`; below |
+| `zoom` | where the drawing's view starts: `natural`, its own size (the default), or `fit`, scaled down to its box; below |
 | `width`, `padding`, `border`, … | the common params of chapter 3, for the box the drawing is in: `width=50%` |
 | `.name`, `#name` | a class and an id, as on any component |
 
@@ -66,6 +68,31 @@ The block's text is the component's `code` param, so `code` can't also be given 
 A diagram keeps the size its pack lays it out at. One wider than the column stays that wide, and its box scrolls sideways, so its words stay readable; give its block a `width` or a `height`, and it shrinks to fit that box instead.
 
 CompMD reads the braces only when a code renderer draws the block. On a block nothing draws, such as a ` ```sh ` block, the line stays as you wrote it, so what other tools put there is left alone.
+
+## Zoom and expand
+
+A drawn block has buttons in its top corner, for a reader whose app runs scripts. They show while the pointer is over the drawing or the keyboard's focus is in it, and always on a phone or a tablet:
+
+| Button | Does |
+| --- | --- |
+| **Zoom in**, **Zoom out** | scales the drawing up or down a step, from the box's width up to four times its own size; a drawing larger than its box scrolls, so a reader moves across it as across anything that scrolls |
+| **Fit to the box** | scales it down to the box's width, all of it in view |
+| **Pan by dragging** | a hand that drags the view; pressed again, the drawing's own links and tooltips work again |
+| **Expand** | shows the block over the whole window, the zoom buttons with it; **Close** puts it back where it was |
+
+While the drawing has the keyboard's focus, `+`, `-` and `0` zoom in, out and to fit, and the arrow keys move across it. Escape closes a button's tooltip, then puts the hand away, then closes an expanded block. The buttons are named for the block's `alt`, so a screen reader says "Zoom in on Kitchen scraps go in the green bin…", and it says the scale, "150%", after each zoom.
+
+They never print: on paper the diagram is whole, fitted to the page, however a reader last zoomed it. An app without scripts, a feed or an e-mail shows the block as it would without them, and a plain Markdown viewer shows nothing of them.
+
+A block has both unless it says otherwise. `controls=false` turns them off, for a small diagram there is nothing to look closer at; `controls=zoom` keeps the zoom buttons only, `controls=expand` the expand button only. A wide diagram a reader should see whole first starts fitted to its box with `zoom=fit`, rather than at its own size and scrolling:
+
+````md
+```mermaid {zoom=fit alt="The year in the garden, from digging in March to the harvest supper in October"}
+graph LR; Digging --> Sowing --> Planting --> Weeding --> Harvest --> Supper
+```
+````
+
+`zoom` means nothing on a block without the zoom buttons, `controls=false` or `controls=expand`: the app warns (`W131`). Both are written bare, as `render` is. A `render=source` block draws nothing, so it has no buttons; a `render=both` block's buttons are its drawing's, not its code's.
 
 ## `alt`, the text alternative
 

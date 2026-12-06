@@ -20,6 +20,10 @@
   --compmd-radius-s: 2px;
   --compmd-radius-m: 2px;
   --compmd-radius-l: 4px;
+  /* A box's controls: ink on the paper, ruled in ink. */
+  --compmd-control-background: var(--mag-paper);
+  --compmd-control-color: var(--mag-ink);
+  --compmd-control-border: 1px solid var(--mag-ink);
   --viz-surface: var(--mag-paper);
   --viz-primary: var(--mag-ink);
   --viz-secondary: var(--mag-quiet);

@@ -183,6 +183,15 @@ body,
   padding: 18px 14px;
 }
 
+/* A box's controls (`controls`, spec §9.2): the toolbar and its tooltips on the sheet, in the quiet ink, edged as a
+   table's cells are. */
+:root,
+.host-body {
+  --compmd-control-background: var(--viz-surface);
+  --compmd-control-color: var(--viz-secondary);
+  --compmd-control-border: 1px solid var(--viz-grid);
+}
+
 @media print {
   .compmd-code > pre {
     max-block-size: none;

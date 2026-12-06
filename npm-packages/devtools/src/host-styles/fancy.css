@@ -20,6 +20,10 @@
   --compmd-radius-s: 10px;
   --compmd-radius-m: 18px;
   --compmd-radius-l: 30px;
+  /* A box's controls: a chip of glass, the icons violet. */
+  --compmd-control-background: light-dark(rgb(255 255 255 / 80%), rgb(36 24 80 / 80%));
+  --compmd-control-color: var(--fancy-violet);
+  --compmd-control-border: var(--compmd-border-subtle);
   --viz-surface: light-dark(#faf8ff, #1a1236);
   --viz-primary: var(--fancy-ink);
   --viz-secondary: light-dark(#5b4f86, #b5a8de);

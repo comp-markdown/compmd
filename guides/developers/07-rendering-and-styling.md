@@ -145,6 +145,16 @@ The built-ins' tokens are CSS custom properties ([spec §9.4](https://compmd.dev
 
 The defaults are made from the text colour, so they suit light and dark text with no theme at all. `view.theme(tokens)` sets the `--compmd-*` properties you give on the page's root and in every frame, in place of the last ones; other names are ignored. A frame's document doesn't inherit your page's custom properties, which is why the tokens go through the view and not your stylesheet.
 
+A box's controls, the zoom and expand buttons in its corner ([spec §9.2](https://compmd.dev/spec/#92-common-params)), take their look from three more:
+
+| The controls' | Custom property | Default |
+| --- | --- | --- |
+| surface, the toolbar's and its tooltips' | `--compmd-control-background` | `Canvas` |
+| ink, the icons' and the tooltips' text | `--compmd-control-color` | `CanvasText` |
+| edge, a whole border | `--compmd-control-border` | a 1px line of the text colour at 20% |
+
+Their corners are `--compmd-radius-s`, and a focused button's ring is `--compmd-accent`. Give them with `view.theme`, as the others, or set them on `:root` in a stylesheet `view.styles` gives the frame, with `light-dark()` for colours that follow the scheme, as the Developer Tools' host styles do ([their README](../../npm-packages/devtools/README.md#host-styles)).
+
 ## The host's stylesheets
 
 `view.styles(urls)` gives the page's frame, and every component's frame, your stylesheets, in place of the last ones (`createSandbox`'s `stylesheets` option gives the first). The frames' policy loads stylesheets only from the origin that serves the frame documents, your app's with `@compmd/vite`, and a strict frame's fonts too, so serve them there; a stylesheet from a CDN doesn't load.

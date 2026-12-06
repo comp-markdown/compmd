@@ -1,6 +1,7 @@
-// The host styles: each listed one is a file of the folder, and a style's URL is in the folder a host serves.
+// The host styles: each listed one is a file of the folder, which gives a box's controls their look, and a style's URL
+// is in the folder a host serves.
 
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HOST_STYLES, hostStyleOf, hostStyleUrl } from "./host-styles.ts";
@@ -16,6 +17,14 @@ describe("the host styles", () => {
     expect(hostStyleOf("sketch")).toBe("sketch");
     expect(hostStyleOf("tokens")).toBeUndefined();
     expect(hostStyleOf(undefined)).toBeUndefined();
+  });
+
+  it("each give a box's controls a look of their own, but for the unstyled one, which keeps the renderer's", () => {
+    const controls = ["--compmd-control-background", "--compmd-control-color", "--compmd-control-border"];
+    for (const { id } of HOST_STYLES) {
+      const css = readFileSync(join(import.meta.dirname, "host-styles", `${id}.css`), "utf8");
+      for (const property of controls) expect(css.includes(`${property}:`), `${id} sets ${property}`).toBe(id !== "unstyled");
+    }
   });
 
   it("are each at a URL in the folder a host serves", () => {

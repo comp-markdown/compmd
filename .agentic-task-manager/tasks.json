@@ -24637,7 +24637,7 @@
       "description": "Settled with the maintainer (2026-12-06): an **image box** (spec §9.2, a `box` around one lone image) has both controls unless it says `controls=false`, as a rendered code block does. A plain Markdown image has no box, so none. Spec §9.2 and §12.3, the changelog and [the design](docs/box-controls.md) (decision 3) already say so.\n\n## Done when\n- The processor writes an image box's default `controls` (`[\"zoom\", \"expand\"]`) into the expanded tree, as it does a rendered block's; `controls=false` keeps `[]`; W131 isn't raised for `zoom` on an image box that has the default.\n- Hints: `controls` on a `box` shows its default as an image box's where it is one.\n- The renderer names an image box's buttons for the image's alt text, not \"the drawing\".\n- Conformance: `expand/controls` gains an image box with the default, one with `controls=false`, a plain image with none, and a box with an image and a caption with none.\n- Browser test in Chrome and WebKit: an image box's toolbar zooms and expands the photo; a plain image has no toolbar.\n- The Author's Guide's chapter on images says so (with CMD-593's guide changes if that lands first).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf1733316f1a"
       ],
@@ -24647,9 +24647,9 @@
         "conformance/expand/controls/"
       ],
       "created_at": "2026-12-06T06:33:55Z",
-      "updated_at": "2026-12-06T07:12:49Z",
+      "updated_at": "2026-12-06T07:13:08Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -24660,7 +24660,7 @@
       "number": 601,
       "started_at": "2026-12-06T06:33:57Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c12662eac6a0e311c5c4c1eb65682c11f411c8f9",
+      "commit": "32eb6ce7100968cdfb42dc71d62d5f2333391ac6",
       "code_reviews": [
         {
           "id": "01a24a1b-6cc0-7652-9531-f89e0913c25f",
@@ -24668,7 +24668,6 @@
         }
       ],
       "review_requested_at": "2026-12-06T06:47:21Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-06T06:47:21Z",
@@ -24681,9 +24680,23 @@
           "kind": "note",
           "text": "Approved: in CR-350 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T07:13:08Z",
+          "kind": "outcome",
+          "text": "CR-350 approved: an image box has the controls by default; figure’s own came on CMD-593.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "reviewed_at": "2026-12-06T07:12:49Z"
+      "reviews": [
+        {
+          "from": "2026-12-06T06:47:21Z",
+          "to": "2026-12-06T07:12:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T07:13:08Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

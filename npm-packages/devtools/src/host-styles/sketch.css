@@ -23,6 +23,10 @@
   --compmd-radius-s: var(--sketch-wobble);
   --compmd-radius-m: var(--sketch-wobble);
   --compmd-radius-l: var(--sketch-wobble);
+  /* A box's controls: a scrap of the page, outlined in marker, its corners the wobble. */
+  --compmd-control-background: var(--sketch-paper);
+  --compmd-control-color: var(--sketch-ink);
+  --compmd-control-border: 2px solid var(--sketch-ink);
   --viz-surface: var(--sketch-paper);
   --viz-primary: var(--sketch-ink);
   --viz-secondary: light-dark(#5c6178, #b9c2b9);

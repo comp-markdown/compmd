@@ -238,6 +238,31 @@ describe.each([
     await page.close();
   });
 
+  it("draws a box's controls in each host style's colours", async () => {
+    const page = await opened();
+    change("::: box {controls}\n\nThe tide is out.\n\n::: /box\n", 3);
+    const toolbar = page.frameLocator("iframe").locator(".compmd-toolbar");
+    await expect.poll(() => toolbar.count(), { timeout: 20_000 }).toBe(1);
+    // In the light: each style's surface and ink for the toolbar, and the renderer's own for the unstyled page.
+    const colours = {
+      reference: ["rgb(251, 252, 253)", "rgb(91, 103, 118)"],
+      github: ["rgb(246, 248, 250)", "rgb(89, 99, 110)"],
+      docs: ["rgb(255, 255, 255)", "rgb(27, 36, 48)"],
+      fancy: ["rgba(255, 255, 255, 0.8)", "rgb(124, 58, 237)"],
+      terminal: ["rgb(2, 16, 8)", "rgb(61, 255, 139)"],
+      magazine: ["rgb(253, 253, 251)", "rgb(20, 20, 20)"],
+      sketch: ["rgb(253, 254, 254)", "rgb(43, 45, 66)"],
+      unstyled: ["rgb(255, 255, 255)", "rgb(0, 0, 0)"],
+    };
+    const look = () => toolbar.evaluate((element) => [getComputedStyle(element).backgroundColor, getComputedStyle(element).color]);
+    const hostStyle = page.getByRole("combobox", { name: /Host style/ });
+    for (const [style, expected] of Object.entries(colours)) {
+      await hostStyle.selectOption(style);
+      await expect.poll(look, { timeout: 20_000, message: style }).toEqual(expected);
+    }
+    await page.close();
+  });
+
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
     const page = await opened();
     change("# Harbour notes\n", 1);
