@@ -11,7 +11,7 @@ import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
-const PORT = 4248;
+const PORT = 4254;
 
 const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["Chrome", chromium, { channel: "chrome" }],

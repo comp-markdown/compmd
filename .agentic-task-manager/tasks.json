@@ -25049,7 +25049,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-06T19:47:33Z",
-      "updated_at": "2026-12-06T19:55:48Z",
+      "updated_at": "2026-12-06T20:39:40Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25062,7 +25062,7 @@
       "number": 604,
       "started_at": "2026-12-06T19:47:43Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "a107cff9ee81eae8a959a642b4d0c936dacfea23"
+      "commit": "a9141af80e70adb569ddd6192158a504fe05ab17"
     },
     {
       "id": "01a24ce5-b8e8-756c-becf-c8dc23d5ac7b",
