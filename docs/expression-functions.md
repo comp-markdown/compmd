@@ -61,18 +61,45 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
      params, which may use `cel.bind` and call the profile's functions and other defined functions. It sees nothing
      else: no `md.doc`, `md.data`, `md.input`, `md.now()` (a function is pure; what it needs is a param).
    - **Checked when defined**: the body against the params' types, its type against `returns` (F024, at the body).
-   - **The name** is a CEL identifier in lower camel case, called as `wifiEscape(network)`. It can't be a CEL function's
-     or a profile function's name, nor start with `md` (F013), so a later spec function can't change what a document's
-     call means: any new profile function is namespaced (`md.`, `math.`, `lists.`) or a method.
+   - **The name** is a CEL identifier in lower camel case, written alone in the fence: the fence never names a
+     namespace, which comes from where the function is imported (decision 5). It can't be a CEL function's or a profile
+     function's name (F013).
+   - **Calls only** (settled in CR-336): a defined function is called as `qrCode.wifiEscape(network)`, never as a
+     method, `network.wifiEscape()`, so a method is always CEL's.
    - **Termination**: a function's calls form no cycle, recursion included (F0xx, new, at the call that closes it), so
      every call ends. Its work counts against the evaluation bound of the expression that calls it.
 
-5. **Where they come from, as components.** A document's own fences; a `.comp.md` file beside it or anywhere in the
-   project, imported (`md.import: [{ from: ./text.comp.md, functions: [wifiEscape] }]`); a pack, which exports them
-   (`md.export: { functions: [wifiEscape] }`) and a document imports by name; `@compmd/core`, whose functions every
-   document has, as its built-in components. An import's `functions` takes `as` to rename one, as `names` does. A
-   function a document calls and doesn't define or import is F024 (*unknown function*), with the import that would
-   bring it as a fix where the project or an installed pack has one, as for a component.
+5. **Where they come from, as components, and their namespaces** (settled in CR-336). A function is called with the
+   namespace of where it comes from:
+   - **A pack's**: the pack exports it (`md.export: { functions: [wifiEscape] }`), a document imports it by name, and
+     its namespace is the pack's name after its scope, in lower camel case: `@comp-markdown/qr-code` is `qrCode`.
+
+     ```yaml
+     md:
+       import:
+         - from: "@comp-markdown/qr-code@0"
+           functions: [wifiEscape]
+     ```
+
+     `qrCode.wifiEscape(md.doc.network)`.
+   - **A file of the project's**, imported as a pack is (`- from: ./text-functions.comp.md`, `functions: [slug]`): its
+     namespace is its file name without `.comp.md` and a trailing `-functions`, in lower camel case, so
+     `text-functions.comp.md` is `text`, and the call `text.slug(md.doc.title)`.
+   - **`as` renames the namespace** of an import's functions, for a shorter one or when two imports would give one
+     (`as: qr`, `qr.wifiEscape(…)`). It names the functions' namespace only: the same import's components keep `names`
+     and their own `as`. Two imports giving one namespace is F023 at the second, with `as` as the fix.
+   - **A document's own functions** are called bare, `slug(md.doc.title)`: no import names them, and they can't clash
+     with an import's, which are always namespaced.
+   - **`@compmd/core`'s are `md.`**: core is a pack whose namespace is `md`, which every document has, as it has core's
+     components, and can't import or rename, so `md.` means the same everywhere; no pack exports into it (F013). Core
+     declares each of its functions with a fence, as it declares `box`: one the processor implements natively with a
+     signature fence (```` ```compmd function=encodeUriComponent signature ````, with `params`, `returns` and `doc`, as
+     a host-implemented component has, spec §7.3), one simple enough to write in CompMD with its body. A document
+     can't tell which it calls. Today's `md.` functions stay native (their costs are counted exactly, spec §8.5) and
+     gain signature fences, so hover, completion, the guides' lists and the index read core's functions as they read a
+     pack's; a new one is written in CompMD when its body is one short expression.
+   - A function a document calls and doesn't define or import is F024 (*unknown function*), with the import that would
+     bring it as a fix where the project or an installed pack has one, as for a component.
    - **No `.cel` file format**: CEL has no syntax for definitions, so a file of functions is a `.comp.md` holding only
      function fences, which reads in any Markdown viewer as their code and docs. Its name says what it holds:
      `text-functions.comp.md`.
@@ -81,28 +108,34 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
    use falls back as any failed expression does (a component's fallback, `:value`'s fallback text). Nothing else in the
    document changes.
 
+7. **The pack index lists a pack's functions beside its components** (settled in CR-336), so a pack of only functions
+   is found as any other:
+   - **An entry** (companion §6.5) gains `functions`, each `{name, signature}`: its params, `returns` and `doc`, as
+     the parse tree writes the fence, as `components` has each component's signature.
+   - **`packs.json`** (companion §6.3) gains `functions`, their names, and `functionSummaries`, each `{name, summary}`
+     with the first line of its `doc`, so a list shows them without reading the entry.
+   - **The website**: a pack's card and page show a *Functions* section after its components, each function as it is
+     called with its types (`qrCode.wifiEscape(text: string) → string`) and its summary. Its search finds a pack by a
+     function's name, and the language server offers an installed pack's functions as it offers its components.
+   - No `functions` category: a pack's category stays what it is about (`text`, `data`).
+
 ## The spec's change
 
 - §8.2, *Profile*: the extensions' list (decision 1), the removed `md.` functions out of the table (decision 2),
   `md.encodeUriComponent` in it.
 - §7 (or a new §7.9, *Functions*): the fence, its header and body, checking, names, termination (decisions 4, 6).
-- §6 (imports and exports): `functions` beside `names`; `@compmd/core`'s functions.
-- §10.2: the new diagnostic for a cycle of calls; F013 and F024's descriptions widened.
+- §6 (imports and exports): `functions` beside `names`, the namespaces and `as` (decision 5); `@compmd/core`'s
+  functions as `md.`, each declared by a fence.
+- §10.2: the new diagnostic for a cycle of calls; F013, F023 and F024's descriptions widened.
+- The companion: an entry's `functions` (§6.5) and `packs.json`'s `functions` and `functionSummaries` (§6.3), with
+  their JSON Schemas (decision 7).
 - The changelog's entry: breaking for a document that calls a removed `md.` function (decision 2), with its CEL form
   named for each; otherwise every document that was valid computes the same, and a document that named a param or an
   `as` like a new function (`sort`) is unaffected, since functions and variables are apart in CEL.
 - Conformance: a `pure/` case per extension and its edges; `pure/encode-uri-component`; `definitions/function`,
-  `resolve/function-import` (a file's, a pack's, renamed), `validate/function-F024` (a body of the wrong type, an
-  unknown function), `validate/function-cycle`, and an F013 for a reserved name.
-
-## Open questions
-
-1. **Defined functions' names**: plain (`wifiEscape(x)`), as proposed, or always namespaced by where they come from
-   (`qr.wifiEscape(x)`, the import's `as`), which never clash but are longer to write?
-2. **Methods**: may a defined function be called as a method, `network.wifiEscape()`, as CEL's string functions are?
-   Proposed: no, calls only, so a reader always knows a method is CEL's.
-3. **`@compmd/core`'s functions**: write some of the `md.` functions as defined functions in CompMD (`md.sum` is
-   `l.map(…)`-free CEL), or keep every `md.` function native?
+  `resolve/function-import` (a file's, a pack's, renamed with `as`, two imports of one namespace F023),
+  `validate/function-F024` (a body of the wrong type, an unknown function), `validate/function-cycle`, and an F013 for
+  a reserved name.
 
 ## The tasks that build it, once agreed
 
@@ -114,4 +147,6 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
    definition.
 5. The guides (the Author's Guide's chapter on values and expressions, and the syntax at a glance), and the editors'
    grammars for the fence.
-6. CMD-589, `qr-email`, and the qr-code pack's definitions on `cel.bind` and a `qrEscape` function of its own.
+6. The pack index: the builder writes a pack's functions into its entry and `packs.json`; the website's cards, pages
+   and search show them (decision 7).
+7. CMD-589, `qr-email`, and the qr-code pack's definitions on `cel.bind` and a `qrEscape` function of its own.

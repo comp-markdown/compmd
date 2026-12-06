@@ -25370,7 +25370,7 @@
         "docs/expression-functions.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-05T20:26:54Z",
+      "updated_at": "2026-12-06T04:24:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25384,7 +25384,7 @@
       "number": 588,
       "started_at": "2026-12-05T20:26:01Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "3c314327b6e137c9fb8704d52170c25ddcee37b6",
+      "commit": "c45773949985e0c97103227fcd04cf7640cccddd",
       "code_reviews": [
         {
           "id": "01a247e3-65b2-7151-be54-5304831660ec",
