@@ -27,7 +27,7 @@ describe("DrawingViewer", () => {
     expect([...box.children].map((child) => child.className)).toEqual([TOOLBAR, VIEW, HAND, STATUS]);
     expect(viewer.inside.parentElement?.className).toBe(VIEW);
     expect([...viewer.inside.classList]).toEqual([INSIDE, "extra"]);
-    expect(box.textContent).toBe("");
+    expect(viewer.inside.textContent).toBe("");
   });
 
   it("names the buttons for the drawing, or the drawing when it has no text alternative", () => {

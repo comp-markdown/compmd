@@ -1,6 +1,8 @@
 // The classes and base rules of a box's controls (docs/box-controls.md): the box holds a view that scrolls, the inside
-// the drawing is in, the toolbar in its top end corner, the hand tool's layer and a live region. The toolbar's look is
-// a host style's, by custom properties with fallbacks; on paper only the drawing shows, as it would without controls.
+// the drawing is in, the toolbar in its top end corner, the hand tool's layer and a live region. A button's tooltip
+// shows beside the toolbar, at its start, so it stays in the box's height and never covers a button. The toolbar's and
+// the tooltips' look is a host style's, by custom properties with fallbacks; on paper only the drawing shows, as it
+// would without controls.
 
 /** On a box that has controls: a grid of one cell, the view, which fills it. */
 export const HAS_CONTROLS = "compmd-has-controls";
@@ -11,6 +13,8 @@ export const INSIDE = "compmd-inside";
 /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
 export const COMPONENT_INSIDE = "compmd-component-inside";
 export const TOOLBAR = "compmd-toolbar";
+/** A toolbar button's tooltip, in the button. */
+export const TOOLTIP = "compmd-tooltip";
 /** The hand tool's layer over the view. */
 export const HAND = "compmd-hand";
 /** On the hand tool's layer while it drags. */
@@ -31,7 +35,7 @@ export const CONTROL_RULES = `
 .${HAS_CONTROLS} { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .${VIEW} { overflow: auto; min-inline-size: 0; min-block-size: 0; }
 .${VIEW}:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
-.${INSIDE} { position: relative; box-sizing: border-box; min-block-size: 100%; }
+.${INSIDE} { position: relative; box-sizing: border-box; block-size: 100%; min-block-size: 100%; }
 .${COMPONENT_INSIDE} { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, auto); }
 :where(.${INSIDE}) > :first-child { margin-block-start: 0; }
 :where(.${INSIDE}) > :last-child { margin-block-end: 0; }
@@ -45,14 +49,16 @@ export const CONTROL_RULES = `
 .${TOOLBAR} > button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 18%, transparent); }
 .${TOOLBAR} > button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
 .${TOOLBAR} svg { inline-size: 1rem; block-size: 1rem; }
+.${TOOLTIP} { display: none; position: absolute; inset-block: 0; inset-inline-end: calc(100% + 0.25rem); block-size: fit-content; margin-block: auto; padding: 0.125rem 0.375rem; background: var(--compmd-control-background, Canvas); color: var(--compmd-control-color, CanvasText); border: var(--compmd-control-border, 1px solid color-mix(in srgb, currentColor 20%, transparent)); border-radius: var(--compmd-radius-s, 4px); font-size: 0.75rem; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.${TOOLBAR} > button:hover > .${TOOLTIP}, .${TOOLBAR} > button:focus-visible > .${TOOLTIP} { display: block; }
 .${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
 .${HAND}.${GRABBING} { cursor: grabbing; }
 .${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }
 .${HAS_CONTROLS}:popover-open { position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText; }
 .${HAS_CONTROLS}:popover-open > .${VIEW} { overscroll-behavior: contain; }
 @media print {
-  .${TOOLBAR}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
+  .${TOOLBAR}, .${TOOLTIP}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
   .${VIEW} { overflow: visible !important; }
-  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; }
+  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; block-size: 100% !important; }
 }
 `;

@@ -24379,7 +24379,7 @@
       "description": "Task 3 of [functions in expressions](docs/expression-functions.md): the function fence (decision 4), checked when defined; imports and exports with namespaces and `as`, a document's own called bare, F023 for two imports of one namespace (decision 5); `@compmd/core`'s `md.` functions declared by signature fences; cycles of calls refused.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c"
       ],
@@ -24387,9 +24387,9 @@
         "crates/processor/src/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T06:06:01Z",
+      "updated_at": "2026-12-06T06:23:56Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "number": 597,
       "sprint_history": [
         {
@@ -24404,11 +24404,32 @@
           "kind": "note",
           "text": "Its conformance cases (`definitions/function`, `resolve/function-import`, `validate/function-F024`, `validate/function-cycle` F039, an F013) and F039 in the guides’ chapter 26 come with it, not with CMD-595: the catalogue is checked against the processor, so they land where they pass.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:22:01Z",
+          "kind": "review",
+          "text": "CR-347: Defined functions in the processor, and W132",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:23:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-347 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-06T05:48:42Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "db37ce0fc6f3ec675712e10ec32399f7d3790b7a"
+      "commit": "c570d551cd009e7d65e448946f109ee77a611a4d",
+      "code_reviews": [
+        {
+          "id": "01a24a04-3d16-7704-9d53-bcf741d715a2",
+          "ref": "CR-347"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:22:01Z",
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T06:23:56Z"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113377863678",

@@ -27,7 +27,7 @@ function setup(onZoom = vi.fn()) {
 }
 
 describe("naturalSizeOf", () => {
-  it("takes the largest scroll size a few levels down, at scale 1 and the column's width, and puts the inside back", () => {
+  it("takes the largest scroll size a few levels down and the inside's height, at scale 1, the column's width and the box's height, and puts the inside back", () => {
     const inside = document.createElement("div");
     const deep = inside.appendChild(document.createElement("div")).appendChild(document.createElement("div"));
     sized(deep, { scrollWidth: 640, scrollHeight: 90 });
@@ -35,9 +35,17 @@ describe("naturalSizeOf", () => {
     sized(tooDeep, { scrollWidth: 5000 });
     inside.style.zoom = "2";
     inside.style.inlineSize = "900px";
-    expect(naturalSizeOf(inside)).toEqual({ width: 640, height: 90 });
+    inside.style.blockSize = "48px";
+    const heights: string[] = [];
+    inside.getBoundingClientRect = () => {
+      heights.push(inside.style.zoom + inside.style.blockSize);
+      return new DOMRect(0, 0, 400, 48);
+    };
+    expect(naturalSizeOf(inside)).toEqual({ width: 640, height: 90, layoutHeight: 48 });
+    expect(heights).toEqual([""]);
     expect(inside.style.zoom).toBe("2");
     expect(inside.style.inlineSize).toBe("900px");
+    expect(inside.style.blockSize).toBe("48px");
   });
 });
 
@@ -87,6 +95,18 @@ describe("ZoomView", () => {
     zoom.measure();
     zoom.zoomIn();
     expect(inside.style.inlineSize).toBe("320px");
+  });
+
+  it("keeps the inside's height at 1 while it is scaled, and gives it back to the box's rules at 1", () => {
+    const { inside, zoom } = setup();
+    inside.getBoundingClientRect = () => new DOMRect(0, 0, 400, 48);
+    zoom.start("natural");
+    zoom.measure();
+    expect(inside.style.blockSize).toBe("");
+    zoom.zoomIn();
+    expect(inside.style.blockSize).toBe("48px");
+    zoom.zoomOut();
+    expect(inside.style.blockSize).toBe("");
   });
 
   it("fits a drawing to the window's width and height, up to 4, and gives the page's scale back", () => {

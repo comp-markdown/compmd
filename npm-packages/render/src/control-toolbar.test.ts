@@ -22,9 +22,19 @@ describe("ControlToolbar", () => {
     expect(names(shown())).toEqual(["Zoom in on Draft, then review", "Zoom out of Draft, then review", "Fit Draft, then review to the box", "Pan Draft, then review by dragging", "Expand Draft, then review"]);
     for (const button of shown()) {
       expect(button.type).toBe("button");
-      expect(button.textContent).toBe("");
       expect(button.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     }
+  });
+
+  it("gives each button a tooltip with a short name of what it does, hidden from screen readers, and no title", () => {
+    const { toolbar, shown } = setup();
+    const tooltips = () => shown().map((button) => button.querySelector(".compmd-tooltip"));
+    expect(tooltips().map((tooltip) => tooltip?.textContent)).toEqual(["Zoom in", "Zoom out", "Fit to the box", "Pan by dragging", "Expand"]);
+    for (const tooltip of tooltips()) expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+    for (const button of shown()) expect(button.hasAttribute("title")).toBe(false);
+    toolbar.show({ ...STATE, expanded: true });
+    expect(tooltips()[4]?.textContent).toBe("Close");
+    expect(shown()[4]?.querySelectorAll("svg")).toHaveLength(1);
   });
 
   it("shows only the controls the box has, and nothing for none", () => {

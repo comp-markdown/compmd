@@ -19,6 +19,11 @@ const DEPTH = 3;
 export interface NaturalSize {
   width: number;
   height: number;
+  /**
+   * The inside's height at scale 1 as the box lays it out: the drawing's, or the box's own where it has one
+   * (`height=3rem`), the drawing fitted in it as without controls. A scaled inside keeps it, so zooming scales it.
+   */
+  layoutHeight: number;
 }
 
 /** What the reader asked for: each announces the scale it gives. */
@@ -36,23 +41,26 @@ function measuredIn(inside: Element): Element[] {
 }
 
 /**
- * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down, measured with
- * `inside` at its column's width and scale 1, then put back as it was.
+ * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down, and the inside's
+ * own height, measured with `inside` at its column's width and its box's height and at scale 1, then put back as it was.
  *
  * @example
  * const { width } = naturalSizeOf(inside);
  */
 export function naturalSizeOf(inside: HTMLElement): NaturalSize {
-  const { zoom, inlineSize } = inside.style;
+  const { zoom, inlineSize, blockSize } = inside.style;
   inside.style.zoom = "";
   inside.style.inlineSize = "";
+  inside.style.blockSize = "";
   const elements = measuredIn(inside);
   const size = {
     width: Math.max(...elements.map((element) => element.scrollWidth)),
     height: Math.max(...elements.map((element) => element.scrollHeight)),
+    layoutHeight: inside.getBoundingClientRect().height,
   };
   inside.style.zoom = zoom;
   inside.style.inlineSize = inlineSize;
+  inside.style.blockSize = blockSize;
   return size;
 }
 
@@ -73,7 +81,7 @@ export class ZoomView {
   readonly #onZoom: (scale: number, action: ZoomAction) => void;
   readonly #resizes: ResizeObserver | undefined;
   readonly #mutations: MutationObserver | undefined;
-  #natural: NaturalSize = { width: 0, height: 0 };
+  #natural: NaturalSize = { width: 0, height: 0, layoutHeight: 0 };
   #scale = 1;
   /** Whether the scale follows the fit as the box and the drawing resize. */
   #fitting = false;
@@ -184,15 +192,19 @@ export class ZoomView {
     this.#onZoom(scale, action);
   }
 
-  /** Scales the inside, sizes it for the drawing, and makes the view focusable when it is larger than the box. */
+  /**
+   * Scales the inside, sizes it for the drawing, and makes the view focusable when it is larger than the box. At 1 the
+   * inside is the view's height (the rules' 100%), which `zoom` doesn't scale: a scaled inside keeps its height at 1.
+   */
   #apply(): void {
-    const { width } = this.#natural;
+    const { width, layoutHeight } = this.#natural;
     const across = this.#view.clientWidth;
     this.#inside.style.zoom = this.#scale === 1 ? "" : String(this.#scale);
     const sized = width > 0 && (this.#scale !== 1 || width > across);
     // `zoom` scales the inside's own width too: at a scale above 1 it is the view's width over the scale, so the
     // drawing doesn't scroll in the window where it fits.
     this.#inside.style.inlineSize = sized ? `${String(Math.max(width, across / this.#scale))}px` : "";
+    this.#inside.style.blockSize = this.#scale !== 1 && layoutHeight > 0 ? `${String(layoutHeight)}px` : "";
     const view = this.#view;
     const larger = view.scrollWidth > view.clientWidth + 1 || view.scrollHeight > view.clientHeight + 1;
     if (larger) view.tabIndex = 0;

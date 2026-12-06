@@ -1,8 +1,10 @@
 // The toolbar of a box's controls (docs/box-controls.md, decisions 6 and 7): icon buttons, each named for what it does
-// to the drawing, from its text alternative; a `toolbar` Tab reaches once (a roving `tabindex`), the arrow keys moving
-// along it; and a polite live region that says the view's scale after each zoom.
+// to the drawing, from its text alternative, with a tooltip that shows a short name of it; a `toolbar` Tab reaches once
+// (a roving `tabindex`), the arrow keys moving along it; and a polite live region that says the view's scale after
+// each zoom.
 import { iconOf } from "./control-icons.ts";
 import { STATUS, TOOLBAR } from "./control-rules.ts";
+import { tooltipOf } from "./control-tooltip.ts";
 import { isRtl } from "./fit.ts";
 
 /** What the toolbar's buttons do. */
@@ -35,6 +37,15 @@ const NAMES: Record<ButtonName, (label: string, expanded: boolean) => string> = 
   expand: (label, expanded) => `${expanded ? "Close" : "Expand"} ${label}`,
 };
 
+/** Each button's tooltip: a short name of what it does. */
+const TIPS: Record<ButtonName, (expanded: boolean) => string> = {
+  zoomIn: () => "Zoom in",
+  zoomOut: () => "Zoom out",
+  fit: () => "Fit to the box",
+  pan: () => "Pan by dragging",
+  expand: (expanded) => (expanded ? "Close" : "Expand"),
+};
+
 const ZOOM_BUTTONS: readonly ButtonName[] = ["zoomIn", "zoomOut", "fit", "pan"];
 
 /** The text alternative a box with none is named by. */
@@ -54,6 +65,8 @@ export class ControlToolbar {
   /** The polite live region the scale is said in. */
   readonly status: HTMLElement;
   readonly #buttons: Record<ButtonName, HTMLButtonElement>;
+  /** Each button's tooltip, in it. */
+  readonly #tooltips = new Map<ButtonName, HTMLElement>();
 
   constructor(document: Document, actions: ToolbarActions) {
     this.element = document.createElement("div");
@@ -67,7 +80,9 @@ export class ControlToolbar {
       const element = this.element.appendChild(document.createElement("button"));
       element.type = "button";
       element.tabIndex = -1;
-      element.append(iconOf(document, name));
+      const tooltip = tooltipOf(document);
+      this.#tooltips.set(name, tooltip);
+      element.append(iconOf(document, name), tooltip);
       element.addEventListener("click", () => {
         actions[name]();
       });
@@ -85,12 +100,12 @@ export class ControlToolbar {
     this.#buttons.expand.hidden = !state.expand;
     this.element.hidden = !state.zoom && !state.expand;
     for (const [name, button] of Object.entries(this.#buttons) as [ButtonName, HTMLButtonElement][]) {
-      const label = NAMES[name](state.label, state.expanded);
-      button.setAttribute("aria-label", label);
-      button.title = label;
+      button.setAttribute("aria-label", NAMES[name](state.label, state.expanded));
+      const tooltip = this.#tooltips.get(name);
+      if (tooltip) tooltip.textContent = TIPS[name](state.expanded);
     }
     this.#buttons.pan.setAttribute("aria-pressed", String(state.panning));
-    this.#buttons.expand.replaceChildren(iconOf(this.element.ownerDocument, state.expanded ? "close" : "expand"));
+    this.#buttons.expand.firstElementChild?.replaceWith(iconOf(this.element.ownerDocument, state.expanded ? "close" : "expand"));
     const shown = this.#shown();
     if (!shown.some((button) => button.tabIndex === 0)) this.#rove(shown[0]);
   }
