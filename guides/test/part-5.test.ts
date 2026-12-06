@@ -277,7 +277,7 @@ const TRIGGERS: Record<string, Trigger> = {
   W127: { text: "```compmd component=note\ndoc: [A note, beside the text]\n---\nN.\n```\n" },
   W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
   W130: { text: fence("mooring", "Mooring.") + "Boats tie up at :mooring[mooring 12]{controls}.\n" },
-  W131: { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" },
+  W131: { text: "::: box {controls=expand zoom=fit}\nA table too wide for the column.\n::: /box\n" },
   W132: { text: "::: each {in=([{total: 2.4}]) as=math}\n:value[2]{of=(string(math.round(math.total)))}\n::: /each\n" },
   W128: {
     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
@@ -323,6 +323,7 @@ describe("chapter 26, the diagnostics", () => {
     ["F013", "validate", { text: "::: each {in=([1]) as=in}\n{{in}}\n::: /each\n" }],
     ["F038", "evaluate", { text: `${fence("card", "A card.")}${"::: box\n".repeat(100)}:: card[C]\n${"::: /box\n".repeat(100)}` }],
     ["W132", "resolve", { text: "```compmd component=score\nparams:\n  math: number\n---\nScore.\n```\n" }],
+    ["W131", "evaluate", { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" }],
   ];
   it.each(others)("%s is also found at stage %s", (code, stage, { text: document, files = {}, ...rest }) => {
     const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" });

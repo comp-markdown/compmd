@@ -10,7 +10,7 @@ import { CodeBlockView } from "./markdown-views.ts";
 import { nodesMountOf, runnable } from "./nodes.ts";
 import { PaperFallback } from "./paper.ts";
 import { createView, destroyAll, Matcher, patch, shapeOf, type Pass, type Surface, type View } from "./render.ts";
-import { fitImage, isImageBox } from "./image-box.ts";
+import { fitImage, imageAlt, isImageBox } from "./image-box.ts";
 import { stretches, stretchFirstLink } from "./stretch-link.ts";
 import { lookup } from "./lookup.ts";
 import { BOX_PARAMS, blockCss, fills, LAYOUT, layoutOf, ownParams, usesBreakpoints, type ParentLayout } from "./styles.ts";
@@ -187,12 +187,13 @@ export class BoxView implements View {
     const layout = layoutOf(box.params);
     const stylesheet = this.#surface.stylesheet;
     applyBox(this.dom, box.params, pass.parent, stylesheet, !this.#viewer);
-    if (this.#viewer) {
-      this.#inside.classList.add(stylesheet.style(this.#inside, blockCss(box.params.filter((param) => LAYOUT.includes(param.key)), pass.parent, true)));
-      this.#viewer.update(controlsOf(box.params), UNNAMED);
-    }
     // An inline box (an inline invocation's, spec §7.2) holds its text as its fallback.
     const children = (box.type === "componentInline" ? box.fallback : box.children) ?? [];
+    if (this.#viewer) {
+      this.#inside.classList.add(stylesheet.style(this.#inside, blockCss(box.params.filter((param) => LAYOUT.includes(param.key)), pass.parent, true)));
+      // An image box's buttons are named for its image (docs/box-controls.md); any other box's for "the drawing".
+      this.#viewer.update(controlsOf(box.params), imageAlt(children));
+    }
     markBox(this.#inside, children, layout);
     this.#children = patch(this.#surface, this.#inside, this.#children, children, { ...pass, parent: layout });
     stretchFirstLink(this.dom, stretches(box.params));

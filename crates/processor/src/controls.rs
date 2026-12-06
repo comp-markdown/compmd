@@ -16,6 +16,9 @@ named! {
     }
 }
 
+/// What W131 says: `zoom` on a box without the `zoom` control (spec §9.2).
+pub(crate) const ZOOM_WITHOUT_CONTROL: &str = "`zoom` says where the `zoom` control's view starts, and this box hasn't that control; add `controls` or `controls=zoom`";
+
 /// The controls named by `text`, a list of them as `controls` takes it (`"zoom expand"`), in the order the expanded tree
 /// writes them; `None` unless it names one or more, each a control, none twice.
 ///

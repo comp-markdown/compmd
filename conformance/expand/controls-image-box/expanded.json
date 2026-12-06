@@ -1,0 +1,181 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        },
+        {
+          "key": "zoom",
+          "breakpoint": null,
+          "value": "fit"
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "image",
+              "alt": "Boats at the quay",
+              "url": "quay.jpg",
+              "title": null
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": []
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "image",
+              "alt": "Boats at the quay",
+              "url": "quay.jpg",
+              "title": null
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["expand"]
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "image",
+              "alt": "Boats at the quay",
+              "url": "quay.jpg",
+              "title": null
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "image",
+          "alt": "Boats at the quay",
+          "url": "quay.jpg",
+          "title": null
+        }
+      ]
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "link",
+              "children": [
+                {
+                  "type": "image",
+                  "alt": "The harbour map",
+                  "url": "map.svg",
+                  "title": null
+                }
+              ],
+              "url": "harbour.comp.md",
+              "title": null
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "image",
+              "alt": "Boats at the quay",
+              "url": "quay.jpg",
+              "title": null
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "The quay at dawn."
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "image",
+              "alt": "Boats at the quay",
+              "url": "quay.jpg",
+              "title": null
+            }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

@@ -33,3 +33,12 @@ A box with both.
 :: harbour-map[The harbour map, whose fence gives the zoom control] {zoom=fit}
 
 :: harbour-map[The harbour map, its controls turned off] {controls=false zoom=fit}
+
+```compmd component=tide-note
+---
+High water at noon.
+```
+
+:: tide-note[High water at noon, in a box with no controls] {zoom=fit}
+
+:: box[A box as a leaf, which holds no image] {zoom=fit}

@@ -3,7 +3,7 @@
 // say, so the box's height crops it. The box is marked, its fit given as custom properties, and the base rules size the
 // image (`IMAGE_BOX_RULES`).
 import { fitOf, isRtl } from "./fit.ts";
-import type { ExpandedNode, ExpandedParam } from "./tree.ts";
+import type { ExpandedNode, ExpandedParam, MarkdownNode } from "./tree.ts";
 
 /** On an image box. */
 export const IMAGE_BOX = "compmd-image-box";
@@ -13,19 +13,36 @@ const LINKS = new Set(["link", "linkReference"]);
 
 const isWhiteSpace = (node: ExpandedNode): boolean => node.type === "text" && typeof node.value === "string" && node.value.trim() === "";
 
-/** Whether `inlines` are one image, or one link holding one image, white space aside. */
-function isOneImage(inlines: readonly ExpandedNode[]): boolean {
+/** The one image `inlines` are, alone or as one link's only content, white space aside; `undefined` otherwise. */
+function oneImage(inlines: readonly ExpandedNode[]): MarkdownNode | undefined {
   const shown = inlines.filter((node) => !isWhiteSpace(node));
   const [only] = shown;
-  if (shown.length !== 1 || only === undefined) return false;
-  if (IMAGES.has(only.type)) return true;
-  return LINKS.has(only.type) && isOneImage(only.children ?? []);
+  if (shown.length !== 1 || only === undefined) return undefined;
+  if (IMAGES.has(only.type)) return only as MarkdownNode;
+  return LINKS.has(only.type) ? oneImage(only.children ?? []) : undefined;
+}
+
+/** The image of a box holding `children`, when it is an image box. */
+function imageOf(children: readonly ExpandedNode[]): MarkdownNode | undefined {
+  const [paragraph] = children;
+  return children.length === 1 && paragraph?.type === "paragraph" ? oneImage(paragraph.children ?? []) : undefined;
 }
 
 /** Whether a box holding `children` is an image box. */
 export function isImageBox(children: readonly ExpandedNode[]): boolean {
-  const [paragraph] = children;
-  return children.length === 1 && paragraph?.type === "paragraph" && isOneImage(paragraph.children ?? []);
+  return imageOf(children) !== undefined;
+}
+
+/**
+ * The text alternative of the image of a box holding `children`, which its controls' buttons are named for
+ * (docs/box-controls.md); empty when it isn't an image box or its image has no alt text.
+ *
+ * @example
+ * imageAlt(node.children ?? []); // "Boats at the quay"
+ */
+export function imageAlt(children: readonly ExpandedNode[]): string {
+  const alt = imageOf(children)?.alt;
+  return typeof alt === "string" ? alt : "";
 }
 
 /**

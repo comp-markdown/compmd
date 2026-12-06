@@ -1,5 +1,6 @@
 //! A `compmd` component's invocation (spec §7.2, §9.2): its body, expanded in its own document's scope with the
-//! invocation's params, in a box styled by its fence's params under the caller's.
+//! invocation's params, in a box styled by its fence's params under the caller's, with a rendered code block's or an
+//! image box's default controls.
 
 use super::{Invocation, Kind};
 use crate::breakpoint::BREAKPOINTS;
@@ -7,7 +8,7 @@ use crate::cel::{Value, Values};
 use crate::context::key;
 use crate::expand::env::{Env, Slots, with_md};
 use crate::expand::params::{boxed, key_of};
-use crate::expand::{Expander, origins};
+use crate::expand::{Expander, controls, origins};
 use crate::expanded::{self, Container, Content, Leaf};
 use crate::resolve::Component;
 use crate::tree::{DeclaredType, Headings, Node, Param, ParamValue, Signature};
@@ -79,7 +80,8 @@ impl<'r> Expander<'r> {
         if component.is_contents() {
             return Some(expanded);
         }
-        let params = self.box_params(component, given, env, body_env);
+        let params = self.box_params(invocation.kind, component, given, env, body_env);
+        let params = self.box_controls(params, &expanded, given, env);
         let content = Content::ComponentContainer(Container {
             name: "box".into(),
             params,
@@ -103,7 +105,7 @@ impl<'r> Expander<'r> {
         children: Vec<expanded::Node>,
     ) -> Vec<expanded::Node> {
         let params: Vec<expanded::Param> = self
-            .box_params(component, given, env, body_env)
+            .box_params(invocation.kind, component, given, env, body_env)
             .into_iter()
             // The common params and the attributes; `box`'s own (`display`, `gap`, …) lay out blocks it doesn't hold, and
             // an inline box has no controls (W130).
@@ -122,9 +124,11 @@ impl<'r> Expander<'r> {
         vec![self.made(content, origins::of(invocation.node, env))]
     }
 
-    /// A `compmd` component's box params: its fence's under the caller's common params.
+    /// A `compmd` component's box params: its fence's, with the controls the use's form `kind` gives, under the
+    /// caller's common params.
     fn box_params(
         &mut self,
+        kind: Kind<'r>,
         component: &'r Component,
         given: &[&'r Param],
         env: &Env<'r>,
@@ -145,7 +149,7 @@ impl<'r> Expander<'r> {
             })
             .collect();
         let caller = self.evaluated(&common, None, env);
-        boxed(fence, caller)
+        boxed(controls::under_the_use(fence, kind), caller)
     }
 
     /// The expression `written` at the caller's breakpoint `index`, when the caller's params have breakpoint values:

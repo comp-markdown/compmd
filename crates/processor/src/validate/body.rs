@@ -202,7 +202,7 @@ impl<'r> Checker<'r, '_> {
                 let use_box = if info.render.draws() {
                     UseBox::Drawing
                 } else {
-                    UseBox::Block
+                    UseBox::Source
                 };
                 self.box_controls(name, &info.params, use_box);
                 if let Some(alt) = &info.alt

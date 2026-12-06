@@ -319,6 +319,7 @@ impl<'r> Expander<'r> {
             caller.extend(defaults);
         }
         let params = boxed(controls::under_the_use(fence, invocation.kind), caller);
+        let is_box = component.keyword() == Some(Keyword::Box);
         let name = invocation.name.to_string();
         let content = match invocation.kind {
             Kind::Container(_) => {
@@ -348,6 +349,11 @@ impl<'r> Expander<'r> {
                             .or_else(|| origins::range(&Node::ComponentSlot(slot.clone()))),
                     });
                 }
+                let params = if is_box {
+                    self.box_controls(params, &children, given, env)
+                } else {
+                    params
+                };
                 Content::ComponentContainer(Container {
                     name,
                     params,
@@ -358,7 +364,11 @@ impl<'r> Expander<'r> {
             }
             Kind::Leaf(leaf) => Content::ComponentLeaf(Leaf {
                 name,
-                params,
+                params: if is_box {
+                    self.box_controls(params, &[], given, env)
+                } else {
+                    params
+                },
                 fallback: self.inline(&leaf.fallback, env),
             }),
             Kind::Inline(leaf) => Content::ComponentInline(Leaf {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitImage, IMAGE_BOX, isImageBox } from "./image-box.ts";
+import { fitImage, IMAGE_BOX, imageAlt, isImageBox } from "./image-box.ts";
 import type { ExpandedNode } from "./tree.ts";
 
 const text = (value: string): ExpandedNode => ({ type: "text", value });
@@ -23,6 +23,15 @@ describe("isImageBox", () => {
     expect(isImageBox([paragraph(link(image, text("Boats")))])).toBe(false);
     expect(isImageBox([paragraph(image), paragraph(text("A caption"))])).toBe(false);
     expect(isImageBox([{ type: "heading", depth: 2, children: [image] }])).toBe(false);
+  });
+});
+
+describe("imageAlt", () => {
+  it("is an image box's image's alt text, linked or not; empty for any other box or an image without one", () => {
+    expect(imageAlt([paragraph(image)])).toBe("Boats");
+    expect(imageAlt([paragraph(link(image))])).toBe("Boats");
+    expect(imageAlt([paragraph({ type: "image", url: "harbour.jpg", title: null })])).toBe("");
+    expect(imageAlt([paragraph(image), paragraph(text("A caption"))])).toBe("");
   });
 });
 

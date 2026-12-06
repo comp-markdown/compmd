@@ -101,6 +101,17 @@ describe("a box's controls in a page", () => {
     expect(rules).toMatch(new RegExp(`\\.${String(classOf(outer))} \\{ padding: var\\(--compmd-space-m, 1rem\\); \\}`));
   });
 
+  it("names an image box's buttons for its image's alt text, and for the drawing when it has none", () => {
+    const photo = (alt?: string): ExpandedComponent => ({
+      ...box([controls(["zoom", "expand"])]),
+      children: [{ type: "paragraph", children: [{ type: "image", url: "quay.jpg", title: null, ...(alt === undefined ? {} : { alt }) }] }],
+    });
+    render(photo("Boats at the quay"));
+    expect(names()[0]).toBe("Zoom in on Boats at the quay");
+    render(photo());
+    expect(names()[0]).toBe("Zoom in on the drawing");
+  });
+
   it("never builds them for an inline box", () => {
     render({ type: "paragraph", children: [{ type: "componentInline", name: "box", params: [controls(["zoom"])], fallback: [{ type: "text", value: "x" }] }] });
     expect(area.querySelector(`.${TOOLBAR}`)).toBeNull();

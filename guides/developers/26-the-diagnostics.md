@@ -98,7 +98,7 @@ Every use against its signature, the paths, the expressions' types, the inputs a
 | W123 | warning | a ` ```compmd ` block with `render=output` or `both` inside an example; it shows its source | writer | the inner block as source, or rendered where it is a document of its own |
 | W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
 | W130 | warning | `controls` on an inline use, whose box has no corner to put buttons in; ignored | writer | removing it, or the component as a leaf |
-| W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block | writer | `controls`, or `controls=zoom` |
+| W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block. For a `box`, or a `compmd` component's box, that writes no `controls`, found in evaluation, since an image box has the control by default | writer | `controls`, or `controls=zoom` |
 | W132 | warning | an `as` name or an input named as a namespace the document has, an import's or an extension's (`cel`, `lists`, `math`, `strings`, `regex`, `sets`): `math.round(x)` calls the namespace's function, never the variable's method, though its fields can be read; for a `compmd` definition's param, found in resolving | writer, pack author | another name, `as=score` |
 
 ## Stage 4a, `load`

@@ -72,7 +72,13 @@
     {
       "type": "componentContainer",
       "name": "box",
-      "params": [],
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        }
+      ],
       "children": [
         {
           "type": "paragraph",
@@ -125,7 +131,13 @@
     {
       "type": "componentContainer",
       "name": "box",
-      "params": [],
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        }
+      ],
       "children": [
         {
           "type": "paragraph",
