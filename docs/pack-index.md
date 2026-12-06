@@ -170,8 +170,10 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
 17. **The Components page is rendered in the browser** (decided by the user, 2026-12-01). `compmd.dev/components/` is
     one static page, the site's header and footer around an empty main, built with the site; its script reads the index
     and draws what the address names:
-    - `/components/`, the list: `packs.json`, grouped by category, each card a pack's picture (decision 11), name,
-      summary, licence and category; a pack with no picture has a card of words alone. The list draws no demo;
+    - `/components/`, the list: `packs.json` alone, a card per component from each pack's `componentSummaries`
+      (decided in CR-284 and CMD-530; a pack listed before them, from its newest entry), grouped by category, each
+      card the component's picture, else its pack's (decision 11), name, summary and parts; a component with no
+      picture has a card of words alone. The list draws no demo;
     - `/components/?pack=@scope/name`, a pack's page: its newest entry, or `&version=` for another, with its
       components' params and docs and its README rendered by the processor (`plainHtml`, as the site renders Markdown),
       how to import it, and its demo drawn live in the strict sandbox with the pack fetched from npm, as the

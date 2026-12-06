@@ -79,12 +79,28 @@ function indexFiles(): Record<string, Buffer | string> {
     previews: { box: "previews/box.png" },
   };
   const picture = readFileSync(join(MERMAID, "preview.png"));
+  // Core's and Mermaid's cards come from their component summaries; @kit/notes is listed as before them, so its come
+  // from its entry.
+  const coreSummaries = [
+    { name: "box", summary: "A box around anything.", preview: "packs/@compmd/core/0.15.0/previews/box.png", category: "layout", keywords: ["panel"] },
+    { name: "tabs", summary: "Panels a reader switches between.", category: "layout", parts: ["tab"] },
+    { name: "if", summary: "A part shown when true.", category: "logic" },
+  ];
   return {
     "packs.json": JSON.stringify({
       format: 1,
       packs: [
-        { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
-        { name: NAME, category: "diagrams", summary: description, components: ["mermaid"], preview: `packs/${NAME}/${version}/preview.png`, versions: [version], downloads: { week: 1250, month: 5000 } },
+        { name: "@compmd/core", builtIn: true, components: ["box", "tabs", "tab", "if"], componentSummaries: coreSummaries, preview: "packs/@compmd/core/0.15.0/preview.png", versions: ["0.15.0"] },
+        {
+          name: NAME,
+          category: "diagrams",
+          summary: description,
+          components: ["mermaid"],
+          componentSummaries: [{ name: "mermaid", summary: "Draws a Mermaid diagram." }],
+          preview: `packs/${NAME}/${version}/preview.png`,
+          versions: [version],
+          downloads: { week: 1250, month: 5000 },
+        },
         { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"], downloads: { week: 30, month: 90 } },
       ],
     }),
@@ -222,6 +238,13 @@ describe("the list of components", () => {
     expect(await page.locator(".card", { hasText: "A box around anything." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/previews/box.png`);
     expect(await page.locator(".card", { hasText: "A part shown when true." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
     expect(await page.locator(".card", { hasText: "A note in the margin." }).locator(".no-picture").textContent()).toBe("note");
+    await page.close();
+  });
+
+  it("reads a pack's cards from packs.json alone when it summarises its components, with no entry read", async () => {
+    const page = await opened("", { missing: ["packs/@compmd/core/0.15.0.json", `packs/${NAME}/${version}.json`] });
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    expect(await page.locator("[role=status]").count()).toBe(0);
     await page.close();
   });
 

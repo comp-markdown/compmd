@@ -22265,7 +22265,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1B, for this sprint.\n\n## Change\n\n- **The companion, section 6.3** (the maintainer's go on the wording), and `spec/schemas/index-v1/packs.schema.json`: each listed pack gains `componentSummaries`, one per component of its newest version, `{name, summary, preview?}`: `summary` the first line of its signature's `doc`, `preview` its picture's path under the root when it has one. Additive, so format 1 holds; a changelog entry.\n- **The builder** (`comp-markdown/index`, `builder/lists.ts`) writes it.\n- **The Components page** reads the cards from `packs.json` alone, no longer each pack's entry (what the per-component cards task does now).\n\n## Tests\n\nThe builder's `lists` tests; the page's tests on a fixture `packs.json` with summaries.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -22274,7 +22274,7 @@
         "website/components/src/PackList.svelte"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-05T07:51:05Z",
+      "updated_at": "2026-12-06T03:53:45Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22291,15 +22291,30 @@
           "kind": "note",
           "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:53:42Z",
+          "kind": "answer",
+          "text": "CR-284 decided `{name, summary, preview?}` per component. Since CR-286 a card also needs the component’s `category`, its parts (`parent`) and `keywords`, which come from index-only keys on entries. For the page to read `packs.json` alone, should each summary also carry `category?`, `parts?` and `keywords?`, with the companion defining them on entries too? Or keep the decided shape, and the page still reads entries for those? → Yes: each component summary in packs.json also carries `category?`, `parts?` and `keywords?`, as separate optional fields beside `summary`; the companion defines them on entries too, and the Components page reads packs.json alone.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-05T07:50:37Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "CR-284 decided `{name, summary, preview?}` per component. Since CR-286 a card also needs the component’s `category`, its parts (`parent`) and `keywords`, which come from index-only keys on entries. For the page to read `packs.json` alone, should each summary also carry `category?`, `parts?` and `keywords?`, with the companion defining them on entries too? Or keep the decided shape, and the page still reads entries for those?"
+      "blocks": [
+        {
+          "from": "2026-12-05T07:51:05Z",
+          "to": "2026-12-06T03:53:42Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-05T07:51:05Z"
+      "attempts": [
+        {
+          "from": "2026-12-05T07:50:37Z",
+          "to": "2026-12-05T07:51:05Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:53:45Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
@@ -24605,7 +24620,7 @@
       "description": "Decided by the maintainer (2026-12-05): `cblo` leaves a future-dated post out of the build and runs nothing on a schedule (CMD-539); the website, a `cblo` user, rebuilds once a day so its blog's scheduled posts appear on their date.\n\n- `.github/workflows/pages.yml`: a `schedule` (cron, shortly after midnight UTC, at an odd minute so GitHub's busy times don't delay it), beside its `push`; the blog's `timezone` is UTC unless it says otherwise.\n- [CI on GitHub](docs/ci.md) and [the website's design](website/docs/design.md) say so, and that GitHub stops a public repository's scheduled runs after 60 days without activity.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a2394e-6667-7464-ba71-d87b0f3827a5"
       ],
@@ -24614,7 +24629,7 @@
         "docs/ci.md"
       ],
       "created_at": "2026-12-05T06:06:34Z",
-      "updated_at": "2026-12-06T03:51:47Z",
+      "updated_at": "2026-12-06T03:52:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24645,10 +24660,25 @@
           "kind": "answer",
           "text": "This edits a CI workflow, `.github/workflows/pages.yml` (a `schedule:` beside its `push:`, once a day just after midnight UTC, at an odd minute, so scheduled posts appear on their date), and `docs/ci.md` and the website’s design say so. My rules say a task’s text alone doesn’t authorize a CI workflow change: may I make it? → Go ahead with the workflow change (the maintainer, 2026-12-06).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:52:18Z",
+          "kind": "review",
+          "text": "CR-338: The website rebuilds daily, for scheduled posts",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T03:51:47Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "6fd5d760fa7f9d3527a52eed82b9363b56294703",
+      "code_reviews": [
+        {
+          "id": "01a2497b-2a0a-7499-a87f-40eec5934649",
+          "ref": "CR-338"
+        }
+      ],
+      "review_requested_at": "2026-12-06T03:52:18Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a244f4-6c90-7248-a921-f35517779f89",

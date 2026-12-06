@@ -17,12 +17,27 @@ export interface ListedPack {
   category?: string;
   summary?: string;
   components: string[];
+  /** Its newest version's components as a list of components shows them; absent in a `packs.json` written before it. */
+  componentSummaries?: ComponentSummary[];
   /** Its newest version's picture, a path under the root. */
   preview?: string;
   /** Its versions, newest first. */
   versions: string[];
   /** CompMD's own index's key, which the companion doesn't define: its npm downloads, when counted. */
   downloads?: Downloads;
+}
+
+/** A component as `packs.json` summarises it (section 6.3): one that names no parent, its parts named on it. */
+export interface ComponentSummary {
+  name: string;
+  /** The first line of its signature's `doc`. */
+  summary?: string;
+  /** Its own picture, a path under the root. */
+  preview?: string;
+  category?: string;
+  parts?: string[];
+  /** Its signature's keywords, then its pack's, `compmd` and `compmd-pack` aside. */
+  keywords?: string[];
 }
 
 /** A pack's npm downloads over the last week and the last month: a trend, since npm counts CI and mirrors too. */
@@ -135,6 +150,29 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
         ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
       };
     });
+}
+
+/**
+ * The cards of `listed`'s components, from its `componentSummaries` in `packs.json`, with no entry read: each its own
+ * picture, else the pack's; its own category, else the pack's. None when the list has no summaries.
+ */
+export function cardsOfListed(listed: ListedPack): ComponentCard[] {
+  const version = listed.versions[0];
+  if (version === undefined) return [];
+  return (listed.componentSummaries ?? []).map((component) => {
+    const picture = component.preview ?? listed.preview;
+    return {
+      name: component.name,
+      ...(component.summary ? { summary: component.summary } : {}),
+      pack: listed.name,
+      version,
+      group: [component.category, listed.category].find(isCategory) ?? "other",
+      ...(picture === undefined ? {} : { picture }),
+      parts: component.parts ?? [],
+      keywords: component.keywords ?? [],
+      ...(listed.downloads === undefined ? {} : { weeklyDownloads: listed.downloads.week }),
+    };
+  });
 }
 
 /** A group's cards, as a list shows them. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardsOf, groupCards, sortCards, type Entry } from "./pack-index.ts";
+import { cardsOf, cardsOfListed, groupCards, sortCards, type Entry, type ListedPack } from "./pack-index.ts";
 
 const signature = (doc?: string) => ({ params: [], ...(doc === undefined ? {} : { doc }) });
 
@@ -86,6 +86,34 @@ describe("cardsOf", () => {
 
   it("searches by the component's keywords and its pack's, not compmd's own", () => {
     expect(cardsOf(TIMELINE)[0]?.keywords).toEqual(["history", "dates"]);
+  });
+});
+
+describe("cardsOfListed", () => {
+  const listed: ListedPack = {
+    name: "@compmd/basics",
+    builtIn: true,
+    category: "layout",
+    components: ["tabs", "tab", "steps"],
+    componentSummaries: [
+      { name: "tabs", summary: "Panels a reader switches between.", preview: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], keywords: ["panels"] },
+      { name: "steps", category: "text" },
+    ],
+    preview: "packs/@compmd/basics/0.15.0/preview.png",
+    versions: ["0.15.0", "0.14.0"],
+    downloads: { week: 12, month: 40 },
+  };
+
+  it("gives the cards packs.json summarises, as an entry's would be, with no entry read", () => {
+    expect(cardsOfListed(listed)).toEqual([
+      { name: "tabs", summary: "Panels a reader switches between.", pack: "@compmd/basics", version: "0.15.0", group: "layout", picture: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], keywords: ["panels"], weeklyDownloads: 12 },
+      { name: "steps", pack: "@compmd/basics", version: "0.15.0", group: "text", picture: "packs/@compmd/basics/0.15.0/preview.png", parts: [], keywords: [], weeklyDownloads: 12 },
+    ]);
+  });
+
+  it("gives none for a packs.json written before summaries, or a pack with no version", () => {
+    expect(cardsOfListed({ name: "@kit/old", components: ["old"], versions: ["1.0.0"] })).toEqual([]);
+    expect(cardsOfListed({ ...listed, versions: [] })).toEqual([]);
   });
 });
 

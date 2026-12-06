@@ -5,12 +5,14 @@ export { defaultCache, memoryCache, type KeptVersions, type PackCache } from "./
 export { categoryHeading, categoryOf, compareCategories, isCategory, KNOWN_CATEGORIES } from "./category.ts";
 export {
   cardsOf,
+  cardsOfListed,
   groupCards,
   sortCards,
   type CardOrder,
   type Downloads,
   type CardSection,
   type ComponentCard,
+  type ComponentSummary,
   fileUrl,
   groupListed,
   importOf,

@@ -1,12 +1,13 @@
 <!-- The list of components (docs/pack-index.md, decision 17; a card per component, decided in CR-284 and CR-286): the
-     index's `packs.json`, then each pack's newest entry, a card per component it gives, grouped by the component's own
+     index's `packs.json` alone, its component summaries (the companion, section 6.3; a pack listed before them, its
+     newest entry), a card per component it gives, grouped by the component's own
      category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
      one's card. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
      npm downloads, with a filter over names, words and keywords, and a sort: by category, most downloaded or by name,
      the last two in one list. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
      with no styles of its own. -->
 <script lang="ts">
-  import { categoryHeading, cardsOf, groupCards, readEntry, readLists, sortCards, type CardOrder, type ComponentCard } from "@compmd/registry";
+  import { categoryHeading, cardsOf, cardsOfListed, groupCards, readEntry, readLists, sortCards, type CardOrder, type ComponentCard } from "@compmd/registry";
 
   interface Props {
     /** The pack index's root. */
@@ -29,10 +30,12 @@
     readLists(index, fetchText).then(
       async (listed) => {
         listedCount = listed.length;
-        const read = await Promise.allSettled(listed.flatMap((pack) => (pack.versions[0] === undefined ? [] : [readEntry(index, pack.name, pack.versions[0], fetchText)])));
-        missing = listed.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
+        // A packs.json written before component summaries: those packs' cards come from their entries.
+        const unsummarised = listed.filter((pack) => pack.componentSummaries === undefined && pack.versions[0] !== undefined);
+        const read = await Promise.allSettled(unsummarised.map((pack) => readEntry(index, pack.name, pack.versions[0] as string, fetchText)));
+        missing = unsummarised.filter((_, at) => read[at]?.status !== "fulfilled").map((pack) => pack.name);
         const downloads = new Map(listed.map((pack) => [pack.name, pack.downloads]));
-        cards = read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value, downloads.get(result.value.name)) : []));
+        cards = [...listed.flatMap(cardsOfListed), ...read.flatMap((result) => (result.status === "fulfilled" ? cardsOf(result.value, downloads.get(result.value.name)) : []))];
       },
       (error: unknown) => (failure = error instanceof Error ? error.message : String(error)),
     );

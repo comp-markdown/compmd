@@ -82,6 +82,12 @@ export interface Signature {
   doc?: string;
   /** The component's examples, CompMD sources (spec §7.3). */
   examples?: string[];
+  /** The component it is meaningful only inside, as `tab` is in `tabs` (spec §7.3). */
+  parent?: string;
+  /** Its own category, when it differs from its pack's (spec §7.3). */
+  category?: string;
+  /** Words a search finds it by, besides its name and `doc` (spec §7.3). */
+  keywords?: string[];
 }
 
 /** A definition fence: `children` for `compmd`, `source` and `runtime` for host languages. */
