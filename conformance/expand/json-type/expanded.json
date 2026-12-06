@@ -1,0 +1,8 @@
+{
+  "type": "root",
+  "children": [
+    { "type": "componentContainer", "name": "box", "params": [], "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "3" }] }], "slots": [] },
+    { "type": "componentContainer", "name": "box", "params": [], "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "2" }] }], "slots": [] },
+    { "type": "componentContainer", "name": "box", "params": [], "children": [{ "type": "paragraph", "children": [{ "type": "text", "value": "5" }] }], "slots": [] }
+  ]
+}

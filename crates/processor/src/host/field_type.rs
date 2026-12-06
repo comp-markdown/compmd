@@ -80,7 +80,13 @@ impl FieldType {
             Some(TypeName::String) => Ok(Self::String),
             Some(TypeName::Number) => Ok(Self::Number),
             Some(TypeName::Boolean) => Ok(Self::Boolean),
-            Some(TypeName::Array | TypeName::Object | TypeName::Name | TypeName::Enum) => {
+            Some(
+                TypeName::Array
+                | TypeName::Object
+                | TypeName::Json
+                | TypeName::Name
+                | TypeName::Enum,
+            ) => {
                 Err(format!(
                     "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
                 ))

@@ -110,6 +110,7 @@ impl Type {
                 TypeName::Boolean => Self::Bool,
                 TypeName::Array => Self::list(Self::Dyn),
                 TypeName::Object => Self::map(Self::String, Self::Dyn),
+                TypeName::Json => Self::Dyn,
                 TypeName::Length
                 | TypeName::Space
                 | TypeName::Color

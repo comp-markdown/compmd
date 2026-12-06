@@ -305,6 +305,8 @@ named! {
         Array = "array",
         /// A map from strings to any values.
         Object = "object",
+        /// Any value JSON has: `null`, a boolean, a number, a string, a list or a map; CEL's `dyn`.
+        Json = "json",
         /// A length: `px`, `rem`, `em` or `%` (spec §9.4).
         Length = "length",
         /// A space: `none`, `s`, `m`, `l` or a length (spec §9.4).

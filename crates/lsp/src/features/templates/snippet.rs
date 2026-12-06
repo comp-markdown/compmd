@@ -31,6 +31,7 @@ fn value(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
         DeclaredType::Name(TypeName::String) => format!("\"${{{stop}:{name}}}\""),
         DeclaredType::Name(TypeName::Array) => format!("(${{{stop}:[]}})"),
         DeclaredType::Name(TypeName::Object) => format!("(${{{stop}:{{\\}}}})"),
+        DeclaredType::Name(TypeName::Json) => format!("(${{{stop}:md.data.{name}}})"),
         DeclaredType::Name(TypeName::Space) => format!("${{{stop}|m,s,l,none|}}"),
         _ => format!("${{{stop}:{name}}}"),
     }

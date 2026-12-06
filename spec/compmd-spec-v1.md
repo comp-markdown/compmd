@@ -541,7 +541,7 @@ A declaration has a short form, a YAML string in this grammar:
 
 ```abnf
 type-decl = type [ "?" ] [ 1*WSP "=" 1*WSP default ]
-type      = "string" / "number" / "boolean" / "date" / "array" / "object"
+type      = "string" / "number" / "boolean" / "date" / "array" / "object" / "json"
           / "length" / "space" / "color" / "tracks" / "areas" / "surface" / "border" / "radius" / "shadow" / "angle"
           / "name" / enum / input
 enum      = name 1*( *WSP "|" *WSP name )
@@ -569,6 +569,7 @@ params:
 | `doc`     | optional; a description for editors and tools, in Markdown (*Documentation*, below)       |
 | `from`    | data `schema` only; the key in the data, when it differs from the declared name           |
 
+- **`json`** takes any value JSON has: `null`, a boolean, a number, a string, a list or a map, nested as deep as they come; a component that works on any data (a query over it, a viewer of it) declares it, since `array` and `object` each take one shape. Frontmatter's values, whether YAML or TOML, a data file's records and remote data are values of it as they are, with nothing to declare: `input=(md.doc.releases)`, `input=(md.data.weather)`. An expression gives it any value, as CEL's JSON mapping writes it, but a host's object, which is never passed whole (section 8.6). In expressions it is `dyn`.
 - A param without a default is required, unless its type ends in `?` (optional, no value).
 - **An enum may be optional too:** `level: L | M | H | Q?` takes `L`, `M`, `H` or `Q`, or no value; the `?` applies to the whole enum, not to its last member.
 - A type that isn't in the grammar, such as a misspelt `numbr`, is F037, reported at the type name, inside `input<…>` too. The declaration is kept, but its type is `dyn`: it takes any value and checks none, so the one mistake gives one diagnostic, not one at each use. A single name is never an enum, which has at least two members.
@@ -884,6 +885,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
 | `date`                      | `string`                                           | an ISO 8601 calendar date, `"2026-10-21"`            |
 | `array`                     | `list`                                             |                                                      |
 | `object`                    | `map(string, dyn)`                                 |                                                      |
+| `json`                      | `dyn`                                              | any value JSON has (section 7.3)                     |
 | `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border`, `radius`, `shadow`, `angle` | `string` | only `==`, `!=` and string concatenation are allowed; grammars in section 9.4 |
 | a host's object type        | that type, by its identifier, with its fields      | declared by the host, never by a document (*Host objects*, section 8.6) |
 

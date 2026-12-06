@@ -94,6 +94,7 @@ pub(super) fn read(
             (TypeName::Date, Value::String(day)) => parse_date(day).is_some(),
             (TypeName::Array, value) => value.is_array(),
             (TypeName::Object, value) => value.is_object(),
+            (TypeName::Json, _) => true,
             (_, value) => value.is_string(),
         },
         DeclaredType::Other(_) => true,

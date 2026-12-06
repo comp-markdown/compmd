@@ -362,7 +362,7 @@ impl TypeName {
             Self::Shadow => Kind::SHADOW,
             Self::Angle => Kind::ANGLE,
             Self::Name => Kind::NAME,
-            Self::Enum => Kind::ANY,
+            Self::Enum | Self::Json => Kind::ANY,
         }
     }
 }
