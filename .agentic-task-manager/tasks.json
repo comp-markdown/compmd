@@ -7905,7 +7905,7 @@
       "description": "Item 15 of [the first list](docs/first-components.md#jq): a code renderer for ` ```jq `, wrapping `jq-wasm` (MIT, jq 1.8; its `inline` entry, nothing fetched, no worker), strict. With `render=both`: the query, then its output, over JSON from a data import or a param; with an input the reader changes, a playground in the page.\n\n## Do\nThe pack, the error shown as jq gives it, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7915,7 +7915,7 @@
         "compmd-packs/jq/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-05T09:44:37Z",
+      "updated_at": "2026-12-06T03:47:13Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 326,
@@ -7926,14 +7926,30 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "started_at": "2026-12-05T09:43:54Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "jq’s `input` takes any JSON value (`input=(md.data.releases)` is a list; others are objects, strings or numbers), but the spec’s type grammar (§7.3) has none for that: `array` and `object` each take one shape, and no union of types exists. Recommended: a spec change adding a `json` type (CEL `dyn`, any value JSON has: null, boolean, number, string, list, map), with its changelog entry and conformance cases. Or should `input` be `object` only, or JSON text (`string`)?",
-        "The design says \"with an input the reader changes, a playground in the page\". Does that mean only that `input` may be bound to a document input (the output follows as the reader edits it, nothing new in the pack), or also that the query itself is editable in the page? Recommended: the first, since a block’s code is the document’s and the second needs an editor in the frame."
+      "blocks": [
+        {
+          "from": "2026-12-05T09:44:37Z",
+          "to": "2026-12-06T03:47:10Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-05T09:44:37Z"
+      "attempts": [
+        {
+          "from": "2026-12-05T09:43:54Z",
+          "to": "2026-12-05T09:44:37Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T03:47:10Z",
+          "kind": "answer",
+          "text": "jq’s `input` takes any JSON value (`input=(md.data.releases)` is a list; others are objects, strings or numbers), but the spec’s type grammar (§7.3) has none for that: `array` and `object` each take one shape, and no union of types exists. Recommended: a spec change adding a `json` type (CEL `dyn`, any value JSON has: null, boolean, number, string, list, map), with its changelog entry and conformance cases. Or should `input` be `object` only, or JSON text (`string`)? → Add a `json` type, any JSON value; data from frontmatter (YAML or TOML), a data file or a URL goes in as it is, nothing to declare (the maintainer, 2026-12-06).; The design says \"with an input the reader changes, a playground in the page\". Does that mean only that `input` may be bound to a document input (the output follows as the reader edits it, nothing new in the pack), or also that the query itself is editable in the page? Recommended: the first, since a block’s code is the document’s and the second needs an editor in the frame. → The query is the document’s, in the fence or the leaf’s param; the reader editing the JSON, YAML or TOML input in the page, as with other data, would be good (the maintainer, 2026-12-06; to confirm what the reader edits).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:47:13Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
@@ -9243,7 +9259,7 @@
       "description": "Today `fitBox` (`npm-packages/pack/src/fit.ts`) makes a drawing `width: 100%` of its box, so a Mermaid diagram wider than its column shrinks to the column's width, text and all, and `scroll` on its use does nothing: the SVG never overflows. A large flowchart or a long sequence diagram becomes unreadable.\n\n## What the maintainer decided\n- **By default, a diagram never scales below its natural size.** One larger than its box keeps that size and the box scrolls it, as `scroll` (spec §9.2) does. One that fits is placed as now.\n- **A component may handle it itself instead,** with its own controls: zoom in and out, pan, back to fit. The Mermaid pack offers this as an option of its component.\n\n## Decide first\n- Whether the default is a change to `fitBox` (an option, or its behaviour for a drawing with a natural size) or to `draw()`, and whether it is the same for an explicit `width` or `height` (contain today) or only for a use with no size.\n- How a use asks for the controls: a param of the Mermaid component (`controls`), or something every component can declare. Anything that reaches the spec goes through the maintainer first.\n\n## Tests\nUnit tests of the helper; the Mermaid pack's page test, in Chrome and WebKit, with a diagram wider than its column: it scrolls at its natural size, and with the option its controls zoom and pan it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a244ca-c291-72f8-85ba-620d3106cc9e"
       ],
@@ -9254,7 +9270,7 @@
         "guides/"
       ],
       "created_at": "2026-11-21T12:55:03Z",
-      "updated_at": "2026-12-06T03:41:26Z",
+      "updated_at": "2026-12-06T03:46:45Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -9277,6 +9293,12 @@
           "kind": "answer",
           "text": "The settled rule keeps a drawing at its natural size only for a use with no size, but a component can’t tell `width=20rem` from a column-wide box: only the renderer knows the use’s params. May I add `sized: boolean` to the host contract’s `fit` (spec §7.4, additive, with a conformance case), true when the use or its fence gives `width`, `height`, `aspect-ratio` or `fill`? Or should every drawing keep its natural size, `zoom=fit` and the controls shrinking it? → Add `sized` to `fit` (spec §7.4): go ahead (the maintainer, 2026-12-05).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:46:45Z",
+          "kind": "review",
+          "text": "CR-337: A diagram wider than its column keeps its size; fit.sized",
+          "by": "claude:b9a31f8c"
         }
       ],
       "blocks": [
@@ -9294,7 +9316,16 @@
         }
       ],
       "started_at": "2026-12-06T03:41:26Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "19c43bc1cd673d2882d5c051f1dc090e444279f1",
+      "code_reviews": [
+        {
+          "id": "01a24976-149b-741f-b110-45193e0b1e71",
+          "ref": "CR-337"
+        }
+      ],
+      "review_requested_at": "2026-12-06T03:46:45Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1fe46-7ec4-7664-a5d9-7a474f8cf7d6",

@@ -13,8 +13,11 @@ export interface TestOptions {
   scheme?: Scheme;
   /** The language its box is in, a BCP 47 tag; `en` by default, as a document that says none. */
   lang?: string;
-  /** How its drawing sits in its box (`object-fit`, `object-position`), in a left-to-right document; contain, centred, by default. */
-  fit?: Fit;
+  /**
+   * How its drawing sits in its box (`object-fit`, `object-position`), in a left-to-right document; contain, centred,
+   * by default. `sized` (false by default) gives the box a `width`, as an author who sizes it does.
+   */
+  fit?: TestFit;
   /** The params bound to an input, which the component may `set`. */
   inputs?: readonly string[];
   slots?: Slots;
@@ -28,7 +31,7 @@ export interface TestMount {
   /** The scheme changed: the component gets it, and an update with the same params. */
   setScheme(scheme: Scheme): void;
   /** The box's fit changed: the component gets it, and an update with the same params. */
-  setFit(fit: Fit): void;
+  setFit(fit: TestFit): void;
   /** The box's language changed: the component gets it, and an update with the same params. */
   setLang(lang: string): void;
   /**
@@ -46,11 +49,18 @@ export interface TestMount {
 
 const PLACES: Record<number, string> = { 0: "start", 0.5: "center", 1: "end" };
 
-/** `fit` as the box params a document writes: `object-fit`, and `object-position`, the block position then the inline one. */
-const fitParams = (fit: Fit | undefined): Params => (fit ? { "object-fit": fit.mode, "object-position": `${PLACES[fit.y] ?? "center"} ${PLACES[fit.x] ?? "center"}` } : {});
+/** A fit a test gives: the renderer's, its `sized` optional and false unless given. */
+export type TestFit = Omit<Fit, "sized"> & { sized?: boolean };
+
+/**
+ * `fit` as the box params a document writes: `object-fit`, and `object-position`, the block position then the inline
+ * one; a sized box a `width` of its whole column, which sizes it without changing its width.
+ */
+const fitParams = (fit: TestFit | undefined): Params =>
+  fit ? { "object-fit": fit.mode, "object-position": `${PLACES[fit.y] ?? "center"} ${PLACES[fit.x] ?? "center"}`, ...(fit.sized ? { width: "100%" } : {}) } : {};
 
 /** The leaf a test's params make, each bound to an input of its own name when `inputs` names it, in a box with `fit`. */
-function leafOf(params: Params, inputs: readonly string[], fit?: Fit): ExpandedComponent {
+function leafOf(params: Params, inputs: readonly string[], fit?: TestFit): ExpandedComponent {
   return {
     type: "componentLeaf",
     name: "component",
