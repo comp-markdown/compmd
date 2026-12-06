@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 603,
+    "next_number": 604,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24611,7 +24611,7 @@
       "description": "Task 4 of [functions in expressions](docs/expression-functions.md): completion, hover and signature help for the extensions and defined functions (a pack's under its namespace, core's from its fences); go to a function's definition.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24621,7 +24621,7 @@
         "crates/lsp/src/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T08:07:52Z",
+      "updated_at": "2026-12-06T08:58:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 598,
@@ -24633,7 +24633,44 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-06T08:07:52Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "a6a95cfaf126e0e044c56973b1e2c88c385bcbc8",
+      "code_reviews": [
+        {
+          "id": "01a24a7f-bfea-73e6-b1e8-5d1606263990",
+          "ref": "CR-353"
+        }
+      ],
+      "review_requested_at": "2026-12-06T08:36:55Z",
+      "notes": [
+        {
+          "at": "2026-12-06T08:36:55Z",
+          "kind": "review",
+          "text": "CR-353: Functions in expressions: the language server",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T08:58:00Z",
+          "kind": "note",
+          "text": "Approved: in CR-353 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T08:58:06Z",
+          "kind": "outcome",
+          "text": "Hover, completion, signature help and go to definition for defined, imported and md. functions; CR-353 approved.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T08:36:55Z",
+          "to": "2026-12-06T08:58:00Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T08:58:06Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113431e83f17",
@@ -24646,7 +24683,7 @@
       "description": "Task 5 of [functions in expressions](docs/expression-functions.md): the Author's Guide's chapter on values and expressions and the syntax at a glance (the CEL forms, defining and importing functions), the Developer's Guide's list of functions read from core's fences; the editors' grammars for the function fence.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24656,7 +24693,7 @@
         "grammars/compmd-grammars/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:37:37Z",
+      "updated_at": "2026-12-06T08:36:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 599,
@@ -24666,7 +24703,9 @@
           "from": "2026-12-06T04:37:37Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T08:36:58Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113572c38517",
@@ -24807,6 +24846,42 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 602
+    },
+    {
+      "id": "01a24cba-b44b-7177-b34c-e4d5de624fcf",
+      "name": "Function definitions in the editor packages, after a grammar release",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "CMD-599 taught compmd-grammars the function fence (spec §7.9): a `function_definition` with a `function_body` the injection table marks as CEL, and a `function-name` token. The editor packages pin a grammar release (v0.4.1) that has no such node, so their copies of the queries can't name it yet.\n\n## Change\n\n1. Release compmd-grammars with the change (tree-sitter-compmd, @compmd/textmate, @compmd/lezer), with the maintainer's go.\n2. Move the pins: Zed's `extension.toml`, Helix's `languages.toml`, Neovim's `upstream/parsers.lua`, and the Emacs recipes.\n3. Zed's `languages/compmd/injections.scm` and `highlights.scm`: the function body as CEL, the function's name as a function.\n4. `compmd-ts-mode.el`: the function's name in the `definition` feature, and the body's range as CEL.\n5. VS Code takes the TextMate grammar from the submodule: check that a function fence is coloured.\n\n## Tests\n\n`cargo make zed-check`, `cargo make neovim-check`, the Emacs and Helix checks, each with a function fence in its sample.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-113431e83f17"
+      ],
+      "files": [
+        "editors/zed/extension.toml",
+        "editors/zed/languages/compmd/injections.scm",
+        "editors/zed/languages/compmd/highlights.scm",
+        "editors/helix/languages.toml",
+        "editors/neovim/upstream/parsers.lua",
+        "editors/emacs/compmd-ts-mode.el"
+      ],
+      "created_at": "2026-12-06T19:00:33Z",
+      "updated_at": "2026-12-06T19:00:33Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T19:00:33Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 603
     }
   ]
 }

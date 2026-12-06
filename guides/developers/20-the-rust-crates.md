@@ -55,6 +55,8 @@ Each state gives what its stage made: `tree()` after parsing (the parse tree, sp
 
 `compmd::functions::all()` needs no document: it lists the functions an expression can call (spec §8.2), each with its signatures, params named and typed, a description and examples with their results, for an editor's completion and hover. The WebAssembly package gives it as `functions()`. `compmd::functions::of_type(&ty)` gives those a value of a type is called with, as `value.f(…)`, for completion after a `.`.
 
+Functions written in CompMD (spec §7.9) belong to a document, so they aren't in `all()`: the document's own and those it imports come with its hints. `hint_at` names a call's function with the signature and `doc` of its fence, as kind `defined`, and completes the document's own where a value starts and an import's after its namespace (`garden.`); `signature_at` helps with their arguments, and `definition_at` goes to the fence, in the document or in the file or pack it is imported from. `@compmd/core` declares each `md.` function with a signature fence, as it declares `box`, so `definition_at` on `md.currency` goes there.
+
 ## What the host gives
 
 The processor does no I/O. What it reads comes through the traits of `compmd::host`, each stage taking only those it uses:

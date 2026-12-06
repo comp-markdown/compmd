@@ -183,4 +183,73 @@ Chapter 8 has the rest, for dates, numbers and lists.
 
 **The document's language** decides how they write: with `lang: de` under `md` in the frontmatter, `md.date(md.doc.workday, "long")` gives *7. November 2026*, and `md.currency(25, "EUR")` gives *25,00 €*.
 
+## Functions of your own
+
+An expression written twice is worth a name. A function is written in a fence, as a component is in chapter 12: the language `compmd`, `function=` and its name, its params and what it gives, `---`, and one expression over its params.
+
+````md snippet=functions/garden.comp.md
+---
+title: Elm Street Garden
+editor: {name: Maya Okafor, phone: 555-0142}
+fees: {small: 25, large: 40}
+plots: {small: 12, large: 8}
+md:
+  import:
+    - from: ./garden-functions.comp.md
+      functions: [plots, initials]
+---
+
+```compmd function=yearly
+params:
+  fee: number
+returns: string
+doc: A fee for the year, in dollars.
+---
+md.currency(fee, "USD", "en-US") + " a year"
+```
+
+# Plots for next year
+
+There are :value[12 plots]{of=(garden.plots(md.doc.plots.small))} for :value[$25.00 a year]{of=(yearly(md.doc.fees.small))}, and :value[8 plots]{of=(garden.plots(md.doc.plots.large))} for :value[$40.00 a year]{of=(yearly(md.doc.fees.large))}.
+
+— :value[MO]{of=(garden.initials(md.doc.editor.name))}
+````
+
+- **The header** names each param with its type, as a component's signature does (chapter 15), and `returns`, the type it gives; `doc` says what it does, which an editor shows where it is called. The types are a component's, and `int`, `list<string>` and `map<number>` too.
+- **The body** sees only its params: not `md.doc`, `md.data` or `md.today()`. What it needs, it is given, so it gives the same for the same params wherever it is called. It may call the functions an expression may, and other functions of yours. A formatting function is given its language last, `md.currency(fee, "USD", "en-US")`, since the body can't read the document's.
+- **It is checked where it is written:** a body that doesn't give what `returns` says, or uses a param as something it isn't, is `F024` in the fence.
+- **The document's own functions are called by their name:** `yearly(md.doc.fees.small)`. A function is always called this way, never after a value with a dot: `md.doc.fees.small.yearly()` is a mistake.
+
+**Functions from a file** are imported as components are (chapter 16), with `functions` in place of `names`. The file exports them, and holds nothing else:
+
+````md snippet=functions/garden-functions.comp.md
+---
+md:
+  export:
+    functions: "*"
+---
+
+```compmd function=plots
+params:
+  count: number
+returns: string
+doc: A number of plots with the word after it, *1 plot* or *12 plots*.
+---
+md.number(count, 0, "en-US") + (count == 1.0 ? " plot" : " plots")
+```
+
+```compmd function=initials
+params:
+  name: string
+returns: string
+doc: The first letter of each word of a name, *MO* for *Maya Okafor*.
+---
+name.split(" ").map(word, word.substring(0, 1)).join("")
+```
+````
+
+An imported function is called after its **namespace**, the file's name without `.comp.md` and a last `-functions`, in lower camel case: `garden-functions.comp.md` gives `garden.plots(…)`. A pack's namespace is its name: `@comp-markdown/qr-code`'s functions are `qrCode.…`. `as` gives an import another one, shorter or to keep two apart: with `as: g`, it is `g.plots(…)`. `functions: "*"` imports every function the file exports.
+
+CompMD's own functions are `md.` functions in the same way: `md.currency` is `@compmd/core`'s, which every document has.
+
 Next: [showing and repeating](05-showing-and-repeating.md), for parts that show only sometimes, and lists made from the frontmatter.

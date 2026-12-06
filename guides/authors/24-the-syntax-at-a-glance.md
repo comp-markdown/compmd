@@ -1,6 +1,6 @@
 # 24. The syntax at a glance
 
-Everything a writer types in CompMD, on a few pages: the frontmatter, the three forms of a component, params, slots, values and expressions, `if` and `each`, definitions, imports and exports, and code blocks a pack draws. Each table links to the chapter that teaches it, and the [spec](https://compmd.dev/spec/) has every rule.
+Everything a writer types in CompMD, on a few pages: the frontmatter, the three forms of a component, params, slots, values and expressions, `if` and `each`, definitions of components and functions, imports and exports, and code blocks a pack draws. Each table links to the chapter that teaches it, and the [spec](https://compmd.dev/spec/) has every rule.
 
 ## The frontmatter
 
@@ -9,8 +9,8 @@ Everything CompMD reads is under one key, `md`. Every other key is yours, read a
 | Key under `md` | Holds | Example |
 | --- | --- | --- |
 | `version` | CompMD's version; `1` when left out | `version: 1` |
-| `import` | the components the document uses from packs and files (below) | `- from: "@comp-markdown/mermaid@0"` |
-| `export` | the components the document offers others (below) | `names: [notice]` |
+| `import` | the components and functions the document uses from packs and files (below) | `- from: "@comp-markdown/mermaid@0"` |
+| `export` | the components and functions the document offers others (below) | `names: [notice]` |
 | `data` | data from files and addresses, read as `md.data.<as>` (chapter 6) | `- from: ./plots.csv` |
 | `inputs` | values the reader changes, read as `md.input.<name>` (chapter 7) | `size: small \| large = small` |
 | `lang` | the document's language, which formatting follows; `en` when left out | `lang: de` |
@@ -117,7 +117,17 @@ A slot line starts at the container's own level, never indented under a list ite
 | Lists | `md.sum(list)`, `md.groupBy(list, field)` |
 | Links | `md.encodeUriComponent(text)` |
 
-From CEL's extensions, for lists: `list.sort()`, `list.sortBy(x, x.field)`, `list.reverse()`, `list.slice(start, end)`, `list.distinct()`, `list.first()`, `list.last()`; for numbers: `math.least(list)`, `math.greatest(list)`, `math.round(n)`. Chapter 8 has each one, with examples.
+| From CEL's extensions | |
+| --- | --- |
+| Lists | `list.sort()`, `list.sortBy(x, x.field)`, `list.reverse()`, `list.slice(start, end)`, `list.distinct()`, `list.flatten()`, `list.first()`, `list.last()`, `lists.range(n)` |
+| Numbers | `math.round(n)`, `math.floor(n)`, `math.ceil(n)`, `math.trunc(n)`, `math.abs(n)`, `math.sign(n)`, `math.least(list)`, `math.greatest(list)`, `math.isNaN(n)`, `math.isInf(n)`, `math.isFinite(n)` |
+| Text | `text.reverse()`, `strings.quote(text)` |
+| Patterns | `regex.replace(text, pattern, replacement)`, `regex.extract(text, pattern)`, `regex.extractAll(text, pattern)`, each pattern in quotes |
+| Sets | `sets.contains(a, b)`, `sets.equivalent(a, b)`, `sets.intersects(a, b)` |
+| A name | `cel.bind(name, value, expression)`: `value` worked out once, and named in `expression` |
+| Two names | `all`, `exists` and `exists_one` over a list's places and items, or a record's keys and values: `list.all(i, x, x > i)`; `transformList`, `transformMap` and `transformMapEntry` build a list or a record from them |
+
+Chapter 8 has the lists', numbers' and patterns' functions, with examples.
 
 ## `if` and `each`
 
@@ -155,6 +165,19 @@ slots: [default]
 
 **Types:** `string`, `number`, `boolean`, `date`, `array`, `object`, `name` (a name the caller picks, as `as` is), the styling types `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border` and `radius`, a choice `a | b | c`, and `input<type>` for a param bound to an input.
 
+A function (chapter 4) is a fence too: `function=` and its name, its params' types, `returns` and `doc`, `---`, and one expression over its params, which sees nothing else. The document's own are called by name, `yearly(md.doc.fees.small)`; an imported one after its namespace, `garden.plots(…)`.
+
+````text
+```compmd function=yearly
+params:
+  fee: number
+returns: string
+doc: A fee for the year, in dollars.
+---
+md.currency(fee, "USD", "en-US") + " a year"
+```
+````
+
 A component in code (chapter 18) is a fence in its language, `jsx`, `tsx`, `svelte`, `js` or `ts`, with `component=` and an optional `runtime=` (`react@19`, `preact@10`, `svelte@5`), and its signature is a fence of its own: ` ```compmd component=harvest signature `.
 
 ## Imports and exports
@@ -170,6 +193,8 @@ md:
           as: alert
     - from: ./harvest.jsx
       names: [harvest]
+    - from: ./garden-functions.comp.md
+      functions: [plots]
   export:
     pack: "@elm-street/garden"
     version: "1.0.0"
@@ -182,10 +207,13 @@ md:
 | the version | `@1`: the newest 1.x; `@^0.1.1`: 0.1.1 or a newer 0.1; `@0.1.1`: exactly that | 16 |
 | `integrity` | the pack's fingerprint, with an exact version: `sha512-…` | 16 |
 | `names` | the components used: `[a, b]`, `{name: a, as: b}` to rename, or `"*"` for all | 16 |
+| `functions` | the functions used: `[plots, initials]`, or `"*"` for all; called after the namespace, the pack's name or the file's (`garden-functions.comp.md` is `garden`) | 4 |
+| `as` | another namespace for the import's functions: `as: g`, `g.plots(…)` | 4 |
 | `export.names` | the components offered: their names, `{name, as}`, or `"*"` for every definition | 12 |
+| `export.functions` | the functions offered: their names, or `"*"` for every one | 4 |
 | `export.pack`, `export.version` | the name and version a published pack has | 12 |
 
-`if`, `each`, `value` and `box` can't be defined, imported or renamed to (`F013`).
+`if`, `each`, `value` and `box` can't be defined, imported or renamed to (`F013`), and a function can't take the name of one an expression already has, such as `size` or `contains`.
 
 ## Code blocks a pack draws
 

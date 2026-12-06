@@ -225,7 +225,7 @@ Text has functions of its own, written after it:
 
 Text that goes into a link's address is written with `md.encodeUriComponent(text)`, which writes a space, `&`, `?` and the other characters an address gives a meaning to as codes: `"https://example.org/swap?crop=" + md.encodeUriComponent("broad beans")` ends in *crop=broad%20beans*.
 
-There is no matching by patterns: a function for that would work differently in different apps.
+**Patterns.** `"Plot 4".matches("^Plot [0-9]+$")` is true when the text matches a pattern. `regex.replace(text, pattern, replacement)` replaces every match, `regex.extract(text, pattern)` is the first match when there is one, and `regex.extractAll(text, pattern)` the list of them all: `regex.extractAll("rows 4 and 12", "[0-9]+")` is `["4", "12"]`. A pattern is written in quotes in the expression itself, never taken from a value, in [RE2's syntax](https://github.com/google/re2/wiki/Syntax), which every app reads the same way.
 
 ## When a function is given the wrong thing
 
