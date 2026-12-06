@@ -109,6 +109,21 @@ describe("a toolbar button's tooltip", () => {
     await expect.poll(() => box.matches(":popover-open")).toBe(false);
   });
 
+  it("stays closed after a click while the button keeps focus, the pointer gone: Escape goes to the tool", async () => {
+    const { box, button } = open();
+    await userEvent.click(button("Pan"));
+    await userEvent.click(button("Expand"));
+    await expect.poll(() => box.matches(":popover-open")).toBe(true);
+    const close = button("Close");
+    await userEvent.unhover(close);
+    await userEvent.keyboard("{Escape}");
+    expect(shows(tooltipOf(close))).toBe(false);
+    expect(button("Pan").getAttribute("aria-pressed")).toBe("false");
+    expect(box.matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => box.matches(":popover-open")).toBe(false);
+  });
+
   it("takes the controls' look from the host's custom properties", async () => {
     const { root, button } = open();
     root.style.setProperty("--compmd-control-background", "rgb(1, 2, 3)");

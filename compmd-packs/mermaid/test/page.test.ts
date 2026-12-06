@@ -182,7 +182,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await button(`Expand ${label}`).click();
     await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
     await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
-    // Escape turns the hand tool off, then closes the box.
+    // Escape turns the hand tool off, then closes the box. The pointer leaves the toolbar first: a tooltip it shows
+    // would take the first Escape.
+    const expanded = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
+    await page.mouse.move(expanded.x + expanded.width / 2, expanded.y + expanded.height / 2);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);

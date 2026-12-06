@@ -88,12 +88,15 @@ export class ControlToolbar {
         element.classList.add(TOOLTIP_DISMISSED);
         actions[name]();
       });
-      // A tooltip the reader closed shows again once the pointer, or focus, comes back.
-      const undismiss = () => {
-        element.classList.remove(TOOLTIP_DISMISSED);
-      };
-      element.addEventListener("pointerleave", undismiss);
-      element.addEventListener("focusout", undismiss);
+      // A tooltip the reader closed shows again once both the pointer and focus have left the button and one comes
+      // back: a button clicked keeps focus after the pointer leaves, and a key pressed then (Escape for the hand tool)
+      // would show its tooltip again, as focus shows after a key.
+      element.addEventListener("pointerleave", () => {
+        if (!element.matches(":focus")) element.classList.remove(TOOLTIP_DISMISSED);
+      });
+      element.addEventListener("focusout", () => {
+        if (!element.matches(":hover")) element.classList.remove(TOOLTIP_DISMISSED);
+      });
       return element;
     };
     this.#buttons = { zoomIn: button("zoomIn"), zoomOut: button("zoomOut"), fit: button("fit"), pan: button("pan"), expand: button("expand") };

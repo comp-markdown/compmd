@@ -24152,7 +24152,7 @@
       "description": "Task 3 of [controls on a box](docs/box-controls.md): the sandbox's frames under the controls (decision 4).\n\n- A framed drawing scaled by a transform on its frame, the frame told nothing; the hand tool's layer over it; scrolling over the frame chaining to the box.\n- The frame reports its drawing's natural width, so a frame can be wider than its box (with CMD-363), through the frame protocol (its version if it changes).\n- Tests in Chrome and WebKit with a Mermaid diagram wider than its column: zoom, pan by scroll and by the hand tool, expand without the frame reloading.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf1733316f1a"
       ],
@@ -24160,7 +24160,7 @@
         "npm-packages/sandbox/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T07:37:41Z",
+      "updated_at": "2026-12-06T07:55:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 592,
@@ -24172,7 +24172,24 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-06T07:37:41Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5b4423012a0c0aa18054d7d74f3abfcd3ea2f94b",
+      "code_reviews": [
+        {
+          "id": "01a24a59-676f-7140-b1b6-cef25671abb2",
+          "ref": "CR-352"
+        }
+      ],
+      "review_requested_at": "2026-12-06T07:55:02Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-06T07:55:02Z",
+          "kind": "review",
+          "text": "CR-352: A framed drawing zoomed and panned from outside its frame",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf1994f292fc",
