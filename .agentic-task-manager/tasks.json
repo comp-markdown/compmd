@@ -24032,7 +24032,7 @@
       "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf167b1a6981"
       ],
@@ -24040,9 +24040,9 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T05:54:18Z",
+      "updated_at": "2026-12-06T06:29:43Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "number": 591,
       "sprint_history": [
         {
@@ -24076,15 +24076,31 @@
           "kind": "note",
           "text": "Approved: in CR-344 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:24:34Z",
+          "kind": "review",
+          "text": "CR-348: Controls on a box: the overlap in framed drawings, and tooltips",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:29:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-348 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-06T05:54:18Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "2d55e4be9e403d70982b1125b2169bcca74a406b",
+      "commit": "18cd776885a8d36fd54c667c7bc1af75855a993e",
       "code_reviews": [
         {
           "id": "01a249ce-1b0a-7513-87bf-0b0016c66b60",
           "ref": "CR-344"
+        },
+        {
+          "id": "01a24a06-92c5-7603-a675-4eecfa5cd76c",
+          "ref": "CR-348"
         }
       ],
       "reviews": [
@@ -24093,7 +24109,10 @@
           "to": "2026-12-06T05:54:10Z",
           "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-06T06:24:34Z",
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T06:29:43Z"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf183eddd91f",
@@ -24180,9 +24199,9 @@
         "website/playground/"
       ],
       "created_at": "2026-12-06T04:12:06Z",
-      "updated_at": "2026-12-06T06:01:32Z",
+      "updated_at": "2026-12-06T06:29:56Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -24210,6 +24229,12 @@
           "kind": "review",
           "text": "CR-346: The playground: data files are editable",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:29:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-346 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-06T05:54:22Z",
@@ -24222,7 +24247,8 @@
         }
       ],
       "review_requested_at": "2026-12-06T06:01:32Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T06:29:56Z"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11306dba322c",

@@ -3,7 +3,7 @@
 // (a roving `tabindex`), the arrow keys moving along it; and a polite live region that says the view's scale after
 // each zoom.
 import { iconOf } from "./control-icons.ts";
-import { STATUS, TOOLBAR } from "./control-rules.ts";
+import { STATUS, TOOLBAR, TOOLTIP_DISMISSED } from "./control-rules.ts";
 import { tooltipOf } from "./control-tooltip.ts";
 import { isRtl } from "./fit.ts";
 
@@ -83,15 +83,32 @@ export class ControlToolbar {
       const tooltip = tooltipOf(document);
       this.#tooltips.set(name, tooltip);
       element.append(iconOf(document, name), tooltip);
+      // A click closes the button's tooltip, as Escape does: it has been read, and Escape then reaches the tool.
       element.addEventListener("click", () => {
+        element.classList.add(TOOLTIP_DISMISSED);
         actions[name]();
       });
+      // A tooltip the reader closed shows again once the pointer, or focus, comes back.
+      const undismiss = () => {
+        element.classList.remove(TOOLTIP_DISMISSED);
+      };
+      element.addEventListener("pointerleave", undismiss);
+      element.addEventListener("focusout", undismiss);
       return element;
     };
     this.#buttons = { zoomIn: button("zoomIn"), zoomOut: button("zoomOut"), fit: button("fit"), pan: button("pan"), expand: button("expand") };
     this.#buttons.pan.setAttribute("aria-pressed", "false");
     this.element.addEventListener("keydown", this.#onKey);
     this.element.addEventListener("focusin", this.#onFocus);
+    // Escape closes a shown tooltip before anything else takes it (WCAG 1.4.13): from a focused button, and while the
+    // pointer is over the toolbar, from wherever focus is.
+    this.element.addEventListener("keydown", this.#onEscape, { capture: true });
+    this.element.addEventListener("pointerenter", () => {
+      document.addEventListener("keydown", this.#onEscape, { capture: true });
+    });
+    this.element.addEventListener("pointerleave", () => {
+      document.removeEventListener("keydown", this.#onEscape, { capture: true });
+    });
   }
 
   /** Shows the buttons the box has, named for its drawing, in the tools' state. */
@@ -132,6 +149,16 @@ export class ControlToolbar {
   readonly #onFocus = (event: FocusEvent): void => {
     const button = event.target as HTMLButtonElement;
     if (Object.values(this.#buttons).includes(button)) this.#rove(button);
+  };
+
+  /** Escape closes the tooltips shown and goes no further; with none shown it is the hand tool's, or the box's. */
+  readonly #onEscape = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape") return;
+    const shown = this.#shown().filter((button) => !button.classList.contains(TOOLTIP_DISMISSED) && button.matches(":hover, :focus-visible"));
+    if (shown.length === 0) return;
+    for (const button of shown) button.classList.add(TOOLTIP_DISMISSED);
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   readonly #onKey = (event: KeyboardEvent): void => {

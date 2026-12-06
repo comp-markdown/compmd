@@ -64,6 +64,51 @@ describe("a toolbar button's tooltip", () => {
     expect(shows(tooltipOf(button("Zoom in")))).toBe(false);
   });
 
+  it("closes with Escape, focus staying, and shows again once focus comes back", async () => {
+    const { before, button } = open();
+    before.focus();
+    await userEvent.tab();
+    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(false);
+    expect(document.activeElement).toBe(button("Zoom in"));
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(() => shows(tooltipOf(button("Zoom out")))).toBe(true);
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.poll(() => shows(tooltipOf(button("Zoom in")))).toBe(true);
+  });
+
+  it("closes with Escape while the pointer stays over it, wherever focus is, and shows again once the pointer comes back", async () => {
+    const { before, button } = open();
+    before.focus();
+    await userEvent.hover(button("Fit"));
+    await expect.poll(() => shows(tooltipOf(button("Fit")))).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => shows(tooltipOf(button("Fit")))).toBe(false);
+    await userEvent.hover(button("Pan"));
+    await userEvent.hover(button("Fit"));
+    await expect.poll(() => shows(tooltipOf(button("Fit")))).toBe(true);
+  });
+
+  it("takes Escape before the expanded box does: a click closes it, and once shown again, the first Escape closes it, the next the box", async () => {
+    const { box, button } = open();
+    await userEvent.click(button("Expand"));
+    await expect.poll(() => box.matches(":popover-open")).toBe(true);
+    const close = button("Close");
+    // The click closed the button's tooltip; focus leaves it along the toolbar and comes back.
+    expect(shows(tooltipOf(close))).toBe(false);
+    close.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(close);
+    await expect.poll(() => shows(tooltipOf(close))).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => shows(tooltipOf(close))).toBe(false);
+    expect(box.matches(":popover-open")).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => box.matches(":popover-open")).toBe(false);
+  });
+
   it("takes the controls' look from the host's custom properties", async () => {
     const { root, button } = open();
     root.style.setProperty("--compmd-control-background", "rgb(1, 2, 3)");

@@ -15,6 +15,9 @@ export const COMPONENT_INSIDE = "compmd-component-inside";
 export const TOOLBAR = "compmd-toolbar";
 /** A toolbar button's tooltip, in the button. */
 export const TOOLTIP = "compmd-tooltip";
+
+/** On a button whose tooltip the reader closed with Escape, until the pointer leaves it or focus does. */
+export const TOOLTIP_DISMISSED = "compmd-tooltip-dismissed";
 /** The hand tool's layer over the view. */
 export const HAND = "compmd-hand";
 /** On the hand tool's layer while it drags. */
@@ -50,7 +53,7 @@ export const CONTROL_RULES = `
 .${TOOLBAR} > button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
 .${TOOLBAR} svg { inline-size: 1rem; block-size: 1rem; }
 .${TOOLTIP} { display: none; position: absolute; inset-block: 0; inset-inline-end: calc(100% + 0.25rem); block-size: fit-content; margin-block: auto; padding: 0.125rem 0.375rem; background: var(--compmd-control-background, Canvas); color: var(--compmd-control-color, CanvasText); border: var(--compmd-control-border, 1px solid color-mix(in srgb, currentColor 20%, transparent)); border-radius: var(--compmd-radius-s, 4px); font-size: 0.75rem; line-height: 1.25; white-space: nowrap; pointer-events: none; }
-.${TOOLBAR} > button:hover > .${TOOLTIP}, .${TOOLBAR} > button:focus-visible > .${TOOLTIP} { display: block; }
+.${TOOLBAR} > button:not(.${TOOLTIP_DISMISSED}):hover > .${TOOLTIP}, .${TOOLBAR} > button:not(.${TOOLTIP_DISMISSED}):focus-visible > .${TOOLTIP} { display: block; }
 .${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
 .${HAND}.${GRABBING} { cursor: grabbing; }
 .${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }

@@ -108,13 +108,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const { page } = await lightPage();
     const label = LABELS[5] ?? "";
     const frame = await frameWith(page, drawing(label));
-    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
-      const scroller = svg.parentElement as HTMLElement;
-      return { svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth), box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
-    });
-    expect(sizes.natural).toBeGreaterThan(sizes.box);
+    const sizes = await frame.locator(drawing(label)).evaluate((svg) => ({ svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth) }));
     expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
-    expect(sizes.scrolls).toBe(true);
+    // A rendered block has controls (spec §7.7): the frame takes the diagram's natural width, and the box's view, in
+    // the page, scrolls it.
+    const view = await (await frame.frameElement()).evaluate((element) => {
+      const scroller = element.closest(".compmd-view") as HTMLElement;
+      return { box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
+    });
+    expect(sizes.natural).toBeGreaterThan(view.box);
+    expect(view.scrolls).toBe(true);
     // A diagram that fits is placed as before: no wider than its box.
     const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
