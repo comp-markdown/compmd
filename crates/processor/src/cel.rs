@@ -7,8 +7,10 @@
 
 pub(crate) mod ast;
 mod check;
+mod document_function;
 mod eval;
 mod format;
+mod function_scope;
 pub(crate) mod functions;
 mod getters;
 pub(crate) mod lexer;
@@ -38,7 +40,9 @@ mod value;
 mod variables;
 pub(crate) mod zones;
 
+pub use document_function::DocumentFunction;
 pub use eval::BUDGET;
+pub use function_scope::FunctionScope;
 pub use object_reader::{Misfit, OBJECT_KEY, ObjectReader};
 pub use object_type::ObjectRef;
 pub use object_value::Object;
@@ -195,6 +199,12 @@ pub trait FunctionTypes {
     ///
     /// An unknown function, or arguments it doesn't take, reported at the call.
     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String>;
+
+    /// The functions the expression's document defines and imports (spec §7.9), which it calls besides the
+    /// profile's; `None`, the default, for none.
+    fn defined(&self) -> Option<&FunctionScope> {
+        None
+    }
 }
 
 /// The render an expression is evaluated for: the `md.` functions, and time zone offsets for the timestamp getters.
@@ -225,6 +235,12 @@ pub trait Functions {
     ///
     /// An unknown zone.
     fn offset(&self, zone: Option<&str>, at: i64) -> Result<i32, String>;
+
+    /// The functions the expression's document defines and imports (spec §7.9), as [`FunctionTypes::defined`] has
+    /// them; `None`, the default, for none.
+    fn defined(&self) -> Option<&FunctionScope> {
+        None
+    }
 }
 
 /// The variables an expression sees, by their types: `md`, a definition's params, `each` names. Types share their
@@ -320,6 +336,26 @@ impl Program {
     /// budget spent.
     pub fn evaluate(&self, values: &Values, functions: &dyn Functions) -> Result<Value, Error> {
         eval::evaluate(&self.expr, values, functions, BUDGET)
+    }
+
+    /// Each call the program makes by a name alone, `slug(title)`, not on a value or in a namespace: its name and
+    /// where it is, in the order they are written.
+    pub(crate) fn bare_calls(&self) -> Vec<(&str, usize)> {
+        let mut calls = Vec::new();
+        let mut pending = vec![&self.expr];
+        while let Some(expr) = pending.pop() {
+            if let ast::Expr::Call {
+                target: None,
+                name,
+                at,
+                ..
+            } = expr
+            {
+                calls.push((name.as_str(), *at));
+            }
+            pending.extend(expr.children().into_iter().rev());
+        }
+        calls
     }
 
     /// Evaluates the program within `budget` steps, for tests of what an evaluation spends.

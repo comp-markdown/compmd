@@ -85,6 +85,8 @@ named! {
         F037 = "F037",
         /// Blocks or invocations nested deeper than the processor allows.
         F038 = "F038",
+        /// A function's calls lead back to it, through any number of functions.
+        F039 = "F039",
         /// A leaf without fallback text.
         W101 = "W101",
         /// A definition language or runtime this processor doesn't support.
@@ -151,6 +153,9 @@ named! {
         W130 = "W130",
         /// `zoom` on a box without the `zoom` control.
         W131 = "W131",
+        /// An `as` name, a `compmd` definition's param or an input named as a namespace the document has, whose
+        /// methods can't be called.
+        W132 = "W132",
     }
 }
 

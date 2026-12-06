@@ -1,6 +1,6 @@
 //! The namespaces of the profile's functions from CEL (spec §8.2): `optional.`, and the extensions' `lists.`, `math.`,
-//! `strings.`, `regex.` and `sets.`. A call `math.abs(x)` is the namespace's function, unless a variable has the
-//! namespace's name, whose method it then is.
+//! `strings.`, `regex.` and `sets.`. A call `math.abs(x)` is the namespace's function, even where a variable has the
+//! namespace's name (spec §8.2): that variable's fields can be read, its methods can't be called (W132).
 
 use super::Error;
 use super::ast::Expr;
@@ -29,8 +29,8 @@ named! {
 }
 
 impl Namespace {
-    /// The namespace a call on `target` is of, when `target` names one: `math` in `math.abs(x)`. The caller checks
-    /// that no variable has its name.
+    /// The namespace a call on `target` is of, when `target` names one: `math` in `math.abs(x)`, whether or not a
+    /// variable has its name.
     pub(crate) fn of(target: Option<&Expr>) -> Option<Self> {
         match target {
             Some(Expr::Ident(name, _)) => Self::from_name(name),

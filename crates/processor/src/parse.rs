@@ -10,6 +10,7 @@ pub(crate) mod definitions;
 mod documentation;
 mod edit;
 pub(crate) mod frontmatter;
+mod functions;
 mod inlines;
 pub(crate) mod line;
 mod nesting;

@@ -42,16 +42,21 @@ pub(crate) struct NameEntry {
     pub(crate) at: Location,
 }
 
-/// An import of components and fonts (spec §6.1): it has `names`, `fonts` or both.
+/// An import of components, fonts and functions (spec §6.1): it has at least one of `names`, `fonts` and
+/// `functions`.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Import {
     pub(crate) from: LocatedValue<String>,
     pub(crate) integrity: Option<LocatedValue<String>>,
     pub(crate) names: Option<Names>,
     pub(crate) fonts: Option<Names>,
+    /// The functions it takes, by their names, which it never changes.
+    pub(crate) functions: Option<Names>,
+    /// `as`, the namespace its functions are called with, when it names one.
+    pub(crate) namespace: Option<LocatedValue<String>>,
 }
 
-/// The document's exports (spec §6.2): `names`, `fonts` or both.
+/// The document's exports (spec §6.2): at least one of `names`, `fonts` and `functions`.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Export {
     pub(crate) pack: Option<String>,
@@ -60,6 +65,15 @@ pub(crate) struct Export {
     pub(crate) at: Location,
     pub(crate) names: Option<Names>,
     pub(crate) fonts: Option<Names>,
+    /// The functions it exports, by their names.
+    pub(crate) functions: Option<Names>,
+}
+
+/// What an import takes or an export gives: its `names`, `fonts` and `functions`.
+struct Taken {
+    names: Option<Names>,
+    fonts: Option<Names>,
+    functions: Option<Names>,
 }
 
 /// A data import (spec §8.6).
@@ -210,42 +224,53 @@ impl Reader<'_> {
     }
 
     fn import(&self, entry: &Value, pointer: &str) -> Option<Import> {
-        let (names, fonts) = self.names_and_fonts(entry, pointer)?;
+        let taken = self.taken(entry, pointer)?;
         Some(Import {
             from: self.text(entry, pointer, "from")?,
             integrity: self.text(entry, pointer, "integrity"),
-            names,
-            fonts,
+            names: taken.names,
+            fonts: taken.fonts,
+            functions: taken.functions,
+            namespace: self.text(entry, pointer, "as"),
         })
     }
 
     fn export(&self, export: &Value) -> Option<Export> {
         let text = |key: &str| export.get(key).and_then(Value::as_str).map(str::to_string);
-        let (names, fonts) = self.names_and_fonts(export, "/md/export")?;
+        let taken = self.taken(export, "/md/export")?;
         Some(Export {
             pack: text("pack"),
             version: text("version"),
             at: self.key_at("/md/export"),
-            names,
-            fonts,
+            names: taken.names,
+            fonts: taken.fonts,
+            functions: taken.functions,
         })
     }
 
-    /// An import's or export's `names` and `fonts`; `None` when it has neither.
-    fn names_and_fonts(
-        &self,
-        entry: &Value,
-        pointer: &str,
-    ) -> Option<(Option<Names>, Option<Names>)> {
+    /// An import's or export's `names`, `fonts` and `functions`; `None` when it has none of them.
+    fn taken(&self, entry: &Value, pointer: &str) -> Option<Taken> {
         let read = |key: &str| {
             entry
                 .get(key)
                 .and_then(|names| self.names(names, &format!("{pointer}/{key}")))
         };
-        match (read("names"), read("fonts")) {
-            (None, None) => None,
-            both => Some(both),
-        }
+        let functions = read("functions").map(|functions| match functions {
+            Names::Listed(entries) => Names::Listed(
+                entries
+                    .into_iter()
+                    .filter(|entry| entry.renamed == entry.name)
+                    .collect(),
+            ),
+            all @ Names::All(_) => all,
+        });
+        let taken = Taken {
+            names: read("names"),
+            fonts: read("fonts"),
+            functions,
+        };
+        (taken.names.is_some() || taken.fonts.is_some() || taken.functions.is_some())
+            .then_some(taken)
     }
 
     /// `"*"`, or a list of names and `{name, as}` mappings.

@@ -246,6 +246,7 @@ const TRIGGERS: Record<string, Trigger> = {
   F036: { text: "```js component=note {padding=s}\nexport default function mount() {}\n```\n\n```compmd component=note signature {padding=m}\nparams: {}\n```\n" },
   F037: { text: "```compmd component=note\nparams:\n  n: numbr\n---\nN.\n```\n" },
   F038: { text: `${"> ".repeat(101)}Deep.\n` },
+  F039: { text: "```compmd function=countdown\nparams:\n  n: int\nreturns: string\n---\nn == 0 ? \"lift-off\" : countdown(n - 1)\n```\n" },
   W101: { text: fence("note") + ":: note\n" },
   W102: { text: "```vue component=clock\n<template><time /></template>\n```\n\n```compmd component=clock signature\nparams: {}\n```\n\n:: clock[12:00]\n" },
   W103: { text: "::: each {in=([1, 2]) as=n}\n- {{n}}\n::: /each\n" },
@@ -277,6 +278,7 @@ const TRIGGERS: Record<string, Trigger> = {
   W129: { text: "```compmd component=tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n```compmd component=tab\nparent: tabs\nslots: [default]\n---\n{{md.slot}}\n```\n\n::: tab\nA tab with no tabs around it.\n::: /tab\n" },
   W130: { text: fence("mooring", "Mooring.") + "Boats tie up at :mooring[mooring 12]{controls}.\n" },
   W131: { text: "::: box {zoom=fit}\nA table too wide for the column.\n::: /box\n" },
+  W132: { text: "::: each {in=([{total: 2.4}]) as=math}\n:value[2]{of=(string(math.round(math.total)))}\n::: /each\n" },
   W128: {
     text: "---\nmd:\n  data:\n    - from: host:book\n      as: book\n---\n\n{{md.data.book.pages}} pages\n",
     host: { book: { $object: "Book", id: "b1" } },
@@ -320,6 +322,7 @@ describe("chapter 26, the diagnostics", () => {
     ["F009", "resolve", { text: "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      integrity: sha512-AAAA\n      names: [card]\n---\n\n:: card[C]\n", packs: { "@acme/kit": [release("@acme/kit", "1.0.0", cardPack("@acme/kit", "1.0.0"), {}, "sha512-AAAA")] } }],
     ["F013", "validate", { text: "::: each {in=([1]) as=in}\n{{in}}\n::: /each\n" }],
     ["F038", "evaluate", { text: `${fence("card", "A card.")}${"::: box\n".repeat(100)}:: card[C]\n${"::: /box\n".repeat(100)}` }],
+    ["W132", "resolve", { text: "```compmd component=score\nparams:\n  math: number\n---\nScore.\n```\n" }],
   ];
   it.each(others)("%s is also found at stage %s", (code, stage, { text: document, files = {}, ...rest }) => {
     const { diagnostics } = processDocument({ ...rest, path: "doc.comp.md", files: { ...files, "doc.comp.md": document }, now: "2026-11-02T09:00:00Z" });

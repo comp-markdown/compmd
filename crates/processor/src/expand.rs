@@ -204,12 +204,16 @@ impl<'r> Expander<'r> {
         let md = resolved
             .ids()
             .map(|id| {
-                let settings = &resolved.document(id).settings;
+                let document = resolved.document(id);
+                let settings = &document.settings;
                 let mut md = context.md(settings).data(loaded.data(id));
                 if id == resolved.main {
                     md = md.input(&loaded.inputs);
                 }
-                (id, (md.into(), context.functions(settings)))
+                let functions = context
+                    .functions(settings)
+                    .with_functions(Rc::clone(&document.functions));
+                (id, (md.into(), functions))
             })
             .collect();
         let lines = resolved
@@ -317,7 +321,12 @@ impl<'r> Expander<'r> {
             | Node::ComponentSignature(tree::SignatureFence { signature, .. }) => {
                 return self.definition_examples(signature.as_ref(), node, env, out);
             }
-            Node::Yaml(_) | Node::Toml(_) | Node::ComponentSlot(_) => return,
+            Node::Yaml(_)
+            | Node::Toml(_)
+            | Node::ComponentSlot(_)
+            | Node::FunctionDefinition(_) => {
+                return;
+            }
             Node::Interpolation(interpolation) => {
                 return self.interpolation(interpolation, env, out);
             }

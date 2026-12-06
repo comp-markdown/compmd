@@ -2,6 +2,7 @@
 //! a URL's component, and the list functions. [`Signatures`] gives their types to the checker; [`Md`], made for one
 //! render, evaluates them. Those CEL's extensions replaced are `RemovedFunction`s.
 
+mod document_signatures;
 mod lists;
 mod locale;
 mod reading;
@@ -15,10 +16,11 @@ pub(crate) use removed::RemovedFunction;
 use crate::cel::ast::{Expr, Literal};
 use crate::cel::library;
 use crate::cel::time::{self, DAY, NANOS};
-use crate::cel::{Error, FunctionTypes, Functions, Type, Value};
+use crate::cel::{Error, FunctionScope, FunctionTypes, Functions, Type, Value};
 use crate::host::Time;
 use crate::named::{choices, named};
 use compmd_macros::library;
+pub use document_signatures::DocumentSignatures;
 use icu::calendar::types::Weekday;
 use icu::calendar::{Date, Iso};
 use locale::{DateStyle, Language, ListKind};
@@ -221,9 +223,15 @@ pub struct Md<'a> {
     language: Language,
     tz: String,
     time: &'a dyn Time,
+    /// The functions the document defines and imports, which its expressions call.
+    defined: Option<Rc<FunctionScope>>,
 }
 
 impl Functions for Md<'_> {
+    fn defined(&self) -> Option<&FunctionScope> {
+        self.defined.as_deref()
+    }
+
     fn names(&self) -> &[&'static str] {
         MdFunction::NAMES
     }
@@ -256,6 +264,16 @@ impl<'a> Md<'a> {
             language: Language::new(lang),
             tz: tz.to_string(),
             time,
+            defined: None,
+        }
+    }
+
+    /// These functions, with those a document defines and imports (spec §7.9), which its expressions call.
+    #[must_use]
+    pub fn with_functions(self, functions: Rc<FunctionScope>) -> Self {
+        Self {
+            defined: Some(functions),
+            ..self
         }
     }
 

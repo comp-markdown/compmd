@@ -15,7 +15,8 @@ use markdown::mdast;
 use serde_json::Value;
 
 impl Converter<'_, '_> {
-    /// The definition or signature fence `code` is, if its info string names a component.
+    /// The definition or signature fence `code` is, if its info string names a component; or the function fence it
+    /// is, if it names a function (spec §7.9).
     pub(super) fn definition(
         &mut self,
         code: &mdast::Code,
@@ -25,9 +26,9 @@ impl Converter<'_, '_> {
         let attributes: Vec<&str> = meta[..meta.find('{').unwrap_or(meta.len())]
             .split_whitespace()
             .collect();
-        let name = attributes
-            .iter()
-            .find_map(|a| a.strip_prefix("component="))?;
+        let Some(name) = attributes.iter().find_map(|a| a.strip_prefix("component=")) else {
+            return self.function(code, &attributes, position);
+        };
         if !is_name(name) {
             return None;
         }
@@ -377,7 +378,7 @@ fn unknown_at(
 }
 
 /// A short form split at its `=` with white space on both sides: the type, and the default.
-fn split_default(short: &str) -> Option<(&str, &str)> {
+pub(super) fn split_default(short: &str) -> Option<(&str, &str)> {
     let bytes = short.as_bytes();
     let space = |at: usize| matches!(bytes.get(at), Some(b' ' | b'\t'));
     let equals =
@@ -411,7 +412,7 @@ fn unquoted(short: &str, start: usize, text: &str, type_at: Location) -> Unquote
 }
 
 /// A type and whether it ends in `?`. `enum` is a type only inside `input<…>`: alone, it isn't one.
-fn type_of(text: &str) -> (DeclaredType, bool) {
+pub(crate) fn type_of(text: &str) -> (DeclaredType, bool) {
     let text = text.trim();
     let (text, optional) = match text.strip_suffix('?') {
         Some(required) => (required.trim(), true),

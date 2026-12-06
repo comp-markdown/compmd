@@ -13,7 +13,7 @@ use super::universal::Universal;
 use crate::breakpoint::BREAKPOINTS;
 use crate::cel::Type;
 use crate::diagnostic::{Code, Fix, Location, Range};
-use crate::md::Signatures;
+use crate::md::DocumentSignatures;
 use crate::nearest::nearest;
 use crate::reserved::{self, Keyword};
 use crate::resolve::{Binding, Component};
@@ -404,9 +404,17 @@ impl<'r> Checker<'r, '_> {
                 }
                 if let (ParamValue::Bare(bound), DeclaredType::Name(TypeName::Name)) =
                     (value, declared_type)
-                    && let Some(why) = reserved::as_binding(bound)
                 {
-                    self.report(Code::F013, at, why);
+                    if let Some(why) = reserved::as_binding(bound) {
+                        self.report(Code::F013, at, why);
+                    } else if let Some(why) = self
+                        .resolved
+                        .document(self.id)
+                        .functions
+                        .namespace_named(bound)
+                    {
+                        self.report(Code::W132, at, why);
+                    }
                 }
                 Verdict::Declared(None)
             }
@@ -576,10 +584,11 @@ impl<'r> Checker<'r, '_> {
     ) -> Option<Type> {
         let inside = Location::new(at.line, at.column + 1);
         let parsed = self.parse(source);
+        let functions = &self.resolved.document(self.id).functions;
         let checked = parsed
             .as_ref()
             .map_err(Clone::clone)
-            .and_then(|program| program.check(&scope.cel(), &Signatures));
+            .and_then(|program| program.check(&scope.cel(), &DocumentSignatures::new(functions)));
         match checked {
             Err(error) => {
                 let at = Location::new(inside.line, inside.column + error.at());

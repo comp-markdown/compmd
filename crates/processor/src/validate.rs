@@ -327,7 +327,7 @@ impl Checker<'_, '_> {
         self.found.refused.push(Refusal::Data(self.id, index));
     }
 
-    /// F013 for an input named what expressions can't use, and F010 for one without a default, which every input needs
+    /// F013 for an input named what expressions can't use, W132 for one named as a namespace, and F010 for one without a default, which every input needs
     /// so a document always renders (spec §8.7): the spec names no code for it, so this processor reports the one for a
     /// required value missing, and the input takes its type's empty value (`crates/processor/README.md`).
     fn inputs(&mut self) {
@@ -336,6 +336,9 @@ impl Checker<'_, '_> {
             let declaration = &input.declaration;
             if let Some(why) = reserved::as_variable(&declaration.name) {
                 self.report(Code::F013, input.at, why);
+            }
+            if let Some(why) = document.functions.namespace_named(&declaration.name) {
+                self.report(Code::W132, input.at, why);
             }
             if declaration.default.is_none() {
                 self.report(

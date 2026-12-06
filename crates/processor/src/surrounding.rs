@@ -40,6 +40,7 @@ pub(crate) fn surrounding(nodes: &[Node], offset: usize) -> Surrounding<'_> {
         | Node::InlineCode(_)
         | Node::InlineMath(_)
         | Node::ComponentSignature(_)
+        | Node::FunctionDefinition(_)
             if inside =>
         {
             Surrounding::Opaque

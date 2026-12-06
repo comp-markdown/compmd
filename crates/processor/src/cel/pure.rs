@@ -7,7 +7,8 @@ mod tests;
 
 use super::check::{self, Profile};
 use super::{BUDGET, Error, Program, Scope, Type, Value, Values, eval};
-use functions::{PureRender, PureSignatures};
+use functions::PureSignatures;
+pub(super) use functions::{PureRender, pure_result_type};
 
 /// A pure expression (spec §8.2), compiled: checked against its variables' types, so what isn't pure is found
 /// before it is evaluated. Compile it once, and evaluate it as often as needed.

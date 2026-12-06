@@ -393,3 +393,142 @@ examples:
     Low tide at 09:40, high tide at 15:55.
     ::: /if
 ```
+
+## Functions
+
+Every expression calls these as `md.` (spec §7.9): the processor implements each, so each is a function signature.
+Where a function has another form than its fence writes, or gives a value its fence can't write, its `doc` says so.
+
+```compmd function=currency signature
+params:
+  n: number
+  code: string
+  locale: string?
+returns: string
+doc: An amount written in a currency, by `md.lang`, or by the locale given.
+```
+
+```compmd function=number signature
+params:
+  n: number
+  digits: number
+  locale: string?
+returns: string
+doc: A number written with the digits given, by `md.lang`, or by the locale given.
+```
+
+```compmd function=date signature
+params:
+  d: date
+  style: string
+  locale: string?
+returns: string
+doc: |
+  A date written in a style, `short`, `medium`, `long` or `full`, by `md.lang`, or by the locale given. It also
+  takes a `timestamp` and a style, without a locale.
+```
+
+```compmd function=plural signature
+params:
+  n: number
+  forms: map<string>
+  locale: string?
+returns: string
+doc: |
+  The plural form for a number by CLDR's plural category, `other` when there is no form for it, by `md.lang` or
+  by the locale given. It also takes two forms, `md.plural(n, one, other)`, with a locale or not.
+```
+
+```compmd function=parseNumber signature
+params:
+  text: string
+  locale: string?
+returns: json
+doc: |
+  The number the text writes, trimmed, an optional: `.value()` is a `number`, and there is none for text that
+  writes no number. Locale-free without a locale; with one, as the locale writes it.
+```
+
+```compmd function=parseDate signature
+params:
+  text: string
+  locale: string
+returns: json
+doc: |
+  The `date` the text writes, trimmed, in the locale's short, numeric style or in ISO, an optional: `.value()` is
+  a `date`, and there is none for anything else.
+```
+
+```compmd function=today signature
+returns: date
+doc: The render date, a `date`, in the render's time zone (`md.tz`).
+```
+
+```compmd function=now signature
+returns: timestamp
+doc: The render time, a `timestamp`.
+```
+
+```compmd function=dateOf signature
+params:
+  t: timestamp
+returns: date
+doc: The `date` of a `timestamp` in the render's time zone (`md.tz`).
+```
+
+```compmd function=addDays signature
+params:
+  d: date
+  n: number
+returns: date
+doc: A `date` some days after another; before it for a negative number.
+```
+
+```compmd function=daysBetween signature
+params:
+  a: date
+  b: date
+returns: int
+doc: The days from one `date` to another, an `int`, negative when it is before.
+```
+
+```compmd function=startOf signature
+params:
+  d: date
+  unit: string
+returns: date
+doc: The first `date` of its `"week"` (by `md.lang`'s first day), `"month"` or `"year"`.
+```
+
+```compmd function=encodeUriComponent signature
+params:
+  text: string
+returns: string
+doc: The text percent-encoded as one component of a URL, as JavaScript's `encodeURIComponent`.
+```
+
+```compmd function=sum signature
+params:
+  list: list<number>
+returns: number
+doc: The sum of the numbers; `0` for an empty list.
+```
+
+```compmd function=groupBy signature
+params:
+  list: list<json>
+  field: string
+returns: map<list<json>>
+doc: A map from each value of a field to its records, in order.
+```
+
+```compmd function=list signature
+params:
+  list: list<json>
+  kind: string?
+  locale: string?
+returns: string
+doc: |
+  The elements written as a list, by `md.lang`'s list pattern, or the locale's given; with `"or"`, as
+  alternatives, and with `"and"` as without it.
+```

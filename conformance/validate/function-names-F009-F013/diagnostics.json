@@ -1,0 +1,42 @@
+[
+  {
+    "code": "F013",
+    "line": 1,
+    "column": 20
+  },
+  {
+    "code": "F013",
+    "line": 9,
+    "column": 20
+  },
+  {
+    "code": "F009",
+    "line": 15,
+    "column": 20
+  },
+  {
+    "code": "F013",
+    "line": 31,
+    "column": 20
+  },
+  {
+    "code": "F009",
+    "line": 39,
+    "column": 1
+  },
+  {
+    "code": "F009",
+    "line": 42,
+    "column": 1
+  },
+  {
+    "code": "F009",
+    "line": 47,
+    "column": 27
+  },
+  {
+    "code": "F037",
+    "line": 55,
+    "column": 8
+  }
+]

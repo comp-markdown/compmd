@@ -171,8 +171,18 @@ fn the_sets_extension() {
 }
 
 #[test]
-fn a_variable_named_as_a_namespace_hides_it() {
-    check(&[("[1].all(math, math.abs(-1) == 1)", Refused(20))]);
+fn a_namespace_is_called_even_where_a_variable_has_its_name() {
+    check(&[
+        ("[1].all(math, math.abs(-1) == 1)", V(json!(true))),
+        (
+            "[{'total': 2}].map(math, math.round(math.total + 0.4))",
+            V(json!([2.0])),
+        ),
+        (
+            "cel.bind(lists, [3], lists.range(lists[0]))",
+            V(json!([0, 1, 2])),
+        ),
+    ]);
 }
 
 #[test]

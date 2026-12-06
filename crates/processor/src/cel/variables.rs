@@ -38,11 +38,10 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
             }
         }
         Expr::Call { target, args, .. } => {
-            // `optional.of(…)` and `math.abs(…)` name a namespace, not a variable, unless one is bound so.
-            let target = target.as_deref().filter(|target| {
-                Namespace::of(Some(target))
-                    .is_none_or(|namespace| bound.iter().any(|name| name == namespace.name()))
-            });
+            // `optional.of(…)` and `math.abs(…)` name a namespace, not a variable, even where one is bound so.
+            let target = target
+                .as_deref()
+                .filter(|target| Namespace::of(Some(target)).is_none());
             for expr in target.into_iter().chain(args) {
                 read(expr, bound, found);
             }
@@ -121,5 +120,6 @@ mod tests {
             variables("math.abs(x) + [1].map(math, math.abs(y))"),
             ["x", "y"]
         );
+        assert_eq!(variables("math.abs(math.total)"), ["math"], "a field read");
     }
 }

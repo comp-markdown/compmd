@@ -57,13 +57,14 @@
         { "if": { "properties": { "type": { "enum": ["componentLeaf", "componentInline"] } } }, "then": { "$ref": "#/$defs/parseLeaf" } },
         { "if": { "properties": { "type": { "const": "componentDefinition" } } }, "then": { "$ref": "#/$defs/definition" } },
         { "if": { "properties": { "type": { "const": "componentSignature" } } }, "then": { "$ref": "#/$defs/signatureFence" } },
+        { "if": { "properties": { "type": { "const": "functionDefinition" } } }, "then": { "$ref": "#/$defs/functionDefinition" } },
         { "if": { "properties": { "type": { "const": "interpolation" } } }, "then": { "$ref": "#/$defs/interpolation" } },
         { "if": { "properties": { "type": { "enum": ["yaml", "toml"] } } }, "then": { "$ref": "#/$defs/yaml" } },
         { "if": { "required": ["urlParts"] }, "then": { "properties": { "urlParts": { "$ref": "#/$defs/stringParts" } } } },
         { "if": { "required": ["altParts"] }, "then": { "properties": { "type": { "const": "image" }, "altParts": { "$ref": "#/$defs/stringParts" } } } },
         { "if": { "properties": { "type": { "enum": ["link", "image"] } } }, "then": { "properties": { "pack": false } } },
         {
-          "if": { "properties": { "type": { "not": { "enum": ["componentContainer", "componentSlot", "componentLeaf", "componentInline", "componentDefinition", "componentSignature", "interpolation", "yaml", "toml"] } } } },
+          "if": { "properties": { "type": { "not": { "enum": ["componentContainer", "componentSlot", "componentLeaf", "componentInline", "componentDefinition", "componentSignature", "functionDefinition", "interpolation", "yaml", "toml"] } } } },
           "then": { "$ref": "#/$defs/mdastParseNode" }
         }
       ]
@@ -178,6 +179,58 @@
         "params": { "type": "array", "items": { "$ref": "#/$defs/param" } }
       },
       "additionalProperties": false
+    },
+    "functionDefinition": {
+      "description": "A function fence, or a function signature, whose body is null (§7.9, §12.1).",
+      "required": ["name", "signature", "body"],
+      "properties": {
+        "type": true,
+        "position": true,
+        "name": { "type": "string" },
+        "signature": {
+          "type": "object",
+          "required": ["params", "returns", "doc"],
+          "properties": {
+            "params": { "type": "array", "items": { "$ref": "#/$defs/functionParam" } },
+            "returns": { "oneOf": [{ "$ref": "#/$defs/functionType" }, { "type": "null" }] },
+            "doc": { "type": ["string", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "body": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "functionParam": {
+      "description": "A declaration (§7.3) whose type may be one of CEL's (§7.9).",
+      "type": "object",
+      "required": ["name", "type", "optional", "default", "doc"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "$ref": "#/$defs/functionType" },
+        "optional": { "type": "boolean" },
+        "default": { "$ref": "#/$defs/declaration/properties/default" },
+        "doc": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "functionType": {
+      "description": "A type of §7.3, `int`, `timestamp`, `duration`, `{\"list\": T}` or `{\"map\": T}` (§7.9, §12.1).",
+      "oneOf": [
+        { "$ref": "#/$defs/declaredType" },
+        {
+          "type": "object",
+          "required": ["list"],
+          "properties": { "list": { "$ref": "#/$defs/functionType" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["map"],
+          "properties": { "map": { "$ref": "#/$defs/functionType" } },
+          "additionalProperties": false
+        }
+      ]
     },
     "signature": {
       "type": "object",
@@ -374,7 +427,7 @@
       "type": "object",
       "required": ["type"],
       "properties": {
-        "type": { "not": { "enum": ["componentDefinition", "componentSignature", "interpolation", "yaml", "toml", "root"] } },
+        "type": { "not": { "enum": ["componentDefinition", "componentSignature", "functionDefinition", "interpolation", "yaml", "toml", "root"] } },
         "position": { "$ref": "#/$defs/position" },
         "origin": { "$ref": "#/$defs/origin" }
       },

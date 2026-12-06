@@ -7,14 +7,15 @@ use crate::cel::{Program, Value, Values};
 use crate::context::RenderContext;
 use crate::diagnostic::{Code, Diagnostic, Stage};
 use crate::expanded::{Input, Inputs};
-use crate::resolve::Resolution;
-use crate::settings::Settings;
+use crate::resolve::{Document, Resolution};
 use crate::tree::{DeclaredType, DefaultValue, ParamValue, StringPart, TypeName};
 use serde_json::Value as Json;
+use std::rc::Rc;
 
 /// The inputs of the processed document, and the errors of their defaults (F024).
 pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec<Diagnostic>) {
-    let settings = &resolved.document(resolved.main).settings;
+    let document = resolved.document(resolved.main);
+    let settings = &document.settings;
     let mut diagnostics = Vec::new();
     let inputs = settings
         .inputs
@@ -31,7 +32,7 @@ pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec
                 let Some(default) = declaration.default.as_ref() else {
                     return empty(declared, declaration.optional);
                 };
-                written(default, declared, settings, context).unwrap_or_else(|message| {
+                written(default, declared, document, context).unwrap_or_else(|message| {
                     diagnostics
                         .push(Diagnostic::new(Code::F024, input.at, message).in_stage(Stage::Load));
                     Json::Null
@@ -79,18 +80,18 @@ fn empty(declared: &DeclaredType, optional: bool) -> Json {
 fn written(
     default: &DefaultValue,
     declared: &DeclaredType,
-    settings: &Settings,
+    document: &Document,
     context: &RenderContext,
 ) -> Result<Json, String> {
     let value = match default {
         DefaultValue::Yaml(yaml) => Value::from_json(yaml),
         DefaultValue::Param(value) => match value {
             ParamValue::Bare(text) => Value::bare(text, Some(declared)),
-            ParamValue::String(parts) => Value::string(&text_of(parts, settings, context)?),
+            ParamValue::String(parts) => Value::string(&text_of(parts, document, context)?),
             ParamValue::Json(text) => {
                 Value::from_json(&serde_json::from_str(text).map_err(|error| error.to_string())?)
             }
-            ParamValue::Expr(source) => evaluate(source, settings, context)?,
+            ParamValue::Expr(source) => evaluate(source, document, context)?,
             ParamValue::Flag => Value::Bool(true),
             ParamValue::Class(text) | ParamValue::Id(text) => Value::string(text),
         },
@@ -101,7 +102,7 @@ fn written(
 /// A quoted default's text, its interpolations filled in.
 fn text_of(
     parts: &[StringPart],
-    settings: &Settings,
+    document: &Document,
     context: &RenderContext,
 ) -> Result<String, String> {
     let mut text = String::new();
@@ -109,7 +110,7 @@ fn text_of(
         match part {
             StringPart::Text(literal) => text.push_str(&literal.value),
             StringPart::Interpolation(interpolation) => {
-                let value = evaluate(&interpolation.path, settings, context)?;
+                let value = evaluate(&interpolation.path, document, context)?;
                 text.push_str(&value.written()?.unwrap_or_default());
             }
         }
@@ -117,11 +118,16 @@ fn text_of(
     Ok(text)
 }
 
-/// An expression of a default, with `md` of the document and its functions.
-fn evaluate(source: &str, settings: &Settings, context: &RenderContext) -> Result<Value, String> {
+/// An expression of a default, with `md` of the document, the `md.` functions and the document's own and imported
+/// functions.
+fn evaluate(source: &str, document: &Document, context: &RenderContext) -> Result<Value, String> {
+    let settings = &document.settings;
     let values = Values::default().with("md", context.md(settings).into());
+    let functions = context
+        .functions(settings)
+        .with_functions(Rc::clone(&document.functions));
     Program::parse(source)
-        .and_then(|program| program.evaluate(&values, &context.functions(settings)))
+        .and_then(|program| program.evaluate(&values, &functions))
         .map_err(|error| error.to_string())
 }
 

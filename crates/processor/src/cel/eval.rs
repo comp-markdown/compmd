@@ -8,7 +8,7 @@ use super::namespaces::Namespace;
 use super::object_reader::FieldRead;
 use super::object_value::Object;
 use super::value::{Key, Value};
-use super::{Error, Functions, Values};
+use super::{Error, FunctionScope, Functions, Values};
 use indexmap::IndexMap;
 use std::rc::Rc;
 
@@ -18,7 +18,7 @@ use std::rc::Rc;
 /// fewer (a filter takes about six steps a record), and a runaway one is stopped before it allocates much.
 pub const BUDGET: u64 = 100_000;
 
-/// Evaluates `expr` within `budget` steps.
+/// Evaluates `expr` within `budget` steps, calling the document's functions `functions` has.
 pub(crate) fn evaluate(
     expr: &Expr,
     values: &Values,
@@ -28,15 +28,38 @@ pub(crate) fn evaluate(
     Evaluator {
         values,
         functions,
+        defined: functions.defined(),
         locals: Vec::new(),
         budget,
     }
     .eval(expr)
 }
 
+/// Evaluates `expr`, a function's body, within `budget` steps, calling the functions of `calls`: its value, and the
+/// steps left.
+pub(super) fn evaluate_calling(
+    expr: &Expr,
+    values: &Values,
+    functions: &dyn Functions,
+    calls: &FunctionScope,
+    budget: u64,
+) -> (Result<Value, Error>, u64) {
+    let mut evaluator = Evaluator {
+        values,
+        functions,
+        defined: Some(calls),
+        locals: Vec::new(),
+        budget,
+    };
+    let value = evaluator.eval(expr);
+    (value, evaluator.budget)
+}
+
 struct Evaluator<'a> {
     values: &'a Values,
     functions: &'a dyn Functions,
+    /// The document's functions an expression calls besides the profile's.
+    defined: Option<&'a FunctionScope>,
     /// Comprehension variables, innermost last.
     locals: Vec<(&'a str, Value)>,
     budget: u64,
@@ -496,9 +519,19 @@ impl<'a> Evaluator<'a> {
         args: &'a [Expr],
         at: usize,
     ) -> Result<Value, Error> {
+        if let Some(called) = self
+            .defined
+            .and_then(|defined| defined.called(target, name))
+        {
+            let function = called.map_err(|message| Error::evaluation(at, message))?;
+            let args = args
+                .iter()
+                .map(|a| self.eval(a))
+                .collect::<Result<Vec<_>, _>>()?;
+            return function.call(args, &mut self.budget, at);
+        }
         let md = Expr::is_md_call(target, name, self.functions.names());
-        let namespace =
-            Namespace::of(target).filter(|namespace| self.lookup(namespace.name()).is_none());
+        let namespace = Namespace::of(target);
         let receiver = if md || namespace.is_some() {
             None
         } else {

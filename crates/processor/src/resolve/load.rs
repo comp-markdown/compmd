@@ -7,7 +7,10 @@ mod analysis;
 mod definitions;
 mod exports;
 mod fonts;
+mod functions;
 mod packs;
+
+pub(super) use functions::FunctionTable;
 
 use super::fonts::FontNamesBuilder;
 use super::libraries::{self, Ask};
@@ -18,6 +21,7 @@ use super::{
     Ambient, Body, Component, ComponentId, Document, DocumentId, Font, FontNames, Language, Origin,
     Parses, Resolution, ResolutionFindings, SignatureHolder, Store, uses,
 };
+use crate::cel::FunctionScope;
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
 use crate::host::NeededPack;
 use crate::line_index::LineIndex;
@@ -29,6 +33,7 @@ use crate::tree::start_of as location;
 use compmd_pack::{PackName, ReleaseId};
 use indexmap::IndexSet;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 /// Why an import loads nothing: the diagnostic it gets, where, and what it says. Its names are dropped.
 struct Refusal {
@@ -190,16 +195,21 @@ impl<'h, 'p> Loader<'h, 'p> {
             provided,
             packs: self.ambient_releases(),
             imported: Vec::new(),
+            functions: Rc::default(),
+            function_exports: FunctionTable::new(),
         });
         self.loaded.insert(origin.clone(), id);
         self.loading.push(origin);
         let mut names = Builder::default();
         let mut fonts = FontNamesBuilder::default();
+        let mut functions = FunctionScope::default();
         for import in self.document(id).settings.imports.clone() {
-            self.import(id, &import, &mut names, &mut fonts);
+            self.import(id, &import, &mut names, &mut fonts, &mut functions);
         }
         self.implicit(id, &mut names);
         self.define(id, &mut names);
+        let own_functions = self.define_functions(id, &mut functions);
+        self.namespace_params(id, &functions);
         if self.document(id).origin == self.main
             && let Some(documented) = self.documented.take()
         {
@@ -211,10 +221,13 @@ impl<'h, 'p> Loader<'h, 'p> {
         let fonts = fonts.build();
         let exports = self.exports(id, &names);
         let font_exports = self.export_fonts(id, &fonts);
+        let function_exports = self.export_functions(id, &own_functions);
         self.untyped(id, &exports);
         self.analyse(id);
         let renderers = renderers(&names, &self.components);
         let document = &mut self.documents[id.0];
+        document.functions = Rc::new(functions);
+        document.function_exports = function_exports;
         document.names = names;
         document.exports = exports;
         document.fonts = fonts;
@@ -271,16 +284,23 @@ impl<'h, 'p> Loader<'h, 'p> {
         );
     }
 
-    /// Loads what `import` names and binds its names and fonts; when it loads nothing, they are dropped.
+    /// Loads what `import` names and binds its names, fonts and functions; when it loads nothing, they are dropped.
     fn import(
         &mut self,
         id: DocumentId,
         import: &Import,
         names: &mut Builder,
         fonts: &mut FontNamesBuilder,
+        functions: &mut FunctionScope,
     ) {
         let from = &import.from;
-        let loaded = match Source::parse(&from.value) {
+        let source = Source::parse(&from.value);
+        let namespace_source = match &source {
+            Ok(Source::Document(path)) => functions::document_stem(path).to_string(),
+            Ok(Source::Pack(spec)) => spec.name.name().to_string(),
+            Ok(Source::File { .. }) | Err(_) => String::new(),
+        };
+        let loaded = match source {
             Err(why) => Err(Refusal::new(Code::F026, from.at, why.to_string())),
             Ok(Source::Document(path)) => self.relative(id, path, from.at),
             Ok(Source::File {
@@ -290,6 +310,7 @@ impl<'h, 'p> Loader<'h, 'p> {
             }) => {
                 self.file(id, import, path, language, stem, names);
                 self.no_fonts_in_file(id, import);
+                self.no_functions_in_file(id, import);
                 return;
             }
             Ok(Source::Pack(spec)) if self.pending(&spec) => {
@@ -297,6 +318,7 @@ impl<'h, 'p> Loader<'h, 'p> {
                 self.pending.insert(spec.name.clone());
                 pend_names(import.names.as_ref(), &spec.name, names);
                 self.import_fonts(id, import, None, fonts);
+                self.import_functions(id, import, &namespace_source, None, functions);
                 return;
             }
             Ok(Source::Pack(spec)) => {
@@ -313,11 +335,13 @@ impl<'h, 'p> Loader<'h, 'p> {
                 self.documents[id.0].imported.push((from.at, origin));
                 self.bind(id, import, target, names);
                 self.import_fonts(id, import, Some(target), fonts);
+                self.import_functions(id, import, &namespace_source, Some(target), functions);
             }
             Err(refusal) => {
                 self.report(id, refusal.code, refusal.at, refusal.message);
                 drop_names(import.names.as_ref(), names);
                 self.import_fonts(id, import, None, fonts);
+                self.import_functions(id, import, &namespace_source, None, functions);
             }
         }
     }

@@ -13,12 +13,24 @@ use super::{Error, FunctionTypes, Scope};
 use crate::md::RemovedFunction;
 use crate::nearest::nearest;
 
-/// What an expression is checked as: one of a document, or a pure expression (spec §8.2), which reads no `md` and
-/// names a timestamp's time zone.
+/// What an expression is checked as: one of a document, a pure expression (spec §8.2), or a function's body (spec
+/// §7.9), which is pure too: the last two read no `md` and name a timestamp's time zone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Profile {
     Document,
     Pure,
+    Function,
+}
+
+impl Profile {
+    /// What its messages call an expression checked as it.
+    pub(crate) fn reader(self) -> &'static str {
+        match self {
+            Self::Document => "a document's expression",
+            Self::Pure => "a pure expression",
+            Self::Function => "a function's body",
+        }
+    }
 }
 
 /// Checks `expr` as `profile` against the types of the variables in `scope`, and gives its type.
@@ -174,10 +186,14 @@ impl<'a> Checker<'a> {
     /// The type of the variable `name`, written at `at`; an unknown name with the nearest known one.
     fn variable(&self, name: &str, at: usize) -> Result<Type, Error> {
         self.lookup(name).ok_or_else(|| {
-            if self.profile == Profile::Pure && name == "md" {
+            if self.profile != Profile::Document && name == "md" {
+                let own = match self.profile {
+                    Profile::Function => "params",
+                    _ => "own variables",
+                };
                 return Error::type_error(
                     at,
-                    "a pure expression reads only its own variables, not md",
+                    format!("{} reads only its {own}, not md", self.profile.reader()),
                 );
             }
             let names = self
@@ -432,9 +448,19 @@ impl<'a> Checker<'a> {
         if matches!(target, Some(Expr::Ident(namespace, _)) if namespace == "md") {
             return self.md_call(name, args, at);
         }
-        if let Some(namespace) =
-            Namespace::of(target).filter(|namespace| self.lookup(namespace.name()).is_none())
+        if let Some(called) = self
+            .functions
+            .defined()
+            .and_then(|defined| defined.called(target, name))
         {
+            let function = called.map_err(|message| Error::type_error(at, message))?;
+            let arg_types = args
+                .iter()
+                .map(|a| self.check(a))
+                .collect::<Result<Vec<_>, _>>()?;
+            return function.result_type(target.is_some(), &arg_types, at);
+        }
+        if let Some(namespace) = Namespace::of(target) {
             let arg_types = args
                 .iter()
                 .map(|a| self.check(a))
@@ -456,17 +482,30 @@ impl<'a> Checker<'a> {
                 format!("{name}() isn't in the CompMD CEL profile"),
             ));
         }
+        if target.is_none()
+            && <Function as library::Library>::from_name(name).is_none()
+            && let Some(near) = self
+                .functions
+                .defined()
+                .and_then(|defined| nearest(name, defined.own_names()))
+        {
+            return Err(Error::type_error(
+                at,
+                format!("unknown function '{name}'; did you mean '{near}'?"),
+            ));
+        }
         let result = library::type_of::<Function>(name, receiver.as_ref(), &arg_types)
             .map_err(|message| Error::type_error(at, message))?;
         // A timestamp's method without arguments is a getter in md.tz.
-        if self.profile == Profile::Pure
+        if self.profile != Profile::Document
             && receiver.as_ref().map(Type::cel) == Some(&Type::Timestamp)
             && args.is_empty()
         {
             return Err(Error::type_error(
                 at,
                 format!(
-                    "a pure expression has no md.tz: name the time zone, an offset such as {name}(\"+00:00\")"
+                    "{} has no md.tz: name the time zone, an offset such as {name}(\"+00:00\")",
+                    self.profile.reader()
                 ),
             ));
         }

@@ -68,6 +68,7 @@ The imports, packs and names. What a pack's files cause is reported in the pack'
 | F035 | error | a pack whose release doesn't match the import's `integrity`, or that the host found broken | writer, host | the integrity npm publishes for that version, or the host giving the release's real integrity |
 | F036 | error | a component's box styled by both its definition fence and its signature fence; the definition fence's param list is kept | writer, pack author | one param list, on either fence |
 | F037 | error | a declaration's type isn't in the type grammar, in a signature, an input or a data `schema`; it takes any value | writer, pack author | the type the message suggests |
+| F039 | error | a function whose calls lead back to it, through any number of functions, recursion included; reported at the call that closes the cycle, and the function holding it isn't defined | writer, pack author | the function written without the call, such as a list function over the values instead of recursion |
 | W105 | warning | a local host-language component, or an imported component file (`./Chart.jsx`), without a signature fence, whose params can't be typed | writer | a signature fence |
 | W112 | warning | a local definition or explicit import shadows a `@compmd/core` component | writer | another name, if it wasn't meant |
 | W113 | warning | a name from an ambient pack is used, when the host asks for it (`reportAmbient`); for a `host:` data source, found when loading | host | nothing: it tells a writer the document isn't portable |
@@ -98,6 +99,7 @@ Every use against its signature, the paths, the expressions' types, the inputs a
 | W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
 | W130 | warning | `controls` on an inline use, whose box has no corner to put buttons in; ignored | writer | removing it, or the component as a leaf |
 | W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block | writer | `controls`, or `controls=zoom` |
+| W132 | warning | an `as` name or an input named as a namespace the document has, an import's or an extension's (`cel`, `lists`, `math`, `strings`, `regex`, `sets`): `math.round(x)` calls the namespace's function, never the variable's method, though its fields can be read; for a `compmd` definition's param, found in resolving | writer, pack author | another name, `as=score` |
 
 ## Stage 4a, `load`
 

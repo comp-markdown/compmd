@@ -2,8 +2,8 @@
 //! offsets. Columns stay, since each node after an edit starts on a line of its own.
 
 use super::{
-    DefaultValue, DefinitionBody, Info, Leaf, Node, Param, ParamValue, Point, Position, Signature,
-    StringPart,
+    DefaultValue, DefinitionBody, FunctionDefinition, Info, Leaf, Node, Param, ParamValue, Point,
+    Position, Signature, StringPart,
 };
 use crate::diagnostic::{Diagnostic, Location, Range};
 
@@ -203,6 +203,25 @@ impl Shift for Signature {
     }
 }
 
+impl Shift for FunctionDefinition {
+    fn shift(&mut self, by: Move) {
+        let signature = &mut self.signature;
+        for param in &mut signature.params {
+            if let Some(DefaultValue::Param(value)) = &mut param.default {
+                value.shift(by);
+            }
+            param.type_at.shift(by);
+        }
+        signature.returns_at.shift(by);
+        signature.problems.shift(by);
+        let places = &mut self.places;
+        places.name.shift(by);
+        places.signature.shift(by);
+        places.body.shift(by);
+        self.position.shift(by);
+    }
+}
+
 impl Shift for Info {
     fn shift(&mut self, by: Move) {
         self.params.shift(by);
@@ -277,6 +296,7 @@ impl Shift for Node {
                 footnote.position.shift(by);
             }
             Self::FootnoteReference(reference) => reference.position.shift(by),
+            Self::FunctionDefinition(function) => function.shift(by),
             Self::Heading(heading) => {
                 heading.children.shift(by);
                 heading.position.shift(by);

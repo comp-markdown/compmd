@@ -1,6 +1,7 @@
 //! The `md.` functions a pure expression may call (spec §8.2): those that read neither the render nor its locale, and
 //! the locale's functions given a locale.
 
+use crate::cel::check::Profile;
 use crate::cel::{FunctionTypes, Functions, Type, Value, library};
 use crate::cel::{time, zones};
 use crate::md::{self, Md, MdFunction};
@@ -38,29 +39,40 @@ pub(super) struct PureSignatures;
 
 impl FunctionTypes for PureSignatures {
     fn result_type(&self, name: &str, args: &[Type]) -> Result<Type, String> {
-        let Some(function) = MdFunction::from_name(name) else {
-            return library::type_of::<MdFunction>(name, None, args);
-        };
-        if !PURE.contains(&function) && !md::takes_locale(name, args) {
-            let way_out = if md::has_locale_form(function) {
-                ": give it a locale, such as \"de-DE\", as its last argument"
-            } else {
-                ""
-            };
-            return Err(format!(
-                "a pure expression can't call md.{name}(), which reads the render or its locale{way_out}"
-            ));
-        }
-        library::type_of::<MdFunction>(name, None, args)
+        pure_result_type(name, args, Profile::Pure)
     }
+}
+
+/// The type the pure `md.<name>`, or a form given a locale, gives for arguments of these types, in an expression
+/// checked as `profile`, which messages name; any other is refused.
+pub(in crate::cel) fn pure_result_type(
+    name: &str,
+    args: &[Type],
+    profile: Profile,
+) -> Result<Type, String> {
+    let Some(function) = MdFunction::from_name(name) else {
+        return library::type_of::<MdFunction>(name, None, args);
+    };
+    if !PURE.contains(&function) && !md::takes_locale(name, args) {
+        let way_out = if md::has_locale_form(function) {
+            ": give it a locale, such as \"de-DE\", as its last argument"
+        } else {
+            ""
+        };
+        return Err(format!(
+            "{} can't call md.{name}(), which reads the render or its locale{way_out}",
+            profile.reader()
+        ));
+    }
+    library::type_of::<MdFunction>(name, None, args)
 }
 
 /// What a pure evaluation calls: the pure `md.` functions, which read nothing of the render they are given, and time
 /// zones written as offsets or named by the processor's own tzdb.
-pub(super) struct PureRender(Md<'static>);
+pub(in crate::cel) struct PureRender(Md<'static>);
 
 impl PureRender {
-    pub(super) fn new() -> Self {
+    pub(in crate::cel) fn new() -> Self {
         Self(Md::new(0, "und", "UTC", &()))
     }
 }

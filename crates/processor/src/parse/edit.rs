@@ -298,7 +298,9 @@ fn change(
         nodes.iter().any(|node| {
             matches!(
                 node,
-                Node::ComponentDefinition(_) | Node::ComponentSignature(_)
+                Node::ComponentDefinition(_)
+                    | Node::ComponentSignature(_)
+                    | Node::FunctionDefinition(_)
             )
         })
     };

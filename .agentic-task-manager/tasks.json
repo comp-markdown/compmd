@@ -24387,7 +24387,7 @@
         "crates/processor/src/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T05:48:42Z",
+      "updated_at": "2026-12-06T06:06:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 597,
@@ -24407,7 +24407,8 @@
         }
       ],
       "started_at": "2026-12-06T05:48:42Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "db37ce0fc6f3ec675712e10ec32399f7d3790b7a"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113377863678",

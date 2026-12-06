@@ -1,0 +1,60 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "functionDefinition",
+      "name": "slug",
+      "signature": {
+        "params": [
+          {
+            "name": "title",
+            "type": "string",
+            "optional": false,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "limit",
+            "type": "int",
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "40"
+            },
+            "doc": null
+          },
+          {
+            "name": "words",
+            "type": {
+              "list": "string"
+            },
+            "optional": true,
+            "default": null,
+            "doc": null
+          }
+        ],
+        "returns": "string",
+        "doc": "The title in lower case, with its spaces as dashes."
+      },
+      "body": "title.lowerAscii().replace(\" \", \"-\")\n  .substring(0, limit)"
+    },
+    {
+      "type": "functionDefinition",
+      "name": "wifiEscape",
+      "signature": {
+        "params": [
+          {
+            "name": "text",
+            "type": "string",
+            "optional": false,
+            "default": null,
+            "doc": null
+          }
+        ],
+        "returns": "string",
+        "doc": null
+      },
+      "body": null
+    }
+  ]
+}

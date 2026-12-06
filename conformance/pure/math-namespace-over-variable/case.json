@@ -1,0 +1,14 @@
+{
+  "requires": ["processor"],
+  "expression": "math.round(math.total) + lists.range(2).size()",
+  "variables": {
+    "math": "object",
+    "lists": "array"
+  },
+  "evaluations": [
+    {
+      "values": { "math": { "total": 2.4 }, "lists": [] },
+      "result": 4
+    }
+  ]
+}

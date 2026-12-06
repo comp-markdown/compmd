@@ -19,11 +19,13 @@ mod uses;
 pub(crate) use fonts::{Fallback, Font, FontBinding, FontFile, FontId, FontNames, Style, Weight};
 pub use language::Language;
 use libraries::Libraries;
+use load::FunctionTable;
 pub(crate) use names::{Binding, Names, Renderer};
 pub(crate) use origin::Origin;
 pub(crate) use uses::{code_blocks, invocations};
 
 use crate::analysis::ComponentProps;
+use crate::cel::FunctionScope;
 use crate::diagnostic::{Diagnostic, Location};
 use crate::host::{Files, NeededPack, ObjectTypes, Packs, Release};
 use crate::line_index::LineIndex;
@@ -132,6 +134,10 @@ pub(crate) struct Document {
     /// What each of its imports loaded, by where the import's `from` is: a document, or a component file.
     pub(crate) imported: Vec<(Location, Origin)>,
     pub(crate) settings: Settings,
+    /// The functions its expressions call besides the profile's: its own and its imports' (spec §7.9).
+    pub(crate) functions: Rc<FunctionScope>,
+    /// The functions it exports, by name.
+    pub(crate) function_exports: FunctionTable,
 }
 
 impl Document {
@@ -661,5 +667,7 @@ pub(crate) struct Host<'a> {
 
 #[cfg(test)]
 mod core_documented;
+#[cfg(test)]
+mod core_functions;
 #[cfg(test)]
 mod tests;

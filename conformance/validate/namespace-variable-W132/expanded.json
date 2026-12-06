@@ -1,0 +1,29 @@
+{
+  "type": "root",
+  "inputs": {
+    "lists": {
+      "type": "boolean",
+      "value": false
+    }
+  },
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Total 2."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Total 4."
+        }
+      ]
+    }
+  ]
+}

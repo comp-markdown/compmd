@@ -2,7 +2,7 @@
 //! declared param. Nested types are shared, so a type is cheap to clone when a scope is extended for each `each`.
 
 use super::object_type::ObjectRef;
-use crate::tree::{DeclaredType, TypeName};
+use crate::tree::{CelTypeName, DeclaredType, FunctionType, TypeName};
 use serde_json::Value as Json;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -123,6 +123,20 @@ impl Type {
                 | TypeName::Angle => Self::Grammar(name.name()),
             },
             DeclaredType::Other(_) => Self::Dyn,
+        }
+    }
+
+    /// The type of a function's param or result declared with `declared` (spec §7.9): one of spec §7.3 as a param's,
+    /// or one of CEL's, a `map<T>` a map from strings.
+    #[must_use]
+    pub fn of_function(declared: &FunctionType) -> Self {
+        match declared {
+            FunctionType::Declared(declared) => Self::declared(declared),
+            FunctionType::Cel(CelTypeName::Int) => Self::Int,
+            FunctionType::Cel(CelTypeName::Timestamp) => Self::Timestamp,
+            FunctionType::Cel(CelTypeName::Duration) => Self::Duration,
+            FunctionType::List { list } => Self::list(Self::of_function(list)),
+            FunctionType::Map { map } => Self::map(Self::String, Self::of_function(map)),
         }
     }
 

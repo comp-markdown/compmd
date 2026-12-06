@@ -4,8 +4,9 @@
 use super::{Expanded, Processor};
 use crate::cel::{self, Program, Values};
 use crate::diagnostic::Diagnostic;
-use crate::md::Signatures;
+use crate::md::DocumentSignatures;
 use crate::validate::scope::Scope;
+use std::rc::Rc;
 
 impl Processor<Expanded> {
     /// Evaluates `expression`, a CEL expression of the profile without its parentheses (spec §8.2), in the scope the
@@ -43,9 +44,13 @@ impl Processor<Expanded> {
         let settings = &resolved.document(main).settings;
         let context = &self.state.render.context;
         let failed = |error: cel::Error| Box::new(error.diagnostic(expression));
+        let functions = &resolved.document(main).functions;
         let program = Program::parse(expression).map_err(failed)?;
         program
-            .check(&Scope::body(resolved, main).cel(), &Signatures)
+            .check(
+                &Scope::body(resolved, main).cel(),
+                &DocumentSignatures::new(functions),
+            )
             .map_err(failed)?;
         let md = context
             .md(settings)
@@ -53,7 +58,12 @@ impl Processor<Expanded> {
             .input(&self.state.data.inputs);
         let values = Values::default().with("md", md.into());
         let value = program
-            .evaluate(&values, &context.functions(settings))
+            .evaluate(
+                &values,
+                &context
+                    .functions(settings)
+                    .with_functions(Rc::clone(functions)),
+            )
             .map_err(failed)?;
         Ok(value.to_json())
     }

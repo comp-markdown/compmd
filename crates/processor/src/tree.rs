@@ -5,6 +5,7 @@
 
 mod components;
 mod definitions;
+mod functions;
 mod print;
 mod shift;
 mod signature_json;
@@ -15,6 +16,10 @@ pub use definitions::{
     Signature, SignatureExample, SignatureFence, SlotDeclaration, SlotTemplate, TypeName,
 };
 pub(crate) use definitions::{ExampleLines, UnquotedDefault};
+pub(crate) use functions::FunctionPlaces;
+pub use functions::{
+    CelTypeName, FunctionDefinition, FunctionParam, FunctionSignature, FunctionType,
+};
 pub use print::Print;
 pub(crate) use shift::{Move, Moved, Shift};
 
@@ -85,6 +90,8 @@ pub enum Node {
     Definition(LinkDefinition),
     /// GFM strikethrough.
     Delete(Parent),
+    /// A function, a fenced code block with `function=`, or a function signature (spec §7.9).
+    FunctionDefinition(FunctionDefinition),
     /// Emphasis.
     Emphasis(Parent),
     /// A GFM footnote definition, `[^label]: …`.
@@ -188,6 +195,7 @@ impl Node {
             | Self::TableRow(n) => n.position,
             Self::FootnoteDefinition(n) => n.position,
             Self::FootnoteReference(n) => n.position,
+            Self::FunctionDefinition(n) => n.position,
             Self::Heading(n) => n.position,
             Self::Html(n) | Self::InlineCode(n) | Self::InlineMath(n) | Self::Text(n) => n.position,
             Self::Image(n) => n.position,
