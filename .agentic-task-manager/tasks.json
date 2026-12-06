@@ -24748,7 +24748,7 @@
       "description": "Task 6 of [functions in expressions](docs/expression-functions.md), decision 7: the index builder writes a pack's functions into its entry and `packs.json` (`functions`, `functionSummaries`); the website's cards and pack pages show a *Functions* section, and its search finds a pack by a function's name.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24759,7 +24759,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T19:01:04Z",
+      "updated_at": "2026-12-06T19:08:23Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 600,
@@ -24771,7 +24771,22 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-06T19:01:04Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "bef0cfe4d30f9fced59954fc34a14ce6e7b66ec7",
+      "notes": [
+        {
+          "at": "2026-12-06T19:08:22Z",
+          "kind": "note",
+          "text": "Done (bef0cfe): the parse tree’s `FunctionDefinition` types; the registry’s `Entry.functions`, `functions`/`functionSummaries` in `packs.json`, `namespaceOf`, `writtenCall`, `importYaml` with functions, the pack filter by function names; the pack page’s *Its functions* section, with tests.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "The list shows a card per component (CR-284), so a pack of only functions has no card: the list can’t show it, nor find it by a function’s name. Which? (a) one card per pack’s functions, named by its namespace (`textTools`), its functions named on it as a card names its parts, linking to the page’s *Its functions*; (b) a card per function; (c) (a), and the function names in the search words of the pack’s component cards too. I’d take (a).",
+        "The builder’s part needs a processor that parses function fences, which came after 0.16.1, so its tests can’t run on the published one. Release 0.17 first and do the builder then, as a follow-up task like CMD-603 for the grammars?"
+      ],
+      "blocked_at": "2026-12-06T19:08:23Z"
     },
     {
       "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
@@ -24858,7 +24873,7 @@
       "description": "Decision 9 of [controls on a box](docs/box-controls.md) says a drawing prints whole, fitted to the page's column, however a reader last zoomed it. A drawing in a sandbox frame (a Mermaid diagram wider than its column) doesn't: on paper the frame is the column's width and the diagram is clipped inside it, as it was before CMD-592.\n\n## Change\n- On paper, a framed drawing wider than its box is scaled down to the box's width (from outside the frame, as zooming is: the frame is told nothing), and the box takes the scaled height.\n- No observer runs while the browser lays out for print: the scale must come from CSS or be set before printing (`beforeprint`), and undone after.\n\n## Tests\nIn Chrome and WebKit, with `emulateMedia('print')`: the Mermaid pack's wide diagram shows whole inside the column, zoomed or not before printing, and the screen's zoom comes back after.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf183eddd91f"
       ],
@@ -24867,7 +24882,7 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-06T08:07:41Z",
-      "updated_at": "2026-12-06T08:07:41Z",
+      "updated_at": "2026-12-06T19:08:25Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24877,7 +24892,9 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 602
+      "number": 602,
+      "started_at": "2026-12-06T19:08:25Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24cba-b44b-7177-b34c-e4d5de624fcf",

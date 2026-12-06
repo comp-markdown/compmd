@@ -40,7 +40,13 @@ export async function addPreviews(page: Page, origin: string): Promise<void> {
       const { pathname, search } = new URL(href);
       await playground.goto(new URL(`${pathname}${search}`, origin).href, { waitUntil: "load" });
       const rendered = playground.frameLocator("iframe[title='The rendered page']").locator("#page");
-      await rendered.locator("> *").first().waitFor({ timeout: 15000 });
+      await rendered
+        .locator("> *")
+        .first()
+        .waitFor({ timeout: 15000 })
+        .catch((error: unknown) => {
+          throw new Error(`the example at ${href} didn't render`, { cause: error });
+        });
       // Drawn: no use still pending (a pack still on its way from the registry).
       await rendered.locator('[aria-busy="true"]').first().waitFor({ state: "detached", timeout: 30000 });
       // Then whatever a drawn component still loads (a font, an image), for as long as it takes to start and finish:

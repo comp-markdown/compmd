@@ -5,7 +5,7 @@ fees: {small: 25, large: 40}
 plots: {small: 12, large: 8}
 md:
   import:
-    - from: ./garden-functions.comp.md
+    - from: ./parts/garden-functions.comp.md
       functions: [plots, initials]
 ---
 

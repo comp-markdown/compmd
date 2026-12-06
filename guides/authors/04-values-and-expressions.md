@@ -195,7 +195,7 @@ fees: {small: 25, large: 40}
 plots: {small: 12, large: 8}
 md:
   import:
-    - from: ./garden-functions.comp.md
+    - from: ./parts/garden-functions.comp.md
       functions: [plots, initials]
 ---
 
@@ -222,7 +222,7 @@ There are :value[12 plots]{of=(garden.plots(md.doc.plots.small))} for :value[$25
 
 **Functions from a file** are imported as components are (chapter 16), with `functions` in place of `names`. The file exports them, and holds nothing else:
 
-````md snippet=functions/garden-functions.comp.md
+````md snippet=functions/parts/garden-functions.comp.md
 ---
 md:
   export:

@@ -49,11 +49,11 @@ describe("EXAMPLES", () => {
   it("go from the syntax to the diagnostics, each with an id of its own", () => {
     expect(EXAMPLES.map((example) => example.id)).toEqual([
       ...["tour", "book-club", "definitions", "changelog", "dashboard", "inputs", "kyoto", "basics", "complete", "diagrams", "npm", "remote", "diagnostics", "notes"],
-      ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
+      ...["a-pack", "breakpoints", "code-blocks", "containers", "data", "definitions", "first-document", "functions", "in-code", "inputs", "layout", "lists"].map((name) => `guides/authors/${name}`),
       ...["markdown", "placing", "showing", "signatures", "slots", "template-slots", "values"].map((name) => `guides/authors/${name}`),
       ...["check-docs", "devtools", "live-editor", "orders", "other-hosts", "packs-from-npm", "quick-start", "styled-page", "two-modes"].map((name) => `guides/developers/${name}`),
     ]);
-    expect(exampleIndex("guides/developers/quick-start")).toBe(38);
+    expect(exampleIndex("guides/developers/quick-start")).toBe(39);
     expect(exampleIndex("kyoto")).toBe(6);
     expect(exampleIndex("nothing")).toBe(0);
     expect(exampleIndex(null)).toBe(0);
