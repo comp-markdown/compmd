@@ -1,6 +1,6 @@
 # Functions in expressions
 
-**Status: proposed (2026-12-05, CMD-588).** Which functions a document's expressions (spec §8.2) may call, beyond the
+**Status: approved (2026-12-06, CMD-588, CR-336).** Which functions a document's expressions (spec §8.2) may call, beyond the
 profile's today: CEL's common extensions, one function of CompMD's own, `md.encodeUriComponent`, and functions a
 document, a file beside it or a pack defines, imported and exported as components are. Asked by the maintainer in
 CR-333, from the qr-code pack, whose `qr-email` needs percent-encoding and whose definitions repeat long escaping
