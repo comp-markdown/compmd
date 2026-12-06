@@ -193,6 +193,43 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await page.close();
   }, 60_000);
 
+  // On paper (docs/box-controls.md, decision 9) a drawing prints whole, fitted to the column, however it was zoomed:
+  // the frame keeps the diagram's natural width, scaled from outside, as zooming is. A page of its own, since it zooms.
+  it.each([false, true])("prints a diagram wider than its column whole, fitted to the column, zoomed in first: %s", async (zoomed) => {
+    const { page } = await open("light");
+    const label = LABELS[5] ?? "";
+    const frame = await frameWith(page, drawing(label));
+    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
+    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
+    const natural = await shownWidth();
+    if (zoomed) {
+      await box.hover();
+      await box.getByRole("button", { name: `Zoom in on ${label}`, exact: true }).click();
+      await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
+    }
+    const screen = await shownWidth();
+
+    // On paper the toolbar is gone, so the box is found from the frame.
+    await page.emulateMedia({ media: "print" });
+    const shown = () =>
+      frameElement.evaluate((element) => {
+        const view = element.closest(".compmd-view") as HTMLElement;
+        return { frame: element.getBoundingClientRect(), column: view.clientWidth, box: view.getBoundingClientRect().height };
+      });
+    await expect.poll(async () => (await shown()).frame.width).toBeLessThanOrEqual((await shown()).column + 0.5);
+    const printed = await shown();
+    expect(printed.frame.width).toBeCloseTo(printed.column, 0);
+    // The frame's document is as wide as the diagram: nothing of it is cut off.
+    expect(await frame.evaluate(() => innerWidth)).toBeGreaterThanOrEqual(Math.floor(natural));
+    // The box is as tall as the diagram it shows, scaled.
+    expect(printed.box).toBeCloseTo(printed.frame.height, 0);
+
+    await page.emulateMedia({ media: "screen" });
+    await expect.poll(shownWidth).toBeCloseTo(screen, 0);
+    await page.close();
+  }, 60_000);
+
   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
     const { page } = await lightPage();
     const label = "Draft, then review, then published, in a short box";

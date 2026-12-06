@@ -48,7 +48,9 @@ holds them.
    scale is on the inside as `--compmd-view-scale`: the frame cancels the inside's CSS `zoom` with it (a browser
    zooms a frame's document with its element, and WebKit narrows its viewport) and is scaled by `transform` instead.
    The frame takes its pixel size from the page's observer of its sizer, which never sees the size the inside has for
-   a moment while the controls measure it; on paper, where no observer runs, it falls back to the sizer's percentages.
+   a moment while the controls measure it. On paper, where no observer and no script runs, CSS alone fits it (CMD-602):
+   the sizer is a size container, the frame laid out at the drawing's natural width and scaled down to the sizer's
+   (`min(1, 100cqi / natural width)`, as `transform` scales it on screen), and the sizer as tall as the drawing scaled.
    - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
      it. Off, the drawing is itself (its links, tooltips and inputs work) and the view pans by scrolling. On
      (`aria-pressed`), a transparent layer the host owns covers the drawing, the pointer is a grab hand, and dragging

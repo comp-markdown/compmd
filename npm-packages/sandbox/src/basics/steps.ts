@@ -3,7 +3,7 @@
 // is. Its fallback is its slot, so a reader without the pack sees the same numbered list.
 
 import type { Mount, Params, Slots } from "@compmd/render";
-import { adoptRules } from "./rules.ts";
+import { adoptRules } from "../adopt-rules.ts";
 import { slotElements } from "./slot-items.ts";
 
 const RULES = `

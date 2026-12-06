@@ -4,7 +4,7 @@ import { styleRootOf, type StyleRoot } from "@compmd/render";
 const adopted = new WeakMap<StyleRoot, Set<string>>();
 
 /**
- * Gives the document or shadow root `node` is styled in the basics' `rules`, once: a constructed stylesheet, which a
+ * Gives the document or shadow root `node` is styled in `rules` (the basics', a sizer's), once: a constructed stylesheet, which a
  * sandbox's CSP allows, or a `<style>` element where constructed stylesheets aren't supported. Kept for the root's
  * life, so a use more or less never restyles the page.
  */

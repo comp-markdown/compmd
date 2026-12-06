@@ -5,7 +5,7 @@
 // under its label.
 
 import type { Mount, Params, SlotItem, Slots } from "@compmd/render";
-import { adoptRules } from "./rules.ts";
+import { adoptRules } from "../adopt-rules.ts";
 import { slotItems } from "./slot-items.ts";
 
 const RULES = `

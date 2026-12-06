@@ -84,9 +84,8 @@ const UNASKED_WITHIN = 10_000;
 export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   const document = target.ownerDocument;
   const iframe = sandboxedFrame(document, options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name);
-  iframe.className = "compmd-frame";
   const placed = sizerIn(target, options.node.type === "componentInline");
-  const { sizer, natural } = placed;
+  const { sizer, takeNaturalSize } = placed;
   const drawn = options.fallback ? fallbackUntilDrawn(target, sizer, options.fallback) : () => undefined;
   let node = options.node;
   let inputs = options.inputs;
@@ -169,11 +168,9 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
         observer.threw(id, iframe.title, message);
       });
     }
-    // The component's natural size, which the box takes as if it held the component; never without area: WebKit may
-    // stop rendering a frame with none, and its observers with it.
+    // The component's natural size, which the box takes as if it held the component.
     end.on("size", ({ width, height }) => {
-      natural.style.width = `${String(Math.max(1, width))}px`;
-      natural.style.height = `${String(Math.max(1, height))}px`;
+      takeNaturalSize(width, height);
     });
     // The component mounted in the frame: its drawing takes the fallback's place.
     end.on("rendered", drawn);

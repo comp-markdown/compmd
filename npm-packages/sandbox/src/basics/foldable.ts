@@ -6,7 +6,7 @@
 // Not HTML's `<details>`: a browser lays out nothing of a closed one, so no print rule could show its content.
 
 import type { Mount, Params, Slots } from "@compmd/render";
-import { adoptRules } from "./rules.ts";
+import { adoptRules } from "../adopt-rules.ts";
 import { slotElements } from "./slot-items.ts";
 
 const RULES = `
