@@ -5,7 +5,7 @@
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
-import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -112,7 +112,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
     // A rendered block has controls (spec §7.7): the frame takes the diagram's natural width, and the box's view, in
     // the page, scrolls it.
-    const view = await (await frame.frameElement()).evaluate((element) => {
+    const frameElement: ElementHandle<HTMLIFrameElement> = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+    const view = await frameElement.evaluate((element) => {
       const scroller = element.closest(".compmd-view") as HTMLElement;
       return { box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
     });
