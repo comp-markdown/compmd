@@ -29,7 +29,7 @@ The expanded tree names a component but holds no code, so the tools' worker give
 
 ### The documents
 
-Each document in the menu shows one side of CompMD. The files it reads (its folder's other files, its packs' files, its remote and host data) are tabs over the text, each shown read-only in its place. Every document renders without diagnostics but the one about them, whose mistakes each have a fix, and fixing them all leaves none; `src/documents.test.ts` checks both, and `src/documents.processing.test.ts` that each one's page after the tools' splices is the page a new process gives.
+Each document in the menu shows one side of CompMD. The files it reads (its folder's other files, its packs' files, its remote and host data) are tabs over the text, each shown in its place. The folder's files can be edited as the document can, and the page follows; the packs' files and the remote and host data are read-only. Every document renders without diagnostics but the one about them, whose mistakes each have a fix, and fixing them all leaves none; `src/documents.test.ts` checks both, and `src/documents.processing.test.ts` that each one's page after the tools' splices is the page a new process gives.
 
 | `?doc=` | Document | From |
 |---|---|---|

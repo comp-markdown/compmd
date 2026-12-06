@@ -341,7 +341,7 @@ The caller decides what each element looks like; the component decides where it 
 
 ## 10. Data
 
-Data comes in through the frontmatter's `data` key: a file, a URL or a source the host provides, read as `md.data.<as>`. This document reads `books.csv`, with a `schema` that types its columns, so `year` and `pages` are numbers and `read` is true or false. The tab above the text shows the file, read-only.
+Data comes in through the frontmatter's `data` key: a file, a URL or a source the host provides, read as `md.data.<as>`. This document reads `books.csv`, with a `schema` that types its columns, so `year` and `pages` are numbers and `read` is true or false. The tab above the text shows the file, and you can edit it as you edit this text.
 
 ::: each {in=(md.data.books.filter(b, b.read)) as=b join=list}
 - *{{b.title}}*: :value[304 pages]{of=(md.number(b.pages, 0) + " pages")}
@@ -350,7 +350,7 @@ Data comes in through the frontmatter's `data` key: a file, a URL or a source th
 Read so far: :value[840 pages]{of=(md.number(md.sum(md.data.books.filter(b, b.read).map(b, b.pages)), 0) + " pages")}.
 
 > [!TIP]
-> **Try it.** Open `books.csv` in the tabs above the text, then come back to `tour.comp.md` and change `b.read` [in the list's filter](#:~:text=in=(md.data.books.filter(b%2C%20b.read))%20as=b) to `!b.read`.
+> **Try it.** Open `books.csv` in the tabs above the text and change *Kindred*'s `true` to `false`: it leaves the list, and the pages read go down. Then come back to `tour.comp.md` and change `b.read` [in the list's filter](#:~:text=in=(md.data.books.filter(b%2C%20b.read))%20as=b) to `!b.read`.
 
 ## 11. Inputs
 

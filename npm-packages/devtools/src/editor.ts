@@ -67,6 +67,8 @@ export class Editor {
   #configured: ConfiguredOrigins = [];
   readonly #load: typeof loadData;
   #inputs: Record<string, unknown> = {};
+  /** The document's other files as the reader edited them, by their path, over the request's until another opens. */
+  #fileEdits: Record<string, string> = {};
   /** What the reader set in each example's own inputs (spec §7.8), by the example's number, then by name. */
   #exampleInputs: Record<number, Record<string, unknown>> = {};
   /** When each render sent to the frame started, for its paint. */
@@ -143,6 +145,7 @@ export class Editor {
     this.#request = { ...request, origins: true, definitionExamples: true };
     this.#configured = request.allowedOrigins ?? [];
     this.#inputs = {};
+    this.#fileEdits = {};
     this.#exampleInputs = {};
     this.#text = request.files?.[request.path] ?? "";
     this.#caret = 0;
@@ -230,11 +233,26 @@ export class Editor {
     this.#reopen();
   }
 
-  /** The document as it is now, with the current text and the inputs' values: a request to process it from scratch. */
+  /**
+   * The document's file at `path` (one of its request's files besides its own text) now holds `text`, as the reader
+   * edited it: the document opens again with it, as with a data file changed on disk. The edit lasts until another
+   * document opens.
+   */
+  editFile(path: string, text: string): void {
+    this.#fileEdits = { ...this.#fileEdits, [path]: text };
+    this.#reopen();
+  }
+
+  /** The text of the document's file at `path` as it is now, the reader's edits in it; `undefined` for no such file. */
+  fileText(path: string): string | undefined {
+    return this.#fileEdits[path] ?? this.#request?.files?.[path];
+  }
+
+  /** The document as it is now, with the current text, files and inputs' values: a request to process it from scratch. */
   get document(): Request | undefined {
     const request = this.#request;
     if (!request) return undefined;
-    const files = { ...request.files, [request.path]: this.#text };
+    const files = { ...request.files, ...this.#fileEdits, [request.path]: this.#text };
     const exampleInputs = { ...request.exampleInputs, ...this.#exampleInputs };
     return { ...request, files, inputs: { ...request.inputs, ...this.#inputs }, ...(Object.keys(exampleInputs).length > 0 ? { exampleInputs } : {}) };
   }

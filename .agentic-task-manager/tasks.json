@@ -1340,7 +1340,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-06T04:53:47Z",
+      "updated_at": "2026-12-06T05:59:10Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1356,12 +1356,12 @@
         },
         {
           "sprint": "Packs 3: diagrams and code",
-          "from": "2026-11-20T10:26:03Z"
+          "from": "2026-11-20T10:26:03Z",
+          "to": "2026-12-06T05:59:10Z"
         }
       ],
       "with": "user",
       "number": 16,
-      "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T10:24:29Z",
       "started_by": "claude:b9a31f8c",
       "commit": "cb9abf06d8b296448f903be99b0d4979cf7dd224",
@@ -24027,7 +24027,7 @@
       "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf167b1a6981"
       ],
@@ -24035,7 +24035,7 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T05:22:53Z",
+      "updated_at": "2026-12-06T05:54:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 591,
@@ -24065,9 +24065,15 @@
           "kind": "review",
           "text": "CR-344: Controls on a box: the renderer",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:54:10Z",
+          "kind": "note",
+          "text": "Approved: in CR-344 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-12-06T05:02:56Z",
+      "started_at": "2026-12-06T05:54:18Z",
       "started_by": "claude:b9a31f8c",
       "commit": "2d55e4be9e403d70982b1125b2169bcca74a406b",
       "code_reviews": [
@@ -24076,8 +24082,13 @@
           "ref": "CR-344"
         }
       ],
-      "review_requested_at": "2026-12-06T05:22:53Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-06T05:22:53Z",
+          "to": "2026-12-06T05:54:10Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf183eddd91f",
@@ -24156,7 +24167,7 @@
       "description": "Settled with the maintainer (2026-12-06): **the playground's data files are editable**, as its document is. At [the playground](https://compmd.dev/playground/), `tour.comp.md` can be edited but `books.csv` is read only. Every file of an example (CSV, JSON, YAML, TOML, the documents it imports) gets the same editor as the document, and the page renders again as the reader edits one, as it does for the document. Nothing else: no spec change, no new input type, no change to the renderer or the jq pack. The jq demo works through this as every other example does.\n\n## Done when\n- Each of an example's files opens in the playground's editor, with its language's highlighting where the editor has one.\n- An edit to a data file renders the page again, with the processor's diagnostics for it as for the document. A file that doesn't parse shows its F026 (or F027) as any broken data file does.\n- Switching between files keeps each one's edits until the example is reset or changed.\n- Tests in Chrome and WebKit: editing `books.csv` changes what the tour shows.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d520d37f01"
       ],
@@ -24164,7 +24175,7 @@
         "website/playground/"
       ],
       "created_at": "2026-12-06T04:12:06Z",
-      "updated_at": "2026-12-06T05:11:47Z",
+      "updated_at": "2026-12-06T05:54:22Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24189,7 +24200,9 @@
           "text": "Declaring it: an input `type: json` (spec §8.7) whose default is an expression, `default: (md.data.rows)`, so its first value is any data the document has (frontmatter, a data file, remote data)? Or a new key on `md.data` entries, `editable: true`? → None of these: only the playground’s data files become editable, as its document is (the description now says so).; The text the reader edits: always JSON, or the source file’s own format (YAML or TOML for those files)? And text that doesn’t parse: keep the last good value and show the parse error under the text area? → Not needed.; The control: a text area in the page where the document puts `:: input[…]{bind=…}`, monospace, about 12 lines and resizable, styled by the host styles like the other inputs? Or a component of its own (`::: data-editor`)? → Not needed.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-06T05:54:22Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11306dba322c",
@@ -24274,7 +24287,7 @@
       "description": "Task 2 of [functions in expressions](docs/expression-functions.md): the extensions of decision 1 and `md.encodeUriComponent` in the evaluator and the checker, with their costs against the evaluation bound; the removed `md.` functions out, a call to one F024 with the CEL form as its fix; the repository's uses (guides, website, playground tour, spec examples) rewritten to the CEL forms.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c"
       ],
@@ -24285,9 +24298,9 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T05:02:08Z",
+      "updated_at": "2026-12-06T05:57:40Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "number": 596,
       "sprint_history": [
         {
@@ -24302,10 +24315,32 @@
           "kind": "note",
           "text": "Its conformance cases (the extensions’ edges, `pure/encode-uri-component`, the removed `md.` functions as F024) come with it, not with CMD-595: the spec’s function tables are checked against the processor (`functions::tests`), so the cases land where they pass. CI is green again once CMD-596 and CMD-597 are in.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:48:21Z",
+          "kind": "review",
+          "text": "CR-345: CEL extensions and md.encodeUriComponent in the processor",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:57:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-345 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-06T05:02:08Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5759279363d59ad1b0bba63694c030e6d96fb0dc",
+      "code_reviews": [
+        {
+          "id": "01a249e5-6b84-739c-aa5a-b6dd39f988b0",
+          "ref": "CR-345"
+        }
+      ],
+      "review_requested_at": "2026-12-06T05:48:21Z",
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T05:57:40Z"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11320fcbad4a",
@@ -24318,7 +24353,7 @@
       "description": "Task 3 of [functions in expressions](docs/expression-functions.md): the function fence (decision 4), checked when defined; imports and exports with namespaces and `as`, a document's own called bare, F023 for two imports of one namespace (decision 5); `@compmd/core`'s `md.` functions declared by signature fences; cycles of calls refused.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c"
       ],
@@ -24326,7 +24361,7 @@
         "crates/processor/src/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:53:28Z",
+      "updated_at": "2026-12-06T05:48:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 597,
@@ -24344,7 +24379,9 @@
           "text": "Its conformance cases (`definitions/function`, `resolve/function-import`, `validate/function-F024`, `validate/function-cycle` F039, an F013) and F039 in the guides’ chapter 26 come with it, not with CMD-595: the catalogue is checked against the processor, so they land where they pass.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-06T05:48:42Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113377863678",

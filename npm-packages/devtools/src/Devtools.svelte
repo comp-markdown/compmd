@@ -40,9 +40,11 @@
   let text = $state("");
   let shown: EditorState | undefined = $state.raw();
   let textarea: HTMLTextAreaElement | undefined = $state();
-  /** The supporting file shown in place of the text, read-only; `undefined` for the document. */
+  /** The supporting file shown in place of the text: to edit when it has a `path`, else read-only; `undefined` for the document. */
   let file: SupportingFile | undefined = $state.raw();
   let editor: Editor | undefined = $state.raw();
+  /** The shown file's text with the reader's edits, which the editor keeps until another document opens. */
+  const fileText = $derived(file && (file.path === undefined ? file.text : (editor?.fileText(file.path) ?? file.text)));
   let worker: Worker | undefined;
 
   /** What the sandbox's observer kept of the page, read again once a frame after it changes. */
@@ -249,14 +251,31 @@
       <div class="tabs files" role="tablist" aria-label="The document and the files it reads">
         <button type="button" role="tab" aria-selected={file === undefined} onclick={() => (file = undefined)}>{opened.request.path}</button>
         {#each opened.files as supporting (supporting.name)}
-          <button type="button" role="tab" aria-selected={file === supporting} title="Read-only: a file the document reads" onclick={() => (file = supporting)}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={file === supporting}
+            title={supporting.path === undefined ? "Read-only: a file the document reads" : "A file the document reads: edit it, and the page follows"}
+            onclick={() => (file = supporting)}
+          >
             {supporting.name}
           </button>
         {/each}
       </div>
     {/if}
     <div class="text-area">
-      {#if file}
+      {#if file?.path !== undefined}
+        {@const path = file.path}
+        {#key file}
+          <textarea
+            class="file"
+            value={fileText}
+            spellcheck="false"
+            aria-label="{file.name}'s text"
+            oninput={(event) => editor?.editFile(path, event.currentTarget.value)}
+          ></textarea>
+        {/key}
+      {:else if file}
         <pre class="file" aria-label="{file.name}, read-only">{file.text}</pre>
       {/if}
       <textarea

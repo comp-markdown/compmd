@@ -124,11 +124,14 @@ const CHARTS_PACK = "@preview/charts";
 /** The pack of hand-drawn diagrams, made with `@compmd/create-pack`: one built module, which the sandbox loads by URL. */
 const DIAGRAMS_PACK = "@preview/minimermaid";
 
-/** What `request`'s document reads besides itself: its folder's other files, its packs' files, its remote and host data. */
+/**
+ * What `request`'s document reads besides itself: its folder's other files, which the reader can edit, then its packs'
+ * files and its remote and host data, read-only.
+ */
 export function supportingFiles(request: Request): SupportingFile[] {
   const files = Object.entries(request.files ?? {})
     .filter(([path]) => path !== request.path)
-    .map(([name, text]) => ({ name, text }));
+    .map(([name, text]) => ({ name, text, path: name }));
   // A built module's text isn't given to the processor, which loads it by its place: an empty file says nothing.
   const packs = Object.entries(request.packs ?? {}).flatMap(([pack, releases]) =>
     releases.flatMap(({ version, files: packFiles }) =>

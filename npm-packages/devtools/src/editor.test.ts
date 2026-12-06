@@ -255,6 +255,26 @@ describe("Editor", () => {
     expect(worker.received[3]).toMatchObject({ type: "open", request: { inputs: { region: "eu", live: true } } });
   });
 
+  it("opens the document again with a file the reader edited, keeping the edit until another document opens", () => {
+    const { worker, editor } = setup();
+    editor.open(example);
+    worker.answer(processed(["whole"], { opened: true }));
+    editor.beforeInput({ start: 0, end: 0 });
+    editor.input("Oh Hello", 3);
+    worker.answer(processed(["typed"]));
+    editor.editFile("b.csv", "x\n1");
+    expect(worker.received.at(-1)).toEqual({ type: "open", request: { ...opened, files: { "a.comp.md": "Oh Hello", "b.csv": "x\n1" }, inputs: {} }, caret: 3 });
+    expect(editor.fileText("b.csv")).toBe("x\n1");
+    // The document's own text typed after keeps the edited file.
+    editor.beforeInput({ start: 8, end: 8 });
+    editor.input("Oh Hello!", 9);
+    editor.setInput("region", "eu");
+    expect(worker.received.at(-1)).toMatchObject({ request: { files: { "a.comp.md": "Oh Hello!", "b.csv": "x\n1" } } });
+    editor.open(example);
+    expect(editor.fileText("b.csv")).toBe("x");
+    expect(editor.fileText("missing.csv")).toBeUndefined();
+  });
+
   it("opens the document again with an example's input when the page sets one, the document's own inputs unchanged", () => {
     const { worker, frame, editor } = setup();
     editor.open(example);

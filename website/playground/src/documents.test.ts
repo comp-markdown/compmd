@@ -162,4 +162,13 @@ describe("EXAMPLES", () => {
     expect(complete.filter((name) => caseFiles.includes(name) || name.startsWith("registry/"))).toEqual([]);
     expect(byId("complete").files.find((file) => file.name.startsWith("host:"))?.text).toContain('"title"');
   });
+
+  it("give the folder's files their path, to edit, and the packs' files and the remote and host data none, read-only", () => {
+    const editable = (id: string) => byId(id).files.filter((file) => file.path !== undefined).map((file) => file.path);
+    expect(editable("tour")).toEqual(["books.csv"]);
+    expect(editable("dashboard")).toEqual(expect.arrayContaining(["sales.csv", "milestones.yaml"]));
+    expect(editable("diagrams")).toEqual([]);
+    expect(editable("complete")).toEqual(expect.arrayContaining(["board.jsx", "team.yaml"]));
+    expect(editable("complete").filter((path) => path?.startsWith("host:") || path?.startsWith("https:") || path?.includes("@"))).toEqual([]);
+  });
 });
