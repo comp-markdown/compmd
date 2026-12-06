@@ -10,6 +10,13 @@ export const HAS_CONTROLS = "compmd-has-controls";
 export const VIEW = "compmd-view";
 /** The inside: where the drawing is, scaled by the view's zoom. */
 export const INSIDE = "compmd-inside";
+/**
+ * The custom property on the inside that holds the view's scale while it isn't 1, which inherits down to the drawing.
+ * A frame in the inside cancels the inside's `zoom` with it and is scaled by a transform instead, so the frame's
+ * document is told nothing (docs/box-controls.md, decision 4): a browser zooms a frame's document with its element,
+ * and WebKit narrows its viewport too.
+ */
+export const VIEW_SCALE = "--compmd-view-scale";
 /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
 export const COMPONENT_INSIDE = "compmd-component-inside";
 export const TOOLBAR = "compmd-toolbar";
@@ -62,6 +69,6 @@ export const CONTROL_RULES = `
 @media print {
   .${TOOLBAR}, .${TOOLTIP}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
   .${VIEW} { overflow: visible !important; }
-  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; block-size: 100% !important; }
+  .${INSIDE} { zoom: 1 !important; ${VIEW_SCALE}: 1 !important; inline-size: auto !important; block-size: 100% !important; }
 }
 `;

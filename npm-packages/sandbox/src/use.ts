@@ -6,6 +6,7 @@ import { BUSY_MS, languageOf, sameType, typeStyleOf, type ExpandedInput, type Ex
 import { fontFilesOf, namesFonts } from "./box-fonts.ts";
 import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
+import { placeFrame } from "./frame-placement.ts";
 import { framedNode } from "./framed-node.ts";
 import { networkPolicy } from "./frame/narrow.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
@@ -84,9 +85,6 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   const document = target.ownerDocument;
   const iframe = sandboxedFrame(document, options.node.type === "code" ? (options.node.component?.name ?? "") : options.node.name);
   iframe.className = "compmd-frame";
-  // The frame is over the sizer, the box's inside, and adds nothing to its size (docs/sizing-components.md, *The
-  // mechanism*).
-  iframe.style.cssText = "position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;";
   const placed = sizerIn(target, options.node.type === "componentInline");
   const { sizer, natural } = placed;
   const drawn = options.fallback ? fallbackUntilDrawn(target, sizer, options.fallback) : () => undefined;
@@ -206,13 +204,11 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     child = end;
     connected();
   };
-  // The page's observer of the sizer is never paused, unlike the frame's own off screen, and a message always arrives,
-  // with the width, which a frame off screen may not have been given yet: so a box below the fold has its size before
-  // it is scrolled to.
-  const boxes = new ResizeObserver(([entry]) => {
-    if (entry) child?.box(entry.contentRect.width);
+  // A message always arrives with the sizer's width, which a frame off screen may not have been given yet: so a box
+  // below the fold has its size before it is scrolled to.
+  const placement = placeFrame(iframe, sizer, (width) => {
+    child?.box(width);
   });
-  boxes.observe(sizer);
   const loads = followLoads(iframe, options.url, {
     started: connect,
     other: () => {
@@ -270,7 +266,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     destroy: () => {
       loads.stop();
       drawn();
-      boxes.disconnect();
+      placement.stop();
       connected();
       child?.close();
       placed.remove();

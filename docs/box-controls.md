@@ -44,7 +44,11 @@ holds them.
    width, *Zoom in* and *Zoom out* by steps of 1.25, from fitting to 4 times the natural size. The box scrolls a view
    larger than it, so a reader pans it as they scroll anything: a trackpad, a wheel, a finger, the scroll bars, or the
    arrow keys once the box has focus. A framed drawing is scaled from outside its frame (a CSS transform on the frame),
-   so the frame is told nothing and the protocol doesn't change for zooming; vector drawings stay sharp.
+   so the frame is told nothing and the protocol doesn't change for zooming; vector drawings stay sharp. The view's
+   scale is on the inside as `--compmd-view-scale`: the frame cancels the inside's CSS `zoom` with it (a browser
+   zooms a frame's document with its element, and WebKit narrows its viewport) and is scaled by `transform` instead.
+   The frame takes its pixel size from the page's observer of its sizer, which never sees the size the inside has for
+   a moment while the controls measure it; on paper, where no observer runs, it falls back to the sizer's percentages.
    - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
      it. Off, the drawing is itself (its links, tooltips and inputs work) and the view pans by scrolling. On
      (`aria-pressed`), a transparent layer the host owns covers the drawing, the pointer is a grab hand, and dragging

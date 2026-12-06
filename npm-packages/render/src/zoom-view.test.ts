@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { VIEW_SCALE } from "./control-rules.ts";
 import { MAX_SCALE, naturalSizeOf, ZoomView } from "./zoom-view.ts";
 
 /** Gives `element` the layout sizes a browser would. */
@@ -34,16 +35,18 @@ describe("naturalSizeOf", () => {
     const tooDeep = deep.appendChild(document.createElement("div")).appendChild(document.createElement("div"));
     sized(tooDeep, { scrollWidth: 5000 });
     inside.style.zoom = "2";
+    inside.style.setProperty(VIEW_SCALE, "2");
     inside.style.inlineSize = "900px";
     inside.style.blockSize = "48px";
     const heights: string[] = [];
     inside.getBoundingClientRect = () => {
-      heights.push(inside.style.zoom + inside.style.blockSize);
+      heights.push(inside.style.zoom + inside.style.getPropertyValue(VIEW_SCALE) + inside.style.blockSize);
       return new DOMRect(0, 0, 400, 48);
     };
     expect(naturalSizeOf(inside)).toEqual({ width: 640, height: 90, layoutHeight: 48 });
     expect(heights).toEqual([""]);
     expect(inside.style.zoom).toBe("2");
+    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("2");
     expect(inside.style.inlineSize).toBe("900px");
     expect(inside.style.blockSize).toBe("48px");
   });
@@ -56,6 +59,16 @@ describe("ZoomView", () => {
     expect(zoom.scale).toBe(1);
     expect(inside.style.zoom).toBe("");
     expect(inside.style.inlineSize).toBe("800px");
+  });
+
+  it("gives the inside its scale as a custom property, for a frame in it, while it isn't 1", () => {
+    const { inside, zoom } = setup();
+    zoom.start("natural");
+    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("");
+    zoom.zoomIn();
+    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("1.25");
+    zoom.zoomOut();
+    expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("");
   });
 
   it("starts fitting the box's width, and keeps fitting as the box resizes", () => {

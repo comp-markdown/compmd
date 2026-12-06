@@ -124,6 +124,72 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
   }, 60_000);
 
+  // The box's controls on a framed diagram (docs/box-controls.md, decisions 4 and 5): the frame is scaled from outside,
+  // its document told nothing, scrolling over it pans the box's view, the hand tool's layer lies over it, and expanding
+  // the box doesn't load it again. A page of its own, since the test zooms and scrolls.
+  it("zooms a diagram wider than its column, pans it by scrolling and by the hand tool, and expands it, its frame told nothing", async () => {
+    const { page } = await open("light");
+    const label = LABELS[5] ?? "";
+    const frame = await frameWith(page, drawing(label));
+    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
+    const button = (name: string) => box.getByRole("button", { name, exact: true });
+    const view = box.locator(".compmd-view");
+    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
+    const scrollLeft = () => view.evaluate((element) => element.scrollLeft);
+    // What the frame's window is, and a mark on its document, which a document loaded again wouldn't have.
+    await frame.evaluate(() => {
+      const marked = globalThis as unknown as { resizes: number; marked: boolean };
+      marked.resizes = 0;
+      marked.marked = true;
+      addEventListener("resize", () => (marked.resizes += 1));
+    });
+    const frameWindow = () =>
+      frame.evaluate(() => {
+        const { resizes, marked } = globalThis as unknown as { resizes: number; marked: boolean };
+        return { width: innerWidth, ratio: devicePixelRatio, resizes, marked };
+      });
+    const before = await frameWindow();
+    const natural = await shownWidth();
+
+    await box.hover();
+    await button(`Zoom in on ${label}`).click();
+    await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
+    expect(await frameWindow()).toEqual(before);
+
+    // A wheel over the frame scrolls the box's view, which the frame's document chains to.
+    await view.evaluate((element) => (element.scrollLeft = 0));
+    const at = (await frameElement.boundingBox()) as { x: number; y: number; height: number };
+    const middle = { x: at.x + 100, y: at.y + at.height / 2 };
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.wheel(200, 0);
+    await expect.poll(scrollLeft).toBeGreaterThan(0);
+
+    // The hand tool's layer is over the frame, and dragging it pans the view.
+    await button(`Pan ${label} by dragging`).click();
+    const left = await scrollLeft();
+    const shown = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
+    const start = { x: shown.x + shown.width / 2, y: shown.y + shown.height / 2 };
+    // The page may be in a shadow root, which a point in the document finds only the host of.
+    expect(await view.evaluate((element, { x, y }) => (element.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y)?.className, start)).toBe("compmd-hand");
+    await page.mouse.move(start.x + 150, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, start.y, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(scrollLeft).toBeCloseTo(left + 150, 0);
+
+    // Expanded over the window, the diagram fits it, in the same document.
+    await button(`Expand ${label}`).click();
+    await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
+    await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
+    // Escape turns the hand tool off, then closes the box.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);
+    expect(await frameWindow()).toMatchObject({ width: before.width, ratio: before.ratio, marked: true });
+    await page.close();
+  }, 60_000);
+
   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
     const { page } = await lightPage();
     const label = "Draft, then review, then published, in a short box";

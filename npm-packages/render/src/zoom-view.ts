@@ -1,8 +1,10 @@
 // The view of a box with controls (docs/box-controls.md, decision 4): the inside, scaled by CSS `zoom`, in the view,
 // which scrolls it. The drawing keeps its natural size: the inside is as wide as the drawing, or as the view where the
 // drawing is narrower, so at 1 a drawing wider than the box scrolls, and below 1 it is laid out at its size and shown
-// smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height.
+// smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height. The
+// scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
 import type { ZoomStart } from "./control-params.ts";
+import { VIEW_SCALE } from "./control-rules.ts";
 
 /** The largest scale, 4 times the natural size. */
 export const MAX_SCALE = 4;
@@ -49,7 +51,9 @@ function measuredIn(inside: Element): Element[] {
  */
 export function naturalSizeOf(inside: HTMLElement): NaturalSize {
   const { zoom, inlineSize, blockSize } = inside.style;
+  const scale = inside.style.getPropertyValue(VIEW_SCALE);
   inside.style.zoom = "";
+  inside.style.removeProperty(VIEW_SCALE);
   inside.style.inlineSize = "";
   inside.style.blockSize = "";
   const elements = measuredIn(inside);
@@ -59,6 +63,7 @@ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
     layoutHeight: inside.getBoundingClientRect().height,
   };
   inside.style.zoom = zoom;
+  if (scale !== "") inside.style.setProperty(VIEW_SCALE, scale);
   inside.style.inlineSize = inlineSize;
   inside.style.blockSize = blockSize;
   return size;
@@ -200,6 +205,8 @@ export class ZoomView {
     const { width, layoutHeight } = this.#natural;
     const across = this.#view.clientWidth;
     this.#inside.style.zoom = this.#scale === 1 ? "" : String(this.#scale);
+    if (this.#scale === 1) this.#inside.style.removeProperty(VIEW_SCALE);
+    else this.#inside.style.setProperty(VIEW_SCALE, String(this.#scale));
     const sized = width > 0 && (this.#scale !== 1 || width > across);
     // `zoom` scales the inside's own width too: at a scale above 1 it is the view's width over the scale, so the
     // drawing doesn't scroll in the window where it fits.
