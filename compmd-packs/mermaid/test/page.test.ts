@@ -120,6 +120,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
   }, 60_000);
 
+  it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
+    const { page } = await lightPage();
+    const label = "Draft, then review, then published, in a short box";
+    const frame = await frameWith(page, drawing(label));
+    const rem = await frame.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
+      const scroller = svg.parentElement as HTMLElement;
+      const drawn = (svg.querySelector("g") as SVGGElement).getBoundingClientRect();
+      return { minWidth: (svg as SVGSVGElement).style.minWidth, drawnHeight: drawn.height, boxHeight: scroller.clientHeight, scrolls: scroller.scrollWidth > scroller.clientWidth };
+    });
+    expect(sizes.minWidth).toBe("");
+    expect(Math.abs(sizes.boxHeight - 3 * rem)).toBeLessThanOrEqual(1);
+    expect(sizes.drawnHeight).toBeLessThanOrEqual(sizes.boxHeight + 1);
+    expect(sizes.scrolls).toBe(false);
+  }, 60_000);
+
   // That each frame is its content's height is `@compmd/sandbox`'s test, and create-pack's for the test page.
   it("shows the code of a diagram Mermaid can't read, and reports what Mermaid found as W118", async () => {
     const { page } = await lightPage();

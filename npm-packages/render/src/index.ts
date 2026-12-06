@@ -5,7 +5,7 @@ export { createRegion, type Region, type RegionContext, type RegionOptions, type
 export { mountComponent, type ComponentHandle, type ComponentOptions, type ComponentUpdate } from "./component.ts";
 export { nodesMountOf, rendersSlots, type NodesContext, type NodesMount, type MountedNodes } from "./nodes.ts";
 export { BOX_PARAMS, styleRootOf, Stylesheet, type StyleRoot } from "./styles.ts";
-export { isRtl } from "./fit.ts";
+export { fitOf, isRtl } from "./fit.ts";
 export { sameType, typeStyleOf } from "./type-style.ts";
 export { DEFAULT_LANG, languageOf } from "./box-language.ts";
 export { schemeOf } from "./scheme.ts";

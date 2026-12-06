@@ -104,7 +104,7 @@ graph LR
 
 # A size
 
-Fitted in a box 6rem tall, and at the start of a box. A diagram wider than its column, in a box the author didn't size, keeps its size, and the box scrolls it, so its text stays readable.
+Fitted in a box 3rem tall, smaller than it, and at the start of a box. A diagram wider than its column, in a box the author didn't size, keeps its size, and the box scrolls it, so its text stays readable.
 
 ````compmd {render=both}
 ---
@@ -114,7 +114,7 @@ md:
       names: [mermaid]
 ---
 
-```mermaid {height=6rem alt="Draft, then review, then published, in a short box"}
+```mermaid {height=3rem alt="Draft, then review, then published, in a short box"}
 graph LR
   Draft --> Review --> Published
 ```
