@@ -3,7 +3,7 @@
 // Tools' Packs read it in the reader's browser.
 
 import { categoryHeading, compareCategories, isCategory } from "./category.ts";
-import type { EntryFunction, FunctionSummary } from "./pack-functions.ts";
+import { namespaceOf, type EntryFunction, type FunctionSummary } from "./pack-functions.ts";
 
 /** CompMD's pack index, its root (the registry companion, section 6.1). */
 export const PACK_INDEX = "https://index.compmd.dev/v1/";
@@ -108,9 +108,14 @@ export interface Entry {
   previews?: Record<string, string>;
 }
 
-/** A component as the list of components shows it: a card of its own, whatever pack gives it (decided in CR-284). */
+/**
+ * A component as the list of components shows it: a card of its own, whatever pack gives it (decided in CR-284). A
+ * pack's functions have one card together, named by their namespace (docs/expression-functions.md, decision 7).
+ */
 export interface ComponentCard {
   name: string;
+  /** On the card of a pack's functions alone: their names, which a search finds it by. */
+  functions?: string[];
   /** The first line of its signature's `doc`. */
   summary?: string;
   /** The pack that gives it, and the version shown. */
@@ -139,7 +144,11 @@ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
 export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
   const packKeywords = (entry.keywords ?? []).filter((keyword) => !EVERY_PACK.has(keyword));
-  return entry.components
+  const functions = functionsCard(
+    { name: entry.name, version: entry.version, category: entry.category, summary: entry.description, picture: entry.preview === undefined ? undefined : under(entry.preview), keywords: packKeywords, downloads },
+    (entry.functions ?? []).map(({ name }) => name),
+  );
+  const components = entry.components
     .filter((component) => listingOf(component).parent === undefined)
     .map((component) => {
       const listing = listingOf(component);
@@ -157,16 +166,50 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
         ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
       };
     });
+  return [...components, ...functions];
+}
+
+/** What a card of a pack's functions shows of its pack. */
+interface FunctionsPack {
+  name: string;
+  version: string;
+  category: string | undefined;
+  summary: string | undefined;
+  /** A path under the index's root. */
+  picture: string | undefined;
+  keywords: string[];
+  downloads: Downloads | undefined;
+}
+
+/** The card of a pack's `functions`, named by their namespace, in its pack's group, with its picture; none for none. */
+function functionsCard(pack: FunctionsPack, functions: readonly string[]): ComponentCard[] {
+  if (functions.length === 0) return [];
+  return [
+    {
+      name: namespaceOf(pack.name),
+      functions: [...functions],
+      ...(pack.summary ? { summary: pack.summary } : {}),
+      pack: pack.name,
+      version: pack.version,
+      group: isCategory(pack.category) ? pack.category : "other",
+      ...(pack.picture === undefined ? {} : { picture: pack.picture }),
+      parts: [],
+      keywords: pack.keywords,
+      ...(pack.downloads === undefined ? {} : { weeklyDownloads: pack.downloads.week }),
+    },
+  ];
 }
 
 /**
  * The cards of `listed`'s components, from its `componentSummaries` in `packs.json`, with no entry read: each its own
- * picture, else the pack's; its own category, else the pack's. None when the list has no summaries.
+ * picture, else the pack's; its own category, else the pack's. Then the card of its functions, from its `functions`.
+ * None when the list has no summaries.
  */
 export function cardsOfListed(listed: ListedPack): ComponentCard[] {
   const version = listed.versions[0];
-  if (version === undefined) return [];
-  return (listed.componentSummaries ?? []).map((component) => {
+  if (version === undefined || listed.componentSummaries === undefined) return [];
+  const functions = functionsCard({ name: listed.name, version, category: listed.category, summary: listed.summary, picture: listed.preview, keywords: [], downloads: listed.downloads }, listed.functions ?? []);
+  const components = listed.componentSummaries.map((component) => {
     const picture = component.preview ?? listed.preview;
     return {
       name: component.name,
@@ -180,6 +223,7 @@ export function cardsOfListed(listed: ListedPack): ComponentCard[] {
       ...(listed.downloads === undefined ? {} : { weeklyDownloads: listed.downloads.week }),
     };
   });
+  return [...components, ...functions];
 }
 
 /** A group's cards, as a list shows them. */
@@ -190,7 +234,7 @@ export interface CardSection {
 
 /**
  * The cards a filter keeps, by group in the list's order, each group's by name, a group with none left out. A card is
- * kept when each of `filter`'s words is in its name, summary, pack, group, parts or keywords, ignoring case.
+ * kept when each of `filter`'s words is in its name, summary, pack, group, parts, functions or keywords, ignoring case.
  */
 export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
   const kept = filterCards(cards, filter);
@@ -211,11 +255,11 @@ export function sortCards(cards: readonly ComponentCard[], filter: string, order
   return kept.sort((a, b) => (b.weeklyDownloads ?? -1) - (a.weeklyDownloads ?? -1) || byName(a, b));
 }
 
-/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts or keywords, ignoring case. */
+/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts, functions or keywords, ignoring case. */
 function filterCards(cards: readonly ComponentCard[], filter: string): ComponentCard[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter((card) => {
-    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.keywords].join(" ").toLowerCase();
+    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...(card.functions ?? []), ...card.keywords].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }

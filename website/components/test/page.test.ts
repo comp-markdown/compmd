@@ -207,9 +207,9 @@ afterAll(async () => {
 describe("the page's look", () => {
   it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
-    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(6);
+    expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(7);
     await page.close();
   });
 });
@@ -217,10 +217,10 @@ describe("the page's look", () => {
 describe("the list of components", () => {
   it("is a card per component, by its category, else its pack's, the known ones first, and filters them", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams", "Margin notes"]);
     expect(await page.locator("#group-layout + ul .card strong").allTextContents()).toEqual(["box", "tabs"]);
-    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note"]);
+    expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note", "textTools"]);
     expect(await page.locator("#group-margin-notes + ul .card strong").allTextContents()).toEqual(["aside"]);
     const card = page.locator(".card", { hasText: NAME });
     expect(await card.locator("a").getAttribute("href")).toBe(`?pack=${NAME}#component-mermaid`);
@@ -237,27 +237,38 @@ describe("the list of components", () => {
 
   it("shows each card's pack's weekly downloads, and sorts by them or by name in one list", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: NAME }).textContent()).toContain("1,250 downloads a week");
     await page.getByLabel("Sort").selectOption("downloads");
     await expect.poll(() => page.locator("article h2").count()).toBe(0);
-    expect(await page.locator(".card strong").allTextContents()).toEqual(["mermaid", "aside", "note", "box", "if", "tabs"]);
+    expect(await page.locator(".card strong").allTextContents()).toEqual(["mermaid", "aside", "note", "box", "if", "tabs", "textTools"]);
     await page.getByLabel("Sort").selectOption("name");
-    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["aside", "box", "if", "mermaid", "note", "tabs"]);
+    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["aside", "box", "if", "mermaid", "note", "tabs", "textTools"]);
     await page.close();
   });
 
   it("names on a card the components meaningful only inside it, which have none of their own", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: "Panels a reader switches between." }).textContent()).toContain("With tab.");
     expect(await page.locator(".card", { hasText: "One panel." }).count()).toBe(0);
     await page.close();
   });
 
+  it("gives a pack's functions one card, named by their namespace, found by a function's name, opening the page's functions", async () => {
+    const page = await opened("");
+    const card = page.locator(".card", { hasText: "@kit/text-tools" });
+    await expect.poll(() => card.count(), { timeout: 10_000 }).toBe(1);
+    expect(await card.textContent()).toContain("Functions: slug.");
+    expect(await card.locator("a").getAttribute("href")).toBe("?pack=@kit/text-tools#functions");
+    await page.locator("input[type=search]").fill("slug");
+    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["textTools"]);
+    await page.close();
+  });
+
   it("shows a component's own picture, else its pack's, else its name", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: "A box around anything." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/previews/box.png`);
     expect(await page.locator(".card", { hasText: "A part shown when true." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
     expect(await page.locator(".card", { hasText: "A note in the margin." }).locator(".no-picture").textContent()).toBe("note");
@@ -266,14 +277,14 @@ describe("the list of components", () => {
 
   it("reads a pack's cards from packs.json alone when it summarises its components, with no entry read", async () => {
     const page = await opened("", { missing: ["packs/@compmd/core/0.15.0.json", `packs/${NAME}/${version}.json`] });
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(6);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator("[role=status]").count()).toBe(0);
     await page.close();
   });
 
   it("leaves out the components of a pack whose entry can't be read, and says which", async () => {
     const page = await opened("", { missing: ["packs/@kit/notes/1.0.0.json"] });
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(4);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
     expect(await page.locator("[role=status]").textContent()).toContain("@kit/notes");
     await page.close();
   });

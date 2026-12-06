@@ -2,7 +2,7 @@
      index's `packs.json` alone, its component summaries (the companion, section 6.3; a pack listed before them, its
      newest entry), a card per component it gives, grouped by the component's own
      category, else its pack's (Layout, Logic, Data, …); a component meaningful only inside another is named on that
-     one's card. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
+     one's card, and a pack's functions have one card, named by their namespace. Each card the component's picture (its own, else its pack's), name, summary, pack and the pack's weekly
      npm downloads, with a filter over names, words and keywords, and a sort: by category, most downloaded or by name,
      the last two in one list. The list draws no demo. Its look is the site's: the guides' shelf (`spec.css`),
      with no styles of its own. -->
@@ -83,8 +83,9 @@
           {:else}
             <span class="no-picture" aria-hidden="true">{card.name}</span>
           {/if}
-          <strong><a href="?pack={card.pack}#component-{card.name}">{card.name}</a></strong>
+          <strong><a href="?pack={card.pack}#{card.functions ? 'functions' : `component-${card.name}`}">{card.name}</a></strong>
           {#if card.summary}<br />{card.summary}{/if}
+          {#if card.functions}<br />Functions: {#each card.functions as name, at (name)}{at > 0 ? ", " : ""}<code>{name}</code>{/each}.{/if}
           {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
           <br /><small>{card.pack}{#if card.weeklyDownloads !== undefined} · {numberFormat.format(card.weeklyDownloads)} downloads a week{/if}</small>
         </li>

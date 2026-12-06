@@ -24683,7 +24683,7 @@
       "description": "Task 5 of [functions in expressions](docs/expression-functions.md): the Author's Guide's chapter on values and expressions and the syntax at a glance (the CEL forms, defining and importing functions), the Developer's Guide's list of functions read from core's fences; the editors' grammars for the function fence.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24693,7 +24693,7 @@
         "grammars/compmd-grammars/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T19:11:49Z",
+      "updated_at": "2026-12-06T19:43:30Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 599,
@@ -24730,6 +24730,18 @@
           "kind": "note",
           "text": "Round 2 (9fc9680): the example’s `garden-functions.comp.md` moved to `functions/parts/`. Two documents in one example folder gave the playground two menu entries of one id, and its page stopped (`each_key_duplicate`), so the books’ PDF step timed out. The playground’s documents test lists the new example; the PDF step now names an example that doesn’t render. `cargo make site` passes.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T19:43:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-354 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T19:43:30Z",
+          "kind": "outcome",
+          "text": "The guides and the grammars for functions in expressions, approved in CR-354. The editor packages follow a grammar release: CMD-603.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T19:01:01Z",
@@ -24741,7 +24753,15 @@
         }
       ],
       "review_requested_at": "2026-12-06T19:01:01Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-06T19:01:01Z",
+          "to": "2026-12-06T19:43:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T19:43:30Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113572c38517",
@@ -24754,7 +24774,7 @@
       "description": "Task 6 of [functions in expressions](docs/expression-functions.md), decision 7: the index builder writes a pack's functions into its entry and `packs.json` (`functions`, `functionSummaries`); the website's cards and pack pages show a *Functions* section, and its search finds a pack by a function's name.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24765,7 +24785,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T19:08:23Z",
+      "updated_at": "2026-12-06T19:45:51Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 600,
@@ -24776,8 +24796,6 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "started_at": "2026-12-06T19:01:04Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "bef0cfe4d30f9fced59954fc34a14ce6e7b66ec7",
       "notes": [
         {
@@ -24785,14 +24803,30 @@
           "kind": "note",
           "text": "Done (bef0cfe): the parse tree’s `FunctionDefinition` types; the registry’s `Entry.functions`, `functions`/`functionSummaries` in `packs.json`, `namespaceOf`, `writtenCall`, `importYaml` with functions, the pack filter by function names; the pack page’s *Its functions* section, with tests.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T19:45:47Z",
+          "kind": "answer",
+          "text": "The list shows a card per component (CR-284), so a pack of only functions has no card: the list can’t show it, nor find it by a function’s name. Which? (a) one card per pack’s functions, named by its namespace (`textTools`), its functions named on it as a card names its parts, linking to the page’s *Its functions*; (b) a card per function; (c) (a), and the function names in the search words of the pack’s component cards too. I’d take (a). → (a): one card per pack’s functions, named by its namespace, its functions named on it, linking to the page’s *Its functions*.; The builder’s part needs a processor that parses function fences, which came after 0.16.1, so its tests can’t run on the published one. Release 0.17 first and do the builder then, as a follow-up task like CMD-603 for the grammars? → Release 0.17 first; the builder’s part comes after it.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "The list shows a card per component (CR-284), so a pack of only functions has no card: the list can’t show it, nor find it by a function’s name. Which? (a) one card per pack’s functions, named by its namespace (`textTools`), its functions named on it as a card names its parts, linking to the page’s *Its functions*; (b) a card per function; (c) (a), and the function names in the search words of the pack’s component cards too. I’d take (a).",
-        "The builder’s part needs a processor that parses function fences, which came after 0.16.1, so its tests can’t run on the published one. Release 0.17 first and do the builder then, as a follow-up task like CMD-603 for the grammars?"
+      "blocks": [
+        {
+          "from": "2026-12-06T19:08:23Z",
+          "to": "2026-12-06T19:45:47Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-06T19:08:23Z"
+      "attempts": [
+        {
+          "from": "2026-12-06T19:01:04Z",
+          "to": "2026-12-06T19:08:23Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T19:45:51Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
@@ -24879,7 +24913,7 @@
       "description": "Decision 9 of [controls on a box](docs/box-controls.md) says a drawing prints whole, fitted to the page's column, however a reader last zoomed it. A drawing in a sandbox frame (a Mermaid diagram wider than its column) doesn't: on paper the frame is the column's width and the diagram is clipped inside it, as it was before CMD-592.\n\n## Change\n- On paper, a framed drawing wider than its box is scaled down to the box's width (from outside the frame, as zooming is: the frame is told nothing), and the box takes the scaled height.\n- No observer runs while the browser lays out for print: the scale must come from CSS or be set before printing (`beforeprint`), and undone after.\n\n## Tests\nIn Chrome and WebKit, with `emulateMedia('print')`: the Mermaid pack's wide diagram shows whole inside the column, zoomed or not before printing, and the screen's zoom comes back after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf183eddd91f"
       ],
@@ -24888,7 +24922,7 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-06T08:07:41Z",
-      "updated_at": "2026-12-06T19:08:25Z",
+      "updated_at": "2026-12-06T19:44:10Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24900,7 +24934,44 @@
       "sprint": "Packs 3: diagrams and code",
       "number": 602,
       "started_at": "2026-12-06T19:08:25Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "cfedfe1b775a07459deebc31b5133d64c27f7924",
+      "code_reviews": [
+        {
+          "id": "01a24cca-c516-759c-a763-dc041aa9fff5",
+          "ref": "CR-355"
+        }
+      ],
+      "review_requested_at": "2026-12-06T19:18:06Z",
+      "notes": [
+        {
+          "at": "2026-12-06T19:18:06Z",
+          "kind": "review",
+          "text": "CR-355: A wide framed drawing fitted to the column on paper",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T19:44:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-355 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T19:44:10Z",
+          "kind": "outcome",
+          "text": "On paper a framed drawing wider than its box prints whole, fitted to its width by CSS alone; approved in CR-355.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T19:18:06Z",
+          "to": "2026-12-06T19:44:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T19:44:10Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24cba-b44b-7177-b34c-e4d5de624fcf",
@@ -24913,7 +24984,7 @@
       "description": "CMD-599 taught compmd-grammars the function fence (spec §7.9): a `function_definition` with a `function_body` the injection table marks as CEL, and a `function-name` token. The editor packages pin a grammar release (v0.4.1) that has no such node, so their copies of the queries can't name it yet.\n\n## Change\n\n1. Release compmd-grammars with the change (tree-sitter-compmd, @compmd/textmate, @compmd/lezer), with the maintainer's go.\n2. Move the pins: Zed's `extension.toml`, Helix's `languages.toml`, Neovim's `upstream/parsers.lua`, and the Emacs recipes.\n3. Zed's `languages/compmd/injections.scm` and `highlights.scm`: the function body as CEL, the function's name as a function.\n4. `compmd-ts-mode.el`: the function's name in the `definition` feature, and the body's range as CEL.\n5. VS Code takes the TextMate grammar from the submodule: check that a function fence is coloured.\n\n## Tests\n\n`cargo make zed-check`, `cargo make neovim-check`, the Emacs and Helix checks, each with a function fence in its sample.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-113431e83f17"
       ],
@@ -24926,7 +24997,7 @@
         "editors/emacs/compmd-ts-mode.el"
       ],
       "created_at": "2026-12-06T19:00:33Z",
-      "updated_at": "2026-12-06T19:00:33Z",
+      "updated_at": "2026-12-06T19:43:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24936,7 +25007,14 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 603
+      "number": 603,
+      "started_at": "2026-12-06T19:43:35Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "Its first step is a grammar release: pushing compmd-grammars (8b4e62d, the function fence) and tagging it. May I push and release it as v0.5.0, then move the editors’ pins?"
+      ],
+      "blocked_at": "2026-12-06T19:43:35Z"
     }
   ]
 }
