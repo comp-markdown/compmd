@@ -78,6 +78,27 @@ function indexFiles(): Record<string, Buffer | string> {
     preview: "preview.png",
     previews: { box: "previews/box.png" },
   };
+  // A pack of functions alone.
+  const text = {
+    format: 1,
+    name: "@kit/text-tools",
+    version: "1.0.0",
+    category: "text",
+    components: [],
+    functions: [
+      {
+        name: "slug",
+        signature: {
+          params: [
+            { name: "title", type: "string", optional: false, default: null, doc: "The **title** to make a slug of." },
+            { name: "parts", type: { list: "string" }, optional: true, default: null, doc: null },
+          ],
+          returns: "string",
+          doc: "A title as an address's last part.\n\nLower case, words joined by `-`.",
+        },
+      },
+    ],
+  };
   const picture = readFileSync(join(MERMAID, "preview.png"));
   // Core's and Mermaid's cards come from their component summaries; @kit/notes is listed as before them, so its come
   // from its entry.
@@ -102,12 +123,14 @@ function indexFiles(): Record<string, Buffer | string> {
           downloads: { week: 1250, month: 5000 },
         },
         { name: "@kit/notes", category: "text", summary: "Notes in the margin.", components: ["note", "aside"], versions: ["1.0.0"], downloads: { week: 30, month: 90 } },
+        { name: "@kit/text-tools", category: "text", components: [], componentSummaries: [], functions: ["slug"], functionSummaries: [{ name: "slug", summary: "A title as an address's last part." }], versions: ["1.0.0"] },
       ],
     }),
     [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
     [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
     [`packs/${NAME}/${version}/preview.png`]: picture,
     "packs/@kit/notes/1.0.0.json": JSON.stringify(notes),
+    "packs/@kit/text-tools/1.0.0.json": JSON.stringify(text),
     "packs/@compmd/core/0.15.0.json": JSON.stringify(core),
     "packs/@compmd/core/0.15.0/preview.png": picture,
     "packs/@compmd/core/0.15.0/previews/box.png": picture,
@@ -285,7 +308,22 @@ describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
     expect(await page.locator(".readme h1").textContent()).toBe("The Mermaid pack");
     expect(await page.getByRole("link", { name: "Try it in the playground" }).getAttribute("href")).toBe(`../playground/?pack=${NAME}&version=${version}`);
     const frame = await frameWith(page, '[role="img"][aria-label="Draft, then review, then published"] svg');
-    expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(scheme);    await page.close();
+    expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(scheme);
+    expect(await page.locator("#functions").count()).toBe(0);
+    await page.close();
+  });
+});
+
+describe("a pack of functions' page", () => {
+  it("shows each function as it is called, with its doc and its params', and imports the functions alone", async () => {
+    const page = await opened("?pack=@kit/text-tools");
+    await expect.poll(() => page.locator("#functions").textContent(), { timeout: 10_000 }).toBe("Its functions");
+    expect(await page.locator(".function h3").textContent()).toBe("textTools.slug(title: string, parts: list<string>?) → string");
+    expect(await page.locator(".function .doc p").allTextContents()).toEqual(["A title as an address's last part.", "Lower case, words joined by -."]);
+    expect(await page.locator(".function table").textContent()).toContain("The title to make a slug of.");
+    expect(await page.locator("pre.import").textContent()).toBe('md:\n  import:\n    - from: "@kit/text-tools@1"\n      functions: [slug]');
+    expect(await page.getByRole("heading", { name: "Its components" }).count()).toBe(0);
+    await page.close();
   });
 });
 

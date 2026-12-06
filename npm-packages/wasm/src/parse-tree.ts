@@ -112,6 +112,31 @@ export interface SignatureFence {
   position?: Position;
 }
 
+/** A function's param or result type: a signature's type, `int`, `timestamp`, `duration`, a list or a map (spec §7.9). */
+export type FunctionType = DeclaredType | { list: FunctionType } | { map: FunctionType };
+
+/** A function's declared param: a signature's declaration whose type may be one of CEL's. */
+export interface FunctionDeclaration extends Omit<Declaration, "type"> {
+  type: FunctionType;
+}
+
+/** A function fence's header: its params, what it returns, and what it does, Markdown. */
+export interface FunctionHeader {
+  params: FunctionDeclaration[];
+  /** `null` when the header names none: it returns `dyn`. */
+  returns: FunctionType | null;
+  doc: string | null;
+}
+
+/** A function fence (spec §7.9); a function signature's `body` is `null`. */
+export interface FunctionDefinition {
+  type: "functionDefinition";
+  name: string;
+  signature: FunctionHeader;
+  body: string | null;
+  position?: Position;
+}
+
 /** The frontmatter, YAML (`---`) or TOML (`+++`): its text, and what it says, as JSON, when CompMD processing applies. */
 export interface Yaml {
   type: "yaml" | "toml";
@@ -139,6 +164,7 @@ export type ParseNode =
   | ParseLeaf
   | Definition
   | SignatureFence
+  | FunctionDefinition
   | Interpolation
   | Yaml
   | MdastParseNode;

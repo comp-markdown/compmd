@@ -3,6 +3,7 @@
 // Tools' Packs read it in the reader's browser.
 
 import { categoryHeading, compareCategories, isCategory } from "./category.ts";
+import type { EntryFunction, FunctionSummary } from "./pack-functions.ts";
 
 /** CompMD's pack index, its root (the registry companion, section 6.1). */
 export const PACK_INDEX = "https://index.compmd.dev/v1/";
@@ -19,6 +20,10 @@ export interface ListedPack {
   components: string[];
   /** Its newest version's components as a list of components shows them; absent in a `packs.json` written before it. */
   componentSummaries?: ComponentSummary[];
+  /** Its newest version's function names; absent when it exports none. */
+  functions?: string[];
+  /** Its newest version's functions as a list shows them; absent when it exports none. */
+  functionSummaries?: FunctionSummary[];
   /** Its newest version's picture, a path under the root. */
   preview?: string;
   /** Its versions, newest first. */
@@ -94,6 +99,8 @@ export interface Entry {
   keywords?: string[];
   category?: string;
   components: EntryComponent[];
+  /** The functions its document exports (spec §7.9); absent when it exports none. */
+  functions?: EntryFunction[];
   readme?: string;
   demo?: { path: string; files: string[] };
   preview?: string;
@@ -277,14 +284,16 @@ export function importOf(name: string, version: string): string {
 }
 
 /**
- * The frontmatter's `md` key that imports `components` of `name` at `version`, for a writer to copy.
+ * The frontmatter's `md` key that imports `components` and `functions` of `name` at `version`, for a writer to copy;
+ * each key only when it takes something, as an import needs one of them (spec §6.1).
  *
  * @example
  * importYaml("@comp-markdown/chart", "1.2.0", ["chart"]);
  * // 'md:\n  import:\n    - from: "@comp-markdown/chart@1"\n      names: [chart]'
  */
-export function importYaml(name: string, version: string, components: readonly string[]): string {
-  return `md:\n  import:\n    - from: "${importOf(name, version)}"\n      names: [${components.join(", ")}]`;
+export function importYaml(name: string, version: string, components: readonly string[], functions: readonly string[] = []): string {
+  const taken = [components.length > 0 ? `\n      names: [${components.join(", ")}]` : "", functions.length > 0 ? `\n      functions: [${functions.join(", ")}]` : ""];
+  return `md:\n  import:\n    - from: "${importOf(name, version)}"${taken.join("")}`;
 }
 
 /** The category a list shows `listed` under: its own, or `other` for a value that isn't a category or none (the companion). */
@@ -298,13 +307,13 @@ export interface ListedGroup {
 
 /**
  * The packs a filter keeps, by category, the known ones in their order, then any other by name, then `other`; a
- * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components or
- * category, ignoring case.
+ * category with none left out. A pack is kept when each of `filter`'s words is in its name, summary, components,
+ * functions or category, ignoring case.
  */
 export function groupListed(packs: readonly ListedPack[], filter: string): ListedGroup[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const kept = packs.filter((pack) => {
-    const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components].join(" ").toLowerCase();
+    const text = [pack.name, pack.summary ?? "", listedCategory(pack), categoryHeading(listedCategory(pack)), ...pack.components, ...(pack.functions ?? [])].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
   const categories = [...new Set(kept.map(listedCategory))].sort(compareCategories);

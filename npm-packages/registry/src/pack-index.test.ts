@@ -59,6 +59,8 @@ describe("a pack index", () => {
     expect(importOf("@acme/chart", "1.2.0")).toBe("@acme/chart@1");
     expect(importOf("@acme/odd", "0.3.1")).toBe("@acme/odd@0.3");
     expect(importYaml("@acme/chart", "1.2.0", ["chart", "legend"])).toBe('md:\n  import:\n    - from: "@acme/chart@1"\n      names: [chart, legend]');
+    expect(importYaml("@acme/qr-code", "0.2.0", ["qr-wifi"], ["wifiEscape"])).toBe('md:\n  import:\n    - from: "@acme/qr-code@0.2"\n      names: [qr-wifi]\n      functions: [wifiEscape]');
+    expect(importYaml("@acme/text", "1.0.0", [], ["slug"])).toBe('md:\n  import:\n    - from: "@acme/text@1"\n      functions: [slug]');
   });
 
   it("groups packs by category, the known ones first, then any other by name, then `other`, kept by every word of a filter", () => {
@@ -76,5 +78,7 @@ describe("a pack index", () => {
     expect(groupListed(all, " LEGEND  rows ")).toEqual([{ category: "data", packs: [chart] }]);
     expect(groupListed(all, "Maps")).toEqual([{ category: "maps", packs: [odd] }]);
     expect(groupListed(all, "nothing")).toEqual([]);
+    const qr: ListedPack = { name: "@acme/qr-code", category: "text", components: [], functions: ["wifiEscape"], versions: ["0.1.0"] };
+    expect(groupListed([chart, qr], "wifiescape")).toEqual([{ category: "text", packs: [qr] }]);
   });
 });

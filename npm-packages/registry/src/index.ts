@@ -34,6 +34,7 @@ export {
   type ListedGroup,
   type Listing,
 } from "./pack-index.ts";
+export { namespaceOf, writtenCall, writtenType, type EntryFunction, type FunctionParam, type FunctionSummary, type FunctionType } from "./pack-functions.ts";
 export { releaseKey, type ReleaseId } from "./release-id.ts";
 export { registryProxy, type ProxyOptions } from "./proxy.ts";
 export { isPackName, NpmRegistry, type NpmRegistryOptions, type Registry, type VersionInfo, type Versions } from "./registry.ts";

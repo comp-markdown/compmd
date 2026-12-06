@@ -1,9 +1,10 @@
-<!-- A pack's page (docs/pack-index.md, decision 17): its entry's components with their params and docs, its README, how
+<!-- A pack's page (docs/pack-index.md, decision 17): its entry's components with their params and docs, its functions
+     as they are called (docs/expression-functions.md, decision 7), its README, how
      to import it, its demo drawn live (`demo.ts`), and Try it in the playground. Text from an entry is the pack author's,
      so it is rendered as the processor renders Markdown (`plainHtml`), raw HTML as the spec treats it. -->
 <script lang="ts">
   import { init, plainHtml } from "@compmd/processor";
-  import { importYaml, newestVersion, readDemo, readEntry, type DeclaredParam, type Entry } from "@compmd/registry";
+  import { importYaml, namespaceOf, newestVersion, readDemo, readEntry, writtenCall, writtenType, type DeclaredParam, type Entry, type FunctionParam } from "@compmd/registry";
   import { drawDemo, type DrawnDemo } from "./demo.ts";
 
   interface Props {
@@ -63,17 +64,18 @@
   };
 
   /** A declared default, as written, or none. */
-  const defaultOf = ({ default: given }: DeclaredParam): string => {
+  const defaultOf = ({ default: given }: DeclaredParam | FunctionParam): string => {
     if (!given) return "";
     return typeof given.value === "string" ? given.value : JSON.stringify(given.value);
   };
 
-  /** The frontmatter that imports every component of `shown`. */
+  /** The frontmatter that imports every component and function of `shown`. */
   const importText = (shown: Entry): string =>
     importYaml(
       shown.name,
       shown.version,
       shown.components.map((component) => component.name),
+      (shown.functions ?? []).map((defined) => defined.name),
     );
 </script>
 
@@ -110,7 +112,7 @@
     <div class="demo" {@attach demoIn}></div>
   {/if}
 
-  <h2>Its components</h2>
+  {#if entry.components.length > 0}<h2>Its components</h2>{/if}
   {#each entry.components as component (component.name)}
     <section class="component" aria-labelledby="component-{component.name}">
       <h3 id="component-{component.name}"><code>{component.name}</code></h3>
@@ -137,6 +139,33 @@
       {/if}
     </section>
   {/each}
+
+  {#if entry.functions?.length}
+    <h2 id="functions">Its functions</h2>
+    {#each entry.functions as defined (defined.name)}
+      <section class="function" aria-labelledby="function-{defined.name}">
+        <h3 id="function-{defined.name}"><code>{writtenCall(namespaceOf(entry.name), defined)}</code></h3>
+        {#if defined.signature.doc}
+          <div class="doc">{@html plainHtml(defined.signature.doc)}</div>
+        {/if}
+        {#if defined.signature.params.some((param) => param.doc)}
+          <table>
+            <thead><tr><th>Param</th><th>Type</th><th>Default</th><th>What it is</th></tr></thead>
+            <tbody>
+              {#each defined.signature.params as param (param.name)}
+                <tr>
+                  <td><code>{param.name}</code></td>
+                  <td><code>{writtenType(param.type)}{param.optional ? "?" : ""}</code></td>
+                  <td>{#if defaultOf(param)}<code>{defaultOf(param)}</code>{/if}</td>
+                  <td>{#if param.doc}{@html plainHtml(param.doc)}{/if}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+      </section>
+    {/each}
+  {/if}
 
   {#if entry.readme}
     <h2>Its README</h2>

@@ -24683,7 +24683,7 @@
       "description": "Task 5 of [functions in expressions](docs/expression-functions.md): the Author's Guide's chapter on values and expressions and the syntax at a glance (the CEL forms, defining and importing functions), the Developer's Guide's list of functions read from core's fences; the editors' grammars for the function fence.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24693,7 +24693,7 @@
         "grammars/compmd-grammars/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T08:36:58Z",
+      "updated_at": "2026-12-06T19:01:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 599,
@@ -24704,8 +24704,38 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "started_at": "2026-12-06T08:36:58Z",
-      "started_by": "claude:b9a31f8c"
+      "commit": "74d1b990a7f4b890ac1f4f8476d371e4430fc6a2",
+      "attempts": [
+        {
+          "from": "2026-12-06T08:36:58Z",
+          "to": "2026-12-06T19:00:48Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T19:01:01Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-06T19:01:01Z",
+          "kind": "review",
+          "text": "CR-354: Functions in expressions: the guides and the grammars (its claim had lapsed: taken back to open this review)",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T19:01:01Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a24cbb-1f06-7538-9f5b-8d265bc92909",
+          "ref": "CR-354"
+        }
+      ],
+      "review_requested_at": "2026-12-06T19:01:01Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113572c38517",
@@ -24718,7 +24748,7 @@
       "description": "Task 6 of [functions in expressions](docs/expression-functions.md), decision 7: the index builder writes a pack's functions into its entry and `packs.json` (`functions`, `functionSummaries`); the website's cards and pack pages show a *Functions* section, and its search finds a pack by a function's name.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24729,7 +24759,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:37:37Z",
+      "updated_at": "2026-12-06T19:01:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 600,
@@ -24739,7 +24769,9 @@
           "from": "2026-12-06T04:37:37Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T19:01:04Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
