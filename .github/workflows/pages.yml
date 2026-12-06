@@ -34,6 +34,11 @@ on:
   pull_request:
     branches: [main]
     paths: *site
+  # Once a day, just after midnight UTC, the blog's time zone: `cblo` leaves a post dated ahead out of the build, so a
+  # scheduled post appears with the first build on its day (website/docs/design.md, decision 2). At an odd minute, as
+  # GitHub's busy times are the hour's start; it stops a public repository's schedules after 60 days without a commit.
+  schedule:
+    - cron: "17 0 * * *"
   workflow_dispatch:
 
 permissions:

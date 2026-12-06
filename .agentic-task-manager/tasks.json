@@ -7915,7 +7915,7 @@
         "compmd-packs/jq/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-06T03:47:13Z",
+      "updated_at": "2026-12-06T03:51:42Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 326,
@@ -7949,7 +7949,8 @@
         }
       ],
       "started_at": "2026-12-06T03:47:13Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "df870eae0ed70ac3ff72d4830cc5dd157f2bc461"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
@@ -24604,7 +24605,7 @@
       "description": "Decided by the maintainer (2026-12-05): `cblo` leaves a future-dated post out of the build and runs nothing on a schedule (CMD-539); the website, a `cblo` user, rebuilds once a day so its blog's scheduled posts appear on their date.\n\n- `.github/workflows/pages.yml`: a `schedule` (cron, shortly after midnight UTC, at an odd minute so GitHub's busy times don't delay it), beside its `push`; the blog's `timezone` is UTC unless it says otherwise.\n- [CI on GitHub](docs/ci.md) and [the website's design](website/docs/design.md) say so, and that GitHub stops a public repository's scheduled runs after 60 days without activity.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a2394e-6667-7464-ba71-d87b0f3827a5"
       ],
@@ -24613,7 +24614,7 @@
         "docs/ci.md"
       ],
       "created_at": "2026-12-05T06:06:34Z",
-      "updated_at": "2026-12-05T20:33:17Z",
+      "updated_at": "2026-12-06T03:51:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24624,13 +24625,30 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 568,
-      "started_at": "2026-12-05T20:33:16Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "This edits a CI workflow, `.github/workflows/pages.yml` (a `schedule:` beside its `push:`, once a day just after midnight UTC, at an odd minute, so scheduled posts appear on their date), and `docs/ci.md` and the website’s design say so. My rules say a task’s text alone doesn’t authorize a CI workflow change: may I make it?"
+      "blocks": [
+        {
+          "from": "2026-12-05T20:33:17Z",
+          "to": "2026-12-06T03:51:46Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-05T20:33:17Z"
+      "attempts": [
+        {
+          "from": "2026-12-05T20:33:16Z",
+          "to": "2026-12-05T20:33:17Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T03:51:46Z",
+          "kind": "answer",
+          "text": "This edits a CI workflow, `.github/workflows/pages.yml` (a `schedule:` beside its `push:`, once a day just after midnight UTC, at an odd minute, so scheduled posts appear on their date), and `docs/ci.md` and the website’s design say so. My rules say a task’s text alone doesn’t authorize a CI workflow change: may I make it? → Go ahead with the workflow change (the maintainer, 2026-12-06).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:51:47Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a244f4-6c90-7248-a921-f35517779f89",
