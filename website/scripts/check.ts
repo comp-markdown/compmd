@@ -22,7 +22,7 @@
 //   cover clicked, and a post's comments load only once scrolled to.
 // - The playground opens every document of its menu.
 // - Shiki and Temml once in each app, the site's and the playground's: in the frames' files, not in its own bundle.
-// - The budgets (website/docs/design.md): the page before its live parts at most 100 KB gzipped, a post's 110 KB,
+// - The budgets (website/docs/design.md): the page before its live parts at most 100 KB gzipped, a post's 150 KB,
 //   and painted within one second on a mid-range phone over fast 3G. `--no-timing` leaves the paint out, for a shared runner whose timings
 //   vary too much to hold a budget (docs/ci.md).
 import { execFileSync } from "node:child_process";
@@ -61,7 +61,7 @@ const VIEWS = [
 ] as const;
 const BUDGET_KB = 100;
 /** A post's: its examples highlighted at build time, each token with its colours, and the blog's own script. */
-const POST_BUDGET_KB = 110;
+const POST_BUDGET_KB = 150;
 const BUDGET_PAINT_MS = 1000;
 
 function check(condition: boolean, message: string): asserts condition {

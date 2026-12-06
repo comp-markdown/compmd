@@ -98,7 +98,7 @@ One column of sections, each a single idea with something to look at; nothing hi
 
 Responsive to a phone, where the hero stacks the document over the page and the wheel gives way to the page.
 
-**Budgets.** The page before the live parts: at most 100 KB gzipped (a blog post's 110 KB, set 2026-12-03 when its examples took CompMD's full grammar), painted within one second on a mid-range phone over a fast 3G profile. The live parts load after, and only on a screen that shows them. Measured in Chrome with Playwright, as the playground's are.
+**Budgets.** The page before the live parts: at most 100 KB gzipped (a blog post's 150 KB: 110 KB set 2026-12-03 when its examples took CompMD's full grammar, raised 2026-12-06 when the renderer took the box controls), painted within one second on a mid-range phone over a fast 3G profile. The live parts load after, and only on a screen that shows them. Measured in Chrome with Playwright, as the playground's are.
 
 ## The site
 
