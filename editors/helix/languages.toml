@@ -1,6 +1,6 @@
 # CompMD's entries in Helix's languages.toml: the language, its inline grammar's language, the language server and the
 # grammars. An expression's CEL is injected as `cel`, Helix's own CEL language. Markdown files get the server too,
-# after Helix's own Markdown servers. The grammars are at their release v0.4.1 (`rev` a commit, as Helix asks).
+# after Helix's own Markdown servers. The grammars are at their release v0.5.0 (`rev` a commit, as Helix asks).
 
 [[language]]
 name = "compmd"
@@ -30,8 +30,8 @@ args = ["--stdio"]
 
 [[grammar]]
 name = "compmd"
-source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3ce31945cf6bc807cbc5016546c72557f14cd635", subpath = "tree-sitter/compmd" }
+source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3088eab1ac955371774ead5f6490a5c1768613ae", subpath = "tree-sitter/compmd" }
 
 [[grammar]]
 name = "compmd_inline"
-source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3ce31945cf6bc807cbc5016546c72557f14cd635", subpath = "tree-sitter/compmd-inline" }
+source = { git = "https://github.com/comp-markdown/compmd-grammars", rev = "3088eab1ac955371774ead5f6490a5c1768613ae", subpath = "tree-sitter/compmd-inline" }

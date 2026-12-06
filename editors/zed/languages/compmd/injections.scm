@@ -24,6 +24,9 @@
 ((definition_body) @injection.content
   (#set! injection.language "compmd"))
 
+((function_body) @injection.content
+  (#set! injection.language "cel"))
+
 (fenced_code_block
   (info_string
     (language) @injection.language)

@@ -1,13 +1,13 @@
 -- CompMD's entries in nvim-treesitter's `lua/nvim-treesitter/parsers.lua` (upstream): the three grammars of
 -- comp-markdown/compmd-grammars, each from its folder, at the revision of a release. nvim-treesitter keeps their
 -- queries in `runtime/queries/<grammar>/`: the grammar repository's `queries/` folders, whose captures are
--- nvim-treesitter's own names already. The revision is the grammars' release v0.4.1.
+-- nvim-treesitter's own names already. The revision is the grammars' release v0.5.0.
 return {
   compmd = {
     install_info = {
       url = 'https://github.com/comp-markdown/compmd-grammars',
       location = 'tree-sitter/compmd',
-      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
+      revision = '3088eab1ac955371774ead5f6490a5c1768613ae',
     },
     maintainers = { '@hakanserce' },
     requires = { 'compmd_inline', 'cel' },
@@ -17,7 +17,7 @@ return {
     install_info = {
       url = 'https://github.com/comp-markdown/compmd-grammars',
       location = 'tree-sitter/compmd-inline',
-      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
+      revision = '3088eab1ac955371774ead5f6490a5c1768613ae',
     },
     maintainers = { '@hakanserce' },
     readme_note = 'used by compmd',
@@ -27,7 +27,7 @@ return {
     install_info = {
       url = 'https://github.com/comp-markdown/compmd-grammars',
       location = 'tree-sitter/cel',
-      revision = '3ce31945cf6bc807cbc5016546c72557f14cd635',
+      revision = '3088eab1ac955371774ead5f6490a5c1768613ae',
     },
     maintainers = { '@hakanserce' },
     readme_note = "CompMD's expressions",

@@ -1,7 +1,7 @@
 # CompMD in Helix
 
 Helix needs no package of its own ([editor support](../../docs/editor-support.md), decision 6): CompMD comes through an
-entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.4.1. They
+entry in Helix's `languages.toml` and its queries, which these files draft, the grammars at their release v0.5.0. They
 are opened as a pull request to Helix with the maintainer's go (CMD-433). Helix's documents set no bar of age or use
 for a language; its maintainers ask for a grammar repository with a LICENSE file (compmd-grammars has one), a `rev`
 that is a commit, queries that pass `cargo xtask query-check`, the docs written again with `cargo xtask docgen`, and the
@@ -55,7 +55,8 @@ in a temporary folder, read from its screen. It checks:
 
 - the languages, their parsers and queries, with every query compiled (Helix's log says which it couldn't);
 - the highlights of a container's name and a param, an interpolation and an inline component (`compmd-inline`,
-  injected), an expression's number (`cel`, injected), a definition's name;
+  injected), an expression's number (`cel`, injected), a definition's name and its body's interpolation (`compmd`,
+  injected), a function's name and its body's number (`cel`, injected);
 - the server's diagnostics, *Open preview* among the code actions, the browser opened at the page, and the page served.
 
 It needs `hx`, `tmux` and the tree-sitter CLI. It isn't part of `cargo make ci`.

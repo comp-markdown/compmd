@@ -76,7 +76,8 @@
   (with-temp-file document
     (insert "---\ntitle: Harbour notes\n---\n\n# {{md.doc.title}}\n\n"
             "::: nowhere {wide=(1 + 2)}\nThe tide is :mark[in].\n::: /nowhere\n\n"
-            "```compmd component=tide\nparams:\n  level: number\n---\nThe tide is {{level}} metres.\n```\n"))
+            "```compmd component=tide\nparams:\n  level: number\n---\nThe tide is {{level}} metres.\n```\n\n"
+            "```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```\n"))
   (find-file document)
   (compmd-check (eq major-mode 'compmd-ts-mode) "a .comp.md file is in compmd-ts-mode")
   (compmd-check (treesit-parser-list) "the compmd parser is made")
@@ -94,7 +95,9 @@
     (face-at "md.doc.title" 0 'font-lock-variable-use-face "an interpolation's path (compmd-inline, embedded)")
     (face-at "mark[" 0 'font-lock-type-face "an inline component's name (compmd-inline, embedded)")
     (face-at "1 + 2" 0 'font-lock-number-face "an expression's number (cel, embedded)")
-    (face-at "tide\n" 0 'font-lock-type-face "a definition's name"))
+    (face-at "tide\n" 0 'font-lock-type-face "a definition's name")
+    (face-at "depth\n" 0 'font-lock-function-name-face "a function's name")
+    (face-at "2.0\n" 0 'font-lock-number-face "a function body's number (cel, embedded)"))
   (let ((index (imenu--make-index-alist t)))
     (compmd-check (assoc "Container" index) "Imenu lists the containers")
     (compmd-check (assoc "Heading" index) "Imenu lists the headings"))

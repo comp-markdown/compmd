@@ -25087,7 +25087,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-06T19:47:33Z",
-      "updated_at": "2026-12-06T22:26:07Z",
+      "updated_at": "2026-12-06T22:44:40Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25098,7 +25098,7 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 604,
-      "commit": "1fb11e8e2dc834bae560065528a09c73a5dd6b7b",
+      "commit": "809df8b12bcee7b75732659d9ee9aa9174d8ef02",
       "blocks": [
         {
           "from": "2026-12-06T22:21:20Z",

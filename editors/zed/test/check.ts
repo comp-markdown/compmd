@@ -31,12 +31,12 @@ console.log("✓ the WebAssembly build, as Zed builds it");
 const sample = join(mkdtempSync(join(tmpdir(), "compmd-zed-")), "notes.comp.md");
 writeFileSync(
   sample,
-  '---\nmd:\n  version: 1\n---\n\n# Harbour notes\n\n::: card {title="Setup {{md.doc.title}}" .wide md:gap=l tone=(1 + 2)}\nRun :badge[beta]{tone=info} and see [[Home|start]].\n::: /card\n\n```compmd component=card signature\nparams:\n  title: string\n---\n```\n',
+  '---\nmd:\n  version: 1\n---\n\n# Harbour notes\n\n::: card {title="Setup {{md.doc.title}}" .wide md:gap=l tone=(1 + 2)}\nRun :badge[beta]{tone=info} and see [[Home|start]].\n::: /card\n\n```compmd component=card signature\nparams:\n  title: string\n---\n```\n\n```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```\n',
 );
 
 /** Each query, its grammar, and captures it must give: a span's text and its capture. */
 const QUERIES: [query: string, grammar: string, wanted: [text: string, capture: string][]][] = [
-  ["compmd/highlights.scm", "compmd", [["card", "tag"], ["title", "attribute"], ["md.doc.title", "variable"], [":::", "punctuation.special"]]],
+  ["compmd/highlights.scm", "compmd", [["card", "tag"], ["title", "attribute"], ["md.doc.title", "variable"], [":::", "punctuation.special"], ["depth", "function"]]],
   ["compmd/injections.scm", "compmd", [["1 + 2", "injection.content"]]],
   ["compmd/outline.scm", "compmd", [["Harbour notes", "name"], ["card", "name"]]],
   ["compmd/brackets.scm", "compmd", [["{", "open"]]],

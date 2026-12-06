@@ -81,6 +81,7 @@ async function check(folder) {
   const typeAt = ({ line, character }) => legend.tokenTypes[tokens.find((token) => token.line === line && token.character === character)?.type];
   assert.equal(typeAt(card), "type", "the server's token for a component's name");
   assert.equal(typeAt(graph), "keyword", "the Mermaid pack's grammar's token for `graph`");
+  assert.equal(typeAt(at("depth")), "function", "the server's token for a function's name");
 
   // The drawing: the cursor on the first line, so nothing below gives way.
   const heading = at("# Harbour").line;

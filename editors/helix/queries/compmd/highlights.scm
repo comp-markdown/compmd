@@ -68,6 +68,14 @@
     value: (bare_value) @tag))
   (#eq? @_key "component"))
 
+; A function's name, `slug` of `function=slug` (spec §7.9), the same way.
+((info_string
+  (param
+    key: (param_key
+      name: (param_name) @_key)
+    value: (bare_value) @function))
+  (#eq? @_key "function"))
+
 (expression
   [
     "("

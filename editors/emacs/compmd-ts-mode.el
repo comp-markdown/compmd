@@ -132,7 +132,10 @@
    :feature 'definition
    :override t
    '(((info_string (param key: (param_key name: (param_name) @_key) value: (bare_value) @font-lock-type-face))
-      (:equal @_key "component")))
+      (:equal @_key "component"))
+     ;; A function's name, `slug' of `function=slug' (spec §7.9), the same way.
+     ((info_string (param key: (param_key name: (param_name) @_key) value: (bare_value) @font-lock-function-name-face))
+      (:equal @_key "function")))
 
    :language 'compmd-inline
    :feature 'markdown
@@ -196,11 +199,17 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
    :local t
    '((expression_code) @cel)
 
+   ;; A function definition's body, one CEL expression (spec §7.9).
+   :embed 'cel
+   :host 'compmd
+   :local t
+   '((function_body) @cel)
+
    :embed 'cel
    :host 'compmd-inline
    :local t
    '((expression_code) @cel))
-  "The grammars' injections: each block's inlines, and each expression's CEL.")
+  "The grammars' injections: each block's inlines, and each expression's and function body's CEL.")
 
 ;;; Navigation
 

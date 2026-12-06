@@ -25,7 +25,12 @@
   (#set! injection.language "yaml"))
 
 ((definition_body) @injection.content
-  (#set! injection.language "compmd"))
+  (#set! injection.language "compmd")
+  (#set! injection.include-children))
+
+((function_body) @injection.content
+  (#set! injection.language "cel")
+  (#set! injection.include-children))
 
 (fenced_code_block
   (info_string

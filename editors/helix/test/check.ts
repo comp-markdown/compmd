@@ -28,7 +28,7 @@ const browser = join(recorder, "browser");
 writeFileSync(browser, `#!/bin/sh\necho "$1" > '${opened}'\n`);
 chmodSync(browser, 0o755);
 const { root, work, environment } = helixSetup(grammars, server, browser, '[editor]\nend-of-line-diagnostics = "hint"\n');
-// A component its project doesn't have (F002), an interpolation, an expression and a definition.
+// A component its project doesn't have (F002), an interpolation, an expression, a definition and a function.
 writeFileSync(
   join(work, "notes.comp.md"),
   [
@@ -47,6 +47,14 @@ writeFileSync(
     "  level: number",
     "---",
     "The tide is {{level}} metres.",
+    "```",
+    "",
+    "```compmd function=depth",
+    "params:",
+    "  level: number",
+    "returns: number",
+    "---",
+    "level * 2.0",
     "```",
     "",
   ].join("\n"),
@@ -103,6 +111,9 @@ try {
     [8, 13, "tag", "an inline component's name (compmd-inline, injected)"],
     [7, 19, "constant.numeric", "an expression's number (cel, injected)"],
     [11, 20, "tag", "a definition's name"],
+    [15, 14, "variable", "a definition body's interpolation (compmd, injected)"],
+    [18, 19, "function", "a function's name"],
+    [23, 8, "constant.numeric", "a function body's number (cel, injected)"],
   ] as const) {
     const status = await highlightAt(line, column);
     check(status.includes(name), `${what} is ${name}${status.includes(name) ? "" : `; the popup's line: ${status.trim()}`}`);
