@@ -24629,7 +24629,7 @@
       "description": "Settled with the maintainer (2026-12-06): an **image box** (spec §9.2, a `box` around one lone image) has both controls unless it says `controls=false`, as a rendered code block does. A plain Markdown image has no box, so none. Spec §9.2 and §12.3, the changelog and [the design](docs/box-controls.md) (decision 3) already say so.\n\n## Done when\n- The processor writes an image box's default `controls` (`[\"zoom\", \"expand\"]`) into the expanded tree, as it does a rendered block's; `controls=false` keeps `[]`; W131 isn't raised for `zoom` on an image box that has the default.\n- Hints: `controls` on a `box` shows its default as an image box's where it is one.\n- The renderer names an image box's buttons for the image's alt text, not \"the drawing\".\n- Conformance: `expand/controls` gains an image box with the default, one with `controls=false`, a plain image with none, and a box with an image and a caption with none.\n- Browser test in Chrome and WebKit: an image box's toolbar zooms and expands the photo; a plain image has no toolbar.\n- The Author's Guide's chapter on images says so (with CMD-593's guide changes if that lands first).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf1733316f1a"
       ],
@@ -24639,7 +24639,7 @@
         "conformance/expand/controls/"
       ],
       "created_at": "2026-12-06T06:33:55Z",
-      "updated_at": "2026-12-06T06:33:59Z",
+      "updated_at": "2026-12-06T06:47:21Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24652,7 +24652,23 @@
       "number": 601,
       "started_at": "2026-12-06T06:33:57Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "72e25ea50e2bd84d144d49c927b8e7e1db1f9b27"
+      "commit": "2918a2099c78f765a887f91963de2aa07830fc9e",
+      "code_reviews": [
+        {
+          "id": "01a24a1b-6cc0-7652-9531-f89e0913c25f",
+          "ref": "CR-350"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:47:21Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-06T06:47:21Z",
+          "kind": "review",
+          "text": "CR-350: An image box has the controls by default",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

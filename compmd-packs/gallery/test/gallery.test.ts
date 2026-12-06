@@ -116,7 +116,8 @@ describe("a gallery's grid", () => {
     const cards = gridOf(expanded.children)?.children?.filter((node) => node.name === "box") ?? [];
     const [shape] = cards.map((card) => card.children?.[0]);
     expect(shape?.name).toBe("box");
-    expect(shape?.params?.map(({ key, value }) => `${key}=${String(value)}`)).toEqual(["aspect-ratio=4/3", "object-fit=cover", "object-position=start"]);
+    // An image box, so it has the controls by default (spec §9.2), written first.
+    expect(shape?.params?.map(({ key, value }) => `${key}=${String(value)}`)).toEqual(["controls=zoom,expand", "aspect-ratio=4/3", "object-fit=cover", "object-position=start"]);
     expect(shape && cardOf({ type: "box", children: shape.children ?? [] })).toEqual(["image images/harbour.svg (Boats at the quay, the lamps just lit)"]);
     const [plain] = (gridOf(processed(USE).expanded.children as Node[])?.children ?? []).map((card) => card.children?.[0]);
     expect(plain?.type).toBe("paragraph");
