@@ -23955,7 +23955,7 @@
       "description": "Task 1 of [controls on a box](docs/box-controls.md) (approved in CR-334): the spec's change as its *The spec's change* section lists it, the wording reviewed in this task's review.\n\n- §9.2: `controls` (a flag, `true`/`false`, or a list of `zoom` and `expand`; a bare value, no breakpoint; F009 otherwise) and `zoom` (`natural` or `fit`); W130 on an inline box, W131 for `zoom` without the `zoom` control.\n- §7.7: a rendered code block's default `controls`; §12.3: the expanded tree writes `controls` as a list, the default included; §14: controls never print; §10.2: W130, W131.\n- The changelog's entry and the conformance cases (`validate/controls-F009`, `validate/controls-inline-W130`, `validate/zoom-W131`, `expand/controls`).\n- The processor: the params read and checked, the default written into the tree; the language server's completion and hover through the signatures.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -23964,7 +23964,7 @@
         "crates/processor/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T04:48:52Z",
+      "updated_at": "2026-12-06T05:01:20Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 590,
@@ -23985,15 +23985,35 @@
         }
       ],
       "review_requested_at": "2026-12-06T04:48:52Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-06T04:48:52Z",
           "kind": "review",
           "text": "CR-342: Controls on a box: the spec, conformance and the processor",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:01:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-342 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T05:01:20Z",
+          "kind": "outcome",
+          "text": "Approved in CR-342: `controls` and `zoom` in the spec, the processor (W130, W131, F009 for an expression, a drawing block’s default controls written as a list), conformance and the guides.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T04:48:52Z",
+          "to": "2026-12-06T05:01:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T05:01:20Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf1733316f1a",
@@ -24007,7 +24027,7 @@
       "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf167b1a6981"
       ],
@@ -24015,7 +24035,7 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T04:11:36Z",
+      "updated_at": "2026-12-06T05:02:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 591,
@@ -24025,7 +24045,24 @@
           "from": "2026-12-06T04:11:36Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "attempts": [
+        {
+          "from": "2026-12-06T05:01:22Z",
+          "to": "2026-12-06T05:02:08Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T05:02:08Z",
+          "kind": "handoff",
+          "text": "Not started; CMD-596/597 first, since CI is red until they land. Found: a component owns its `target` (it replaces the children with its fallback), so the toolbar can’t go inside the box; it needs a place of its own beside the drawing, which keeps `target` the box’s inside (spec §7.4).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T05:02:56Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf183eddd91f",
@@ -24095,26 +24132,24 @@
     },
     {
       "id": "01a2498d-4c93-71c9-9e5a-2c78b55dfca7",
-      "name": "Data the reader edits in the page: a json input",
+      "name": "The playground: data files are editable, as the document is",
       "type": "feature",
       "priority": "P2",
       "labels": [
-        "spec"
+        "playground"
       ],
-      "description": "Split from CMD-326 (the maintainer, 2026-12-06). The design's \"with an input the reader changes, a playground in the page\" for `jq`: the reader edits the data a query runs over, as JSON, YAML or TOML text, and every component given it follows. Not the jq pack's: a feature of inputs, for any component.\n\n## To settle first (design, with the maintainer)\n- How a document declares such an input (spec §8.7): an input of type `json`, its initial value the document's data (frontmatter, a data file, remote data).\n- The text format the reader edits in (JSON, YAML or TOML: the source's own?), and what happens to text that doesn't parse (the last good value kept, the error shown at the input).\n- The renderer's control: a text area with the value, its size and its look in the host styles.\n\n## Then\nThe spec's change with its changelog entry and conformance cases, the processor, the renderer's control, the jq pack's demo using it, tests in Chrome and WebKit.",
+      "description": "Settled with the maintainer (2026-12-06): **the playground's data files are editable**, as its document is. At [the playground](https://compmd.dev/playground/), `tour.comp.md` can be edited but `books.csv` is read only. Every file of an example (CSV, JSON, YAML, TOML, the documents it imports) gets the same editor as the document, and the page renders again as the reader edits one, as it does for the document. Nothing else: no spec change, no new input type, no change to the renderer or the jq pack. The jq demo works through this as every other example does.\n\n## Done when\n- Each of an example's files opens in the playground's editor, with its language's highlighting where the editor has one.\n- An edit to a data file renders the page again, with the processor's diagnostics for it as for the document. A file that doesn't parse shows its F026 (or F027) as any broken data file does.\n- Switching between files keeps each one's edits until the example is reset or changed.\n- Tests in Chrome and WebKit: editing `books.csv` changes what the tour shows.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d520d37f01"
       ],
       "files": [
-        "spec/compmd-spec-v1.md",
-        "npm-packages/render/src",
-        "compmd-packs/jq/demo.comp.md"
+        "website/playground/"
       ],
       "created_at": "2026-12-06T04:12:06Z",
-      "updated_at": "2026-12-06T04:49:01Z",
+      "updated_at": "2026-12-06T05:11:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24125,13 +24160,21 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 594,
-      "waiting_on": "user",
-      "questions": [
-        "Declaring it: an input `type: json` (spec §8.7) whose default is an expression, `default: (md.data.rows)`, so its first value is any data the document has (frontmatter, a data file, remote data)? Or a new key on `md.data` entries, `editable: true`?",
-        "The text the reader edits: always JSON, or the source file’s own format (YAML or TOML for those files)? And text that doesn’t parse: keep the last good value and show the parse error under the text area?",
-        "The control: a text area in the page where the document puts `:: input[…]{bind=…}`, monospace, about 12 lines and resizable, styled by the host styles like the other inputs? Or a component of its own (`::: data-editor`)?"
+      "blocks": [
+        {
+          "from": "2026-12-06T04:49:01Z",
+          "to": "2026-12-06T05:11:47Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-06T04:49:01Z"
+      "notes": [
+        {
+          "at": "2026-12-06T05:11:47Z",
+          "kind": "answer",
+          "text": "Declaring it: an input `type: json` (spec §8.7) whose default is an expression, `default: (md.data.rows)`, so its first value is any data the document has (frontmatter, a data file, remote data)? Or a new key on `md.data` entries, `editable: true`? → None of these: only the playground’s data files become editable, as its document is (the description now says so).; The text the reader edits: always JSON, or the source file’s own format (YAML or TOML for those files)? And text that doesn’t parse: keep the last good value and show the parse error under the text area? → Not needed.; The control: a text area in the page where the document puts `:: input[…]{bind=…}`, monospace, about 12 lines and resizable, styled by the host styles like the other inputs? Or a component of its own (`::: data-editor`)? → Not needed.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11306dba322c",
@@ -24144,7 +24187,7 @@
       "description": "Task 1 of [functions in expressions](docs/expression-functions.md) (approved in CR-336): *The spec's change* as the design lists it, the wording reviewed in this task's review.\n\n- §8.2: CEL's common extensions (decision 1), the removed `md.` functions (decision 2), `md.encodeUriComponent` (decision 3).\n- §7 (or a new §7.9): the function fence, its header and body, checking, names, calls only, termination (decisions 4, 6).\n- §6: `functions` in imports and exports, namespaces and `as`, `@compmd/core`'s functions as `md.` declared by fences (decision 5).\n- §10.2: the diagnostic for a cycle of calls; F013, F023 and F024 widened.\n- The companion: an entry's `functions`, `packs.json`'s `functions` and `functionSummaries`, their schemas (decision 7).\n- The changelog's entry (breaking for the removed `md.` functions) and the conformance cases the design lists.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -24154,7 +24197,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:53:43Z",
+      "updated_at": "2026-12-06T05:02:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 595,
@@ -24175,15 +24218,35 @@
         }
       ],
       "review_requested_at": "2026-12-06T04:53:43Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-06T04:53:43Z",
           "kind": "review",
           "text": "CR-343: Functions in expressions: the spec wording",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:01:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-343 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T05:02:02Z",
+          "kind": "outcome",
+          "text": "Approved in CR-343, the wording as written (cel-go’s `slice` and `math.least`/`math.greatest` at the edges). CI is red on `functions::tests` and the catalogue checks until CMD-596 and CMD-597 implement it; their conformance cases come with them.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T04:53:43Z",
+          "to": "2026-12-06T05:01:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T05:02:02Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
@@ -24196,7 +24259,7 @@
       "description": "Task 2 of [functions in expressions](docs/expression-functions.md): the extensions of decision 1 and `md.encodeUriComponent` in the evaluator and the checker, with their costs against the evaluation bound; the removed `md.` functions out, a call to one F024 with the CEL form as its fix; the repository's uses (guides, website, playground tour, spec examples) rewritten to the CEL forms.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c"
       ],
@@ -24207,7 +24270,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:53:28Z",
+      "updated_at": "2026-12-06T05:02:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 596,
@@ -24225,7 +24288,9 @@
           "text": "Its conformance cases (the extensions’ edges, `pure/encode-uri-component`, the removed `md.` functions as F024) come with it, not with CMD-595: the spec’s function tables are checked against the processor (`functions::tests`), so the cases land where they pass. CI is green again once CMD-596 and CMD-597 are in.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-06T05:02:08Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11320fcbad4a",

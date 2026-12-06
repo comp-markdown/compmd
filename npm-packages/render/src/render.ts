@@ -18,7 +18,8 @@ import type { RefusedImages } from "./refused-images.ts";
 import type { Schemes } from "./scheme.ts";
 import type { Drawn } from "./source.ts";
 import type { ParentLayout, Stylesheet } from "./styles.ts";
-import { isComponent, rendererOf, textOf, type ExpandedCode, type ExpandedInput, type ExpandedNode } from "./tree.ts";
+import { controlsOf } from "./control-params.ts";
+import { isComponent, rendererOf, textOf, type ExpandedCode, type ExpandedComponent, type ExpandedInput, type ExpandedNode } from "./tree.ts";
 
 /** Renders a fenced code block of one language, such as a Mermaid diagram, into `target`. */
 export type CodeRenderer = (source: string, target: HTMLElement) => void;
@@ -135,9 +136,12 @@ export interface View {
   destroy(): void;
 }
 
-/** What a view is, so a node is matched only to a view that can show it. */
+/**
+ * What a view is, so a node is matched only to a view that can show it. A block whose box has controls is built
+ * around them (drawing-viewer.ts), so it is another shape than one without.
+ */
 export function shapeOf(node: ExpandedNode): string {
-  if (isComponent(node)) return `${node.type}:${node.name}`;
+  if (isComponent(node)) return `${node.type}:${node.name}${withControls(node)}`;
   const { type } = node;
   if (type === "heading") return `heading:${textOf(node.depth)}`;
   if (type === "list") return `list:${String(node.ordered === true)}`;
@@ -146,11 +150,16 @@ export function shapeOf(node: ExpandedNode): string {
     if (document) return `example:${textOf(document.example)}:${textOf(render)}`;
     const renderer = rendererOf(node);
     if (!renderer) return `code:${textOf(node.lang)}`;
-    return `code:${textOf(node.lang)}:${renderer.name}${node.render === "both" ? ":both" : ""}`;
+    return `code:${textOf(node.lang)}:${renderer.name}${node.render === "both" ? ":both" : ""}${withControls(renderer)}`;
   }
   if (type === "compmdElement" || type === "compmdHtml") return `${type}:${textOf(node.tag)}`;
   if (type === "componentPending") return `${type}:${pendingTag(node.children ?? [])}`;
   return type;
+}
+
+/** The mark a block with controls has in its shape; an inline box never has them. */
+function withControls(node: ExpandedComponent): string {
+  return node.type !== "componentInline" && controlsOf(node.params) ? ":controls" : "";
 }
 
 /** Nodes of inline content: what a paragraph holds. */

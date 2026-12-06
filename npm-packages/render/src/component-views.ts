@@ -13,7 +13,10 @@ import { createView, destroyAll, Matcher, patch, shapeOf, type Pass, type Surfac
 import { fitImage, isImageBox } from "./image-box.ts";
 import { stretches, stretchFirstLink } from "./stretch-link.ts";
 import { lookup } from "./lookup.ts";
-import { BOX_PARAMS, fills, layoutOf, ownParams, usesBreakpoints, type ParentLayout } from "./styles.ts";
+import { BOX_PARAMS, blockCss, fills, LAYOUT, layoutOf, ownParams, usesBreakpoints, type ParentLayout } from "./styles.ts";
+import { controlsOf } from "./control-params.ts";
+import { UNNAMED } from "./control-toolbar.ts";
+import { DrawingViewer } from "./drawing-viewer.ts";
 import { contentOf, isComponent, rendererOf, textOf, type ExpandedCode, type ExpandedComponent, type ExpandedInstance, type ExpandedNode, type MarkdownNode } from "./tree.ts";
 
 /** The input components, by name, with the kind of control each is (spec §8.7); a `Map`, as the names are a document's. */
@@ -99,12 +102,15 @@ export class RenderedCodeView implements View {
 
   /**
    * The component as its box gets it: with `both`, the common params, `class` and `id` are `both`'s box's instead, the
-   * page's when this is a part.
+   * page's when this is a part, but for the controls, which are the drawing's (spec §7.7).
    */
   #drawn(renderer: ExpandedComponent): ExpandedComponent {
-    return this.#shown ? { ...renderer, params: renderer.params.filter((param) => !BOX_PARAMS.has(param.key)) } : renderer;
+    return this.#shown ? { ...renderer, params: renderer.params.filter((param) => !BOX_PARAMS.has(param.key) || DRAWING_PARAMS.has(param.key)) } : renderer;
   }
 }
+
+/** The common params of a `render=both` block that are its drawing's box's, not the block's: its controls. */
+const DRAWING_PARAMS: ReadonlySet<string> = new Set(["controls", "zoom"]);
 
 /** What every component of the surface is mounted with: its scheme, the caller's callbacks, `host` and the stylesheet. */
 function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet"> {
@@ -149,12 +155,19 @@ export function markBox(box: HTMLElement, nodes: readonly ExpandedNode[], layout
   box.classList.toggle("compmd-fills", layout === "block" && placedIn(nodes).some((child) => fills(child.params)));
 }
 
-/** `box` (spec §9): a box with its layout, holding its children. */
+/**
+ * `box` (spec §9): a box with its layout, holding its children. With controls (spec §9.2), its blocks are in the inside
+ * they hold, which takes the box's layout; the box keeps the common params.
+ */
 export class BoxView implements View {
   readonly shape: string;
   readonly key: string | undefined;
   readonly dom: HTMLElement;
   readonly #surface: Surface;
+  /** The box's controls, when it has any: read as it is made, as its shape says (`shapeOf`). */
+  readonly #viewer: DrawingViewer | undefined;
+  /** Where its blocks are: the box, or the inside its controls hold. */
+  readonly #inside: HTMLElement;
   #children: View[] = [];
 
   constructor(surface: Surface, node: ExpandedComponent, pass: Pass, key: string | undefined) {
@@ -163,24 +176,34 @@ export class BoxView implements View {
     this.key = key;
     this.dom = surface.document.createElement(node.type === "componentInline" ? "span" : "div");
     this.dom.classList.add("compmd-box");
+    const controls = node.type === "componentInline" ? undefined : controlsOf(node.params);
+    this.#viewer = controls ? new DrawingViewer(this.dom, controls, UNNAMED) : undefined;
+    this.#inside = this.#viewer?.inside ?? this.dom;
     this.update(node, pass);
   }
 
   update(node: ExpandedNode, pass: Pass): void {
     const box = node as ExpandedComponent;
     const layout = layoutOf(box.params);
-    applyBox(this.dom, box.params, pass.parent, this.#surface.stylesheet, true);
+    const stylesheet = this.#surface.stylesheet;
+    applyBox(this.dom, box.params, pass.parent, stylesheet, !this.#viewer);
+    if (this.#viewer) {
+      this.#inside.classList.add(stylesheet.style(this.#inside, blockCss(box.params.filter((param) => LAYOUT.includes(param.key)), pass.parent, true)));
+      this.#viewer.update(controlsOf(box.params), UNNAMED);
+    }
     // An inline box (an inline invocation's, spec §7.2) holds its text as its fallback.
     const children = (box.type === "componentInline" ? box.fallback : box.children) ?? [];
-    markBox(this.dom, children, layout);
-    this.#children = patch(this.#surface, this.dom, this.#children, children, { ...pass, parent: layout });
+    markBox(this.#inside, children, layout);
+    this.#children = patch(this.#surface, this.#inside, this.#children, children, { ...pass, parent: layout });
     stretchFirstLink(this.dom, stretches(box.params));
-    fitImage(this.dom, box.params, box.type !== "componentInline" && isImageBox(children));
+    fitImage(this.#inside, box.params, box.type !== "componentInline" && isImageBox(children));
   }
 
   destroy(): void {
     destroyAll(this.#children);
+    this.#viewer?.destroy();
     this.#surface.stylesheet.forget(this.dom);
+    this.#surface.stylesheet.forget(this.#inside);
   }
 }
 
@@ -356,7 +379,7 @@ export class ComponentView implements View {
     this.#paper?.render(this.#failedContent(next), pass);
     if (this.#handle.failed) {
       this.#handle.update(next, { slots: {}, parent: pass.parent });
-      const into = next.fallback ? this.#fallbackElement : this.#handle.element;
+      const into = next.fallback ? this.#fallbackElement : this.#handle.target;
       this.#fallback = patch(this.#surface, into, this.#fallback, this.#failedContent(next), pass);
       return;
     }

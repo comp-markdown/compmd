@@ -5,6 +5,9 @@ import { applyBox } from "./box.ts";
 import { fitOf, isRtl, sameFit } from "./fit.ts";
 import { sameType, typeStyleOf } from "./type-style.ts";
 import { languageOf } from "./box-language.ts";
+import { controlsOf } from "./control-params.ts";
+import { COMPONENT_INSIDE } from "./control-rules.ts";
+import { DrawingViewer } from "./drawing-viewer.ts";
 import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
 import type { ExpandedComponent } from "./tree.ts";
 
@@ -52,8 +55,13 @@ let nextUse = 0;
 export type ComponentUpdate = Pick<ComponentOptions, "slots"> & Partial<Pick<ComponentOptions, "parent">>;
 
 export interface ComponentHandle {
-  /** The outer box (spec §9.2), the component's `target`. */
+  /** The outer box (spec §9.2). */
   readonly element: HTMLElement;
+  /**
+   * The component's `target`, where it draws and its fallback shows: the outer box, or, when the box has controls
+   * (spec §9.2), the inside they hold (drawing-viewer.ts).
+   */
+  readonly target: HTMLElement;
   /** The use's id, unique in its window, which its errors and recovery name. */
   readonly use: string;
   /** Whether the component never mounted, so it shows its fallback for good. */
@@ -72,6 +80,9 @@ export interface ComponentHandle {
  * `fit` and its box's `type`, and owns what is inside the box. A component that fails, or throws while updating, shows its fallback until its next
  * update; one that throws while mounting shows it for good.
  *
+ * A block box with `controls` holds them, and the component draws in the inside they hold (`ComponentHandle.target`).
+ * Whether it has any is read as it mounts: a node that gains or loses them needs a new mount.
+ *
  * @example
  * const chart = mountComponent(widget, node, { mount: drawChart, slots: {}, fallback, headingLevel: 2, onSet, stylesheet });
  * stylesheet.flush();
@@ -84,6 +95,11 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   const element = document.createElement(node.type === "componentInline" ? "span" : "div");
   element.classList.add("compmd-component");
   target.appendChild(element);
+  const controls = node.type === "componentInline" ? undefined : controlsOf(node.params);
+  const labelOf = (next: ExpandedComponent) => (next.type === "componentContainer" ? "" : options.fallback.text);
+  const viewer = controls ? new DrawingViewer(element, controls, labelOf(node), COMPONENT_INSIDE) : undefined;
+  /** Where the component draws: the box, or the inside its controls hold. */
+  const inside = viewer?.inside ?? element;
   let current = node;
   let slots = options.slots;
   let parent = options.parent ?? "block";
@@ -109,9 +125,9 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   };
 
   const showFallback = (lasts: boolean) => {
-    element.replaceChildren();
-    if (options.showFallback) options.showFallback(element, lasts);
-    else element.appendChild(options.fallback.element);
+    inside.replaceChildren();
+    if (options.showFallback) options.showFallback(inside, lasts);
+    else inside.appendChild(options.fallback.element);
   };
   const giveUp = (reason: ComponentError["reason"], error?: unknown) => {
     failed = true;
@@ -155,8 +171,8 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     const recovering = showing;
     if (showing) {
       showing = false;
-      options.hideFallback?.(element);
-      element.replaceChildren();
+      options.hideFallback?.(inside);
+      inside.replaceChildren();
     }
     updating = true;
     try {
@@ -184,7 +200,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       context.type = typeStyleOf(element);
       context.lang = languageOf(element);
       try {
-        mounted = mount(element, context) ?? undefined;
+        mounted = mount(inside, context) ?? undefined;
       } catch (error) {
         giveUp("threw", error);
       }
@@ -195,6 +211,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
 
   return {
     element,
+    target: inside,
     use,
     get failed() {
       return failed;
@@ -204,6 +221,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       slots = nextSlots;
       parent = nextParent ?? parent;
       applyBox(element, next.params, parent, options.stylesheet);
+      viewer?.update(controlsOf(next.params), labelOf(next));
       const fit = fitNow();
       if (!sameFit(fit, context.fit)) context.fit = fit;
       runUpdate();
@@ -229,6 +247,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       } catch (error) {
         options.onError?.({ component: current.name, reason: "threw", error });
       }
+      viewer?.destroy();
       options.stylesheet.forget(element);
       element.remove();
     },

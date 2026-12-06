@@ -4,6 +4,7 @@
 // answered by the nearest box around it that is a container: a box becomes one when blocks placed in it use
 // breakpoints, and the page always is.
 import { CODE_FRAME_RULES } from "./code-frame.ts";
+import { CONTROL_RULES } from "./control-rules.ts";
 import { familyCss } from "./fonts.ts";
 import { followsDirection, gradientFor } from "./gradient.ts";
 import { IMAGE_BOX_RULES, IMAGE_RULES } from "./image-box.ts";
@@ -218,7 +219,7 @@ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Decl
     case "object-fit":
     case "object-position":
       return {};
-    // Buttons on the box, not CSS of its own (spec §9.2).
+    // Buttons on the box, not CSS of its own (spec §9.2): the renderer builds them (drawing-viewer.ts).
     case "controls":
     case "zoom":
       return {};
@@ -370,7 +371,7 @@ const BASE_RULES = `
   :where(.compmd-page) :where(.compmd-component, .compmd-box, table, pre, img, figure) { break-inside: avoid; }
   :where(.compmd-page) :where(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
 }
-${IMAGE_RULES}${IMAGE_BOX_RULES}${CODE_FRAME_RULES}`;
+${IMAGE_RULES}${IMAGE_BOX_RULES}${CODE_FRAME_RULES}${CONTROL_RULES}`;
 
 const declarationsText = (declarations: Declarations) => Object.entries(declarations).map(([property, value]) => `${property}: ${value};`).join(" ");
 

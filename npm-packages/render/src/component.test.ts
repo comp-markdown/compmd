@@ -201,6 +201,51 @@ describe("the colour scheme", () => {
   });
 });
 
+describe("a box with controls (spec §9.2)", () => {
+  const withControls = (value: unknown, type: ExpandedComponent["type"] = "componentLeaf"): ExpandedComponent => ({ ...node([1]), type, params: [...node([1]).params, { key: "controls", breakpoint: null, value }] });
+
+  function mounted(next: ExpandedComponent, mount: Mount) {
+    const widget = document.createElement("div");
+    const stylesheet = new Stylesheet(document);
+    const fallback = { text: "Sales chart", element: Object.assign(document.createElement("span"), { textContent: "Sales chart" }) };
+    const handle = mountComponent(widget, next, { mount, slots: {}, fallback, headingLevel: 2, onSet: () => undefined, stylesheet });
+    return { handle, stylesheet };
+  }
+
+  it("draws the component and its fallback in the inside the controls hold, named by the fallback's text", () => {
+    const targets: Element[] = [];
+    const { handle, stylesheet } = mounted(withControls(["zoom", "expand"]), (target, { fail, params }) => {
+      targets.push(target);
+      expect(params).toEqual({ rows: [1] });
+      fail("not yet");
+    });
+    expect(targets).toEqual([handle.target]);
+    expect(handle.target).not.toBe(handle.element);
+    expect(handle.element.contains(handle.target)).toBe(true);
+    expect(handle.target.textContent).toBe("Sales chart");
+    expect(handle.element.querySelector("button")?.getAttribute("aria-label")).toBe("Zoom in on Sales chart");
+    handle.update(withControls([]), { slots: {} });
+    expect(handle.element.querySelector<HTMLElement>(".compmd-toolbar")?.hidden).toBe(true);
+    handle.destroy();
+    stylesheet.remove();
+  });
+
+  it("is the box itself without controls, and for an inline box, which never has them", () => {
+    const { handle, stylesheet } = mounted(node([1]), () => undefined);
+    expect(handle.target).toBe(handle.element);
+    const inline = mounted(withControls(["zoom"], "componentInline"), () => undefined);
+    expect(inline.handle.target).toBe(inline.handle.element);
+    stylesheet.remove();
+    inline.stylesheet.remove();
+  });
+
+  it("names a container's controls for the drawing, not its content", () => {
+    const { handle, stylesheet } = mounted(withControls(["expand"], "componentContainer"), () => undefined);
+    expect(handle.element.querySelector("button:not([hidden])")?.getAttribute("aria-label")).toBe("Expand the drawing");
+    stylesheet.remove();
+  });
+});
+
 describe("the fit (spec §7.4)", () => {
   const fitted = (fit: string, position: string): ExpandedComponent => ({
     ...node([1]),

@@ -1,0 +1,58 @@
+// The classes and base rules of a box's controls (docs/box-controls.md): the box holds a view that scrolls, the inside
+// the drawing is in, the toolbar in its top end corner, the hand tool's layer and a live region. The toolbar's look is
+// a host style's, by custom properties with fallbacks; on paper only the drawing shows, as it would without controls.
+
+/** On a box that has controls: a grid of one cell, the view, which fills it. */
+export const HAS_CONTROLS = "compmd-has-controls";
+/** The view: what scrolls, holding the inside. */
+export const VIEW = "compmd-view";
+/** The inside: where the drawing is, scaled by the view's zoom. */
+export const INSIDE = "compmd-inside";
+/** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
+export const COMPONENT_INSIDE = "compmd-component-inside";
+export const TOOLBAR = "compmd-toolbar";
+/** The hand tool's layer over the view. */
+export const HAND = "compmd-hand";
+/** On the hand tool's layer while it drags. */
+export const GRABBING = "compmd-grabbing";
+/** The live region that says the view's scale. */
+export const STATUS = "compmd-status";
+/** What takes an expanded box's place in the page. */
+export const PLACEHOLDER = "compmd-placeholder";
+
+const ACCENT = "var(--compmd-accent, #0969da)";
+
+/**
+ * The base rules of the controls. An expanded box (a popover) takes the window, whatever its own size params say, so
+ * those are overridden there; everything else at one class or none, so a host's own rules win. Each rule with
+ * `:popover-open` stands alone, so a browser without it drops that rule only.
+ */
+export const CONTROL_RULES = `
+.${HAS_CONTROLS} { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.${VIEW} { overflow: auto; min-inline-size: 0; min-block-size: 0; }
+.${VIEW}:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
+.${INSIDE} { position: relative; box-sizing: border-box; min-block-size: 100%; }
+.${COMPONENT_INSIDE} { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, auto); }
+:where(.${INSIDE}) > :first-child { margin-block-start: 0; }
+:where(.${INSIDE}) > :last-child { margin-block-end: 0; }
+.${TOOLBAR} { position: absolute; inset-block-start: 0.25rem; inset-inline-end: 0.25rem; z-index: 2; display: flex; gap: 2px; padding: 2px; background: var(--compmd-control-background, Canvas); color: var(--compmd-control-color, CanvasText); border: var(--compmd-control-border, 1px solid color-mix(in srgb, currentColor 20%, transparent)); border-radius: var(--compmd-radius-s, 4px); opacity: 0; transition: opacity 0.15s; }
+.${HAS_CONTROLS}:hover > .${TOOLBAR}, .${HAS_CONTROLS}:focus-within > .${TOOLBAR} { opacity: 1; }
+.${HAS_CONTROLS}:popover-open > .${TOOLBAR} { opacity: 1; }
+@media (hover: none) { .${TOOLBAR} { opacity: 1; } }
+.${TOOLBAR}[hidden], .${TOOLBAR} > [hidden], .${HAND}[hidden] { display: none; }
+.${TOOLBAR} > button { display: inline-flex; align-items: center; justify-content: center; inline-size: 1.75rem; block-size: 1.75rem; margin: 0; padding: 0; border: 0; border-radius: var(--compmd-radius-s, 4px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.${TOOLBAR} > button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.${TOOLBAR} > button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 18%, transparent); }
+.${TOOLBAR} > button:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 1px; }
+.${TOOLBAR} svg { inline-size: 1rem; block-size: 1rem; }
+.${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
+.${HAND}.${GRABBING} { cursor: grabbing; }
+.${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }
+.${HAS_CONTROLS}:popover-open { position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText; }
+.${HAS_CONTROLS}:popover-open > .${VIEW} { overscroll-behavior: contain; }
+@media print {
+  .${TOOLBAR}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }
+  .${VIEW} { overflow: visible !important; }
+  .${INSIDE} { zoom: 1 !important; inline-size: auto !important; }
+}
+`;
