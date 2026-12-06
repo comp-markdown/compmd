@@ -22265,7 +22265,7 @@
       "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1B, for this sprint.\n\n## Change\n\n- **The companion, section 6.3** (the maintainer's go on the wording), and `spec/schemas/index-v1/packs.schema.json`: each listed pack gains `componentSummaries`, one per component of its newest version, `{name, summary, preview?}`: `summary` the first line of its signature's `doc`, `preview` its picture's path under the root when it has one. Additive, so format 1 holds; a changelog entry.\n- **The builder** (`comp-markdown/index`, `builder/lists.ts`) writes it.\n- **The Components page** reads the cards from `packs.json` alone, no longer each pack's entry (what the per-component cards task does now).\n\n## Tests\n\nThe builder's `lists` tests; the page's tests on a fixture `packs.json` with summaries.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -22274,7 +22274,7 @@
         "website/components/src/PackList.svelte"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-06T03:53:45Z",
+      "updated_at": "2026-12-06T03:58:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22297,6 +22297,12 @@
           "kind": "answer",
           "text": "CR-284 decided `{name, summary, preview?}` per component. Since CR-286 a card also needs the component’s `category`, its parts (`parent`) and `keywords`, which come from index-only keys on entries. For the page to read `packs.json` alone, should each summary also carry `category?`, `parts?` and `keywords?`, with the companion defining them on entries too? Or keep the decided shape, and the page still reads entries for those? → Yes: each component summary in packs.json also carries `category?`, `parts?` and `keywords?`, as separate optional fields beside `summary`; the companion defines them on entries too, and the Components page reads packs.json alone.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:58:08Z",
+          "kind": "review",
+          "text": "CR-339: Component summaries in packs.json",
+          "by": "claude:b9a31f8c"
         }
       ],
       "blocks": [
@@ -22314,7 +22320,16 @@
         }
       ],
       "started_at": "2026-12-06T03:53:45Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d83134697c10251de4528f0155bf22ce1c156555",
+      "code_reviews": [
+        {
+          "id": "01a24980-834e-7455-a05a-0fc5e0763ea5",
+          "ref": "CR-339"
+        }
+      ],
+      "review_requested_at": "2026-12-06T03:58:08Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
@@ -23905,14 +23920,14 @@
       "description": "From the inbox (2026-12-03, another project's request): a host's object field (spec §8.6) can't be a `timestamp` or a `duration`, so a host gives an instant or a length of time as a string, which the checker can't compute with, or as a number, which loses the getters.\n\nSettled with the maintainer (2026-12-05): not two more names in the field types' closed list, but one rule, so an app's need for a type CEL already has never needs a spec change. App-specific types stay object types (`Money { amount, currency }`); hosts get no functions of their own in expressions.\n\n## Change (spec first, with the maintainer's go)\n- §8.6: a field's type is any value type of the profile (§8.2), or an object type; each crosses as JSON as CEL's JSON mapping writes it (RFC 3339 text for a `timestamp`, `\"5400s\"` for a `duration`); a value that doesn't parse is a misfit (W128). A type with no zero value is optional or has a `default`, as `date` is.\n- The changelog entry and conformance cases, from the request's: given `Task { start: timestamp, end: timestamp?, spent: duration? }`, `task.end.value() - task.start` is a `duration`; `task.start.getHours(\"UTC\")` an `int`; `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` a `bool`; `start` given as `\"tomorrow\"` unset with W128; a `default` that isn't RFC 3339 text refused when declared.\n- The processor's host declarations and reads, and the language server's completion and hover on such fields.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
         "crates/processor/src/host"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-06T03:41:25Z",
+      "updated_at": "2026-12-06T03:58:21Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23972,7 +23987,14 @@
           "outcome": "lapsed",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-06T03:58:16Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "Approved in CR-330 with nothing left, but atm refuses an agent’s `done` after the hand-back (async review mode). Please run `atm task state CMD-553 done`."
+      ],
+      "blocked_at": "2026-12-06T03:58:21Z"
     },
     {
       "id": "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",

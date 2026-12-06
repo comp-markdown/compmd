@@ -22,6 +22,7 @@ packages:
   - compmd-packs/figure
   - compmd-packs/gallery
   - compmd-packs/graphviz
+  - compmd-packs/jq
   - compmd-packs/link-card
   - compmd-packs/mermaid
   - compmd-packs/qr-code
