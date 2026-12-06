@@ -59,7 +59,9 @@ pub(crate) fn read(document: &Document) -> ReaderOutput {
 fn fence_lines(nodes: &[Node], lines: &mut BTreeSet<usize>) {
     for node in nodes {
         match node {
-            Node::ComponentDefinition(_) | Node::ComponentSignature(_) => {
+            Node::ComponentDefinition(_)
+            | Node::ComponentSignature(_)
+            | Node::FunctionDefinition(_) => {
                 if let Some(position) = node.position() {
                     lines.insert(position.start.line);
                 }
@@ -358,7 +360,7 @@ impl<'d> Line<'d, '_> {
         }
     }
 
-    /// A definition or signature fence's info: `component=name`, its flags (`signature`) and keys (`runtime=…`), then
+    /// A definition or signature fence's info: `component=name` or `function=name`, its flags (`signature`) and keys (`runtime=…`), then
     /// the param list that styles the component's box.
     fn fence(&mut self) {
         let brace = self
@@ -388,10 +390,10 @@ impl<'d> Line<'d, '_> {
                 Some((key, value)) => {
                     let equals = at + key.chars().count();
                     self.token(at, equals, TokenKind::ParamKey);
-                    if key == "component" {
-                        self.name(equals + 1, value);
-                    } else {
-                        self.token(equals + 1, word_end, TokenKind::ParamBare);
+                    match key {
+                        "component" => self.name(equals + 1, value),
+                        "function" => self.token(equals + 1, word_end, TokenKind::FunctionName),
+                        _ => self.token(equals + 1, word_end, TokenKind::ParamBare),
                     }
                 }
                 None => self.token(at, word_end, TokenKind::ParamKey),

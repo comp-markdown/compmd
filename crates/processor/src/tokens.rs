@@ -20,6 +20,8 @@ pub enum TokenKind {
     ComponentMarker,
     /// A component's name, where it is used, closed or defined (`component=card`).
     ComponentName,
+    /// A function's name where it is defined (`function=slug`, spec §7.9).
+    FunctionName,
     /// A slot's name on its slot line.
     SlotName,
     /// A param's key, and a flag.
@@ -46,9 +48,10 @@ pub enum TokenKind {
 
 impl TokenKind {
     /// Every kind.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::ComponentMarker,
         Self::ComponentName,
+        Self::FunctionName,
         Self::SlotName,
         Self::ParamKey,
         Self::Breakpoint,
@@ -68,6 +71,7 @@ impl TokenKind {
         match self {
             Self::ComponentMarker => "component-marker",
             Self::ComponentName => "component-name",
+            Self::FunctionName => "function-name",
             Self::SlotName => "slot-name",
             Self::ParamKey => "param-key",
             Self::Breakpoint => "breakpoint",

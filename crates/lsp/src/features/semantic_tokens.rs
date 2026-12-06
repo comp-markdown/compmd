@@ -53,6 +53,7 @@ pub(crate) fn type_of(kind: TokenKind) -> SemanticTokenType {
             SemanticTokenType::OPERATOR
         }
         TokenKind::ComponentName => SemanticTokenType::TYPE,
+        TokenKind::FunctionName => SemanticTokenType::FUNCTION,
         TokenKind::SlotName => SemanticTokenType::PARAMETER,
         TokenKind::ParamKey | TokenKind::ParamClass | TokenKind::ParamId => {
             SemanticTokenType::PROPERTY

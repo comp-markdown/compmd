@@ -76,6 +76,26 @@ fn a_name_that_stands_for_no_component_is_unknown() {
 }
 
 #[test]
+fn a_function_fence_names_its_function() {
+    assert_eq!(
+        tokens(
+            "```compmd function=slug\nparams:\n  title: string\nreturns: string\n---\ntitle\n```\n"
+        ),
+        ["function param-key", "slug function-name"]
+    );
+    assert_eq!(
+        tokens(
+            "```compmd function=encode signature\nparams:\n  text: string\nreturns: string\n```\n"
+        ),
+        [
+            "function param-key",
+            "encode function-name",
+            "signature param-key"
+        ]
+    );
+}
+
+#[test]
 fn continuations_slots_and_a_broken_line() {
     assert_eq!(
         tokens("::: grid {title=\"x}\n::: + lg:gap=l\n\n:: #footer\nEnd.\n::: /grid\n")[..6],
@@ -182,7 +202,7 @@ fn a_definitions_fence_and_body_and_a_signature_fence() {
 #[test]
 fn kinds_have_the_shared_names() {
     let names: Vec<&str> = TokenKind::ALL.iter().map(|kind| kind.name()).collect();
-    assert_eq!(names.len(), 13);
+    assert_eq!(names.len(), 14);
     assert_eq!(
         serde_json::to_value(TokenKind::ParamKey).expect("a name"),
         "param-key"
