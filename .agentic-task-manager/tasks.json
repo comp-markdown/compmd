@@ -22090,7 +22090,7 @@
       ],
       "files": [],
       "created_at": "2026-12-04T10:15:29Z",
-      "updated_at": "2026-12-05T10:25:58Z",
+      "updated_at": "2026-12-06T06:01:50Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22101,10 +22101,15 @@
         },
         {
           "sprint": "Packs 3: diagrams and code",
-          "from": "2026-12-05T05:23:35Z"
+          "from": "2026-12-05T05:23:35Z",
+          "to": "2026-12-06T06:01:50Z"
+        },
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-06T06:01:50Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code",
+      "sprint": "Packs 4: music",
       "with": "user",
       "number": 547,
       "started_at": "2026-12-05T10:25:53Z",
@@ -24167,7 +24172,7 @@
       "description": "Settled with the maintainer (2026-12-06): **the playground's data files are editable**, as its document is. At [the playground](https://compmd.dev/playground/), `tour.comp.md` can be edited but `books.csv` is read only. Every file of an example (CSV, JSON, YAML, TOML, the documents it imports) gets the same editor as the document, and the page renders again as the reader edits one, as it does for the document. Nothing else: no spec change, no new input type, no change to the renderer or the jq pack. The jq demo works through this as every other example does.\n\n## Done when\n- Each of an example's files opens in the playground's editor, with its language's highlighting where the editor has one.\n- An edit to a data file renders the page again, with the processor's diagnostics for it as for the document. A file that doesn't parse shows its F026 (or F027) as any broken data file does.\n- Switching between files keeps each one's edits until the example is reset or changed.\n- Tests in Chrome and WebKit: editing `books.csv` changes what the tour shows.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d520d37f01"
       ],
@@ -24175,7 +24180,7 @@
         "website/playground/"
       ],
       "created_at": "2026-12-06T04:12:06Z",
-      "updated_at": "2026-12-06T05:54:22Z",
+      "updated_at": "2026-12-06T06:01:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24199,10 +24204,25 @@
           "kind": "answer",
           "text": "Declaring it: an input `type: json` (spec §8.7) whose default is an expression, `default: (md.data.rows)`, so its first value is any data the document has (frontmatter, a data file, remote data)? Or a new key on `md.data` entries, `editable: true`? → None of these: only the playground’s data files become editable, as its document is (the description now says so).; The text the reader edits: always JSON, or the source file’s own format (YAML or TOML for those files)? And text that doesn’t parse: keep the last good value and show the parse error under the text area? → Not needed.; The control: a text area in the page where the document puts `:: input[…]{bind=…}`, monospace, about 12 lines and resizable, styled by the host styles like the other inputs? Or a component of its own (`::: data-editor`)? → Not needed.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:01:32Z",
+          "kind": "review",
+          "text": "CR-346: The playground: data files are editable",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:54:22Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5a35586e3403f1c3f420def7ea0cba26a6ff21f0",
+      "code_reviews": [
+        {
+          "id": "01a249f1-7bcd-741a-aa09-58d78b3858fa",
+          "ref": "CR-346"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:01:32Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-11306dba322c",
@@ -24298,9 +24318,9 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T05:57:40Z",
+      "updated_at": "2026-12-06T06:05:58Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 596,
       "sprint_history": [
         {
@@ -24327,6 +24347,12 @@
           "kind": "note",
           "text": "Approved: in CR-345 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:05:58Z",
+          "kind": "note",
+          "text": "Maintainer (2026-12-06): a namespace wins over a variable for the extensions too, and a variable named as a namespace is W132 (spec §7.9, §8.2, §10.2). The processor side lands with CMD-597.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:02:08Z",

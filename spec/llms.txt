@@ -172,7 +172,7 @@ YAML between `---` lines at the very top. Keys CompMD reads, all under `md:`:
 
 CEL's extensions do the rest, by their CEL names: `xs.sort()`, `xs.sortBy(x, x.amount)`, `xs.reverse()`, `xs.slice(0, 5)` (an error past the end), `xs.distinct()`, `xs.first()` and `xs.last()` (optionals), `xs.flatten()`, `lists.range(n)`; `math.greatest(xs)` and `math.least(xs)` (an error for an empty list), `math.round`, `math.floor`, `math.ceil`, `math.abs`; `cel.bind(name, value, expr)`; `regex.replace`, `regex.extract`, `regex.extractAll`; `sets.contains`. There is no `md.sort`, `md.sortBy`, `md.reverse`, `md.slice`, `md.unique`, `md.min` or `md.max`.
 
-Functions a document defines, `` ```compmd function=slug `` with `params`, `returns` and one expression as its body, are called by name, `slug(md.doc.title)`; a pack's are called by its namespace, `qrCode.wifiEscape(s)`, after `functions: [wifiEscape]` in its import. Never as methods.
+Functions a document defines, `` ```compmd function=slug `` with `params`, `returns` and one expression as its body, are called by name, `slug(md.doc.title)`; a pack's are called by its namespace, `qrCode.wifiEscape(s)`, after `functions: [wifiEscape]` in its import. Never as methods. Don't name an `as`, a param or an input as a namespace (`math`, `lists`, `strings`, `regex`, `sets`, `cel`, or an import's): calls on it go to the namespace (W132).
 
 ## Control flow and computed text
 
