@@ -1,11 +1,16 @@
-//! The `md.` functions of spec §8.2: dates in the render's time zone, formatting by the document's language, and the
-//! list functions. [`Signatures`] gives their types to the checker; [`Md`], made for one render, evaluates them.
+//! The `md.` functions of spec §8.2: dates in the render's time zone, formatting by the document's language, encoding
+//! a URL's component, and the list functions. [`Signatures`] gives their types to the checker; [`Md`], made for one
+//! render, evaluates them. Those CEL's extensions replaced are `RemovedFunction`s.
 
 mod lists;
 mod locale;
 mod reading;
+mod removed;
 #[cfg(test)]
 mod tests;
+mod uri_component;
+
+pub(crate) use removed::RemovedFunction;
 
 use crate::cel::ast::{Expr, Literal};
 use crate::cel::library;
@@ -154,41 +159,16 @@ pub(crate) enum MdFunction {
     #[overload(fn(d: String, unit: String) -> Date = start_of)]
     StartOf,
 
-    /// The list in ascending order; strings by code point.
+    /// The text percent-encoded as one component of a URL, as JavaScript's `encodeURIComponent`: its UTF-8 bytes,
+    /// all but `A`–`Z`, `a`–`z`, `0`–`9` and `- _ . ! ~ * ' ( )`, each as `%` and two upper-case hex digits.
     ///
     /// ```cel
-    /// let md.doc = {"tags": ["b", "c", "a"]}
-    /// md.sort(md.doc.tags) // ["a", "b", "c"]
+    /// let md.doc = {"team": "Harbour & Co"}
+    /// "https://example.org/join?team=" + md.encodeUriComponent(md.doc.team) // "https://example.org/join?team=Harbour%20%26%20Co"
+    /// md.encodeUriComponent("café/menü?") // "caf%C3%A9%2Fmen%C3%BC%3F"
     /// ```
-    #[overload(fn(list: List) -> Same(0) = lists::sort)]
-    Sort,
-
-    /// The list of records in ascending order of a field.
-    ///
-    /// ```cel
-    /// let md.data = SALES
-    /// md.sortBy(md.data.sales, "amount") // [{"region": "us", "amount": 10}, {"region": "eu", "amount": 20}, {"region": "eu", "amount": 30}]
-    /// ```
-    #[overload(fn(list: List, field: String) -> Same(0) = lists::sort_by)]
-    SortBy,
-
-    /// The list reversed.
-    ///
-    /// ```cel
-    /// let md.data = SALES
-    /// md.reverse(md.sortBy(md.data.sales, "amount")) // [{"region": "eu", "amount": 30}, {"region": "eu", "amount": 20}, {"region": "us", "amount": 10}]
-    /// ```
-    #[overload(fn(list: List) -> Same(0) = lists::reverse)]
-    Reverse,
-
-    /// The elements from a position up to another.
-    ///
-    /// ```cel
-    /// let rows = [1, 2, 3, 4, 5, 6, 7]
-    /// md.slice(rows, 0, 5) // [1, 2, 3, 4, 5]
-    /// ```
-    #[overload(fn(list: List, start: Number, end: Number) -> Same(0) = lists::slice)]
-    Slice,
+    #[overload(fn(text: String) -> String = uri_component::encode, size = uri_component::encoded_size)]
+    EncodeUriComponent,
 
     /// The sum of the numbers; `0` for an empty list.
     ///
@@ -198,33 +178,6 @@ pub(crate) enum MdFunction {
     /// ```
     #[overload(fn(list: Numbers) -> Double = lists::sum)]
     Sum,
-
-    /// The smallest number, or `null` for an empty list.
-    ///
-    /// ```cel
-    /// let md.data = SALES
-    /// md.min(md.data.sales.map(s, s.amount)) // 10
-    /// ```
-    #[overload(fn(list: Numbers) -> Double = lists::min)]
-    Min,
-
-    /// The largest number, or `null` for an empty list.
-    ///
-    /// ```cel
-    /// let md.data = SALES
-    /// md.max(md.data.sales.map(s, s.amount)) // 30
-    /// ```
-    #[overload(fn(list: Numbers) -> Double = lists::max)]
-    Max,
-
-    /// Each element's first occurrence, in order.
-    ///
-    /// ```cel
-    /// let md.data = SALES
-    /// md.unique(md.data.sales.map(s, s.region)) // ["eu", "us"]
-    /// ```
-    #[overload(fn(list: List) -> Same(0) = lists::unique)]
-    Unique,
 
     /// A map from each value of a field to its records, in order.
     ///

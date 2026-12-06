@@ -110,7 +110,7 @@ pub enum Subject {
     },
     /// A function called in an expression.
     Function {
-        /// Its name, `md.sortBy` for an `md.` function.
+        /// Its name, `md.currency` for an `md.` function.
         name: String,
         /// The function, as the catalog has it (its signatures, description and examples); `None` for a name that
         /// is no function.

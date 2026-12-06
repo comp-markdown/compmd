@@ -21,7 +21,13 @@ pub use by_type::of_type;
 
 use crate::cel::functions::Function as CelFunction;
 use crate::cel::library::{self, Library};
+use crate::cel::lists::ListsFunction;
+use crate::cel::math::MathFunction;
+use crate::cel::namespaces::Namespace;
 use crate::cel::optionals::OptionalFunction;
+use crate::cel::regexes::RegexFunction;
+use crate::cel::sets::SetsFunction;
+use crate::cel::strings::StringsFunction;
 use crate::md::MdFunction;
 use serde::Serialize;
 use serde_json::{Map, Value as Json};
@@ -49,11 +55,11 @@ pub struct Function {
 pub enum Kind {
     /// One of CompMD's, called `md.<name>(…)`.
     Md,
-    /// One the profile takes from CEL's standard definitions or its strings extension, called `name(…)` or on a
-    /// value, `value.name(…)`.
+    /// One the profile takes from CEL's standard definitions or its common extensions, called `name(…)`, on a value,
+    /// `value.name(…)`, or in a namespace, `math.abs(…)`.
     Cel,
-    /// A macro: `has(…)`, and the comprehensions on a list or a map (`list.map(x, …)`), whose first argument names
-    /// each element.
+    /// A macro: `has(…)`, `cel.bind(…)`, and the comprehensions on a list or a map (`list.map(x, …)`), whose first
+    /// arguments name each element, or each index or key and its element or value.
     Macro,
 }
 
@@ -106,19 +112,45 @@ pub fn all() -> Vec<Function> {
     let cel = CelFunction::ALL
         .iter()
         .map(|function| of_library(*function, Kind::Cel));
-    let optional = OptionalFunction::ALL
+    let namespaced = Namespace::ALL
         .iter()
-        .map(|function| of_library(*function, Kind::Cel));
-    md.chain(cel).chain(optional).chain(macros::all()).collect()
+        .flat_map(|namespace| of_namespace(*namespace));
+    md.chain(cel)
+        .chain(namespaced)
+        .chain(macros::all())
+        .collect()
 }
 
-/// The function written `name`, `md.` and all (`md.currency`, `trim`, `map`).
+/// The functions of a namespace of CEL's: `optional.of`, `math.abs`, ….
+pub(crate) fn of_namespace(namespace: Namespace) -> Vec<Function> {
+    fn each<L: Library>() -> Vec<Function> {
+        L::names()
+            .iter()
+            .filter_map(|name| L::from_name(name))
+            .map(|function| of_library(function, Kind::Cel))
+            .collect()
+    }
+    match namespace {
+        Namespace::Optional => each::<OptionalFunction>(),
+        Namespace::Lists => each::<ListsFunction>(),
+        Namespace::Math => each::<MathFunction>(),
+        Namespace::Strings => each::<StringsFunction>(),
+        Namespace::Regex => each::<RegexFunction>(),
+        Namespace::Sets => each::<SetsFunction>(),
+    }
+}
+
+/// The function written `name`, `md.` and all (`md.currency`, `trim`, `math.abs`, `map`).
 pub(crate) fn named(name: &str) -> Option<Function> {
     if let Some(name) = name.strip_prefix("md.") {
         return MdFunction::from_name(name).map(|function| of_library(function, Kind::Md));
     }
-    if let Some(name) = name.strip_prefix("optional.") {
-        return OptionalFunction::from_name(name).map(|function| of_library(function, Kind::Cel));
+    if let Some((namespace, _)) = name.split_once('.')
+        && let Some(namespace) = Namespace::from_name(namespace)
+    {
+        return of_namespace(namespace)
+            .into_iter()
+            .find(|function| function.name == name);
     }
     CelFunction::from_name(name)
         .map(|function| of_library(function, Kind::Cel))

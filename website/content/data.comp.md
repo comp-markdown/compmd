@@ -6,7 +6,7 @@ md:
       schema: {title: string, author: string, year: number, pages: number}
 ---
 
-::: each {in=(md.sortBy(md.data.books, "year")) as=b join=list}
+::: each {in=(md.data.books.sortBy(b, b.year)) as=b join=list}
 - *{{b.title}}*, {{b.author}} ({{b.year}})
 ::: /each
 

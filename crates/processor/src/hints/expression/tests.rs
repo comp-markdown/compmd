@@ -35,7 +35,10 @@ fn each_step_of_a_path_names_what_it_is() {
             "exists",
             "exists_one",
             "filter",
-            "map"
+            "map",
+            "transformList",
+            "transformMap",
+            "transformMapEntry"
         ],
         "a record's fields, then what a map is called with"
     );
@@ -81,9 +84,20 @@ fn each_step_of_a_path_names_what_it_is() {
 fn after_md_the_names_and_the_functions_are_offered() {
     let json = books(&format!("{{{{md.{CARET}"));
     let names = texts(&json);
-    for name in ["data", "doc", "input", "version", "sortBy", "today"] {
+    for name in [
+        "data",
+        "doc",
+        "input",
+        "version",
+        "encodeUriComponent",
+        "today",
+    ] {
         assert!(names.contains(&name), "{name} in {names:?}");
     }
+    assert!(
+        !names.contains(&"sortBy"),
+        "a removed function isn't offered"
+    );
     assert_eq!(json["range"], range(13, 6, 6));
     for (path, about) in [
         ("md.doc", "the frontmatter's own keys"),
@@ -263,8 +277,8 @@ fn an_expression_names_its_paths_and_functions() {
         "$120.00"
     );
     assert_eq!(
-        detail(&md, "sortBy"),
-        Some(json!("md.sortBy(list: list, field: string) → list"))
+        detail(&md, "sum"),
+        Some(json!("md.sum(list: list(number)) → double"))
     );
     let size = books(&format!(
         ":value[x]{{of=(string(si{CARET}ze(md.data.books)))}}\n"
@@ -309,7 +323,25 @@ fn paths_through_fields_maps_and_lists() {
     );
     assert_eq!(
         texts(&field),
-        ["size", "all", "exists", "exists_one", "filter", "map"],
+        [
+            "size",
+            "reverse",
+            "sort",
+            "distinct",
+            "flatten",
+            "slice",
+            "first",
+            "last",
+            "all",
+            "exists",
+            "exists_one",
+            "filter",
+            "map",
+            "sortBy",
+            "transformList",
+            "transformMap",
+            "transformMapEntry"
+        ],
         "a list has no fields; of a list of records, no `join`"
     );
     let tags = hint(&format!(
@@ -482,6 +514,24 @@ fn templates_without_a_list_bind_dyn() {
         None,
         "past the closer"
     );
+}
+
+#[test]
+fn a_namespace_offers_its_functions() {
+    let after = books(&format!(":value[x]{{of=(math.{CARET})}}\n"));
+    let names = texts(&after);
+    for name in ["round", "abs", "greatest", "least"] {
+        assert!(names.contains(&name), "{name} in {names:?}");
+    }
+    let call = books(&format!(
+        ":value[x]{{of=(string(math.gre{CARET}atest(1, 2)))}}\n"
+    ));
+    assert_eq!(call["subject"]["name"], "math.greatest");
+    assert_eq!(
+        call["subject"]["function"]["signatures"][0]["written"],
+        "math.greatest(value: number) → number"
+    );
+    assert!(texts(&call).contains(&"least") && !texts(&call).contains(&"size"));
 }
 
 #[test]

@@ -3,6 +3,7 @@
 //! params in its body, and the names templates and macros bind.
 
 use super::{Completion, HintMatch, Place, Subject};
+use crate::cel::namespaces::Namespace;
 use crate::cel::{self, Program, Type};
 use crate::md::{self, Signatures};
 use crate::tree::{Container, Definition, DefinitionBody, Node, ParamValue, Signature};
@@ -428,11 +429,24 @@ fn path(
             ..Completion::new(name, Some(ty.to_string()))
         })
         .collect();
+    // A namespace of CEL's functions, `math.`, unless a variable has its name.
+    let namespace = match &segments[..step] {
+        [name] if parent.is_none() => Namespace::from_name(name),
+        _ => None,
+    };
     if segments[..step] == ["md"] {
         completions.extend(
             md::MdFunction::NAMES
                 .iter()
                 .map(|name| function_completion(name, "md.", false)),
+        );
+    } else if let Some(namespace) = namespace {
+        let prefix = format!("{}.", namespace.name());
+        completions.extend(
+            namespace
+                .function_names()
+                .iter()
+                .map(|name| function_completion(name, &prefix, false)),
         );
     } else if let Some(parent) = &parent {
         // What a value of the parent's type is called with: `rows.` offers `size`, `map`, `filter`, ….
@@ -550,12 +564,19 @@ fn function(source: &[char], start: usize, end: usize) -> HintMatch {
         .split_last()
         .expect("splitting gives at least one part");
     let name_start = end - name.chars().count();
+    let namespace = match receiver {
+        [namespace] => Namespace::from_name(namespace),
+        _ => None,
+    };
     let md = receiver == ["md"];
-    let method = !md && !receiver.is_empty();
-    let (names, prefix) = if md {
-        (md::MdFunction::NAMES.to_vec(), "md.")
-    } else {
-        (cel::function_names(method), "")
+    let method = !md && namespace.is_none() && !receiver.is_empty();
+    let (names, prefix) = match namespace {
+        _ if md => (md::MdFunction::NAMES.to_vec(), "md.".to_string()),
+        Some(namespace) => (
+            namespace.function_names().to_vec(),
+            format!("{}.", namespace.name()),
+        ),
+        None => (cel::function_names(method), String::new()),
     };
     let shown = format!("{prefix}{name}");
     HintMatch {
@@ -567,7 +588,7 @@ fn function(source: &[char], start: usize, end: usize) -> HintMatch {
         },
         completions: names
             .into_iter()
-            .map(|name| function_completion(name, prefix, method))
+            .map(|name| function_completion(name, &prefix, method))
             .collect(),
     }
 }

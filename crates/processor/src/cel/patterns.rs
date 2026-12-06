@@ -1,5 +1,6 @@
 //! CEL's `matches` and the profile's `captures` (spec §8.2): a pattern in RE2's syntax, a string literal checked and
-//! compiled with the expression, and matched in time linear in the text.
+//! compiled with the expression, and matched in time linear in the text. The regex extension's functions compile
+//! theirs here too (`super::regexes`).
 
 mod re2;
 
@@ -16,7 +17,7 @@ use std::rc::Rc;
 const TAKING_A_PATTERN: [(&str, WholeTextMatch); 2] = [("matches", false), ("captures", true)];
 
 /// Whether a pattern matches only the whole text.
-type WholeTextMatch = bool;
+pub(super) type WholeTextMatch = bool;
 
 /// How many compiled patterns are kept; once there are more, they are compiled again as they are used.
 const KEPT: usize = 64;
@@ -25,7 +26,7 @@ thread_local! {
     static COMPILED: RefCell<HashMap<(String, WholeTextMatch), Rc<Regex>>> = RefCell::default();
 }
 
-/// Checks the pattern of a call of the function `name`, when it takes one: a string literal in RE2's syntax.
+/// Checks the pattern of a call of the method `name`, when it takes one: a string literal in RE2's syntax.
 /// Compiling it there keeps it for the evaluation.
 ///
 /// # Errors
@@ -35,11 +36,25 @@ pub(super) fn check(name: &str, args: &[Expr]) -> Result<(), Error> {
     let Some((_, whole)) = TAKING_A_PATTERN.iter().find(|(taking, _)| *taking == name) else {
         return Ok(());
     };
-    match args.first() {
-        Some(Expr::Literal(Literal::String(pattern), at)) => compiled(pattern, *whole)
-            .map(drop)
-            .map_err(|message| Error::type_error(*at, message)),
-        // The function's overloads take one argument, so there is one.
+    checked(name, args.first(), *whole).map(drop)
+}
+
+/// The pattern `pattern`, the argument of the function written `name` (`matches`, `regex.replace`), compiled: it
+/// must be a string literal in RE2's syntax, which matches only the whole text when `whole` is.
+///
+/// # Errors
+///
+/// A type error at the pattern when it isn't a string literal, or isn't RE2's.
+pub(super) fn checked(
+    name: &str,
+    pattern: Option<&Expr>,
+    whole: WholeTextMatch,
+) -> Result<Rc<Regex>, Error> {
+    match pattern {
+        Some(Expr::Literal(Literal::String(pattern), at)) => {
+            compiled(pattern, whole).map_err(|message| Error::type_error(*at, message))
+        }
+        // The function's overloads take a pattern, so there is one.
         other => Err(Error::type_error(
             other.map_or(0, Expr::start),
             format!(
@@ -82,7 +97,7 @@ fn groups(args: &[Value]) -> Result<Option<Vec<&str>>, String> {
 }
 
 /// `pattern` compiled, matching only the whole text when `whole` is.
-fn compiled(pattern: &str, whole: WholeTextMatch) -> Result<Rc<Regex>, String> {
+pub(super) fn compiled(pattern: &str, whole: WholeTextMatch) -> Result<Rc<Regex>, String> {
     let key = (pattern.to_string(), whole);
     if let Some(regex) = COMPILED.with_borrow(|kept| kept.get(&key).cloned()) {
         return Ok(regex);

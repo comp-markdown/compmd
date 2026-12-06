@@ -119,7 +119,7 @@ A component written in CompMD places the items together, where `{{md.slot}}` is.
 
 ## Choosing the items
 
-Which items a component shows is the use's to say, with an expression: `plots=(md.doc.plots.filter(p, p.bed == b))` gives the bed only its own plots. Sorting goes the same way, with `md.sortBy` (chapter 5).
+Which items a component shows is the use's to say, with an expression: `plots=(md.doc.plots.filter(p, p.bed == b))` gives the bed only its own plots. Sorting goes the same way, with `sortBy` (chapter 5).
 
 A value worked out for each item goes in the list first, with `map`, which makes a new record per item:
 

@@ -1,15 +1,16 @@
 //! The type-checker: every expression is checked before it is evaluated (spec §8.2), each branch of `&&`, `||` and
 //! `?:` too, so an error in a branch that isn't taken is still found.
 
-use super::ast::{Entry, Expr, Literal, Macro, OPTIONAL};
+use super::ast::{Entry, Expr, Literal, Macro};
 use super::functions::{Function, LEFT_OUT};
 use super::library::{self, INT_HINT};
+use super::namespaces::Namespace;
 use super::object_type::ObjectRef;
 use super::ops::BinaryOp;
-use super::optionals::OptionalFunction;
 use super::patterns;
 use super::types::Type;
 use super::{Error, FunctionTypes, Scope};
+use crate::md::RemovedFunction;
 use crate::nearest::nearest;
 
 /// What an expression is checked as: one of a document, or a pure expression (spec §8.2), which reads no `md` and
@@ -79,20 +80,7 @@ impl<'a> Checker<'a> {
     fn check(&mut self, expr: &'a Expr) -> Result<Type, Error> {
         match expr {
             Expr::Literal(literal, _) => Ok(literal_type(literal)),
-            Expr::Ident(name, at) => self.lookup(name).ok_or_else(|| {
-                if self.profile == Profile::Pure && name == "md" {
-                    return Error::type_error(
-                        *at,
-                        "a pure expression reads only its own variables, not md",
-                    );
-                }
-                let names = self
-                    .locals
-                    .iter()
-                    .map(|(n, _)| *n)
-                    .chain(self.scope.names());
-                unknown(*at, "name", name, names)
-            }),
+            Expr::Ident(name, at) => self.variable(name, *at),
             Expr::Select(operand, field, at) | Expr::OptSelect(operand, field, at) => {
                 let (operand_type, optional) = unwrapped(self.check(operand)?);
                 let selected = self.select(expr, &operand_type, field, *at);
@@ -161,43 +149,97 @@ impl<'a> Checker<'a> {
                 kind,
                 range,
                 var,
+                second,
                 filter,
                 body,
                 at,
             } => {
-                let element = self.element(*kind, range, *at)?;
-                self.locals.push((var, element.clone()));
-                let result = self.comprehension(*kind, element, filter.as_deref(), body, *at);
-                self.locals.pop();
-                result
+                let (first, value) = self.variables(*kind, range, second.is_some(), *at)?;
+                self.within(
+                    var,
+                    first.clone(),
+                    second.as_deref().zip(value),
+                    |checker| checker.comprehension(*kind, first, filter.as_deref(), body, *at),
+                )
+            }
+            Expr::Bind {
+                name, value, body, ..
+            } => {
+                let value = self.check(value)?;
+                self.within(name, value, None, |checker| checker.check(body))
             }
         }
     }
 
-    /// The type of the elements a macro ranges over: a list's elements, or a map's keys; an optional's value for
-    /// `optMap` and `optFlatMap`.
-    fn element(&mut self, kind: Macro, range: &'a Expr, at: usize) -> Result<Type, Error> {
+    /// The type of the variable `name`, written at `at`; an unknown name with the nearest known one.
+    fn variable(&self, name: &str, at: usize) -> Result<Type, Error> {
+        self.lookup(name).ok_or_else(|| {
+            if self.profile == Profile::Pure && name == "md" {
+                return Error::type_error(
+                    at,
+                    "a pure expression reads only its own variables, not md",
+                );
+            }
+            let names = self
+                .locals
+                .iter()
+                .map(|(n, _)| *n)
+                .chain(self.scope.names());
+            unknown(at, "name", name, names)
+        })
+    }
+
+    /// What `check` gives with `name` bound to a value of type `ty`, and `second` too when there is one.
+    fn within(
+        &mut self,
+        name: &'a str,
+        ty: Type,
+        second: Option<(&'a str, Type)>,
+        check: impl FnOnce(&mut Self) -> Result<Type, Error>,
+    ) -> Result<Type, Error> {
+        let count = self.locals.len();
+        self.locals.push((name, ty));
+        self.locals.extend(second);
+        let result = check(self);
+        self.locals.truncate(count);
+        result
+    }
+
+    /// The types of the variables of a macro over `range`: with one, a list's elements or a map's keys, or an
+    /// optional's value for `optMap` and `optFlatMap`; with two (`two`), a list's index (`int`) and element, or a
+    /// map's key and value.
+    fn variables(
+        &mut self,
+        kind: Macro,
+        range: &'a Expr,
+        two: bool,
+        at: usize,
+    ) -> Result<(Type, Option<Type>), Error> {
         let range = self.check(range)?;
         if kind.on_optional() {
             return match range {
-                Type::Optional(value) => Ok((*value).clone()),
-                Type::Dyn => Ok(Type::Dyn),
+                Type::Optional(value) => Ok(((*value).clone(), None)),
+                Type::Dyn => Ok((Type::Dyn, None)),
                 other => Err(Error::type_error(
                     at,
                     format!("{}() needs an optional, not {other}", kind.name()),
                 )),
             };
         }
-        match range {
-            Type::List(element) => Ok((*element).clone()),
-            Type::Map(key, _) => Ok((*key).clone()),
-            Type::Record(_) => Ok(Type::String),
-            Type::Dyn => Ok(Type::Dyn),
-            other => Err(Error::type_error(
-                at,
-                format!("{}() needs a list or a map, not {other}", kind.name()),
-            )),
-        }
+        let (first, value) = match range {
+            Type::List(element) if two => (Type::Int, (*element).clone()),
+            Type::List(element) => ((*element).clone(), Type::Dyn),
+            Type::Map(key, value) => ((*key).clone(), (*value).clone()),
+            Type::Record(fields) => (Type::String, Type::joined(fields.values().cloned())),
+            Type::Dyn => (Type::Dyn, Type::Dyn),
+            other => {
+                return Err(Error::type_error(
+                    at,
+                    format!("{}() needs a list or a map, not {other}", kind.name()),
+                ));
+            }
+        };
+        Ok((first, two.then_some(value)))
     }
 
     /// An operator's type, or an error at the start of the expression it makes.
@@ -341,7 +383,7 @@ impl<'a> Checker<'a> {
             predicate(self, filter)?;
         }
         match kind {
-            Macro::Map => Ok(Type::list(self.check(body)?)),
+            Macro::Map | Macro::TransformList => Ok(Type::list(self.check(body)?)),
             Macro::OptMap => Ok(Type::optional(self.check(body)?)),
             Macro::OptFlatMap => match self.check(body)? {
                 optional @ (Type::Optional(_) | Type::Dyn) => Ok(optional),
@@ -358,6 +400,25 @@ impl<'a> Checker<'a> {
                 predicate(self, body)?;
                 Ok(Type::Bool)
             }
+            Macro::SortBy => match self.check(body)? {
+                key if has_order(&key) => Ok(Type::list(element)),
+                other => Err(Error::type_error(
+                    at,
+                    format!("sortBy() needs a key that has an order, not {other}"),
+                )),
+            },
+            Macro::TransformMap => Ok(Type::map(element, self.check(body)?)),
+            Macro::TransformMapEntry => match self.check(body)? {
+                Type::Record(fields) => Ok(Type::map(
+                    Type::String,
+                    Type::joined(fields.values().cloned()),
+                )),
+                map @ (Type::Map(..) | Type::Dyn) => Ok(map),
+                other => Err(Error::type_error(
+                    at,
+                    format!("transformMapEntry() needs a map expression, not {other}"),
+                )),
+            },
         }
     }
 
@@ -371,13 +432,18 @@ impl<'a> Checker<'a> {
         if matches!(target, Some(Expr::Ident(namespace, _)) if namespace == "md") {
             return self.md_call(name, args, at);
         }
-        if Expr::is_optional_call(target) && self.lookup(OPTIONAL).is_none() {
+        if let Some(namespace) =
+            Namespace::of(target).filter(|namespace| self.lookup(namespace.name()).is_none())
+        {
             let arg_types = args
                 .iter()
                 .map(|a| self.check(a))
                 .collect::<Result<Vec<_>, _>>()?;
-            return library::type_of::<OptionalFunction>(name, None, &arg_types)
-                .map_err(|message| Error::type_error(at, message));
+            let result = namespace
+                .type_of(name, &arg_types)
+                .map_err(|message| Error::type_error(at, message))?;
+            namespace.check_args(name, args)?;
+            return Ok(result);
         }
         let receiver = target.map(|t| self.check(t)).transpose()?;
         let arg_types = args
@@ -409,6 +475,9 @@ impl<'a> Checker<'a> {
     }
 
     fn md_call(&mut self, name: &str, args: &'a [Expr], at: usize) -> Result<Type, Error> {
+        if let Some(removed) = RemovedFunction::from_name(name) {
+            return Err(Error::type_error(at, removed.message()));
+        }
         let arg_types = args
             .iter()
             .map(|a| self.check(a))
@@ -455,6 +524,22 @@ fn read(
         (Ok(optional @ Type::Optional(_)), Type::Object(_)) => Ok(optional),
         (found, _) => found.map(Type::optional),
     }
+}
+
+/// Whether values of type `ty` have an order, so `sortBy` can sort by them: CEL's comparable types, and `dyn`, whose
+/// values are checked when sorted.
+fn has_order(ty: &Type) -> bool {
+    matches!(
+        ty.cel(),
+        Type::Int
+            | Type::Uint
+            | Type::Double
+            | Type::String
+            | Type::Bool
+            | Type::Timestamp
+            | Type::Duration
+            | Type::Dyn
+    )
 }
 
 fn int_hint(given: &[Type]) -> &'static str {

@@ -575,13 +575,25 @@ impl<'r> Checker<'r, '_> {
         or_optional: bool,
     ) -> Option<Type> {
         let inside = Location::new(at.line, at.column + 1);
-        let checked = self
-            .parse(source)
+        let parsed = self.parse(source);
+        let checked = parsed
+            .as_ref()
+            .map_err(Clone::clone)
             .and_then(|program| program.check(&scope.cel(), &Signatures));
         match checked {
             Err(error) => {
                 let at = Location::new(inside.line, inside.column + error.at());
-                self.report(Code::F024, at, error.message());
+                let rewrite = parsed
+                    .ok()
+                    .and_then(|program| program.rewrite_at(error.at()));
+                match rewrite {
+                    Some(rewrite) => {
+                        let start = Location::new(inside.line, inside.column + rewrite.at);
+                        let fix = Fix::replacing(start, &rewrite.written, rewrite.text);
+                        self.report_fixed(Code::F024, at, error.message(), Some(fix));
+                    }
+                    None => self.report(Code::F024, at, error.message()),
+                }
                 None
             }
             Ok(ty) => {

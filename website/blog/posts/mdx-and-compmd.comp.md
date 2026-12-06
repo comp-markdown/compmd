@@ -97,7 +97,7 @@ parent who drove, scored, or sold cakes: the bake sale raised enough for new net
 
 ## This week's games
 
-::: each {in=(md.slice(md.data.games, 0, 3)) as=game join=list}
+::: each {in=(md.data.games.slice(0, 3)) as=game join=list}
 - **{{game.match}}**, {{game.day}} at {{game.time}}, {{game.court}}
 ::: /each
 

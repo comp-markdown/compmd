@@ -23,7 +23,7 @@ News from the plots, {{md.doc.issue}}, for the week of :value[October 25, 2026]{
 
 ## The next work day
 
-::: each {in=(md.slice(md.doc.workdays.filter(d, d >= md.today()), 0, 1)) as=next}
+::: each {in=([?md.doc.workdays.filter(d, d >= md.today()).first()]) as=next}
 
 :value[Saturday, November 7, 2026]{of=(md.date(next, "full"))}, in :value[7 days]{of=(string(md.daysBetween(md.today(), next)) + " " + md.plural(md.daysBetween(md.today(), next), "day", "days"))}. After it: :value[November 21, 2026 and December 5, 2026]{of=(md.list(md.doc.workdays.filter(d, d > next).map(d, md.date(d, "long"))))}.
 
@@ -35,9 +35,9 @@ No more work days this year. See you in the spring.
 
 ## The harvest
 
-Since :value[September 12]{of=(md.date(md.sort(md.data.harvest.map(h, h.date))[0], "long"))}, the plots gave :value[30.0 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)), 1) + " kg")} in :value[7 pickings]{of=(string(size(md.data.harvest)) + " " + md.plural(size(md.data.harvest), "picking", "pickings"))}, :value[4.3 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)) / size(md.data.harvest), 1) + " kg")} each on average. The biggest was :value[9.0 kg]{of=(md.number(md.max(md.data.harvest.map(h, h.kg)), 1) + " kg")} of :value[squash]{of=(md.reverse(md.sortBy(md.data.harvest, "kg"))[0].crop)}.
+Since :value[September 12]{of=(md.date(md.data.harvest.map(h, h.date).sort()[0], "long"))}, the plots gave :value[30.0 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)), 1) + " kg")} in :value[7 pickings]{of=(string(size(md.data.harvest)) + " " + md.plural(size(md.data.harvest), "picking", "pickings"))}, :value[4.3 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)) / size(md.data.harvest), 1) + " kg")} each on average. The biggest was :value[9.0 kg]{of=(md.number(math.greatest(md.data.harvest.map(h, h.kg)), 1) + " kg")} of :value[squash]{of=(md.data.harvest.sortBy(h, h.kg).reverse()[0].crop)}.
 
-::: each {in=(md.sort(md.unique(md.data.harvest.map(h, h.crop)))) as=crop join=list}
+::: each {in=(md.data.harvest.map(h, h.crop).distinct().sort()) as=crop join=list}
 
 - **{{crop}}**: :value[7.7 kg]{of=(md.number(md.sum(md.groupBy(md.data.harvest, "crop")[crop].map(h, h.kg)), 1) + " kg")} from :value[2 pickings]{of=(string(size(md.groupBy(md.data.harvest, "crop")[crop])) + " " + md.plural(size(md.groupBy(md.data.harvest, "crop")[crop]), "picking", "pickings"))}
 
@@ -45,13 +45,13 @@ Since :value[September 12]{of=(md.date(md.sort(md.data.harvest.map(h, h.date))[0
 
 The last three:
 
-::: each {in=(md.slice(md.reverse(md.sortBy(md.data.harvest, "date")), 0, 3)) as=h join=list}
+::: each {in=(md.data.harvest.sortBy(h, h.date).reverse().slice(0, 3)) as=h join=list}
 
 1. :value[October 24]{of=(md.date(h.date, "long"))}: {{h.crop}} from plot {{h.plot}}, {{h.kg}} kg
 
 ::: /each
 
-Bring your spare :value[beans, kale, leeks, or squash]{of=(md.list(md.sort(md.unique(md.data.harvest.map(h, h.crop))), "or"))} to the swap table by the gate.
+Bring your spare :value[beans, kale, leeks, or squash]{of=(md.list(md.data.harvest.map(h, h.crop).distinct().sort(), "or"))} to the swap table by the gate.
 ```
 
 [Try it](https://compmd.dev/playground/?doc=guides/authors/lists) in the playground.
@@ -147,9 +147,11 @@ These take a list of numbers, so a list of records goes through `map` first, as 
 | Function | Gives |
 | --- | --- |
 | `md.sum(list)` | the sum; `0` for an empty list |
-| `md.min(list)`, `md.max(list)` | the smallest, the largest; `null` for an empty list |
+| `math.least(list)`, `math.greatest(list)` | the smallest, the largest; an error for an empty list |
 
-An average is the sum over the count: `md.sum(…) / size(…)`. Check that a list isn't empty before dividing by its size, or writing its `md.max`: `null` can't be written with `string()`, and is a diagnostic (`F024`).
+`math.least` and `math.greatest` also take the numbers themselves: `math.greatest(md.input.plots, 1)`. An average is the sum over the count: `md.sum(…) / size(…)`. Check that a list isn't empty before dividing by its size, or taking its greatest: either is a diagnostic (`F024`) on an empty list.
+
+`math.round(n)`, `math.floor(n)` and `math.ceil(n)` round a number with decimals: to the nearest whole number (a half away from zero), down, or up. `math.abs(n)` drops its sign.
 
 ## Plurals
 
@@ -178,30 +180,31 @@ Chapter 5 chose items with `filter`, `exists`, `all` and `map`, written after a 
 | `list.exists_one(p, p.crop == "garlic")` | true when the condition is true for exactly one item |
 | `"garlic" in md.doc.crops` | true when the list holds the value |
 
-And `size(list)` counts. The rest are functions that take a list:
+And `size(list)` counts. The rest are written after a list too, or take one:
 
-| Function | Gives |
+| Written | Gives |
 | --- | --- |
-| `md.sort(list)` | the values in order, smallest or earliest first |
-| `md.sortBy(list, "field")` | the records in order of one field: `md.sortBy(md.data.harvest, "kg")` |
-| `md.reverse(list)` | the list turned around: largest or newest first, after a sort |
-| `md.slice(list, start, end)` | the items from position `start` up to, not including, `end`: `md.slice(list, 0, 3)` is the first three, fewer if the list is shorter |
-| `md.unique(list)` | each value once, in the order they first come |
+| `list.sort()` | the values in order, smallest or earliest first |
+| `list.sortBy(h, h.kg)` | the items in order of what the expression gives for each: `md.data.harvest.sortBy(h, h.kg)` |
+| `list.reverse()` | the list turned around: largest or newest first, after a sort |
+| `list.slice(start, end)` | the items from position `start` up to, not including, `end`: `list.slice(0, 3)` is the first three, and an error when the list is shorter |
+| `list.distinct()` | each value once, in the order they first come |
+| `list.first()`, `list.last()` | the first or the last item, when there is one |
 | `md.groupBy(list, "field")` | the records grouped by one field's value, below |
 | `md.list(list)` | the values written as a sentence: *beans, kale, and leeks* |
 | `md.list(list, "or")` | the same with *or*: *beans, kale, or leeks* |
 
 A few things the newsletter relies on:
 
-- **The first item.** `list[0]` is the first item, and an error on an empty list. `md.slice(list, 0, 1)` is a list of at most one item, so an `each` over it shows the item, or its `:: #empty` slot when there is none, as the next work day does.
-- **Sorting.** Sorting keeps items that are equal in the order they came. Text sorts by its letters' codes, not by a dictionary: capitals before small letters, and letters with accents after *z*. Write the values you sort the same way, all small letters or all capitalized.
-- **Sorting by a computed value.** `md.sortBy` takes a field's name, not a formula. To sort by something computed, `map` the records into ones with that field first: `md.sortBy(md.data.harvest.map(h, {"crop": h.crop, "grams": h.kg * 1000}), "grams")`.
+- **The first item.** `list[0]` is the first item, and an error on an empty list. `list.first()` is the first item when there is one; in a list, `[?list.first()]`, it is a list of at most one item, so an `each` over it shows the item, or its `:: #empty` slot when there is none, as the next work day does.
+- **Sorting.** Sorting keeps items that are equal in the order they came. Text sorts by its letters' codes, not by a dictionary: capitals before small letters, and letters with accents after *z*. Write the values you sort the same way, all small letters or all capitalized. The values sorted are of one kind: numbers, or text, or dates.
+- **Sorting by a computed value.** `sortBy` takes any expression: `md.data.harvest.sortBy(h, h.kg / size(md.data.harvest))`. `md.data.harvest.sortBy(h, -h.kg)` puts the largest first.
 
 ### Groups
 
 `md.groupBy(md.data.harvest, "crop")` makes a record with one entry per crop, each holding that crop's rows, in the order the crops first come. Read one group by its name in brackets: `md.groupBy(md.data.harvest, "crop")["kale"]` is kale's two pickings.
 
-`each` goes through a list, not a record, so the newsletter goes through the crops' names, `md.sort(md.unique(md.data.harvest.map(h, h.crop)))`, and reads each crop's group with `[crop]`: its sum, and its size. The same could be written with `filter`, `md.data.harvest.filter(h, h.crop == crop)`; the group says it once.
+`each` goes through a list, not a record, so the newsletter goes through the crops' names, `md.data.harvest.map(h, h.crop).distinct().sort()`, and reads each crop's group with `[crop]`: its sum, and its size. The same could be written with `filter`, `md.data.harvest.filter(h, h.crop == crop)`; the group says it once.
 
 ## Text
 
@@ -218,6 +221,9 @@ Text has functions of its own, written after it:
 | `"garlic".substring(0, 3)` | *gar*, from position 0 up to 3 |
 | `"garlic".replace("g", "G")` | *GarliG*: every match |
 | `"garlic".indexOf("l")` | *3*, where it first is; -1 when it isn't |
+| `"garlic".reverse()` | *cilrag* |
+
+Text that goes into a link's address is written with `md.encodeUriComponent(text)`, which writes a space, `&`, `?` and the other characters an address gives a meaning to as codes: `"https://example.org/swap?crop=" + md.encodeUriComponent("broad beans")` ends in *crop=broad%20beans*.
 
 There is no matching by patterns: a function for that would work differently in different apps.
 

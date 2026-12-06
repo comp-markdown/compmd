@@ -481,7 +481,7 @@ F codes are errors, W codes warnings. Each line: what it means → how to fix it
 - F031 `from` interpolates something not allowed → only `md.input` and `md.doc`, never in a URL's scheme or host, never an input a host component can change.
 - F032 closer for a container opened outside its list item or quote → open and close in the same item or quote.
 - F033 frontmatter not plain YAML 1.2 → remove anchors, aliases, tags and duplicate keys.
-- F034 expansion too large → filter or slice the data (`md.slice`), or nest fewer `each` blocks.
+- F034 expansion too large → filter or slice the data (`.filter(…)`, `.slice(0, n)`), or nest fewer `each` blocks.
 - F035 pack doesn't match its `integrity` → update the hash or the version.
 - F036 a component's box styled by both its definition fence and its signature fence → keep one param list (the definition fence's is used).
 - F037 a declaration's type isn't a type → use one: `string`, `number`, `boolean`, `date`, `array`, `object`, `length`, `space`, `color`, `tracks`, `areas`, `surface`, `border`, `radius`, `name`, an enum `a | b`, or `input<…>`.

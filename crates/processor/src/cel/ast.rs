@@ -6,9 +6,6 @@ use crate::named::named;
 /// Where a node is: the code point its errors are reported at (an operator, a call's name, a `[`, a `.`), 0-based.
 pub(crate) type At = usize;
 
-/// The namespace of CEL's optional functions: `optional.of(v)`, `optional.none()`.
-pub(crate) const OPTIONAL: &str = "optional";
-
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Literal {
     Int(i64),
@@ -20,13 +17,18 @@ pub(crate) enum Literal {
 }
 
 named! {
-    /// The comprehension macros of the profile: those on a list or a map, and those on an optional.
+    /// The comprehension macros of the profile: those on a list or a map, with one variable or two (CEL's
+    /// two-variable comprehensions), the lists extension's `sortBy`, and those on an optional.
     pub(crate) enum Macro {
         All = "all",
         Exists = "exists",
         ExistsOne = "exists_one",
         Filter = "filter",
         Map = "map",
+        SortBy = "sortBy",
+        TransformList = "transformList",
+        TransformMap = "transformMap",
+        TransformMapEntry = "transformMapEntry",
         OptMap = "optMap",
         OptFlatMap = "optFlatMap",
     }
@@ -37,7 +39,42 @@ impl Macro {
     pub(crate) fn on_optional(self) -> bool {
         matches!(self, Self::OptMap | Self::OptFlatMap)
     }
+
+    /// Whether it takes two variables, an index or a key and a value, `l.all(i, v, …)`: always, or never.
+    pub(crate) fn variables(self) -> MacroVariables {
+        match self {
+            Self::All | Self::Exists | Self::ExistsOne => MacroVariables::OneOrTwo,
+            Self::TransformList | Self::TransformMap | Self::TransformMapEntry => {
+                MacroVariables::Two
+            }
+            Self::Filter | Self::Map | Self::SortBy | Self::OptMap | Self::OptFlatMap => {
+                MacroVariables::One
+            }
+        }
+    }
+
+    /// Whether it takes a filter before its expression, `l.map(x, filter, e)`: with one variable for `map`, with two
+    /// for the transforms.
+    pub(crate) fn takes_filter(self, two: bool) -> bool {
+        match self {
+            Self::Map => !two,
+            Self::TransformList | Self::TransformMap | Self::TransformMapEntry => two,
+            _ => false,
+        }
+    }
 }
+
+/// How many variables a comprehension macro names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MacroVariables {
+    One,
+    Two,
+    /// One, or two (CEL's two-variable form).
+    OneOrTwo,
+}
+
+/// The namespace of CEL's bindings extension: `cel.bind(name, value, expr)`.
+pub(crate) const CEL: &str = "cel";
 
 /// An element of a list literal: `x`, or `?x`, an optional left out when it is none (CEL's optional entries).
 #[derive(Clone, Debug, PartialEq)]
@@ -85,12 +122,22 @@ pub(crate) enum Expr {
     Map(Vec<Entry>, At),
     /// `has(operand.field)`, at `has`, with where the field's name is.
     Has(Box<Expr>, String, At, At),
-    /// `range.macro(var, body)`, or `range.map(var, filter, body)`.
+    /// `range.macro(var, body)`, `range.map(var, filter, body)`, or with two variables `range.macro(var, second,
+    /// body)` and `range.transformList(var, second, filter, body)`: `var` then names a list's index or a map's key,
+    /// and `second` its element or value.
     Comprehension {
         kind: Macro,
         range: Box<Expr>,
         var: String,
+        second: Option<String>,
         filter: Option<Box<Expr>>,
+        body: Box<Expr>,
+        at: At,
+    },
+    /// `cel.bind(name, value, body)`: `body` with `name` bound to `value`, evaluated once; at `bind`.
+    Bind {
+        name: String,
+        value: Box<Expr>,
         body: Box<Expr>,
         at: At,
     },
@@ -114,7 +161,8 @@ impl Expr {
             | Self::List(_, at)
             | Self::Map(_, at)
             | Self::Has(_, _, at, _)
-            | Self::Comprehension { at, .. } => *at,
+            | Self::Comprehension { at, .. }
+            | Self::Bind { at, .. } => *at,
         }
     }
 
@@ -137,15 +185,81 @@ impl Expr {
         }
     }
 
-    /// Whether this is `optional.<name>(…)`, a function of the `optional.` namespace, unless a variable is named
-    /// `optional`, which the caller checks.
-    pub(crate) fn is_optional_call(target: Option<&Self>) -> bool {
-        matches!(target, Some(Self::Ident(namespace, _)) if namespace == OPTIONAL)
+    /// The expressions it is made of, in the order they are written.
+    pub(crate) fn children(&self) -> Vec<&Self> {
+        match self {
+            Self::Literal(..) | Self::Ident(..) => Vec::new(),
+            Self::Select(operand, ..)
+            | Self::OptSelect(operand, ..)
+            | Self::Unary(_, operand, _)
+            | Self::Has(operand, ..) => vec![operand],
+            Self::Index(left, right, _)
+            | Self::OptIndex(left, right, _)
+            | Self::Binary(_, left, right, _)
+            | Self::And(left, right, _)
+            | Self::Or(left, right, _) => vec![left, right],
+            Self::Conditional(condition, then, otherwise, _) => vec![condition, then, otherwise],
+            Self::Call { target, args, .. } => {
+                target.iter().map(AsRef::as_ref).chain(args).collect()
+            }
+            Self::List(items, _) => items.iter().map(|item| &item.expr).collect(),
+            Self::Map(entries, _) => entries
+                .iter()
+                .flat_map(|entry| [&entry.key, &entry.value])
+                .collect(),
+            Self::Comprehension {
+                range,
+                filter,
+                body,
+                ..
+            } => [range.as_ref()]
+                .into_iter()
+                .chain(filter.as_deref())
+                .chain([body.as_ref()])
+                .collect(),
+            Self::Bind { value, body, .. } => vec![value, body],
+        }
     }
 
     /// Whether this is `md.<name>(…)`, a function of the `md.` namespace rather than a method on the `md` variable.
     pub(crate) fn is_md_call(target: Option<&Self>, name: &str, names: &[&str]) -> bool {
         matches!(target, Some(Self::Ident(namespace, _)) if namespace == "md")
             && names.contains(&name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Expr;
+    use crate::cel::parser::parse;
+
+    /// The nodes of `expr`: itself and those it is made of, all the way down.
+    fn nodes(expr: &Expr) -> usize {
+        1 + expr.children().into_iter().map(nodes).sum::<usize>()
+    }
+
+    #[test]
+    fn an_expression_is_made_of_its_children() {
+        for (source, count) in [
+            ("a", 1),
+            ("a.b", 2),
+            ("a.?b", 2),
+            ("a[0]", 3),
+            ("a[?0]", 3),
+            ("-a", 2),
+            ("a + 1", 3),
+            ("a && b || c", 5),
+            ("a ? b : c", 4),
+            ("f(a, b)", 3),
+            ("a.f(b)", 3),
+            ("[a, ?b]", 3),
+            ("{a: b}", 3),
+            ("has(a.b)", 2),
+            ("l.map(x, x > 0, x)", 6),
+            ("cel.bind(x, 1, x)", 3),
+        ] {
+            let expr = parse(source).expect("an expression");
+            assert_eq!(nodes(&expr), count, "{source}");
+        }
     }
 }

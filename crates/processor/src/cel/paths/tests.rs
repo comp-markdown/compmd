@@ -105,6 +105,41 @@ fn a_comprehensions_variable_stands_for_each_element_of_its_range() {
 }
 
 #[test]
+fn with_two_variables_the_second_stands_for_each_element() {
+    assert_eq!(
+        read("md.doc.tasks.all(i, t, i < 3 || t.done)"),
+        ["tasks.*.done"]
+    );
+    assert_eq!(
+        read("md.doc.tasks.transformList(i, t, i > 0, t.hours)"),
+        ["tasks.*.hours"]
+    );
+    assert_eq!(
+        read("md.doc.prices.transformMap(k, v, k)"),
+        ["prices.*"],
+        "the range, when its elements aren't read"
+    );
+}
+
+#[test]
+fn a_binding_stands_for_its_values_path() {
+    assert_eq!(
+        read("cel.bind(b, md.doc.book, b.author.name + b.title)"),
+        ["book.author.name", "book.title"]
+    );
+    assert_eq!(
+        read("cel.bind(b, md.doc.book, 1)"),
+        ["book"],
+        "the value, when the name isn't read"
+    );
+    assert_eq!(
+        read("cel.bind(n, md.doc.a + 1, n * md.doc.b)"),
+        ["a", "b"],
+        "a value with no path"
+    );
+}
+
+#[test]
 fn a_variable_hides_one_of_its_name_and_the_root() {
     assert_eq!(
         read("md.doc.tasks.map(t, md.doc.people.map(t, t.name))"),

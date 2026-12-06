@@ -1,0 +1,29 @@
+{
+  "requires": ["processor"],
+  "expression": "md.encodeUriComponent(s)",
+  "variables": {
+    "s": "string"
+  },
+  "evaluations": [
+    {
+      "values": { "s": "Harbour & Co" },
+      "result": "Harbour%20%26%20Co"
+    },
+    {
+      "values": { "s": "AZaz09-_.!~*'()" },
+      "result": "AZaz09-_.!~*'()"
+    },
+    {
+      "values": { "s": "café/menü?a=1#top" },
+      "result": "caf%C3%A9%2Fmen%C3%BC%3Fa%3D1%23top"
+    },
+    {
+      "values": { "s": "€ 😀\n" },
+      "result": "%E2%82%AC%20%F0%9F%98%80%0A"
+    },
+    {
+      "values": { "s": "" },
+      "result": ""
+    }
+  ]
+}

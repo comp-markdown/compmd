@@ -2,9 +2,10 @@
 //! the profile's macros.
 
 use super::Error;
-use super::ast::{Element, Entry, Expr, Literal, Macro};
+use super::ast::{CEL, Element, Entry, Expr, Literal, Macro, MacroVariables};
 use super::lexer::{Token, tokens};
 use super::ops::{BinaryOp, UnaryOp};
+use crate::md::RemovedFunction;
 
 /// How deeply an expression may nest. Deeper nesting is refused, so a hostile expression can't exhaust the stack of
 /// the parser, the checker or the evaluator. Parentheses, each operator of a chain, signs and member accesses count
@@ -386,43 +387,117 @@ fn has(mut args: Vec<Expr>, at: usize) -> Result<Expr, Error> {
     }
 }
 
-/// A method call, or one of the comprehension macros when it is given a variable name and the right number of
-/// arguments.
+/// A method call; one of the comprehension macros when it is given variable names and the right number of arguments;
+/// `cel.bind`; or `math.greatest` and `math.least` of two numbers or more, read as of the list of them, as cel-go's
+/// macros read them.
 fn macro_or_call(target: Expr, name: String, args: Vec<Expr>, at: usize) -> Result<Expr, Error> {
-    let Some(kind) = Macro::from_name(&name) else {
-        return Ok(Expr::Call {
-            target: Some(Box::new(target)),
-            name,
-            args,
-            at,
-        });
+    let namespace = match &target {
+        Expr::Ident(namespace, _) => Some(namespace.as_str()),
+        _ => None,
     };
+    match (namespace, name.as_str()) {
+        (Some(CEL), "bind") => return bind(args, at),
+        (Some("math"), "greatest" | "least") if args.len() > 1 => {
+            let list_at = args[0].start();
+            let elements = args
+                .into_iter()
+                .map(|expr| Element {
+                    expr,
+                    optional: false,
+                })
+                .collect();
+            return Ok(call(target, name, vec![Expr::List(elements, list_at)], at));
+        }
+        _ => {}
+    }
+    // `md.sortBy(xs, "f")` was an `md.` function, which the checker tells how to write now.
+    let removed = namespace == Some("md") && RemovedFunction::from_name(&name).is_some();
+    let Some(kind) = Macro::from_name(&name).filter(|_| !removed) else {
+        return Ok(call(target, name, args, at));
+    };
+    let two = match kind.variables() {
+        MacroVariables::One => false,
+        MacroVariables::Two => true,
+        MacroVariables::OneOrTwo => args.len() == 3,
+    };
+    let filtered = kind.takes_filter(two) && args.len() == if two { 4 } else { 3 };
     let mut args = args.into_iter();
-    let (var, filter, body) = match (kind, args.next(), args.next(), args.next(), args.next()) {
-        (_, Some(Expr::Ident(var, _)), Some(body), None, None) => (var, None, body),
-        (Macro::Map, Some(Expr::Ident(var, _)), Some(filter), Some(body), None) => {
-            (var, Some(Box::new(filter)), body)
-        }
-        _ => {
-            let filter = if kind == Macro::Map {
-                ", optionally a filter,"
-            } else {
-                ""
-            };
-            return Err(Error::syntax(
-                at,
-                format!("{name}() takes a variable name{filter} and an expression"),
-            ));
-        }
+    let mut variable = || match args.next() {
+        Some(Expr::Ident(name, _)) => Some(name),
+        _ => None,
     };
+    let var = variable();
+    let second = if two { variable() } else { None };
+    let filter = if filtered { args.next() } else { None };
+    let (Some(var), Some(body), None) = (var, args.next(), args.next()) else {
+        return Err(Error::syntax(at, macro_form(kind, two)));
+    };
+    if two && second.is_none() {
+        return Err(Error::syntax(at, macro_form(kind, two)));
+    }
+    if second.as_ref() == Some(&var) {
+        return Err(Error::syntax(
+            at,
+            format!("{name}() takes two different variable names, not '{var}' twice"),
+        ));
+    }
     Ok(Expr::Comprehension {
         kind,
         range: Box::new(target),
         var,
-        filter,
+        second,
+        filter: filter.map(Box::new),
         body: Box::new(body),
         at,
     })
+}
+
+fn call(target: Expr, name: String, args: Vec<Expr>, at: usize) -> Expr {
+    Expr::Call {
+        target: Some(Box::new(target)),
+        name,
+        args,
+        at,
+    }
+}
+
+/// How a macro is written, for the error when it isn't: `map() takes a variable name, optionally a filter, and an
+/// expression`.
+fn macro_form(kind: Macro, two: bool) -> String {
+    let name = kind.name();
+    let variables = match kind.variables() {
+        MacroVariables::One => "a variable name",
+        MacroVariables::Two => "two variable names",
+        MacroVariables::OneOrTwo => "one variable name or two",
+    };
+    let filter = if kind.takes_filter(two) || kind.takes_filter(!two) {
+        ", optionally a filter,"
+    } else {
+        ""
+    };
+    let body = if kind == Macro::SortBy {
+        "a key"
+    } else {
+        "an expression"
+    };
+    format!("{name}() takes {variables}{filter} and {body}")
+}
+
+/// `cel.bind(name, value, body)`.
+fn bind(args: Vec<Expr>, at: usize) -> Result<Expr, Error> {
+    let mut args = args.into_iter();
+    match (args.next(), args.next(), args.next(), args.next()) {
+        (Some(Expr::Ident(name, _)), Some(value), Some(body), None) => Ok(Expr::Bind {
+            name,
+            value: Box::new(value),
+            body: Box::new(body),
+            at,
+        }),
+        _ => Err(Error::syntax(
+            at,
+            "cel.bind() takes a variable name, its value and an expression",
+        )),
+    }
 }
 
 #[cfg(test)]
@@ -487,21 +562,29 @@ mod tests {
                     kind,
                     range,
                     var,
+                    second,
                     filter,
                     body,
                     ..
                 } => {
+                    let second = second
+                        .as_ref()
+                        .map(|second| format!(" {second}"))
+                        .unwrap_or_default();
                     let filter = filter
                         .as_ref()
                         .map(|f| format!(" {}", walk(f)))
                         .unwrap_or_default();
                     format!(
-                        "({} {} {var}{filter} {})",
+                        "({} {} {var}{second}{filter} {})",
                         kind.name(),
                         walk(range),
                         walk(body)
                     )
                 }
+                Expr::Bind {
+                    name, value, body, ..
+                } => format!("(bind {name} {} {})", walk(value), walk(body)),
             }
         }
         parse(source).map_or_else(
@@ -576,7 +659,11 @@ mod tests {
         assert_eq!(shape("l.filter(x, x)"), "(filter l x x)");
         assert_eq!(
             shape("l.all(1, true)"),
-            "error at 2: all() takes a variable name and an expression"
+            "error at 2: all() takes one variable name or two and an expression"
+        );
+        assert_eq!(
+            shape("l.filter(1, true)"),
+            "error at 2: filter() takes a variable name and an expression"
         );
         assert_eq!(
             shape("l.map(x)"),
@@ -589,6 +676,43 @@ mod tests {
             shape("has(a)"),
             "error at 0: has() takes one field selection, such as has(md.doc.title)"
         );
+    }
+
+    #[test]
+    fn the_extensions_macros_take_their_variables() {
+        assert_eq!(shape("l.sortBy(x, -x)"), "(sortBy l x (- x))");
+        assert_eq!(shape("l.all(i, v, i < v)"), "(all l i v (< i v))");
+        assert_eq!(shape("m.exists_one(k, v, v)"), "(exists_one m k v v)");
+        assert_eq!(shape("l.transformList(i, v, v)"), "(transformList l i v v)");
+        assert_eq!(
+            shape("l.transformMap(i, v, i > 0, v)"),
+            "(transformMap l i v (> i 0) v)"
+        );
+        assert_eq!(
+            shape("l.transformList(i, v)"),
+            "error at 2: transformList() takes two variable names, optionally a filter, and an expression"
+        );
+        assert_eq!(
+            shape("l.transformMapEntry(i, 1, v)"),
+            "error at 2: transformMapEntry() takes two variable names, optionally a filter, and an expression"
+        );
+        assert_eq!(
+            shape("l.all(v, v, true)"),
+            "error at 2: all() takes two different variable names, not 'v' twice"
+        );
+        assert_eq!(
+            shape("l.sortBy(1, x)"),
+            "error at 2: sortBy() takes a variable name and a key"
+        );
+        assert_eq!(shape("cel.bind(x, 1, x + x)"), "(bind x 1 (+ x x))");
+        assert_eq!(
+            shape("cel.bind(1, 1, 1)"),
+            "error at 4: cel.bind() takes a variable name, its value and an expression"
+        );
+        assert_eq!(shape("math.greatest(1, a, 3)"), "(math.greatest [1 a 3])");
+        assert_eq!(shape("math.least(l)"), "(math.least l)");
+        assert_eq!(shape("other.greatest(1, 2)"), "(other.greatest 1 2)");
+        assert_eq!(shape("md.sortBy(l, \"f\")"), "(md.sortBy l String(\"f\"))");
     }
 
     #[test]

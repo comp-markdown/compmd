@@ -1,11 +1,12 @@
 //! The evaluator: CEL's semantics for the profile, with errors at their node's column and a work budget.
 
-use super::ast::{Expr, Macro, OPTIONAL};
+use super::ast::{Entry, Expr, Macro};
 use super::functions::Function;
 use super::library;
+use super::lists;
+use super::namespaces::Namespace;
 use super::object_reader::FieldRead;
 use super::object_value::Object;
-use super::optionals::OptionalFunction;
 use super::value::{Key, Value};
 use super::{Error, Functions, Values};
 use indexmap::IndexMap;
@@ -141,35 +142,59 @@ impl<'a> Evaluator<'a> {
                 }
                 self.built(*at, Value::list(values))
             }
-            Expr::Map(entries, _) => {
-                let mut map = IndexMap::new();
-                for entry in entries {
-                    let key_value = self.eval(&entry.key)?;
-                    let Some(map_key) = Key::of(&key_value) else {
-                        return Err(Error::evaluation(
-                            entry.key.at(),
-                            format!("a map key can't be a {}", key_value.kind()),
-                        ));
-                    };
-                    let Some(value) = self.entry(&entry.value, entry.optional)? else {
-                        continue;
-                    };
-                    if map.insert(map_key, value).is_some() {
-                        return Err(Error::evaluation(entry.key.at(), "the same key twice"));
-                    }
-                }
-                Ok(Value::Map(Rc::new(map)))
-            }
+            Expr::Map(entries, _) => self.map(entries),
             Expr::Has(operand, field, at, field_at) => self.has(operand, field, *at, *field_at),
             Expr::Comprehension {
                 kind,
                 range,
                 var,
+                second,
                 filter,
                 body,
                 at,
-            } => self.comprehension(*kind, range, var, filter.as_deref(), body, *at),
+            } => self.comprehension(&Comprehension {
+                kind: *kind,
+                range,
+                var,
+                second: second.as_deref(),
+                filter: filter.as_deref(),
+                body,
+                at: *at,
+            }),
+            Expr::Bind {
+                name, value, body, ..
+            } => self.bind(name, value, body),
         }
+    }
+
+    /// A map literal's map; an error for a key a map can't have, or has twice.
+    fn map(&mut self, entries: &'a [Entry]) -> Result<Value, Error> {
+        let mut map = IndexMap::new();
+        for entry in entries {
+            let key_value = self.eval(&entry.key)?;
+            let Some(map_key) = Key::of(&key_value) else {
+                return Err(Error::evaluation(
+                    entry.key.at(),
+                    format!("a map key can't be a {}", key_value.kind()),
+                ));
+            };
+            let Some(value) = self.entry(&entry.value, entry.optional)? else {
+                continue;
+            };
+            if map.insert(map_key, value).is_some() {
+                return Err(Error::evaluation(entry.key.at(), "the same key twice"));
+            }
+        }
+        Ok(Value::Map(Rc::new(map)))
+    }
+
+    /// `cel.bind(name, value, body)`: the body, with `name` bound to the value, evaluated once.
+    fn bind(&mut self, name: &'a str, value: &'a Expr, body: &'a Expr) -> Result<Value, Error> {
+        let value = self.eval(value)?;
+        self.locals.push((name, value));
+        let result = self.eval(body);
+        self.locals.pop();
+        result
     }
 
     /// `operand.?field`: the field as an optional, none when the map has no such field.
@@ -325,44 +350,54 @@ impl<'a> Evaluator<'a> {
         }
     }
 
-    fn comprehension(
-        &mut self,
-        kind: Macro,
-        range: &'a Expr,
-        var: &'a str,
-        filter: Option<&'a Expr>,
-        body: &'a Expr,
-        at: usize,
-    ) -> Result<Value, Error> {
+    fn comprehension(&mut self, comprehension: &Comprehension<'a>) -> Result<Value, Error> {
+        let Comprehension {
+            kind,
+            range,
+            var,
+            second,
+            filter,
+            body,
+            at,
+        } = *comprehension;
         let range = self.eval(range)?;
         if kind.on_optional() {
             return self.on_optional(kind, &range, var, body, at);
         }
-        let items = match range {
-            Value::List(items) => items,
-            Value::Map(entries) => Rc::new(entries.keys().map(Key::to_value).collect()),
-            other => {
-                return Err(Error::evaluation(
-                    at,
-                    format!(
-                        "{}() needs a list or a map, not {}",
-                        kind.name(),
-                        other.kind()
-                    ),
-                ));
+        let (pairs, of_list) = ranged_pairs(kind, range, at)?;
+        let mut accumulator = Accumulator::default();
+        let mut error = None;
+        for (first, value) in pairs {
+            let element = if second.is_none() && of_list {
+                value.clone()
+            } else {
+                first.to_value()
+            };
+            let count = self.locals.len();
+            self.locals.push((var, element.clone()));
+            if let Some(second) = second {
+                self.locals.push((second, value));
             }
-        };
-        let (mut results, mut count, mut error) = (Vec::new(), 0, None);
-        for item in items.iter() {
-            self.locals.push((var, item.clone()));
             let outcome = self.iteration(kind, filter, body, at);
-            self.locals.pop();
+            self.locals.truncate(count);
             match (kind, outcome) {
-                (Macro::Map, Ok(Some(value))) => results.push(value),
-                (Macro::Filter, Ok(Some(Value::Bool(true)))) => results.push(item.clone()),
+                (Macro::Map | Macro::TransformList, Ok(Some(value))) => {
+                    accumulator.list.push(value);
+                }
+                (Macro::Filter, Ok(Some(Value::Bool(true)))) => accumulator.list.push(element),
+                (Macro::SortBy, Ok(Some(key))) => {
+                    accumulator.list.push(element);
+                    accumulator.keys.push(key);
+                }
+                (Macro::TransformMap, Ok(Some(value))) => {
+                    accumulator.map.insert(first, value);
+                }
+                (Macro::TransformMapEntry, Ok(Some(entry))) => {
+                    accumulator.insert_entry(&entry, at)?;
+                }
                 (Macro::All, Ok(Some(Value::Bool(false)))) => return Ok(Value::Bool(false)),
                 (Macro::Exists, Ok(Some(Value::Bool(true)))) => return Ok(Value::Bool(true)),
-                (Macro::ExistsOne, Ok(Some(Value::Bool(true)))) => count += 1,
+                (Macro::ExistsOne, Ok(Some(Value::Bool(true)))) => accumulator.count += 1,
                 // `all` and `exists` absorb an error when another element decides, as `&&` and `||` do.
                 (Macro::All | Macro::Exists, Err(e)) => {
                     error.get_or_insert(e);
@@ -377,11 +412,23 @@ impl<'a> Evaluator<'a> {
         match kind {
             Macro::All => Ok(Value::Bool(true)),
             Macro::Exists => Ok(Value::Bool(false)),
-            Macro::ExistsOne => Ok(Value::Bool(count == 1)),
-            // `optMap` and `optFlatMap` were answered by `on_optional`.
-            Macro::Filter | Macro::Map | Macro::OptMap | Macro::OptFlatMap => {
-                self.built(at, Value::list(results))
+            Macro::ExistsOne => Ok(Value::Bool(accumulator.count == 1)),
+            Macro::SortBy => {
+                self.spend(at, accumulator.list.len())?;
+                let sorted = lists::sorted_by_keys(&accumulator.list, &accumulator.keys)
+                    .map_err(|message| Error::evaluation(at, message))?;
+                self.built(at, Value::list(sorted))
             }
+            Macro::TransformMap | Macro::TransformMapEntry => {
+                self.spend(at, accumulator.map.len())?;
+                Ok(Value::Map(Rc::new(accumulator.map)))
+            }
+            // `optMap` and `optFlatMap` were answered by `on_optional`.
+            Macro::Filter
+            | Macro::Map
+            | Macro::TransformList
+            | Macro::OptMap
+            | Macro::OptFlatMap => self.built(at, Value::list(accumulator.list)),
         }
     }
 
@@ -435,8 +482,10 @@ impl<'a> Evaluator<'a> {
             return Ok(None);
         }
         match kind {
-            Macro::Map => self.eval(body).map(Some),
-            _ => self.boolean(body, at).map(|b| Some(Value::Bool(b))),
+            Macro::All | Macro::Exists | Macro::ExistsOne | Macro::Filter => {
+                self.boolean(body, at).map(|b| Some(Value::Bool(b)))
+            }
+            _ => self.eval(body).map(Some),
         }
     }
 
@@ -448,8 +497,9 @@ impl<'a> Evaluator<'a> {
         at: usize,
     ) -> Result<Value, Error> {
         let md = Expr::is_md_call(target, name, self.functions.names());
-        let optional = Expr::is_optional_call(target) && self.lookup(OPTIONAL).is_none();
-        let receiver = if md || optional {
+        let namespace =
+            Namespace::of(target).filter(|namespace| self.lookup(namespace.name()).is_none());
+        let receiver = if md || namespace.is_some() {
             None
         } else {
             target.map(|t| self.eval(t)).transpose()?
@@ -463,11 +513,13 @@ impl<'a> Evaluator<'a> {
             let size = functions.result_size(name, &args);
             return self.built_by(at, size, || functions.call(name, &args));
         }
-        if optional {
-            let overload = library::select::<OptionalFunction>(name, None, &args)
+        if let Some(namespace) = namespace {
+            let overload = namespace
+                .select(name, &args)
                 .map_err(|message| Error::evaluation(at, message))?;
-            return (overload.call)(functions, &args)
-                .map_err(|message| Error::evaluation(at, message));
+            return self.built_by(at, overload.result_size(&args), || {
+                (overload.call)(functions, &args)
+            });
         }
         // One of the profile's functions from CEL, by the overload its arguments' values select.
         let overload = library::select::<Function>(name, receiver.as_ref(), &args)
@@ -476,6 +528,82 @@ impl<'a> Evaluator<'a> {
         self.built_by(at, overload.result_size(&all), || {
             (overload.call)(functions, &all)
         })
+    }
+}
+
+/// What a comprehension `kind` at `at` ranges over: each element's index or key, and its element or value; and whether
+/// `range` is a list. An error for anything else.
+fn ranged_pairs(kind: Macro, range: Value, at: usize) -> Result<(Vec<(Key, Value)>, bool), Error> {
+    match range {
+        Value::List(items) => Ok((
+            items
+                .iter()
+                .enumerate()
+                .map(|(i, item)| (Key::Int(i64::try_from(i).unwrap_or(i64::MAX)), item.clone()))
+                .collect(),
+            true,
+        )),
+        Value::Map(entries) => Ok((
+            entries
+                .iter()
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+            false,
+        )),
+        other => Err(Error::evaluation(
+            at,
+            format!(
+                "{}() needs a list or a map, not {}",
+                kind.name(),
+                other.kind()
+            ),
+        )),
+    }
+}
+
+/// A comprehension's parts: `range.kind(var, second, filter, body)`, at the macro's name.
+#[derive(Clone, Copy)]
+struct Comprehension<'a> {
+    kind: Macro,
+    range: &'a Expr,
+    var: &'a str,
+    second: Option<&'a str>,
+    filter: Option<&'a Expr>,
+    body: &'a Expr,
+    at: usize,
+}
+
+/// What a comprehension's iterations have given so far, as its kind keeps them: the list it builds (and a `sortBy`'s elements),
+/// the keys a `sortBy` sorts by, the map a transform builds, and how many elements an `exists_one` found.
+#[derive(Default)]
+struct Accumulator {
+    list: Vec<Value>,
+    keys: Vec<Value>,
+    map: IndexMap<Key, Value>,
+    count: usize,
+}
+
+impl Accumulator {
+    /// Each entry of the map `entry` in the map built, an error at `at` for a key it has already.
+    fn insert_entry(&mut self, entry: &Value, at: usize) -> Result<(), Error> {
+        let Value::Map(entries) = entry else {
+            return Err(Error::evaluation(
+                at,
+                format!("transformMapEntry() needs a map, not {}", entry.kind()),
+            ));
+        };
+        for (key, value) in entries.iter() {
+            if self.map.insert(key.clone(), value.clone()).is_some() {
+                return Err(Error::evaluation(
+                    at,
+                    format!(
+                        "transformMapEntry() gives the key {} twice",
+                        key.to_value().to_json()
+                    ),
+                ));
+            }
+        }
+        Ok(())
     }
 }
 

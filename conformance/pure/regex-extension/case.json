@@ -1,0 +1,17 @@
+{
+  "requires": ["processor"],
+  "expression": "[regex.replace(s, \"[0-9]+\", \"#\"), regex.replace(s, \"([a-z]+)([0-9]+)\", r\"\\2\\1\"), regex.extract(s, \"[0-9]+\"), regex.extract(s, \"[a-z]([0-9])\"), regex.extractAll(s, \"[0-9]+\")]",
+  "variables": {
+    "s": "string"
+  },
+  "evaluations": [
+    {
+      "values": { "s": "ab12cd3" },
+      "result": ["ab#cd#", "12ab3cd", "12", "1", ["12", "3"]]
+    },
+    {
+      "values": { "s": "none" },
+      "result": ["none", "none", null, null, []]
+    }
+  ]
+}

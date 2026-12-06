@@ -16,7 +16,7 @@ News from the plots, {{md.doc.issue}}, for the week of :value[October 25, 2026]{
 
 ## The next work day
 
-::: each {in=(md.slice(md.doc.workdays.filter(d, d >= md.today()), 0, 1)) as=next}
+::: each {in=([?md.doc.workdays.filter(d, d >= md.today()).first()]) as=next}
 
 :value[Saturday, November 7, 2026]{of=(md.date(next, "full"))}, in :value[7 days]{of=(string(md.daysBetween(md.today(), next)) + " " + md.plural(md.daysBetween(md.today(), next), "day", "days"))}. After it: :value[November 21, 2026 and December 5, 2026]{of=(md.list(md.doc.workdays.filter(d, d > next).map(d, md.date(d, "long"))))}.
 
@@ -28,9 +28,9 @@ No more work days this year. See you in the spring.
 
 ## The harvest
 
-Since :value[September 12]{of=(md.date(md.sort(md.data.harvest.map(h, h.date))[0], "long"))}, the plots gave :value[30.0 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)), 1) + " kg")} in :value[7 pickings]{of=(string(size(md.data.harvest)) + " " + md.plural(size(md.data.harvest), "picking", "pickings"))}, :value[4.3 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)) / size(md.data.harvest), 1) + " kg")} each on average. The biggest was :value[9.0 kg]{of=(md.number(md.max(md.data.harvest.map(h, h.kg)), 1) + " kg")} of :value[squash]{of=(md.reverse(md.sortBy(md.data.harvest, "kg"))[0].crop)}.
+Since :value[September 12]{of=(md.date(md.data.harvest.map(h, h.date).sort()[0], "long"))}, the plots gave :value[30.0 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)), 1) + " kg")} in :value[7 pickings]{of=(string(size(md.data.harvest)) + " " + md.plural(size(md.data.harvest), "picking", "pickings"))}, :value[4.3 kg]{of=(md.number(md.sum(md.data.harvest.map(h, h.kg)) / size(md.data.harvest), 1) + " kg")} each on average. The biggest was :value[9.0 kg]{of=(md.number(math.greatest(md.data.harvest.map(h, h.kg)), 1) + " kg")} of :value[squash]{of=(md.data.harvest.sortBy(h, h.kg).reverse()[0].crop)}.
 
-::: each {in=(md.sort(md.unique(md.data.harvest.map(h, h.crop)))) as=crop join=list}
+::: each {in=(md.data.harvest.map(h, h.crop).distinct().sort()) as=crop join=list}
 
 - **{{crop}}**: :value[7.7 kg]{of=(md.number(md.sum(md.groupBy(md.data.harvest, "crop")[crop].map(h, h.kg)), 1) + " kg")} from :value[2 pickings]{of=(string(size(md.groupBy(md.data.harvest, "crop")[crop])) + " " + md.plural(size(md.groupBy(md.data.harvest, "crop")[crop]), "picking", "pickings"))}
 
@@ -38,10 +38,10 @@ Since :value[September 12]{of=(md.date(md.sort(md.data.harvest.map(h, h.date))[0
 
 The last three:
 
-::: each {in=(md.slice(md.reverse(md.sortBy(md.data.harvest, "date")), 0, 3)) as=h join=list}
+::: each {in=(md.data.harvest.sortBy(h, h.date).reverse().slice(0, 3)) as=h join=list}
 
 1. :value[October 24]{of=(md.date(h.date, "long"))}: {{h.crop}} from plot {{h.plot}}, {{h.kg}} kg
 
 ::: /each
 
-Bring your spare :value[beans, kale, leeks, or squash]{of=(md.list(md.sort(md.unique(md.data.harvest.map(h, h.crop))), "or"))} to the swap table by the gate.
+Bring your spare :value[beans, kale, leeks, or squash]{of=(md.list(md.data.harvest.map(h, h.crop).distinct().sort(), "or"))} to the swap table by the gate.

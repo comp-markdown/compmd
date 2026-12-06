@@ -177,67 +177,45 @@ fn lists_are_written_as_interpolation_writes_values() {
 #[test]
 fn list_functions_need_lists_of_the_right_values() {
     assert_eq!(
-        run("md.sort(x)", &json!([1, "a"])),
-        says("can't order a string and a double")
-    );
-    assert_eq!(
-        run("md.sort(x)", &json!([3, 1, 2])),
-        Ok(json!([1.0, 2.0, 3.0]))
-    );
-    assert_eq!(
-        run("md.sort([1.0, 0.0 / 0.0, 0.5])", &json!(null)),
-        Ok(json!([0.5, 1.0, null]))
-    );
-    assert_eq!(
-        run("md.sortBy(x, 'a')", &json!([1])),
-        says("expected records with the field 'a', not a double")
-    );
-    assert_eq!(
-        run("md.sortBy(x, 'a')", &json!([{ "b": 1 }])),
-        says("an element has no field 'a'")
-    );
-    assert_eq!(
-        run(
-            "md.sortBy(x, 'n').map(r, r.k)",
-            &json!([{ "n": 2, "k": "b" }, { "n": 1, "k": "a" }, { "n": 2, "k": "c" }])
-        ),
-        Ok(json!(["a", "b", "c"]))
-    );
-    assert_eq!(
         run("md.sum(x)", &json!([1, "a"])),
         says("md.sum() needs numbers, not string")
     );
-    assert_eq!(run("md.min(x)", &json!([3, 1])), Ok(json!(1.0)));
     assert_eq!(run("md.sum([1, 2u, 3.5])", &json!(null)), Ok(json!(6.5)));
     assert_eq!(
         run("md.sum(['a'])", &json!(null)),
         says("refused: md.sum() doesn't take (list(string))")
     );
     assert_eq!(run("md.sum(x)", &json!([1, 2.5])), Ok(json!(3.5)));
-    assert_eq!(run("md.slice(x, 2, 1)", &json!([1, 2, 3])), Ok(json!([])));
-    assert_eq!(
-        run("md.slice(x, -1, 9)", &json!([1, 2])),
-        Ok(json!([1.0, 2.0]))
-    );
-    assert_eq!(run("md.reverse(x)", &json!([])), Ok(json!([])));
-    assert_eq!(
-        run("md.sortBy(x, 1)", &json!([])),
-        says("refused: md.sortBy() doesn't take (dyn, int)")
-    );
-    assert_eq!(
-        run("md.sortBy(x, y)", &json!([])),
-        says("refused: unknown name 'y'")
-    );
     assert_eq!(
         run("md.groupBy(x, 1)", &json!([])),
         says("refused: md.groupBy() doesn't take (dyn, int)")
+    );
+    assert_eq!(
+        run("md.groupBy(x, y)", &json!([])),
+        says("refused: unknown name 'y'")
+    );
+    assert_eq!(
+        run("md.groupBy(x, 'a')", &json!([1])),
+        says("expected records with the field 'a', not a double")
+    );
+}
+
+#[test]
+fn the_functions_cel_replaced_are_unknown_and_name_cel_s_form() {
+    assert_eq!(
+        run("md.sortBy(x, 'n')", &json!([])),
+        says("refused: unknown function 'md.sortBy': write CEL's list.sortBy(x, x.field) instead")
+    );
+    assert_eq!(
+        run("md.unique(x)", &json!([])),
+        says("refused: unknown function 'md.unique': write CEL's list.distinct() instead")
     );
 }
 
 #[test]
 fn list_functions_that_cel_checks_only_when_evaluated() {
     let scope = Scope::default().with("x", Type::Dyn).with("f", Type::Dyn);
-    let program = Program::parse("md.sortBy(x, f)").expect("parses");
+    let program = Program::parse("md.groupBy(x, f)").expect("parses");
     assert!(program.check(&scope, &Signatures).is_ok());
     let values = Values::default()
         .with("x", Value::from_json(&json!([])))
@@ -249,27 +227,8 @@ fn list_functions_that_cel_checks_only_when_evaluated() {
         error,
         crate::cel::Error::Evaluation {
             at: 3,
-            message: "md.sortBy() doesn't take (list, double)".into()
+            message: "md.groupBy() doesn't take (list, double)".into()
         }
-    );
-}
-
-#[test]
-fn unique_finds_first_occurrences_of_any_value() {
-    assert_eq!(
-        run("md.unique(x)", &json!([1, 1.0, "1", true, 1, "1"])),
-        Ok(json!([1.0, "1", true]))
-    );
-    assert_eq!(
-        run(
-            "md.unique(x)",
-            &json!([{ "a": 1 }, [1], { "a": 1 }, 1.5, 1.5, [1]])
-        ),
-        Ok(json!([{ "a": 1.0 }, [1.0], 1.5]))
-    );
-    assert_eq!(
-        run("md.unique([0.0 / 0.0, 0.0 / 0.0]).size()", &json!(null)),
-        Ok(json!(2))
     );
 }
 
@@ -327,8 +286,8 @@ fn md_calls_check_their_argument_types() {
         "refused: md.list() doesn't take (int)"
     );
     assert_eq!(
-        refused("md.slice([1], 'a', 1)"),
-        "refused: md.slice() doesn't take (list(int), string, int)"
+        refused("md.groupBy([1], 1)"),
+        "refused: md.groupBy() doesn't take (list(int), int)"
     );
     assert_eq!(refused("md.sum(1)"), "refused: md.sum() doesn't take (int)");
     assert_eq!(

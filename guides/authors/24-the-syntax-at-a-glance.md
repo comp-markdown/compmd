@@ -113,9 +113,10 @@ A slot line starts at the container's own level, never indented under a list ite
 | --- | --- |
 | Formatting | `md.date(d, style)`, `md.currency(n, code)`, `md.number(n, digits)`, `md.plural(n, one, other)`, `md.list(list)`; each with a language last, `md.number(n, digits, "de-DE")`, in place of the document's |
 | Dates | `md.today()`, `md.now()`, `md.addDays(d, n)`, `md.daysBetween(a, b)`, `md.startOf(d, unit)`, `md.dateOf(t)` |
-| Lists | `md.sort`, `md.sortBy(list, field)`, `md.reverse`, `md.slice(list, start, end)`, `md.sum`, `md.min`, `md.max`, `md.unique`, `md.groupBy(list, field)` |
+| Lists | `md.sum(list)`, `md.groupBy(list, field)` |
+| Links | `md.encodeUriComponent(text)` |
 
-Chapter 8 has each one, with examples.
+From CEL's extensions, for lists: `list.sort()`, `list.sortBy(x, x.field)`, `list.reverse()`, `list.slice(start, end)`, `list.distinct()`, `list.first()`, `list.last()`; for numbers: `math.least(list)`, `math.greatest(list)`, `math.round(n)`. Chapter 8 has each one, with examples.
 
 ## `if` and `each`
 

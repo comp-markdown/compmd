@@ -96,6 +96,12 @@ pub(crate) enum Returns {
     Duration,
     /// `list(string)`.
     Strings,
+    /// `list(int)`: `lists.range(n)`.
+    Ints,
+    /// `list(dyn)`: a list flattened to a depth given, whose elements' type depends on the values.
+    Dyns,
+    /// `optional(string)`: a pattern's match, when there is one.
+    OptionalString,
     /// `optional(list(string))`: the groups of a pattern, when it matches.
     OptionalStrings,
     /// `optional(double)`: a number read from text, when it is one.
@@ -104,6 +110,13 @@ pub(crate) enum Returns {
     OptionalDate,
     /// The type of the argument at this index, such as a sorted list's.
     Same(usize),
+    /// The elements' type of the list at this index: the greatest of a list.
+    Element(usize),
+    /// An optional of the elements' type of the list at this index: its first element.
+    OptionalElement(usize),
+    /// The list at this index with its lists' elements in their place: `list(T)` for a `list(list(T))`, and
+    /// `list(dyn)` for any other list, whose elements may be lists or not.
+    Flattened(usize),
     /// The values' type of the map at this index, such as a plural form's.
     Values(usize),
     /// A map from any key to the type of the argument at this index, such as groups of a list.
@@ -129,10 +142,19 @@ impl Returns {
             Self::Timestamp => Type::Timestamp,
             Self::Duration => Type::Duration,
             Self::Strings => Type::list(Type::String),
+            Self::Ints => Type::list(Type::Int),
+            Self::Dyns => Type::list(Type::Dyn),
+            Self::OptionalString => Type::optional(Type::String),
             Self::OptionalStrings => Type::optional(Type::list(Type::String)),
             Self::OptionalDouble => Type::optional(Type::Double),
             Self::OptionalDate => Type::optional(Type::Date),
             Self::Same(i) => arg(i),
+            Self::Element(i) => element(&arg(i)),
+            Self::OptionalElement(i) => Type::optional(element(&arg(i))),
+            Self::Flattened(i) => match element(&arg(i)) {
+                Type::List(inner) => Type::List(inner),
+                _ => Type::list(Type::Dyn),
+            },
             Self::Values(i) => match arg(i) {
                 Type::Map(_, value) => (*value).clone(),
                 Type::Record(fields) => Type::joined(fields.values().cloned()),
@@ -143,6 +165,14 @@ impl Returns {
             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
             Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
         }
+    }
+}
+
+/// The elements' type of a list of type `ty`: `dyn` for any other type, whose value is checked when evaluated.
+fn element(ty: &Type) -> Type {
+    match ty.cel() {
+        Type::List(element) => (**element).clone(),
+        _ => Type::Dyn,
     }
 }
 
@@ -262,13 +292,20 @@ impl<Call> Overload<Call> {
             Returns::Timestamp => "timestamp",
             Returns::Duration => "duration",
             Returns::Strings => "list(string)",
+            Returns::Ints => "list(int)",
+            Returns::Dyns | Returns::Flattened(_) => "list",
+            Returns::OptionalString => "optional(string)",
             Returns::OptionalStrings => "optional(list(string))",
             Returns::OptionalDouble => "optional(double)",
             Returns::OptionalDate => "optional(date)",
             Returns::Same(i) => all.get(i).map_or("dyn", |param| param.written()),
+            Returns::Element(i) => all
+                .get(i)
+                .filter(|param| **param == Param::Numbers)
+                .map_or("dyn", |_| "number"),
             Returns::Values(_) | Returns::Unwrapped(_) | Returns::UnwrappedOr(_) => "dyn",
             Returns::Groups(_) => "map",
-            Returns::Optional(_) => "optional",
+            Returns::Optional(_) | Returns::OptionalElement(_) => "optional",
         }
     }
 }
@@ -466,6 +503,14 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_value_of_another_type_reads_as_none_of_the_kind_asked() {
+        assert_eq!(element(&Type::list(Type::Int)), Type::Int);
+        assert_eq!(element(&Type::Dyn), Type::Dyn);
+        assert!(list(&[Value::Int(1)], 0).is_empty());
+        assert_eq!(int(&[Value::Int(1)], 0), Some(1));
     }
 
     #[test]

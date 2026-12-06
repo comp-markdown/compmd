@@ -1,6 +1,7 @@
 //! What the diagnostics that refuse a value or a name say: F009 says what the param takes, of a built-in and of a
 //! document's own component, F002, F006, F008, F009 and F037 give the fix their "did you mean" suggests, and F014 says
-//! when a colon without a space after it in the frontmatter took a key's value.
+//! when a colon without a space after it in the frontmatter took a key's value. F024 for a removed `md.` function writes
+//! the CEL form that replaced it.
 
 use compmd::diagnostic::{Code, Diagnostic, Location};
 use compmd::host::LoadedRelease;
@@ -39,6 +40,32 @@ fn one(text: &str, code: Code) -> Diagnostic {
 fn fix(diagnostic: &Diagnostic) -> Option<(Location, Location, String)> {
     let fix = diagnostic.fix.as_ref()?;
     Some((fix.range.start, fix.range.end?, fix.text.clone()))
+}
+
+#[test]
+fn a_removed_md_function_is_f024_with_the_fix_that_writes_cels_form() {
+    let removed = one(
+        "---\ntags: [b, a]\n---\n\n::: each {in=(md.sort(md.doc.tags)) as=t}\n{{t}}\n::: /each\n",
+        Code::F024,
+    );
+    assert_eq!(
+        removed.message,
+        "unknown function 'md.sort': write CEL's list.sort() instead"
+    );
+    assert_eq!(removed.range.start, Location::new(5, 18));
+    assert_eq!(
+        fix(&removed),
+        Some((
+            Location::new(5, 15),
+            Location::new(5, 35),
+            "md.doc.tags.sort()".into()
+        ))
+    );
+    let by_field = one(
+        "---\ntags: [b, a]\n---\n\n::: each {in=(md.sortBy(md.doc.tags, field)) as=t}\n{{t}}\n::: /each\n",
+        Code::F024,
+    );
+    assert_eq!(fix(&by_field), None, "a field that isn't written out");
 }
 
 #[test]

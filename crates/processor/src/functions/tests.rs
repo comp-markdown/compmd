@@ -141,8 +141,11 @@ fn the_spec_names_every_function() {
     let missing: Vec<String> = all()
         .into_iter()
         .map(|function| function.name)
+        // A method may be written on a value: `l.sort()`.
         .filter(|name| {
-            !section.contains(&format!("`{name}`")) && !section.contains(&format!("`{name}("))
+            !section.contains(&format!("`{name}`"))
+                && !section.contains(&format!("`{name}("))
+                && !section.contains(&format!(".{name}("))
         })
         .collect();
     assert!(missing.is_empty(), "spec §8.2 doesn't name {missing:?}");
@@ -215,7 +218,19 @@ fn a_timestamp_and_a_duration_take_the_getters_the_spec_lists() {
 #[test]
 fn each_type_takes_its_methods_and_nothing_outside_the_profile() {
     use crate::cel::Type;
-    let comprehensions = ["all", "exists", "exists_one", "filter", "map"];
+    let comprehensions = [
+        "all",
+        "exists",
+        "exists_one",
+        "filter",
+        "map",
+        "transformList",
+        "transformMap",
+        "transformMapEntry",
+    ];
+    let list_methods = [
+        "reverse", "sort", "distinct", "flatten", "slice", "first", "last",
+    ];
     let strings = [
         "size",
         "contains",
@@ -232,21 +247,36 @@ fn each_type_takes_its_methods_and_nothing_outside_the_profile() {
         "trim",
         "matches",
         "captures",
+        "reverse",
         "format",
     ];
     assert_eq!(names_of(&Type::String), strings);
     assert_eq!(names_of(&Type::Date), strings, "a date is a string");
-    let list = |extra: &[&str]| -> Vec<String> {
+    let ranged = |methods: &[&str], macros: &[&str]| -> Vec<String> {
+        let mut macros = macros.to_vec();
+        macros.insert(5.min(macros.len()), "sortBy");
         ["size"]
             .iter()
-            .chain(extra)
-            .chain(&comprehensions)
+            .chain(methods)
+            .chain(&macros)
             .map(ToString::to_string)
             .collect()
     };
-    assert_eq!(names_of(&Type::list(Type::String)), list(&["join"]));
-    assert_eq!(names_of(&Type::list(Type::Int)), list(&[]));
-    assert_eq!(names_of(&Type::map(Type::String, Type::Int)), list(&[]));
+    let with_join: Vec<&str> = ["join"].iter().chain(&list_methods).copied().collect();
+    assert_eq!(
+        names_of(&Type::list(Type::String)),
+        ranged(&with_join, &comprehensions)
+    );
+    assert_eq!(
+        names_of(&Type::list(Type::Int)),
+        ranged(&list_methods, &comprehensions)
+    );
+    let map: Vec<String> = ["size"]
+        .iter()
+        .chain(&comprehensions)
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(names_of(&Type::map(Type::String, Type::Int)), map);
     for none in [Type::Int, Type::Double, Type::Bool, Type::Null] {
         assert_eq!(names_of(&none), Vec::<String>::new(), "{none}");
     }

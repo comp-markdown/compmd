@@ -99,12 +99,13 @@ struct Walk<'a> {
     found: Vec<(usize, ReadPath)>,
 }
 
-/// A comprehension's parts: `range.kind(var, filter, body)`, at the macro's name.
+/// A comprehension's parts: `range.kind(var, second, filter, body)`, at the macro's name.
 #[derive(Clone, Copy)]
 struct Comprehension<'e> {
     kind: Macro,
     range: &'e Expr,
     var: &'e str,
+    second: Option<&'e str>,
     filter: Option<&'e Expr>,
     body: &'e Expr,
     at: At,
@@ -263,6 +264,7 @@ impl Walk<'_> {
                 kind,
                 range,
                 var,
+                second,
                 filter,
                 body,
                 at,
@@ -271,12 +273,37 @@ impl Walk<'_> {
                     kind: *kind,
                     range,
                     var,
+                    second: second.as_deref(),
                     filter: filter.as_deref(),
                     body,
                     at: *at,
                 },
                 true,
             ),
+            Expr::Bind {
+                name, value, body, ..
+            } => self.bind(name, value, body),
+        }
+    }
+
+    /// `cel.bind(name, value, body)`: its body with `name` bound to the value's path, when it has one, which is a path
+    /// of its own when the body doesn't read `name`.
+    fn bind(&mut self, name: &str, value: &Expr, body: &Expr) {
+        let path = self.path_of(value).filter(|_| is_step(value));
+        match path {
+            Some(_) => self.within(value),
+            None => self.walk(value),
+        }
+        let path = path.map(|denoted| denoted.segments);
+        self.scopes.push(Binding {
+            name: name.to_string(),
+            path: path.clone(),
+            read: false,
+        });
+        self.walk(body);
+        let read = self.scopes.pop().is_some_and(|binding| binding.read);
+        if !read && let Some(segments) = path {
+            self.report(value.start(), segments);
         }
     }
 
@@ -297,6 +324,7 @@ impl Walk<'_> {
                 kind,
                 range,
                 var,
+                second,
                 filter,
                 body,
                 at,
@@ -305,6 +333,7 @@ impl Walk<'_> {
                     kind: *kind,
                     range,
                     var,
+                    second: second.as_deref(),
                     filter: filter.as_deref(),
                     body,
                     at: *at,
@@ -321,13 +350,15 @@ impl Walk<'_> {
     }
 
     /// A comprehension: its range, then its body with its variable bound to the range's path and `Each`, or to the
-    /// range's own path for one over an optional. When the variable isn't read and `whole`, the comprehension reads
-    /// its range's elements, which is a path of its own; a `filter` read as a path has given it already.
+    /// range's own path for one over an optional; with two variables, the second is bound so, and the first, an index
+    /// or a key, to no path. When that variable isn't read and `whole`, the comprehension reads its range's elements,
+    /// which is a path of its own; a `filter` read as a path has given it already.
     fn comprehension(&mut self, comprehension: &Comprehension<'_>, whole: bool) {
         let Comprehension {
             kind,
             range,
             var,
+            second,
             filter,
             body,
             at,
@@ -345,15 +376,31 @@ impl Walk<'_> {
             }
             segments
         });
-        self.scopes.push(Binding {
-            name: var.to_string(),
-            path: path.clone(),
-            read: false,
-        });
+        if let Some(second) = second {
+            self.scopes.push(Binding {
+                name: var.to_string(),
+                path: None,
+                read: false,
+            });
+            self.scopes.push(Binding {
+                name: second.to_string(),
+                path: path.clone(),
+                read: false,
+            });
+        } else {
+            self.scopes.push(Binding {
+                name: var.to_string(),
+                path: path.clone(),
+                read: false,
+            });
+        }
         for expr in filter.into_iter().chain([body]) {
             self.walk(expr);
         }
         let read = self.scopes.pop().is_some_and(|binding| binding.read);
+        if second.is_some() {
+            self.scopes.pop();
+        }
         if whole
             && !read
             && let Some(segments) = path

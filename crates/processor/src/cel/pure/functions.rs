@@ -7,19 +7,13 @@ use crate::md::{self, Md, MdFunction};
 
 /// The `md.` functions that read nothing of a render: they give the same result for the same arguments, and the same
 /// locale data for those given a locale, anywhere.
-pub(super) const PURE: [MdFunction; 13] = [
+pub(super) const PURE: [MdFunction; 7] = [
     MdFunction::ParseNumber,
     MdFunction::ParseDate,
     MdFunction::AddDays,
     MdFunction::DaysBetween,
-    MdFunction::Sort,
-    MdFunction::SortBy,
-    MdFunction::Reverse,
-    MdFunction::Slice,
+    MdFunction::EncodeUriComponent,
     MdFunction::Sum,
-    MdFunction::Min,
-    MdFunction::Max,
-    MdFunction::Unique,
     MdFunction::GroupBy,
 ];
 

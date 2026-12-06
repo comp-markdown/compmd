@@ -1,0 +1,22 @@
+{
+  "requires": ["processor"],
+  "expression": "[xs.all(i, x, x > double(i)), xs.exists(i, x, x == double(i)), xs.exists_one(i, x, x > 1.0), xs.transformList(i, x, x * 2.0), xs.transformList(i, x, i > 0, x), m.transformMap(k, v, v + k), m.transformMapEntry(k, v, {v: k}), m.all(k, v, k != v)]",
+  "variables": {
+    "xs": "array",
+    "m": "object"
+  },
+  "evaluations": [
+    {
+      "values": { "xs": [1, 2, 3], "m": { "a": "x", "b": "y" } },
+      "result": [true, false, false, [2, 4, 6], [2, 3], { "a": "xa", "b": "yb" }, { "x": "a", "y": "b" }, true]
+    },
+    {
+      "values": { "xs": [], "m": {} },
+      "result": [true, false, false, [], [], {}, {}, true]
+    },
+    {
+      "values": { "xs": [], "m": { "a": "x", "b": "x" } },
+      "error": { "code": "F024", "line": 1, "column": 192 }
+    }
+  ]
+}

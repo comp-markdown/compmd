@@ -1,0 +1,21 @@
+{
+  "requires": ["processor"],
+  "expression": "lists.range(int(n))",
+  "variables": {
+    "n": "number"
+  },
+  "evaluations": [
+    {
+      "values": { "n": 3 },
+      "result": [0, 1, 2]
+    },
+    {
+      "values": { "n": 0 },
+      "result": []
+    },
+    {
+      "values": { "n": -1 },
+      "error": { "code": "F024", "line": 1, "column": 7 }
+    }
+  ]
+}

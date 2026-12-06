@@ -224,7 +224,7 @@ A few more, all written after a list:
 | `md.doc.plots.all(p, p.gardener != "")` | true when it is true for every item |
 | `md.doc.plots.map(p, p.gardener)` | a list of one value from each item: the gardeners |
 
-And a few functions that take a list, for sorting and counting: `md.sortBy(md.doc.plots, "crop")` sorts by a name of the records, `md.reverse(…)` turns a list around, `md.slice(list, 0, 3)` takes the first three, and `size(…)` counts. Chapter 8 lists them all.
+And a few more, for sorting and counting: `md.doc.plots.sortBy(p, p.crop)` sorts by what the expression gives for each item, `.reverse()` turns a list around, `.slice(0, 3)` takes the first three, and `size(…)` counts. Chapter 8 lists them all.
 
 ## The params, at a glance
 

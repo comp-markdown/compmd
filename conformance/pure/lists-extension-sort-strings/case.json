@@ -1,0 +1,13 @@
+{
+  "requires": ["processor"],
+  "expression": "[words.sort(), words.sortBy(w, w.size()), words.distinct()]",
+  "variables": {
+    "words": "array"
+  },
+  "evaluations": [
+    {
+      "values": { "words": ["kale", "Leeks", "beans", "äpfel", "kale"] },
+      "result": [["Leeks", "beans", "kale", "kale", "äpfel"], ["kale", "kale", "Leeks", "beans", "äpfel"], ["kale", "Leeks", "beans", "äpfel"]]
+    }
+  ]
+}

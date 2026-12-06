@@ -1,0 +1,26 @@
+{
+  "requires": ["processor"],
+  "expression": "[sets.contains(a, b), sets.equivalent(a, b), sets.intersects(a, b)]",
+  "variables": {
+    "a": "array",
+    "b": "array"
+  },
+  "evaluations": [
+    {
+      "values": { "a": [1, 2, 3], "b": [3, 1] },
+      "result": [true, false, true]
+    },
+    {
+      "values": { "a": [1, 1], "b": [1] },
+      "result": [true, true, true]
+    },
+    {
+      "values": { "a": [], "b": [] },
+      "result": [true, true, false]
+    },
+    {
+      "values": { "a": [[1], { "k": "v" }], "b": [{ "k": "v" }, [2]] },
+      "result": [false, false, true]
+    }
+  ]
+}

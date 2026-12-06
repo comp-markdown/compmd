@@ -1,5 +1,7 @@
 //! The CEL profile of spec §8.2, part by part: what each expression gives, or where it fails and when.
 
+mod comprehensions;
+mod extensions;
 mod object_reads;
 mod objects;
 mod optionals;
@@ -204,9 +206,9 @@ fn the_strings_extension() {
 #[test]
 fn what_the_profile_leaves_out_is_refused() {
     check(&[
-        ("\"abc\".reverse()", Refused(7)),
-        ("strings.quote(\"a\")", Refused(1)),
-        ("math.greatest(1, 2)", Refused(1)),
+        ("math.bitOr(1, 2)", Refused(6)),
+        ("strings.strings.quote(\"a\")", Refused(1)),
+        ("base64.encode(\"a\")", Refused(1)),
         ("uint(1)", Refused(1)),
         ("'a'.quote()", Refused(5)),
         ("b\"abc\"", Refused(1)),
@@ -348,20 +350,19 @@ fn md_functions() {
             V(json!("Ana, Kenji, and Priya")),
         ),
         ("md.list(['Ana', 'Kenji'], 'or')", V(json!("Ana or Kenji"))),
-        ("md.sort(md.doc.tags)", V(json!(["a", "b"]))),
-        (
-            "md.sortBy(md.data.sales, 'amount').map(s, s.amount)",
-            V(json!([2.5, 5.0, 10.0])),
-        ),
-        ("md.reverse(rows)", V(json!([3.0, 2.0, 1.0]))),
-        ("md.slice(rows, 1, 5)", V(json!([2.0, 3.0]))),
-        ("md.min(rows) + md.max(rows)", V(json!(4.0))),
-        ("md.max([])", V(json!(null))),
         ("md.sum([])", V(json!(0.0))),
         (
-            "md.unique(md.data.sales.map(s, s.region))",
-            V(json!(["eu", "us"])),
+            "md.encodeUriComponent(md.doc.tags[0] + ' & ü')",
+            V(json!("b%20%26%20%C3%BC")),
         ),
+        // CEL's lists and math extensions replaced these.
+        ("md.sort(md.doc.tags)", Refused(4)),
+        ("md.sortBy(md.data.sales, 'amount')", Refused(4)),
+        ("md.reverse(rows)", Refused(4)),
+        ("md.slice(rows, 1, 5)", Refused(4)),
+        ("md.min(rows)", Refused(4)),
+        ("md.max(rows)", Refused(4)),
+        ("md.unique(rows)", Refused(4)),
         (
             "md.groupBy(md.data.sales, 'region').map(k, k)",
             V(json!(["eu", "us"])),

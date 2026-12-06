@@ -1,0 +1,17 @@
+{
+  "requires": ["processor"],
+  "expression": "[s.reverse(), strings.quote(s)]",
+  "variables": {
+    "s": "string"
+  },
+  "evaluations": [
+    {
+      "values": { "s": "añb\"\n\t\\" },
+      "result": ["\\\t\n\"bña", "\"añb\\\"\\n\\t\\\\\""]
+    },
+    {
+      "values": { "s": "" },
+      "result": ["", "\"\""]
+    }
+  ]
+}

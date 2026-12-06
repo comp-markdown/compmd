@@ -1,5 +1,5 @@
-//! CEL's `contains`, `startsWith` and `endsWith`, and the strings extension's functions of the profile. Each takes
-//! its receiver first; positions and counts are in code points.
+//! CEL's `contains`, `startsWith` and `endsWith`, and the strings extension's functions of the profile, its
+//! `strings.` namespace among them. Each takes its receiver first; positions and counts are in code points.
 
 #![allow(
     clippy::unnecessary_wraps,
@@ -7,8 +7,51 @@
 )]
 
 use super::Functions;
+use super::functions::Call;
 use super::library::{int, list, text};
 use super::value::Value;
+use compmd_macros::library;
+
+/// The functions of the `strings.` namespace.
+#[library(prefix = "strings.", call = Call)]
+pub(crate) enum StringsFunction {
+    /// The string as a CEL string literal: in double quotes, with `\` and `"` escaped, and the control characters
+    /// written `\a`, `\b`, `\f`, `\n`, `\r`, `\t` and `\v`.
+    ///
+    /// ```cel
+    /// strings.quote("say \"hi\"") // "\"say \\\"hi\\\"\""
+    /// strings.quote("a\nb") // "\"a\\nb\""
+    /// ```
+    #[overload(fn(text: String) -> String = quote)]
+    Quote,
+}
+
+fn quote(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+    let mut quoted = String::from('"');
+    for c in text(args, 0).chars() {
+        match c {
+            '\u{7}' => quoted.push_str("\\a"),
+            '\u{8}' => quoted.push_str("\\b"),
+            '\u{c}' => quoted.push_str("\\f"),
+            '\n' => quoted.push_str("\\n"),
+            '\r' => quoted.push_str("\\r"),
+            '\t' => quoted.push_str("\\t"),
+            '\u{b}' => quoted.push_str("\\v"),
+            '\\' => quoted.push_str("\\\\"),
+            '"' => quoted.push_str("\\\""),
+            other => quoted.push(other),
+        }
+    }
+    quoted.push('"');
+    Ok(Value::string(&quoted))
+}
+
+/// The string's characters in reverse order.
+pub(crate) fn reverse(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
+    Ok(Value::string(
+        &text(args, 0).chars().rev().collect::<String>(),
+    ))
+}
 
 pub(crate) fn contains(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     Ok(Value::Bool(text(args, 0).contains(text(args, 1))))

@@ -2,6 +2,7 @@
 
 use super::{Function, Kind, macros, of_library};
 use crate::cel::Type;
+use crate::cel::ast::Macro;
 use crate::cel::functions::Function as CelFunction;
 use crate::cel::library::Library;
 
@@ -37,10 +38,13 @@ pub fn of_type(ty: &Type) -> Vec<Function> {
         Type::List(_) | Type::Map(..) | Type::Record(_) | Type::Dyn
     );
     let optional = matches!(ty.cel(), Type::Optional(_) | Type::Dyn);
+    // `sortBy` sorts a list's elements; a map has no order to sort.
+    let sorted = matches!(ty.cel(), Type::List(_) | Type::Dyn);
     let comprehensions = ranged
         .then(|| macros::comprehensions(false))
         .into_iter()
         .chain(optional.then(|| macros::comprehensions(true)))
-        .flatten();
+        .flatten()
+        .filter(move |function| sorted || function.name != Macro::SortBy.name());
     methods.chain(comprehensions).collect()
 }

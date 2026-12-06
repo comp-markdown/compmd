@@ -1,6 +1,7 @@
 //! The variables an expression reads: the names it doesn't bind itself, in the order it reads them.
 
-use super::ast::{Expr, OPTIONAL};
+use super::ast::Expr;
+use super::namespaces::Namespace;
 
 /// The variables `expr` reads, each once, in order: a comprehension's own variable is left out of its body.
 pub(super) fn variables(expr: &Expr) -> Vec<String> {
@@ -37,9 +38,10 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
             }
         }
         Expr::Call { target, args, .. } => {
-            // `optional.of(…)` names a namespace, not a variable, unless one is bound so.
+            // `optional.of(…)` and `math.abs(…)` name a namespace, not a variable, unless one is bound so.
             let target = target.as_deref().filter(|target| {
-                !Expr::is_optional_call(Some(target)) || bound.contains(&OPTIONAL.to_string())
+                Namespace::of(Some(target))
+                    .is_none_or(|namespace| bound.iter().any(|name| name == namespace.name()))
             });
             for expr in target.into_iter().chain(args) {
                 read(expr, bound, found);
@@ -59,15 +61,25 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
         Expr::Comprehension {
             range,
             var,
+            second,
             filter,
             body,
             ..
         } => {
             read(range, bound, found);
-            bound.push(var.clone());
+            let count = bound.len();
+            bound.extend([var].into_iter().chain(second).cloned());
             for expr in filter.iter().map(AsRef::as_ref).chain([body.as_ref()]) {
                 read(expr, bound, found);
             }
+            bound.truncate(count);
+        }
+        Expr::Bind {
+            name, value, body, ..
+        } => {
+            read(value, bound, found);
+            bound.push(name.clone());
+            read(body, bound, found);
             bound.pop();
         }
     }
@@ -103,5 +115,11 @@ mod tests {
         assert_eq!(variables("rows.map(r, r.image)"), ["rows"]);
         assert_eq!(variables("rows.map(r, r > n, r + m)"), ["rows", "n", "m"]);
         assert_eq!(variables("rows.all(rows, rows)"), ["rows"]);
+        assert_eq!(variables("m.all(k, v, k == v && w)"), ["m", "w"]);
+        assert_eq!(variables("cel.bind(t, a + t, t * b)"), ["a", "t", "b"]);
+        assert_eq!(
+            variables("math.abs(x) + [1].map(math, math.abs(y))"),
+            ["x", "y"]
+        );
     }
 }

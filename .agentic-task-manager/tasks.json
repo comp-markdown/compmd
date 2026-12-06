@@ -24027,7 +24027,7 @@
       "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf167b1a6981"
       ],
@@ -24035,7 +24035,7 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T05:02:56Z",
+      "updated_at": "2026-12-06T05:22:53Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 591,
@@ -24059,10 +24059,25 @@
           "kind": "handoff",
           "text": "Not started; CMD-596/597 first, since CI is red until they land. Found: a component owns its `target` (it replaces the children with its fallback), so the toolbar can’t go inside the box; it needs a place of its own beside the drawing, which keeps `target` the box’s inside (spec §7.4).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:22:53Z",
+          "kind": "review",
+          "text": "CR-344: Controls on a box: the renderer",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T05:02:56Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2d55e4be9e403d70982b1125b2169bcca74a406b",
+      "code_reviews": [
+        {
+          "id": "01a249ce-1b0a-7513-87bf-0b0016c66b60",
+          "ref": "CR-344"
+        }
+      ],
+      "review_requested_at": "2026-12-06T05:22:53Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf183eddd91f",

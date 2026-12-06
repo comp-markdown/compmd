@@ -1,0 +1,17 @@
+{
+  "requires": ["processor"],
+  "expression": "cel.bind(total, n * n, [total, total + 1.0, cel.bind(n, total, n)])",
+  "variables": {
+    "n": "number"
+  },
+  "evaluations": [
+    {
+      "values": { "n": 3 },
+      "result": [9, 10, 9]
+    },
+    {
+      "values": { "n": 0 },
+      "result": [0, 1, 0]
+    }
+  ]
+}

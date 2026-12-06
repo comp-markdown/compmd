@@ -1,5 +1,6 @@
-//! The profile's functions from CEL's standard definitions and its strings extension (spec §8.2), each with its
-//! documentation, its examples and its overloads.
+//! The profile's functions from CEL's standard definitions, called alone or on a value, and the methods of its
+//! extensions (spec §8.2), each with its documentation, its examples and its overloads. The extensions' namespaced
+//! functions, `math.abs(x)`, are each namespace's library (`super::namespaces`).
 
 #![allow(
     clippy::unnecessary_wraps,
@@ -8,7 +9,7 @@
 
 use super::library::text;
 use super::value::Value;
-use super::{Functions, format, getters, optionals, patterns, strings, time};
+use super::{Functions, format, getters, lists, optionals, patterns, strings, time};
 use compmd_macros::library;
 
 /// A function's implementation: it takes the render, for time zones, and the receiver, if any, then the arguments.
@@ -314,6 +315,73 @@ pub(crate) enum Function {
     #[overload(fn(self: Strings, separator: String) -> String = strings::join, size = strings::join_size)]
     Join,
 
+    /// The string's characters, or the list's elements, in reverse order.
+    ///
+    /// ```cel
+    /// "stressed".reverse() // "desserts"
+    /// [1, 2, 3].reverse() // [3, 2, 1]
+    /// ```
+    #[overload(fn(self: String) -> String = strings::reverse)]
+    #[overload(fn(self: List) -> Same(0) = lists::reverse)]
+    Reverse,
+
+    /// The list in ascending order, stably: numbers by value, strings by code point. Its elements have one type that
+    /// has an order; a `NaN` has none.
+    ///
+    /// ```cel
+    /// [3, 1, 2].sort() // [1, 2, 3]
+    /// ["b", "a", "B"].sort() // ["B", "a", "b"]
+    /// ```
+    #[overload(fn(self: List) -> Same(0) = lists::sort, size = lists::sort_size)]
+    Sort,
+
+    /// The first occurrence of each element, in order.
+    ///
+    /// ```cel
+    /// ["eu", "us", "eu"].distinct() // ["eu", "us"]
+    /// ```
+    #[overload(fn(self: List) -> Same(0) = lists::distinct, size = lists::distinct_size)]
+    Distinct,
+
+    /// The list with the lists in it replaced by their elements: one level deep, or as deep as given.
+    ///
+    /// ```cel
+    /// [1, [2, 3], [4]].flatten() // [1, 2, 3, 4]
+    /// [1, [2, [3, [4]]]].flatten(2) // [1, 2, 3, [4]]
+    /// ```
+    #[overload(fn(self: List) -> Flattened(0) = lists::flatten, size = lists::flatten_size)]
+    #[overload(fn(self: List, depth: Int) -> Dyns = lists::flatten, size = lists::flatten_size)]
+    #[counts]
+    Flatten,
+
+    /// The elements from a position up to another, from 0; an error when either is outside the list or the end is
+    /// before the start.
+    ///
+    /// ```cel
+    /// [1, 2, 3, 4, 5].slice(1, 3) // [2, 3]
+    /// [1, 2, 3].slice(0, 0) // []
+    /// ```
+    #[overload(fn(self: List, start: Int, end: Int) -> Same(0) = lists::slice)]
+    #[counts]
+    Slice,
+
+    /// The first element, as an optional: none for an empty list.
+    ///
+    /// ```cel
+    /// [7, 8].first().value() // 7
+    /// [].first().hasValue() // false
+    /// ```
+    #[overload(fn(self: List) -> OptionalElement(0) = lists::first)]
+    First,
+
+    /// The last element, as an optional: none for an empty list.
+    ///
+    /// ```cel
+    /// [7, 8].last().value() // 8
+    /// ```
+    #[overload(fn(self: List) -> OptionalElement(0) = lists::last)]
+    Last,
+
     /// The string with each verb written with its value from the list, locale-free: `%s` a value as interpolation
     /// writes it, `%d` an int, `%f` and `%.Nf` a number with 6 or `N` decimals, `%%` a `%`. A width pads with spaces
     /// before, or with zeros after a `0` for `%d` and `%f`.
@@ -360,8 +428,8 @@ pub(crate) enum Function {
     Or,
 }
 
-/// CEL functions the profile leaves out, named as such when used.
-pub(crate) const LEFT_OUT: [&str; 6] = ["uint", "bytes", "type", "dyn", "quote", "reverse"];
+/// CEL functions the profile leaves out, named as such when used: `quote` is `strings.quote(s)`, never a method.
+pub(crate) const LEFT_OUT: [&str; 5] = ["uint", "bytes", "type", "dyn", "quote"];
 
 fn size(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     let n = match args.first() {

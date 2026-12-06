@@ -165,7 +165,7 @@ Every book is read.
 
 `each` repeats its body once per item of a list, with the item under the name `as` gives it. With `join=list`, the items make one list; `before` shows above it when there are items, and `empty` when there are none:
 
-::: each {in=(md.sortBy(md.data.books, "year")) as=b join=list}
+::: each {in=(md.data.books.sortBy(b, b.year)) as=b join=list}
 1. *{{b.title}}*, {{b.author}} ({{b.year}})
 
 :: #before
@@ -177,12 +177,12 @@ The reading list is empty.
 
 The ordered list numbers on from one item to the next, and inside `each`, `md.loop` knows where it is: `md.loop.number`, `md.loop.first`, `md.loop.last`. With `join=inline`, the items make one paragraph instead, joined by `sep` and, before the last, `last`. Here, the authors:
 
-::: each {in=(md.unique(md.data.books.map(b, b.author))) as=a join=inline sep=", " last=" and "}
+::: each {in=(md.data.books.map(b, b.author).distinct()) as=a join=inline sep=", " last=" and "}
 {{a}}
 ::: /each
 
 > [!TIP]
-> **Try it.** Change [`md.sortBy(md.data.books, "year")`](#:~:text=md.sortBy(md.data.books%2C%20%22year%22)) to `md.data.books.filter(b, b.pages > 300)`: only the two books over 300 pages stay, numbered 1 and 2.
+> **Try it.** Change [`md.data.books.sortBy(b, b.year)`](#:~:text=md.data.books.sortBy(b%2C%20b.year)) to `md.data.books.filter(b, b.pages > 300)`: only the two books over 300 pages stay, numbered 1 and 2.
 
 ## 8. Your own components
 
@@ -330,14 +330,14 @@ slots:
 {{md.slot}}
 ```
 
-::: ranked {items=(md.sortBy(md.data.books, "pages")) as=b}
+::: ranked {items=(md.data.books.sortBy(b, b.pages)) as=b}
 **{{md.loop.number}}.** {{b.title}}, {{b.pages}} pages
 ::: /ranked
 
 The caller decides what each element looks like; the component decides where it goes.
 
 > [!TIP]
-> **Try it.** In [`items=(md.sortBy(md.data.books, "pages")) as=b`](#:~:text=items=(md.sortBy(md.data.books%2C%20%22pages%22))%20as=b), change `"pages"` to `"title"`, or `as=b` to `as=book` and [the template's](#:~:text=**%7B%7Bmd.loop.number%7D%7D.**) `b.` to `book.`.
+> **Try it.** In [`items=(md.data.books.sortBy(b, b.pages)) as=b`](#:~:text=items=(md.data.books.sortBy(b%2C%20b.pages))%20as=b), change `b.pages` to `b.title`, or `as=b` to `as=book` and [the template's](#:~:text=**%7B%7Bmd.loop.number%7D%7D.**) `b.` to `book.`.
 
 ## 10. Data
 

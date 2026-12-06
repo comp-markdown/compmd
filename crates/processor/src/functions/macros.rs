@@ -1,13 +1,18 @@
-//! The profile's macros (spec §8.2): `has`, and the comprehensions on a list or a map, whose first argument names
-//! each element. They are syntax, not functions with overloads, so their signatures are written here.
+//! The profile's macros (spec §8.2): `has`, `cel.bind`, and the comprehensions on a list or a map, whose first
+//! arguments name each element, or each index or key and its element or value. They are syntax, not functions with
+//! overloads, so their signatures are written here.
 
 use super::{Example, Function, Kind, Param, SECTION, signature};
-use crate::cel::ast::Macro;
+use crate::cel::ast::{Macro, MacroVariables};
 use serde_json::{Map, Value as Json};
 
-/// Every macro: `has`, then the comprehensions, those on a list or a map first.
+/// CEL's bindings extension's macro.
+const BIND: &str = "cel.bind";
+
+/// Every macro: `has`, `cel.bind`, then the comprehensions, those on a list or a map first.
 pub(super) fn all() -> Vec<Function> {
-    std::iter::once(has())
+    [has(), bind()]
+        .into_iter()
         .chain(Macro::ALL.iter().copied().map(comprehension))
         .collect()
 }
@@ -25,8 +30,10 @@ pub(super) fn comprehensions(optional: bool) -> Vec<Function> {
 
 /// The macro written `name`.
 pub(super) fn named(name: &str) -> Option<Function> {
-    if name == "has" {
-        return Some(has());
+    match name {
+        "has" => return Some(has()),
+        BIND => return Some(bind()),
+        _ => {}
     }
     Macro::from_name(name).map(comprehension)
 }
@@ -52,78 +59,187 @@ fn has() -> Function {
     }
 }
 
+/// `cel.bind(name, value, expression)`, CEL's bindings extension.
+fn bind() -> Function {
+    Function {
+        name: BIND.to_string(),
+        kind: Kind::Macro,
+        signatures: vec![signature(
+            BIND,
+            None,
+            vec![
+                param("name", "name"),
+                param("value", "dyn"),
+                param("expression", "dyn"),
+            ],
+            "dyn",
+        )],
+        description: "the expression with the name bound to the value, which is evaluated once"
+            .to_string(),
+        examples: vec![example(
+            "cel.bind(t, 2 + 3, t * t)",
+            None,
+            serde_json::json!(25),
+        )],
+        section: SECTION.to_string(),
+    }
+}
+
 /// A comprehension: `list.all(x, predicate)` and the others.
+#[allow(clippy::too_many_lines, reason = "one arm for each macro")]
 fn comprehension(found: Macro) -> Function {
-    let (body, result, description, expression, gives) = match found {
+    let (body, result, description, examples) = match found {
         Macro::All => (
             "predicate",
             "bool",
-            "true when every element satisfies the predicate",
-            "[1, 2, 3].all(x, x > 0)",
-            Json::Bool(true),
+            "true when every element satisfies the predicate; with two names, each index or key and its element or value",
+            vec![
+                ("[1, 2, 3].all(x, x > 0)", Json::Bool(true)),
+                ("[1, 2, 3].all(i, x, x == i + 1)", Json::Bool(true)),
+            ],
         ),
         Macro::Exists => (
             "predicate",
             "bool",
-            "true when any element satisfies the predicate",
-            "[1, 2, 3].exists(x, x > 2)",
-            Json::Bool(true),
+            "true when any element satisfies the predicate; with two names, each index or key and its element or value",
+            vec![
+                ("[1, 2, 3].exists(x, x > 2)", Json::Bool(true)),
+                (
+                    "{\"a\": 1, \"b\": 2}.exists(k, v, k == \"b\" && v == 2)",
+                    Json::Bool(true),
+                ),
+            ],
         ),
         Macro::ExistsOne => (
             "predicate",
             "bool",
-            "true when exactly one element satisfies the predicate",
-            "[1, 2, 3].exists_one(x, x > 2)",
-            Json::Bool(true),
+            "true when exactly one element satisfies the predicate; with two names, each index or key and its element or value",
+            vec![
+                ("[1, 2, 3].exists_one(x, x > 2)", Json::Bool(true)),
+                ("[3, 2, 1].exists_one(i, x, i == x)", Json::Bool(false)),
+            ],
         ),
         Macro::Filter => (
             "predicate",
             "list",
             "the elements that satisfy the predicate",
-            "[1, 2, 3].filter(x, x > 1)",
-            serde_json::json!([2, 3]),
+            vec![("[1, 2, 3].filter(x, x > 1)", serde_json::json!([2, 3]))],
         ),
         Macro::Map => (
             "expression",
             "list",
             "each element made into another; `map(x, filter, expression)` keeps those the filter keeps",
-            "[1, 2, 3].map(x, x * 2)",
-            serde_json::json!([2, 4, 6]),
+            vec![("[1, 2, 3].map(x, x * 2)", serde_json::json!([2, 4, 6]))],
+        ),
+        Macro::SortBy => (
+            "key",
+            "list",
+            "the elements in ascending order of the key each gives, stably; the keys have one type with an order",
+            vec![(
+                "[{\"n\": \"b\", \"at\": 2}, {\"n\": \"a\", \"at\": 1}].sortBy(e, e.at).map(e, e.n)",
+                serde_json::json!(["a", "b"]),
+            )],
+        ),
+        Macro::TransformList => (
+            "expression",
+            "list",
+            "each index and element, or key and value, made into a list's element; a filter keeps those it keeps",
+            vec![
+                (
+                    "[\"a\", \"b\"].transformList(i, x, x + string(i))",
+                    serde_json::json!(["a0", "b1"]),
+                ),
+                (
+                    "[1, 2, 3].transformList(i, x, i > 0, x * 10)",
+                    serde_json::json!([20, 30]),
+                ),
+            ],
+        ),
+        Macro::TransformMap => (
+            "expression",
+            "map",
+            "a map with the same keys, or a list's indexes, each with the value the expression makes; a filter keeps those it keeps",
+            vec![(
+                "{\"a\": 1, \"b\": 2}.transformMap(k, v, v * 10)",
+                serde_json::json!({"a": 10, "b": 20}),
+            )],
+        ),
+        Macro::TransformMapEntry => (
+            "entry",
+            "map",
+            "a map of the entries the expression makes, a map each, for each index and element or key and value; a key made twice is an error",
+            vec![(
+                "{\"a\": \"x\", \"b\": \"y\"}.transformMapEntry(k, v, {v: k})",
+                serde_json::json!({"x": "a", "y": "b"}),
+            )],
         ),
         Macro::OptMap => (
             "expression",
             "optional",
             "the optional's value made into another, as an optional; none stays none",
-            "optional.of(2).optMap(x, x * 3).value()",
-            serde_json::json!(6),
+            vec![(
+                "optional.of(2).optMap(x, x * 3).value()",
+                serde_json::json!(6),
+            )],
         ),
         Macro::OptFlatMap => (
             "expression",
             "optional",
             "the optional the expression gives for the optional's value; none stays none",
-            "optional.of(2).optFlatMap(x, x > 1 ? optional.of(x) : optional.none()).hasValue()",
-            Json::Bool(true),
+            vec![(
+                "optional.of(2).optFlatMap(x, x > 1 ? optional.of(x) : optional.none()).hasValue()",
+                Json::Bool(true),
+            )],
         ),
     };
-    let ty = if body == "predicate" { "bool" } else { "dyn" };
-    // A map's comprehension ranges over its keys (spec §8.2).
-    let receiver = if found.on_optional() {
-        "optional"
-    } else {
-        "list | map"
+    let ty = match body {
+        "predicate" => "bool",
+        "entry" => "map",
+        _ => "dyn",
     };
+    // A map's one-variable comprehension ranges over its keys (spec §8.2).
+    let receiver = match found {
+        _ if found.on_optional() => "optional",
+        Macro::SortBy => "list",
+        _ => "list | map",
+    };
+    let signatures = forms(found)
+        .into_iter()
+        .map(|names| {
+            let mut params: Vec<Param> = names.iter().map(|name| param(name, "name")).collect();
+            if let Some(filter) = params.iter().position(|p| p.name == "filter") {
+                params[filter].ty = "bool".to_string();
+            }
+            params.push(param(body, ty));
+            signature(found.name(), Some(receiver.to_string()), params, result)
+        })
+        .collect();
     Function {
         name: found.name().to_string(),
         kind: Kind::Macro,
-        signatures: vec![signature(
-            found.name(),
-            Some(receiver.to_string()),
-            vec![param("x", "name"), param(body, ty)],
-            result,
-        )],
+        signatures,
         description: description.to_string(),
-        examples: vec![example(expression, None, gives)],
+        examples: examples
+            .into_iter()
+            .map(|(expression, gives)| example(expression, None, gives))
+            .collect(),
         section: SECTION.to_string(),
+    }
+}
+
+/// The names each form of a macro takes before its expression: its variables, and a filter where it takes one.
+fn forms(found: Macro) -> Vec<Vec<&'static str>> {
+    let one = vec!["x"];
+    let two = vec!["i", "x"];
+    let filtered = |mut names: Vec<&'static str>| {
+        names.push("filter");
+        names
+    };
+    match found.variables() {
+        MacroVariables::One if found.takes_filter(false) => vec![one.clone(), filtered(one)],
+        MacroVariables::One => vec![one],
+        MacroVariables::OneOrTwo => vec![one, two],
+        MacroVariables::Two => vec![two.clone(), filtered(two)],
     }
 }
 

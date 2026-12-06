@@ -114,15 +114,25 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) 
         Expr::Comprehension {
             range,
             var,
+            second,
             filter,
             body,
             ..
         } => {
             walk(range, path, bound, found);
-            bound.push(var.clone());
+            let count = bound.len();
+            bound.extend([var].into_iter().chain(second).cloned());
             for expr in filter.iter().map(AsRef::as_ref).chain([body.as_ref()]) {
                 walk(expr, path, bound, found);
             }
+            bound.truncate(count);
+        }
+        Expr::Bind {
+            name, value, body, ..
+        } => {
+            walk(value, path, bound, found);
+            bound.push(name.clone());
+            walk(body, path, bound, found);
             bound.pop();
         }
     }
@@ -193,8 +203,10 @@ mod tests {
             none
         );
         assert_eq!(names("doc.a + x.md.doc.b"), none);
-        // A comprehension's own `md` hides the document's.
+        // A comprehension's own `md` hides the document's, and so does a binding's.
         assert_eq!(names("[1].map(md, md.doc.a) + [md.doc.b]"), ["b"]);
+        assert_eq!(names("{}.all(k, md, md.doc.a) && md.doc.b"), ["b"]);
+        assert_eq!(names("cel.bind(md, md.doc.a, md.doc.b)"), ["a"]);
     }
 
     /// Each index `source` takes of `md.doc`: its key, and what is written from where it is.
