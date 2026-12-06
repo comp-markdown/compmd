@@ -7905,7 +7905,7 @@
       "description": "Item 15 of [the first list](docs/first-components.md#jq): a code renderer for ` ```jq `, wrapping `jq-wasm` (MIT, jq 1.8; its `inline` entry, nothing fetched, no worker), strict. With `render=both`: the query, then its output, over JSON from a data import or a param; with an input the reader changes, a playground in the page.\n\n## Do\nThe pack, the error shown as jq gives it, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7915,7 +7915,7 @@
         "compmd-packs/jq/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-06T03:51:42Z",
+      "updated_at": "2026-12-06T04:01:58Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 326,
@@ -7950,7 +7950,12 @@
       ],
       "started_at": "2026-12-06T03:47:13Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "df870eae0ed70ac3ff72d4830cc5dd157f2bc461"
+      "commit": "9567a6f87cc4b37c2b104cb6c863ad627fccf237",
+      "waiting_on": "user",
+      "questions": [
+        "The pack is built (9567a6f): `jq` over a `json` `input`, `raw`, jq’s errors as W118, demo, tests in Chrome and WebKit. Left: the reader editing the input (JSON/YAML/TOML) in the page. That isn’t the pack’s: it needs the spec’s inputs (§8.7) to take a `json` value with a text editor in the renderer, for any component. Split it into its own task (spec, processor, renderer) and send the pack for review now? Recommended."
+      ],
+      "blocked_at": "2026-12-06T04:01:58Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d6ed6e5247",

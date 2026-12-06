@@ -86,11 +86,9 @@ impl FieldType {
                 | TypeName::Json
                 | TypeName::Name
                 | TypeName::Enum,
-            ) => {
-                Err(format!(
-                    "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
-                ))
-            }
+            ) => Err(format!(
+                "`{text}` isn't a field's type: a field takes a type of the expressions' profile (`string`, `number`, `boolean`, `int`, `uint`, `timestamp`, `duration`), `date`, a grammar type, `list<T>`, `map<T>` or an object type"
+            )),
             Some(name) => Ok(Self::Grammar(name)),
             None if is_identifier(text) => Ok(Self::Object(text.to_string())),
             None => Err(format!("`{text}` isn't a type")),
