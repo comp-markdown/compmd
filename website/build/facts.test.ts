@@ -41,7 +41,9 @@ describe("gzippedKb", () => {
 });
 
 describe("factsOf", () => {
-  it("counts the repository's own cases and weighs its processor", () => {
+  // A fifth of a second alone; it walks the repository and gzips the processor, which takes far longer while CI runs
+  // every package's tests at once.
+  it("counts the repository's own cases and weighs its processor", { timeout: 30_000 }, () => {
     const facts = factsOf(join(import.meta.dirname, "../.."));
     expect(facts.cases).toBeGreaterThan(200);
     expect(facts.wasmKb).toBeGreaterThan(100);
