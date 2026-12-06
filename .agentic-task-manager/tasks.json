@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 604,
+    "next_number": 606,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24774,7 +24774,7 @@
       "description": "Task 6 of [functions in expressions](docs/expression-functions.md), decision 7: the index builder writes a pack's functions into its entry and `packs.json` (`functions`, `functionSummaries`); the website's cards and pack pages show a *Functions* section, and its search finds a pack by a function's name.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24785,7 +24785,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T19:45:51Z",
+      "updated_at": "2026-12-06T19:47:40Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 600,
@@ -24796,7 +24796,7 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "commit": "bef0cfe4d30f9fced59954fc34a14ce6e7b66ec7",
+      "commit": "4d3430690af0b376042eec9e2adc091addcc7898",
       "notes": [
         {
           "at": "2026-12-06T19:08:22Z",
@@ -24808,6 +24808,12 @@
           "at": "2026-12-06T19:45:47Z",
           "kind": "answer",
           "text": "The list shows a card per component (CR-284), so a pack of only functions has no card: the list can’t show it, nor find it by a function’s name. Which? (a) one card per pack’s functions, named by its namespace (`textTools`), its functions named on it as a card names its parts, linking to the page’s *Its functions*; (b) a card per function; (c) (a), and the function names in the search words of the pack’s component cards too. I’d take (a). → (a): one card per pack’s functions, named by its namespace, its functions named on it, linking to the page’s *Its functions*.; The builder’s part needs a processor that parses function fences, which came after 0.16.1, so its tests can’t run on the published one. Release 0.17 first and do the builder then, as a follow-up task like CMD-603 for the grammars? → Release 0.17 first; the builder’s part comes after it.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T19:47:40Z",
+          "kind": "review",
+          "text": "CR-356: Functions in expressions: the registry and the website",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -24826,7 +24832,15 @@
         }
       ],
       "started_at": "2026-12-06T19:45:51Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a24ce5-d68c-76fb-b406-2b71a658cb57",
+          "ref": "CR-356"
+        }
+      ],
+      "review_requested_at": "2026-12-06T19:47:40Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
@@ -25015,6 +25029,72 @@
         "Its first step is a grammar release: pushing compmd-grammars (8b4e62d, the function fence) and tagging it. May I push and release it as v0.5.0, then move the editors’ pins?"
       ],
       "blocked_at": "2026-12-06T19:43:35Z"
+    },
+    {
+      "id": "01a24ce5-b8e8-756c-becf-c8db71a9307c",
+      "name": "Release 0.17.0: functions in expressions and controls on a box",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Asked by the maintainer (2026-12-06): release 0.17 before the index builder reads a pack's functions, since the builder runs on the published `@compmd/processor`, which has no function fences in 0.16.1.\n\n## The spec\n- The changes since draft 27 (functions in expressions, controls on a box, a host's object fields) are under `### Unreleased`: cut the next draft with `cargo make spec-revision`, so the release implements its revision ([releases](docs/releases.md), decision 3).\n\n## The implementation, `v0.17.0` ([RELEASING.md](RELEASING.md))\n- The version in every manifest and the lock files, in one commit; the packages' READMEs say what changed.\n- Checks: `cargo make ci`, `cargo make tauri-check`, and the Linux checks.\n- The push and the tag on the maintainer's go; the maintainer approves the staged packages and the crates.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "Cargo.toml",
+        "spec/CHANGELOG.md",
+        "spec/compmd-spec-v1.md"
+      ],
+      "created_at": "2026-12-06T19:47:33Z",
+      "updated_at": "2026-12-06T19:47:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T19:47:33Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 604,
+      "started_at": "2026-12-06T19:47:43Z",
+      "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24ce5-b8e8-756c-becf-c8dc23d5ac7b",
+      "name": "Functions in expressions: the index builder writes a pack's functions",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "registry"
+      ],
+      "description": "The builder's part of CMD-600 ([functions in expressions](docs/expression-functions.md), decision 7), once 0.17.0 is on npm. The registry package and the website read these already (CMD-600).\n\n## Change (in `compmd-index`)\n- `package.json`: `@compmd/processor` and `@compmd/registry` at `^0.17.0`.\n- `builder/entry.ts`: an entry's `functions`, each `{name, signature}` as the parse tree writes the `functionDefinition` (params, `returns`, `doc`), for the functions the document exports (`md.export.functions`, a list or `\"*\"`), in document order; never an imported one (spec §6.2).\n- `builder/lists.ts`: `packs.json`'s `functions` (names) and `functionSummaries` (`{name, summary}`, the first line of `doc`), from the newest entry; absent when it has none.\n\n## Tests\nThe builder's tests: a pack exporting two functions of three, `\"*\"`, one importing another's, and `packs.json`'s lists. The index submodule is committed on its own and pushed with the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24ce5-b8e8-756c-becf-c8db71a9307c"
+      ],
+      "files": [
+        "compmd-index/builder/entry.ts",
+        "compmd-index/builder/lists.ts",
+        "compmd-index/package.json"
+      ],
+      "created_at": "2026-12-06T19:47:33Z",
+      "updated_at": "2026-12-06T19:47:33Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T19:47:33Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 605
     }
   ]
 }
