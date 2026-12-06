@@ -46,6 +46,17 @@ describe("shikiHighlight", () => {
     expect(interpolation?.color).toEqual({ light: "#005CC5", dark: "#79B8FF" });
   });
 
+  it("shows a function fence's name as a function's, its signature as YAML, and its body as CEL", TEST, async () => {
+    const markdown = "```compmd function=depth\nparams:\n  level: number\nreturns: number\n---\nlevel * 2.0\n```";
+    const md = await shikiHighlight()(markdown, "md");
+    expect(textOf(md)).toBe(markdown);
+    expect(texts(md)).toEqual(expect.arrayContaining(["depth", "params", "returns", "2.0"]));
+    const tokens = md?.flat() ?? [];
+    // In GitHub's colours of a function's name and of a number.
+    expect(tokens.find(({ text }) => text === "depth")?.color).toEqual({ light: "#6F42C1", dark: "#B392F0" });
+    expect(tokens.find(({ text }) => text === "2.0")?.color).toEqual({ light: "#005CC5", dark: "#79B8FF" });
+  });
+
   it("gives none for a language it doesn't highlight, or for none", () => {
     const highlight = shikiHighlight();
     expect([highlight("DISPLAY 'HI'.", "cobol"), highlight("plain", "")]).toEqual([undefined, undefined]);

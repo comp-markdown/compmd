@@ -50,4 +50,4 @@ allowBuilds:
   es5-ext: false
 
 minimumReleaseAgeExclude:
-  - '@compmd/textmate@0.4.0'
+  - '@compmd/textmate@0.5.0'
