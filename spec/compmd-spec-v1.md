@@ -323,7 +323,7 @@ A processor MUST validate every invocation against the signature: unknown keys (
 
 ## 6. Imports and exports
 
-Every `.comp.md` document can import components and fonts and export its own; a **pack** is simply a document (or published package) that exports components or fonts. Both are declared under the `md` frontmatter key, as `import` and `export`.
+Every `.comp.md` document can import components, fonts and functions (section 7.9) and export its own; a **pack** is simply a document (or published package) that exports components, fonts or functions. Both are declared under the `md` frontmatter key, as `import` and `export`.
 
 ```yaml
 ---
@@ -342,11 +342,15 @@ md:
       names: "*"
     - from: "@acme/harbour-look@1"
       fonts: [harbour-serif]
+    - from: "@comp-markdown/qr-code@0"
+      functions: [wifiEscape]
+      as: qr
   export:
     pack: "@myorg/release-kit"
     version: "1.2.0"
     names: [callout, { name: chart, as: trend-chart }]
     fonts: [harbour-serif]
+    functions: [releaseLabel]
 ---
 ```
 
@@ -357,14 +361,16 @@ md:
 | `md.import`          | list of entries                    | optional; `@compmd/core` is always imported and never listed                                                           |
 | `import[].from`       | string                             | required; `@scope/pack`, `@scope/pack@<version>` with a semver version or range (`@1`, `@^1.4.2`, `@1.4.2`), or a relative path (`.comp.md`, `.js`, `.ts`, `.jsx`, `.tsx`, `.svelte`) |
 | `import[].integrity`  | string                             | optional; a [Subresource Integrity](https://www.w3.org/TR/SRI/) hash of the pack (`sha512-…`); requires an exact version (F009 otherwise) |
-| `import[].names`      | list (at least one entry) or `"*"` | the components it takes; an import has `names`, `fonts` or both                                                     |
+| `import[].names`      | list (at least one entry) or `"*"` | the components it takes; an import has at least one of `names`, `fonts` and `functions`                             |
 | `import[].fonts`      | list (at least one entry) or `"*"` | the fonts it takes (section 9.4), with the entries `names` has                                                      |
+| `import[].functions`  | list (at least one entry) or `"*"` | the functions it takes (section 7.9), by their names, which an import never changes                                 |
+| `import[].as`         | name                               | the namespace its functions are called with; by default the source's (section 7.9). It names no component or font   |
 | `names[]` as a string | name                               | imports that export under the same local name                                                                       |
 | `names[].name`        | name                               | the export's name in the source                                                                                     |
 | `names[].as`          | name                               | the local name; defaults to `name`                                                                                  |
 
 - A component file (`.js`, `.ts`, `.jsx`, `.tsx`, `.svelte`) exports exactly one component, its default export, with the binding's default `runtime`, named after the file stem as written (`HabitHeatmap.jsx` exports `HabitHeatmap`). Names are never converted between cases; `as` renames. A stem that isn't a valid name needs `as`.
-- `names: "*"` imports every exported component of the source under its exported name, and `fonts: "*"` every exported font.
+- `names: "*"` imports every exported component of the source under its exported name, `fonts: "*"` every exported font, and `functions: "*"` every exported function.
 - A font is named as a component is, `{name, as}` renaming it, but its names are apart from the components': a font and a component may share a name.
 - Scoped names never appear in the body; `::: @myorg/card` is a malformed component line (F016).
 - **Pinning.** A range takes the newest matching release, so a pack's next release changes what the document renders. A document that must not change pins an exact version with `integrity`; a processor MUST check the hash and refuse a pack that doesn't match (F035). Tools write the hash; it is the one the registry publishes (section 6.4). A pack pins its own imports the same way; a processor MAY warn when a pinned pack imports a range. The spec defines no lock file; a processor MAY keep one.
@@ -383,11 +389,12 @@ import:
 | `md.export`     | mapping              | optional; a document without it exports nothing                             |
 | `export.pack`    | string `@scope/name` | optional; the pack's published name. Required only to publish to a registry |
 | `export.version` | semver string        | optional; the pack's version                                                |
-| `export.names`   | list or `"*"`        | the components it exports: strings or `{name, as}` mappings, where `as` is the public name; an export has `names`, `fonts` or both |
+| `export.names`   | list or `"*"`        | the components it exports: strings or `{name, as}` mappings, where `as` is the public name; an export has at least one of `names`, `fonts` and `functions` |
 | `export.fonts`   | list or `"*"`        | the fonts it exports (section 9.4), with the entries `names` has            |
+| `export.functions` | list or `"*"`      | the functions it exports (section 7.9), by their names                      |
 
 - An exported name MAY be a local definition or an imported local name, so packs can re-export.
-- `names: "*"` exports every local definition, but not imports; re-exports are always listed. `fonts` is the same: `"*"` exports every font `md.fonts` declares, and an imported font is exported by listing it.
+- `names: "*"` exports every local definition, but not imports; re-exports are always listed. `fonts` is the same: `"*"` exports every font `md.fonts` declares, and an imported font is exported by listing it. `functions: "*"` exports every function the document defines; a document never re-exports an imported function, which keeps its own namespace (section 7.9).
 - If the pack is also described by a registry manifest (such as `package.json`), `pack` and `version` MUST match it (F022).
 - Importing a document by path needs no `pack` key; the path identifies it.
 
@@ -408,6 +415,7 @@ Rules:
 - A name provided by two ambient packs at level 4 is the same: not an error until it is used; using it is F023, naming both packs, whatever order the processor has them in, and a local definition or an explicit import of the name resolves it. So a new version of one ambient pack can't silently change what a document shows.
 - **Code blocks resolve by language** (section 7.7): a code block's language selects the code renderer, among the components the document can name, whose signature names that language, through the same levels. Two at the same level are F023 when a block of that language is used; listing one explicitly resolves it. Renaming a code renderer on import (`as`) renames it as a leaf only; it still renders its language.
 - **Fonts resolve the same way**, among names of their own (section 9.4): the fonts `md.fonts` declares at level 1, those an import lists at level 2, and those of `fonts: "*"` at level 3. Two equal names at levels 1 and 2 are F013, a name at level 3 is shadowed by one above it, and a name two wildcard imports give is F023 where a param uses it. Importing a font its source doesn't export is F021.
+- **Functions resolve by namespace** (section 7.9), not through these levels: a document's own functions are called by their names alone, an import's by its namespace and their names, and `@compmd/core`'s as `md.`. Two imports that give one namespace are F023, at the second import's `from`, whether or not their functions are called; `as` resolves it. Importing a function its source doesn't export is F021.
 - **Keywords.** `if`, `each`, `value` and `box` are fixed for a major version: no document may define, import, export or rename to them (F013).
 - A local definition or explicit import with the name of another `@compmd/core` component shadows it, with W112. A name `@compmd/core` adds in a later version therefore never breaks a document that already uses it.
 - Importing a name its source does not export is F021, reported on that `names` entry.
@@ -440,7 +448,7 @@ Rules:
 
 ## 7. Defining components
 
-A component is defined in a fenced code block whose info string is the source language followed by `component=<name>`, the language one of the definition languages in the table below. Plain renderers show it as highlighted code; CompMD processors remove it from the rendered output. The first word is always the source language, so plain renderers can highlight it; anything else goes in attributes after it. A code block in any other language is content, even with `component=` in its info string.
+A component is defined in a fenced code block whose info string is the source language followed by `component=<name>`, the language one of the definition languages in the table below. A function is defined in the same way, with `function=<name>` (section 7.9). Plain renderers show it as highlighted code; CompMD processors remove it from the rendered output. The first word is always the source language, so plain renderers can highlight it; anything else goes in attributes after it. A code block in any other language is content, even with `component=` in its info string.
 
 | Language | `runtime` (default first)        | Defined in                     |
 | -------- | -------------------------------- | ------------------------------ |
@@ -794,6 +802,43 @@ Rated :value[4 of 5]{of=(string(md.doc.rating) + " of 5")}.
 - **One level.** A ` ```compmd ` block inside an example shows its source, whatever its `render` says (W123).
 - **Degradation.** A plain renderer shows the code block (section 14). Plain text gives the code once. Printed, `both` prints the code, then the example; `output` the example.
 
+### 7.9 Functions
+
+A **function** is a name an expression (section 8.2) calls, with typed params, a type it returns and a body, the body one expression. A document defines one as it defines a component, in a ` ```compmd ` fence, with `function=<name>` instead of `component=`:
+
+````md
+```compmd function=wifiEscape
+params:
+  text: string
+returns: string
+doc: Escapes the characters a Wi-Fi QR code's fields escape.
+---
+text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":", "\\:").replace("\"", "\\\"")
+```
+````
+
+- **The header** is YAML, as a signature is (section 7.3), with `params`, `returns` and `doc`, and nothing else: no `slots`, no box, no param list after the info string. `params` takes the declarations of section 7.3 and CEL's types: `int`, `timestamp`, `duration`, `list<T>` and `map<T>` (a map from strings to `T`), `T` any of these types. `returns` is required, one such type. `doc` is Markdown, as a signature's. A key the header doesn't take, or `returns` missing, is F009 at the key or the fence, and the function isn't defined.
+- **The body** is one expression in the profile of section 8.2, after `---`, over the function's params, which may call the profile's functions and other functions the document can call, below. It sees nothing else: not `md.doc`, `md.data`, `md.input`, `md.loop`, `md.lang`, `md.tz` or `md.tzdb`, and it calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, nor a formatting function without a locale (section 8.2, *Pure expressions*): a function gives the same result for the same arguments wherever it is called, and what it needs is a param.
+- **Checked when defined.** The body is checked against the params' types, and its type against `returns`; a mismatch, or any other error in it, is F024 at the body, and the function isn't defined. A call to a function that isn't defined is F024 (*unknown function*).
+- **Its name** is a CEL identifier in lower camel case (`[a-z][A-Za-z0-9]*`), written alone: the fence never names a namespace, which comes from where the function is imported (below). A name that isn't one is F009, at the name. Two functions of one document with one name, or a function named as a CEL reserved word, a function of the profile (section 8.2) or a macro, is F013, the second, or the function, not defined.
+- **Calls only.** A function is called with its arguments in parentheses, `qr.wifiEscape(md.doc.network)`, never as a method on its first argument (`md.doc.network.wifiEscape()`), so a method call is always the profile's. A namespaced call is the function even where a variable has the namespace's name.
+- **Termination.** A function's calls, through any number of functions, never lead back to it: the call that closes a cycle, recursion included, is F039, and the function holding it isn't defined. So every call ends. A call's work counts against the bound of the expression it is in (section 8.2, *Bounded evaluation*), each step of the body as a step of that expression.
+- **Lexical scope.** A function's body calls functions as the document it is defined in calls them (section 6.3, *scope is lexical*): an imported function's body calls its own document's functions by their names alone, whoever imports it.
+
+**Where a function comes from.** An expression calls:
+
+- **the document's own** functions by their names alone, `slug(md.doc.title)`. No import names them, and they never clash with an import's, which are always namespaced.
+- **an import's** functions by the import's namespace, a dot and their names, `qrCode.wifiEscape(text)`. The namespace of a pack is its name after its scope (`@comp-markdown/qr-code` is `qr-code`), and that of a document imported by path its file name without `.comp.md` and without a trailing `-functions` (`text-functions.comp.md` is `text`), in lower camel case: each `-`, `.` or `_` and the letter after it become that letter in upper case, so `qr-code` is `qrCode`. The import's `as` names another (`as: qr`, section 6.1). A namespace that isn't a CEL identifier needs `as` (F009 at `from`), and `md` is never one (F013).
+- **`@compmd/core`'s** functions as `md.`: core is the pack whose namespace is `md`, which every document has, as it has core's components, and never imports or renames. No document exports into it: a function defined in a document is never in `md.`.
+
+A file of functions is a `.comp.md` document holding only function fences, named for what it holds (`text-functions.comp.md`); it reads in any Markdown viewer as their code and docs. There is no file format of functions of its own.
+
+**Core's functions.** `@compmd/core` declares each of its functions with a fence, as it declares its components: one written in CompMD with its body, and one the processor implements with a **function signature**, a fence with `signature` after the name and no body (```` ```compmd function=encodeUriComponent signature ````), as a component the host implements has a signature fence (section 7.1). A document can't tell which it calls. Only `@compmd/core` has function signatures: in any other document, a function signature is F009, at `signature`, and the function isn't defined, since no processor implements it.
+
+**A processor that doesn't know a function** (one older than the document) reports F024 where it is called; the expression's use falls back as any failed expression's does (section 10.3), and nothing else in the document changes.
+
+**Degradation.** A plain renderer shows a function fence as a code block of the header and the body. A CompMD processor removes it from the rendered output, as it removes a definition.
+
 ## 8. Interpolation, expressions and control flow
 
 ### 8.1 Interpolation
@@ -874,7 +919,7 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
 
 **Grammar.** The `value` rule in section 3.1 gains `expr = "(" cel-expression ")"`. The expression ends at the matching `)`, counting parentheses outside CEL string literals, and MUST fit on one line.
 
-**Variables.** An expression sees the component's params (inside a `compmd` definition body), `md.doc` (the author's frontmatter of the document the expression is written in), `md.version`, `md.lang` and `md.tz` (section 2.1), `md.tzdb` (section 8.2), `md.data` (section 8.6), `md.input` (section 8.7), and inside `each` the `as` name and `md.loop`. Nothing else exists: there are no environment, device or network variables. `md.doc`, `md.data`, `md.input` and `md.loop` are qualified CEL identifiers, declared to the CEL environment as variables next to the `md.` functions.
+**Variables.** An expression sees the component's params (inside a `compmd` definition body), `md.doc` (the author's frontmatter of the document the expression is written in), `md.version`, `md.lang` and `md.tz` (section 2.1), `md.tzdb` (section 8.2), `md.data` (section 8.6), `md.input` (section 8.7), and inside `each` the `as` name and `md.loop`. Nothing else exists: there are no environment, device or network variables. `md.doc`, `md.data`, `md.input` and `md.loop` are qualified CEL identifiers, declared to the CEL environment as variables next to the `md.` functions. Besides the profile's functions, it calls the functions the document defines and imports (section 7.9).
 
 **Types.** CompMD types map to CEL types as follows; expressions are type-checked against the declared param type.
 
@@ -900,9 +945,17 @@ A param value written in parentheses, `name=(expr)`, is an expression in the **C
 - **From CEL's strings extension:** `charAt`, `indexOf`, `lastIndexOf`, `lowerAscii`, `upperAscii`, `replace`, `split`, `substring`, `trim` and `join`; and `format`, locale-free, with the verbs `%s` (a value as interpolation writes it, section 8.1), `%d` (an `int`), `%f` and `%.Nf` (a number with 6 or `N` decimals, rounded half to even), and `%%`: `"%.1f %s".format([7.5, "mi"])` is `"7.5 mi"`. Each verb but `%%` takes a width, the least number of characters it writes, padded with spaces before it, or with zeros after a `0` for `%d` and `%f`: `"%d:%02d".format([1, 5])` is `"1:05"`. The list holds one value for each verb; any other verb, or a value of another type, is F024.
 - **From CEL's optional types:** `optional.of(v)` and `optional.none()`; `x.?field`, the field when the map has it and none otherwise, and `list[?i]` and `map[?key]`, the element or the key's value when there is one and none otherwise; on an optional, `hasValue()`, `value()` (an error without one), `orValue(v)` and `or(other)`; and the macros `optMap(x, e)`, `e` made optional, and `optFlatMap(x, e)`, `e` an optional itself, each none when the optional is. A select or an index on an optional reads its value, and is optional too: `md.doc.?author.name` is none when there is no author. A method isn't: `optMap` calls one on the value, `md.doc.?subtitle.optMap(s, s.size())`. The checker types them `optional(T)`; `.?` and `[?…]` read a field a record lacks as none, not an error. `optional.none()` takes its `T` from what it is joined with, the other branch of a conditional or a list's other elements, so `c ? optional.of(1.5) : optional.none()` is an `optional(double)`; on its own it is `optional(dyn)`. An optional goes only where an optional is asked for: `orValue` gives a value in its place, `md.doc.?subtitle.orValue("")`. A reading that may find nothing gives an optional, so finding nothing is never F024. A map or a list literal takes CEL's optional entries, `{?"rating": b.rating}` and `[?x]`: the entry is left out when the optional is none and holds its value otherwise, so `{"title": b.title, ?"rating": b.rating}` has no `rating` key for an unrated book. Interpolation and `:value` show an optional's value, or nothing when it is none (sections 8.1, 8.4).
 - **Patterns:** CEL's `matches`, `text.matches(pattern)`, whether a part of `text` matches `pattern`, and `captures`, `text.captures(pattern)`, an `optional(list(string))` of the pattern's groups, in order, when the whole of `text` matches it (`""` for a group that took no part) and none when it doesn't: `"2026-10".captures(r"(\d+)-(\d+)")` holds `["2026", "10"]`. A pattern is in RE2's syntax, which every implementation can run in time linear in the text: no backreferences and no lookaround, `\d`, `\s`, `\w` and `\b` are ASCII, and `\p{…}` takes a general category by its abbreviation (`\p{Lu}`), a script (`\p{Greek}`) or `Any`. `\C`, a single byte, is left out. The pattern MUST be a string literal: it is checked, and compiled, when the expression is, and one that isn't RE2's is F024.
+- **From CEL's common extensions**, by their names and meanings in [cel-go](https://github.com/google/cel-go)'s extension libraries:
+  - *bindings:* `cel.bind(name, value, expr)`, `expr` with `name` bound to `value`, evaluated once.
+  - *lists:* `l.sort()` and the macro `l.sortBy(x, key)`, both stable, ascending, strings by code point; `l.distinct()`, the first occurrence of each element, in order; `l.flatten()` and `l.flatten(depth)`; `l.slice(start, end)`, the elements from `start` up to `end`, an error when either is outside the list or `end` is before `start`; `l.reverse()`; `l.first()` and `l.last()`, optionals, none for an empty list; and `lists.range(n)`, the `int`s from `0` up to `n`.
+  - *math:* `math.round` (half away from zero), `math.ceil`, `math.floor`, `math.trunc`, `math.abs`, `math.sign`, `math.isNaN`, `math.isInf` and `math.isFinite`; and `math.greatest` and `math.least`, of their arguments or of a list, an error for an empty list. Not the bit operations.
+  - *strings:* `s.reverse()` and `strings.quote(s)`, besides the functions above.
+  - *two-variable comprehensions:* `all`, `exists` and `exists_one` with two variables, `transformList`, `transformMap` and `transformMapEntry`, over a list (an index and an element) or a map (a key and its value).
+  - *regex:* `regex.replace(s, pattern, replacement)`, `regex.extract(s, pattern)` (an optional) and `regex.extractAll(s, pattern)`, each pattern a string literal in RE2's syntax, checked and compiled as `matches`' is (*Patterns*, above).
+  - *sets:* `sets.contains(a, b)`, `sets.equivalent(a, b)` and `sets.intersects(a, b)`.
 - **The CompMD functions** in the tables below.
 
-It excludes protocol buffer messages and every other extension. A host's object types (section 8.6) are CEL's object types without protobuf's parts: no type URLs, `Any`, enums or construction syntax.
+It excludes protocol buffer messages and every other extension: the encoders, `bytes`, `type()`, `dyn()` and `uint()` among them. An extension's function behaves exactly as cel-go's does, at the release a revision of this spec names; conformance cases pin its edges (an empty list, a `NaN`, a negative range, a pattern that matches nothing). A host's object types (section 8.6) are CEL's object types without protobuf's parts: no type URLs, `Any`, enums or construction syntax.
 
 | Function                    | Example                                         | Result                |
 | --------------------------- | ----------------------------------------------- | --------------------- |
@@ -920,21 +973,15 @@ It excludes protocol buffer messages and every other extension. A host's object 
 | `md.addDays(d, n)`         | `md.addDays(md.today(), -7)`                  | a `date`              |
 | `md.daysBetween(a, b)`     | `md.daysBetween(md.today(), md.doc.launch)`  | an `int`, negative when `b` is before `a` |
 | `md.startOf(d, unit)`      | `md.startOf(md.today(), "week")`              | a `date`; `unit` is `"week"`, `"month"` or `"year"` |
+| `md.encodeUriComponent(text)` | `"https://example.org/join?team=" + md.encodeUriComponent(md.doc.team)` | `text` percent-encoded as one component of a URL: its UTF-8 bytes, all but `A`–`Z`, `a`–`z`, `0`–`9` and `- _ . ! ~ * ' ( )`, each as `%` and two upper-case hex digits, as JavaScript's `encodeURIComponent`; never an error |
 
 | List function             | Example                                            | Result                       |
 | ------------------------- | -------------------------------------------------- | ---------------------------- |
-| `md.sort(list)`          | `md.sort(md.doc.tags)`                           | ascending                    |
-| `md.sortBy(list, field)` | `md.sortBy(md.data.sales, "amount")`             | ascending by that field      |
-| `md.reverse(list)`       | `md.reverse(md.sortBy(md.data.sales, "amount"))` | reversed                    |
-| `md.slice(list, start, end)` | `md.slice(rows, 0, 5)`                        | the elements from `start` up to `end` |
 | `md.sum(list)`           | `md.sum(md.data.sales.map(s, s.amount))`         | a number; `0` for an empty list |
-| `md.min(list)`, `md.max(list)` | `md.max(md.data.sales.map(s, s.amount))`  | a number, or `null` for an empty list |
-| `md.unique(list)`        | `md.unique(md.data.sales.map(s, s.region))`      | first occurrences, in order  |
 | `md.groupBy(list, field)` | `md.groupBy(md.data.sales, "region")`           | a map from each value to its elements, in order |
 | `md.list(list)`, `md.list(list, "or")` | `md.list(md.doc.contributors)` | `"Ana Lima, Kenji Sato, and Priya Nair"`, joined by the locale's list pattern (`"or"`: alternatives) |
 
-- List functions name a field instead of taking an expression, because macros that take expressions aren't portable across CEL implementations. To sort by a computed key, `map` it into a field first (section 7.5).
-- Sorting is stable. Strings sort by code point, not by locale, so output does not depend on locale data.
+- To sort, reverse, cut or deduplicate a list, or take its least or greatest number, use CEL's list and math extensions (above): `md.data.sales.sortBy(s, s.amount).reverse().slice(0, 5)`, `math.greatest(md.data.sales.map(s, s.amount))`. Strings sort by code point, not by locale, so output does not depend on locale data.
 - `md.list` writes each element as interpolation writes a value (section 8.1), so a list of records with a `name` gives their names: `md.list(md.doc.authors)` is `"Ana Lima and Kenji Sato"`.
 - `md.today()` and `md.now()` read the render context (section 8.5): every call within one render returns the same value. `md.today()` is the date in the render's time zone (`md.tz`).
 
@@ -949,7 +996,7 @@ It excludes protocol buffer messages and every other extension. A host's object 
 
 **Checking.** Expressions in `compmd` definitions MUST be type-checked when the definition is loaded; expressions in document bodies are checked against the frontmatter when rendered. Any parse, type or evaluation error is F024, reported with the column inside the expression and, for unknown variables, the nearest declared name.
 
-**Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. A processor MAY bound lower, on a small device.
+**Bounded evaluation.** A processor MUST bound the work of each evaluation, so no expression can hang a render, and stop an evaluation that goes past its bound with F024, at the expression's first column (where a bound runs out differs between processors). The bound conformance cases assume is 100,000 steps: one for each node of the expression evaluated, one for each character of a string and each element of a list or a map built, and one for each pair of values compared. An extension's function counts the same: a step for each element it sorts, flattens, ranges over or compares, and each character a pattern reads. A processor MAY bound lower, on a small device.
 
 **Pure expressions.** A host can evaluate expressions of its own, outside any document: one that reads a value from the text typed into a table, one that shows it, one that checks it. Such an expression is **pure**: it reads only the variables the host gives it, each with a type of section 7.3 typed as the table above says, or one of the host's object types with an object as its value (*Host objects*, section 8.6, whose rules hold for it as for a document), and nothing of a render. So it has no `md` variable (no document data, no `md.lang`, no `md.tz`), calls none of `md.now()`, `md.today()`, `md.dateOf` and `md.startOf`, which read the render context, and the formatting functions (`md.currency`, `md.number`, `md.date`, `md.plural`, `md.list`) only with a locale given (above), and a timestamp's getter names its time zone: an offset such as `"+02:00"`, or an IANA name such as `"Europe/Istanbul"` (ASCII case ignored), read from the processor's own copy of the tzdb, never the host's or the system's, so its offset follows the zone's daylight saving changes the same way everywhere; a name that copy lacks is F024 when evaluated. A processor states the tzdb release it carries, beside the spec version it implements, and a render reads it as `md.tzdb`. It gives the same result for the same values wherever it runs, a getter naming a zone the same result for the same tzdb release, and a call given a locale the same result for the same values and the same locale data (the CLDR release, which the spec doesn't pin); the host writes the result for its reader, in their language, around it, or names their locale in the expression. A pure expression is checked against its variables' types once, when the host compiles it, and anything else in it is F024 then; it is then evaluated for each value, each evaluation bounded as above.
 
@@ -1532,11 +1579,11 @@ Every diagnostic MUST name its code, the line and column where it was detected, 
 | F006 | Undeclared slot name                                                                                                                  | the slot line                                                        |
 | F007 | Named slot given twice in one container                                                                                               | the second slot line, naming the first                               |
 | F008 | Unknown param, or a breakpoint the param doesn't take                                                                                 | the param                                                            |
-| F009 | Param value does not match its type or CSS grammar, or a code renderer's signature declares `code` as anything but a required `string` (section 7.3), or a rendered block's `render` isn't `source`, `output` or `both` written bare (section 7.7); a `font-family` naming no font where it is written, or a font declared with a `fallback`, `weight` or `style` it doesn't take, a file that isn't a relative `.woff2` or `.woff` path, or no files (section 9.4) | the value, or the declaration                                        |
+| F009 | Param value does not match its type or CSS grammar, or a code renderer's signature declares `code` as anything but a required `string` (section 7.3), or a rendered block's `render` isn't `source`, `output` or `both` written bare (section 7.7); a `font-family` naming no font where it is written, or a font declared with a `fallback`, `weight` or `style` it doesn't take, a file that isn't a relative `.woff2` or `.woff` path, or no files (section 9.4); a function's header with a key it doesn't take or no `returns`, a function named other than in lower camel case, a function signature outside `@compmd/core`, or an import whose namespace isn't a CEL identifier and has no `as` (section 7.9) | the value, or the declaration                                        |
 | F010 | Required param missing                                                                                                                | the opener or leaf                                                   |
 | F011 | Malformed param list (unterminated string, unbalanced bracket, invalid JSON, a character a bare value can't hold, an empty value), or text after a declaration's short-form default (section 7.3) | the `"`, `(`, `[` or `{` that doesn't close, the character a bare value can't hold, the `=` with no value, or where the text after the default starts |
 | F012 | Continuation line not following an opener, leaf, or continuation                                                                      | the line                                                             |
-| F013 | Duplicate local name from definitions or explicit imports, or a keyword (`if`, `each`, `value`, `box`) defined, imported, exported or used as `as`; the name `md` declared; a CEL reserved word or type name as a `compmd` definition's param, an `as` name or an input (section 3.1); two params, or two slots, of one component differing only in `-` and `_`; a signature declaring `class`, `id`, `lang`, `dir` or a common param, or a code renderer's declaring `alt` or `render` (section 5.1); a font named as a type token or as another font of the document, or two of its files of the same weight and style (section 9.4) | the second declaration, or the declared param                                               |
+| F013 | Duplicate local name from definitions or explicit imports, or a keyword (`if`, `each`, `value`, `box`) defined, imported, exported or used as `as`; the name `md` declared; a CEL reserved word or type name as a `compmd` definition's param, an `as` name or an input (section 3.1); two params, or two slots, of one component differing only in `-` and `_`; a signature declaring `class`, `id`, `lang`, `dir` or a common param, or a code renderer's declaring `alt` or `render` (section 5.1); a font named as a type token or as another font of the document, or two of its files of the same weight and style (section 9.4); two functions of one document with one name, a function named as a CEL reserved word, a profile function or a macro, or `md` as a namespace (section 7.9) | the second declaration, or the declared param                                               |
 | F014 | Unknown interpolation path                                                                                                            | the path                                                             |
 | F015 | Slot line outside a container                                                                                                         | the line                                                             |
 | F016 | Malformed component line (starts with `::` but matches no form)                                                                             | the line, with the expected form                                     |
@@ -1544,10 +1591,10 @@ Every diagnostic MUST name its code, the line and column where it was detected, 
 | F018 | Body given to a component that declares no slots                                                                                         | the opener                                                           |
 | F019 | Recursive component definition                                                                                                           | the invocation, or the rendered code block's language, that closes the cycle |
 | F020 | Import cycle                                                                                                                          | the `from` that closes the cycle                                     |
-| F021 | Imported name, or font, not exported by its source                                                                                    | the `names` or `fonts` entry                                         |
+| F021 | Imported name, font or function not exported by its source                                                                            | the `names`, `fonts` or `functions` entry                            |
 | F022 | `export.pack` or `export.version` disagrees with the registry manifest                                                                | the `export` key                                                     |
-| F023 | Name provided by two wildcard imports, by a wildcard import and `@compmd/core`, or by two ambient packs, is used; or a code block's language rendered by two code renderers at the same level; or a font two wildcard imports give is used (section 6.3) | the use, naming both sources                                         |
-| F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text; for a host's objects (section 8.6), a field its type lacks, an object shown or passed whole, or a field the host failed to read | the column inside the expression, or the interpolation               |
+| F023 | Name provided by two wildcard imports, by a wildcard import and `@compmd/core`, or by two ambient packs, is used; or a code block's language rendered by two code renderers at the same level; or a font two wildcard imports give is used (section 6.3); or two imports giving one function namespace (section 7.9) | the use, naming both sources; for a namespace, the second import's `from` |
+| F024 | Expression parse, type or evaluation error, or a list or a map without a `name` interpolated into text; for a host's objects (section 8.6), a field its type lacks, an object shown or passed whole, or a field the host failed to read; a call to a function that isn't defined or imported, or a function's body of the wrong type (section 7.9) | the column inside the expression, or the interpolation; a function's body |
 | F025 | each iteration does not match the shape its join mode requires                                                                        | the each opener, naming the first offending line                     |
 | F026 | Data or import source missing, unreachable, unparseable or not provided (`host:`), a relative path leaving its root (a font's file's too, section 9.4), a bad CSV header, a pack the processor's configuration doesn't allow or that exceeds its size cap, or a release whose `package.json` isn't the imported pack's name and version (section 6.4); never for a source the host says is pending (sections 6.4, 8.6) | the data entry or the import's `from`, and the position inside the data file when available |
 | F027 | Data record violates its schema                                                                                                       | the record and field                                                 |
@@ -1562,6 +1609,7 @@ Every diagnostic MUST name its code, the line and column where it was detected, 
 | F036 | A component's box styled by both its definition fence and its signature fence (section 7); the definition fence's param list is kept | the signature fence's `{`                                            |
 | F037 | A declaration's type isn't in the type grammar (section 7.3), in a signature, an input or a data `schema`; the declaration takes any value (diagnostic SHOULD suggest the nearest type name) | the type name                                                        |
 | F038 | Blocks or invocations nested deeper than the processor allows (at least 100, section 8.5)                                             | the block or invocation that crossed the limit                       |
+| F039 | A function's calls lead back to it, through any number of functions (section 7.9)                                                    | the call that closes the cycle                                       |
 | W101 | Leaf without fallback text (plain renderers show nothing, and a host component has no text alternative), or a code block a code renderer renders without `alt`, unless it is `render=source` (section 7.7) | the leaf, or the code block's opening fence                          |
 | W102 | Definition language not supported by this processor; fallback rendered                                                                | the invocation                                                       |
 | W103 | each default slot is a single list item and join is unset                                                                             | the each opener                                                      |
@@ -1697,6 +1745,7 @@ The tree is the result of stage 1 and the subject of conformance tests (section 
 | `componentInline`        | `name`, `fallback` (inline children), `params`                                                                                 |
 | `componentDefinition`    | `name`, `language`, `signature` (null when the fence has none), `params` (the fence's param list, section 7); for `compmd`, `children` (the parsed body); for host languages, `source` (the text) and `runtime` (null when the fence has none) |
 | `componentSignature`     | `name`, `signature` (a signature fence, section 7.1), `params` (its param list for the component's box, as written, section 7; empty without one) |
+| `functionDefinition`     | `name`, `signature` (`{params, returns, doc}`: each param as a signature's below, `returns` a type as a param's `type`, `doc` null unless given), `body` (the expression as written; null for a function signature, section 7.9) |
 | `interpolation` | `path`, `block`                                                                                                                |
 
 `params`, `fallback`, `children` and `slots` are always present, as empty lists when there is nothing. A leaf written without `[…]` has an empty `fallback`.
@@ -1710,7 +1759,7 @@ A param is `{key, breakpoint, kind, value, position}`:
 
 A signature is `{params, slots, headings}`, plus `renders`, the list of its languages, for a code renderer, whose `params` include `code` (section 7.7), `print: "fallback"` for a component that prints its fallback, and `doc`, `examples`, `parent`, `category` and `keywords` when the signature gives them (section 7.3): `slots` is the list of slots, or null when the signature has no `slots` key, each a slot name or, for a template slot or a slot with a `doc`, `{name, each, as, doc}` with the keys it has; `headings` is `"relative"` or `"absolute"` (section 7.2); each param is `{name, type, optional, default, doc}`:
 
-- `type` is a type name (`"string"`, `"length"`, …), `{"enum": [members]}`, or `{"input": type}` for `input<type>`.
+- `type` is a type name (`"string"`, `"length"`, …), `{"enum": [members]}`, or `{"input": type}` for `input<type>`; in a function's signature also `"int"`, `"timestamp"`, `"duration"`, `{"list": type}` and `{"map": type}` (section 7.9).
 - `default` is null, or a param value from the short form (`{"kind": "bare", "value": "tip"}`), or `{"kind": "yaml", "value": …}` from the long form.
 - `doc` is null unless the long form gives one.
 

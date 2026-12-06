@@ -35,6 +35,26 @@
       }
     },
     "fonts": { "type": "array", "items": { "type": "string" } },
+    "functions": {
+      "type": "array",
+      "description": "The functions its document exports, in its order (spec section 7.9).",
+      "items": {
+        "type": "object",
+        "required": ["name", "signature"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+          "signature": {
+            "type": "object",
+            "required": ["params", "returns"],
+            "properties": {
+              "params": { "type": "array", "description": "As a signature's params (spec section 12.1)." },
+              "returns": { "description": "A type, as a param's type (spec section 12.1)." },
+              "doc": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
     "readme": { "type": "string" },
     "demo": {
       "type": "object",

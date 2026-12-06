@@ -96,6 +96,8 @@ A client reads `packs.json` (or `names.json`) first, then the entry of a pack it
 | `summary` | its newest version's description, one line |
 | `components` | its newest version's component names, in its document's order |
 | `componentSummaries` | its newest version's components as a list of components shows them, so a client shows one without reading the entry: each that names no `parent` (spec §7.3), in its document's order, as `{name, summary, preview, category, parts, keywords}`, each key but `name` absent when it has nothing to say: `summary`, the first line of its signature's `doc`; `preview`, its own picture (section 6.4's `previews`), a path under the root; `category`, its signature's, when it is of a category's form; `parts`, the names of the components whose `parent` names it, in order; `keywords`, its signature's, then its pack's `package.json` keywords but `compmd` and `compmd-pack`, each once |
+| `functions` | its newest version's function names (spec §7.9), in its document's order; absent when it exports none |
+| `functionSummaries` | its newest version's functions as a list shows them, in the same order, as `{name, summary}`: `summary`, the first line of the function's `doc`, absent when it has none; absent when it exports none |
 | `preview` | its newest version's picture, a path under the root, absent when it names none |
 | `versions` | its versions that have an entry and aren't withdrawn, newest first, as semver orders them |
 
@@ -118,6 +120,7 @@ An entry is the object at `packs/<scope>/<name>/<version>.json`. What it says co
 | `peerDependencies` | from its `package.json`: what it needs from the processor (spec §6.4) |
 | `components` | each component its document exports, in its order: `name`; `kind`, `compmd` for a definition, `code` for a host-language component, or `host` for one the host implements (spec §7.1); `language`, a host-language component's (`jsx`, `svelte`, …); and `signature`, as the parse tree writes it (spec §12.1) |
 | `fonts` | the names of the fonts its document exports (spec §9.4) |
+| `functions` | each function its document exports (spec §7.9), in its order: `name`, and `signature`, `{params, returns, doc}` as the parse tree writes it (spec §12.1). A client shows a function as it is called, with its namespace (`qrCode.wifiEscape(text: string) → string`) |
 | `readme` | its `README.md`, as Markdown, when it has one |
 | `demo` | `{path, files}`: its demo's path, and every file the demo reads (data, the documents it imports), each a path in the pack, the demo's own first; the files are served as section 6.5 says |
 | `preview` | its picture's path in the pack, served as section 6.5 says |
