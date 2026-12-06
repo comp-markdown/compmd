@@ -104,7 +104,7 @@ graph LR
 
 # A size
 
-Fitted in a box 6rem tall, and at the start of a box.
+Fitted in a box 6rem tall, and at the start of a box. A diagram wider than its column, in a box the author didn't size, keeps its size, and the box scrolls it, so its text stays readable.
 
 ````compmd {render=both}
 ---
@@ -122,6 +122,11 @@ graph LR
 ```mermaid {object-position="center start" alt="Idea, then plan, at the start of its box"}
 graph LR
   Idea --> Plan
+```
+
+```mermaid {alt="A newsletter's long road, from an idea to the archive, in eleven steps"}
+graph LR
+  Idea --> Outline --> Draft --> Edit --> Check["Fact check"] --> Copy["Copy edit"] --> Layout --> Proof --> Schedule --> Send --> Archive
 ```
 ````
 

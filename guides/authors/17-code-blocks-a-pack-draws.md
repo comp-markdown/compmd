@@ -63,6 +63,8 @@ Params go on the block's first line, in braces after the language, written as a 
 
 The block's text is the component's `code` param, so `code` can't also be given in the braces: `code=…` there is `F017`, and ignored. A value the param doesn't take is `F009`, which says what it does take: write `theme=frest`, and the playground offers `forest`.
 
+A diagram keeps the size its pack lays it out at. One wider than the column stays that wide, and its box scrolls sideways, so its words stay readable; give its block a `width` or a `height`, and it shrinks to fit that box instead.
+
 CompMD reads the braces only when a code renderer draws the block. On a block nothing draws, such as a ` ```sh ` block, the line stays as you wrote it, so what other tools put there is left alone.
 
 ## `alt`, the text alternative

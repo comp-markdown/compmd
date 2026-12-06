@@ -129,11 +129,11 @@ describe.each([
     root = document.body.appendChild(document.createElement("main"));
     const page = createPage(root, { components: { plots: mount } });
     page.render(plots({ number: 1 }));
-    expect(latest.compmd?.fit).toEqual({ mode: "contain", x: 0.5, y: 0.5 });
+    expect(latest.compmd?.fit).toEqual({ mode: "contain", x: 0.5, y: 0.5, sized: false });
     const [leaf] = plots({ number: 1 }).children as ExpandedComponent[];
     const params = [...(leaf?.params ?? []), { key: "object-fit", breakpoint: null, value: "cover" }, { key: "object-position", breakpoint: null, value: "end" }];
     page.render({ type: "root", children: [{ type: "componentLeaf", name: "plots", params, fallback: [] }] });
-    expect(latest.compmd?.fit).toEqual({ mode: "cover", x: 1, y: 1 });
+    expect(latest.compmd?.fit).toEqual({ mode: "cover", x: 1, y: 1, sized: false });
     page.destroy();
   });
 });

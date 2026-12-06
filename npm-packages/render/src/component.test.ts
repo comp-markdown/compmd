@@ -214,7 +214,7 @@ describe("the fit (spec §7.4)", () => {
       return { update: (params) => fits.push(`${JSON.stringify(context.fit)} ${Object.keys(params).join()}`) };
     });
     handle.update(fitted("cover", "end start"), { slots: {} });
-    expect(fits).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5 }), `${JSON.stringify({ mode: "cover", x: 0, y: 1 })} rows`]);
+    expect(fits).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5, sized: false }), `${JSON.stringify({ mode: "cover", x: 0, y: 1, sized: false })} rows`]);
     stylesheet.remove();
   });
 
@@ -244,7 +244,7 @@ describe("the fit (spec §7.4)", () => {
       later: (mount) => (run = mount),
     });
     run();
-    expect(fits).toEqual([{ mode: "contain", x: 1, y: 0 }]);
+    expect(fits).toEqual([{ mode: "contain", x: 1, y: 0, sized: false }]);
     page.remove();
     stylesheet.remove();
   });

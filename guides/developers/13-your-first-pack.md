@@ -193,7 +193,7 @@ The second argument is the host contract's context (spec [§7.4](https://compmd.
 | `fallback` | the use's fallback, `{ text, element }`: as plain text, the component's text alternative, and rendered |
 | `headingLevel` | the level the component's top heading should have, so the page's outline stays right wherever it is used |
 | `scheme` | `"light"` or `"dark"`: the colour scheme the page shows the component in |
-| `fit` | `{ mode, x, y }`: how a drawing with an aspect ratio of its own sits in the box, from the use's `object-fit` and `object-position`; `fitBox` applies it |
+| `fit` | `{ mode, x, y, sized }`: how a drawing with an aspect ratio of its own sits in the box, from the use's `object-fit` and `object-position`, and whether the author sized the box; `fitBox` applies it |
 | `type` | the box's type as values (`family`, `size`, `weight`, `color`, …), for text a component sets itself, as on a `<canvas>` |
 | `lang` | the box's language, a BCP 47 tag: the use's `lang`, the document's `md.lang`, or where it is shown; `en` when none says. Write dates and numbers in it: `new Intl.DateTimeFormat(lang)` |
 | `fail(message)` | the component can't draw what it was given, found after `mount` or `update` returned |

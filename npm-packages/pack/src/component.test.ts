@@ -99,13 +99,13 @@ describe("draw", () => {
         fits.push(fit.mode);
         return `<svg viewBox="0 0 8 8"></svg>`;
       }),
-      { fit: { mode: "cover", x: 0, y: 1 } },
+      { fit: { mode: "cover", x: 0, y: 1, sized: false } },
     );
     await code.settled();
     const holder = code.target.firstElementChild as HTMLElement;
     expect([holder.style.width, holder.style.height]).toEqual(["100%", "100%"]);
     expect(code.target.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("xMinYMax slice");
-    code.setFit({ mode: "fill", x: 0.5, y: 0.5 });
+    code.setFit({ mode: "fill", x: 0.5, y: 0.5, sized: false });
     await code.settled();
     expect(code.target.querySelector("svg")?.getAttribute("preserveAspectRatio")).toBe("none");
     expect(fits).toEqual(["cover", "fill"]);
@@ -148,7 +148,7 @@ describe("draw", () => {
     const mount = draw(() => slow.promise);
     const target = document.createElement("div");
     const fallback = { text: "", element: document.createElement("span") };
-    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5 }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work) });
+    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work) });
     const ended: number[] = [];
     void busy[0]?.then(() => ended.push(1));
     mounted?.update?.({ n: 2 }, {});

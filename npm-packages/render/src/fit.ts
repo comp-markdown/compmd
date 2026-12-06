@@ -10,8 +10,11 @@ const MODES: readonly Fit["mode"][] = ["contain", "cover", "fill"];
 
 const PLACES: Readonly<Record<string, Place>> = { start: 0, center: 0.5, end: 1 };
 
-/** The fit of a box with no `object-fit` or `object-position`: as large as fits, centred. */
-export const CONTAIN: Fit = { mode: "contain", x: 0.5, y: 0.5 };
+/** The fit of a box with no `object-fit` or `object-position` and no size of the author's: as large as fits, centred. */
+export const CONTAIN: Fit = { mode: "contain", x: 0.5, y: 0.5, sized: false };
+
+/** The params that size a box (spec §7.4, `fit.sized`), at any breakpoint. */
+const SIZES = new Set(["width", "height", "aspect-ratio", "fill"]);
 
 const base = (params: readonly ExpandedParam[], key: string): unknown => params.find((param) => param.key === key && param.breakpoint === null)?.value;
 
@@ -22,7 +25,7 @@ const base = (params: readonly ExpandedParam[], key: string): unknown => params.
  *
  * @example
  * fitOf([{ key: "object-fit", breakpoint: null, value: "cover" }, { key: "object-position", breakpoint: null, value: "end start" }], true);
- * // { mode: "cover", x: 1, y: 1 }
+ * // { mode: "cover", x: 1, y: 1, sized: false }
  */
 export function fitOf(params: readonly ExpandedParam[], rtl: boolean): Fit {
   const written = base(params, "object-fit");
@@ -31,7 +34,9 @@ export function fitOf(params: readonly ExpandedParam[], rtl: boolean): Fit {
   const [block = "center", inline = block] = typeof position === "string" ? position.trim().split(/\s+/) : [];
   const y = PLACES[block] ?? CONTAIN.y;
   const start = PLACES[inline] ?? CONTAIN.x;
-  return { mode, x: rtl ? ((1 - start) as Place) : start, y };
+  // `fill=false` and `width=auto` size nothing.
+  const sized = params.some((param) => SIZES.has(param.key) && param.value !== false && param.value !== "auto" && param.value !== "none");
+  return { mode, x: rtl ? ((1 - start) as Place) : start, y, sized };
 }
 
 /** Whether `element` runs right to left: its `dir`, or the nearest one above it, `auto` read from its text. */
@@ -46,4 +51,4 @@ export function isRtl(element: Element): boolean {
 }
 
 /** Whether two fits are the same. */
-export const sameFit = (one: Fit, other: Fit): boolean => one.mode === other.mode && one.x === other.x && one.y === other.y;
+export const sameFit = (one: Fit, other: Fit): boolean => one.mode === other.mode && one.x === other.x && one.y === other.y && one.sized === other.sized;

@@ -1429,7 +1429,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-05T20:49:20Z",
+      "updated_at": "2026-12-05T20:59:00Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -1453,7 +1453,7 @@
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-05T10:24:29Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "86f750b72598b92647e7e1a1fa06e8d330aaa323",
+      "commit": "b9d8c673274901d35c76a16afa94d5e6d0cfd6d5",
       "code_reviews": [
         {
           "id": "01a245bd-19fb-73cb-9687-302e48bd1fe3",
@@ -9243,7 +9243,7 @@
       "description": "Today `fitBox` (`npm-packages/pack/src/fit.ts`) makes a drawing `width: 100%` of its box, so a Mermaid diagram wider than its column shrinks to the column's width, text and all, and `scroll` on its use does nothing: the SVG never overflows. A large flowchart or a long sequence diagram becomes unreadable.\n\n## What the maintainer decided\n- **By default, a diagram never scales below its natural size.** One larger than its box keeps that size and the box scrolls it, as `scroll` (spec §9.2) does. One that fits is placed as now.\n- **A component may handle it itself instead,** with its own controls: zoom in and out, pan, back to fit. The Mermaid pack offers this as an option of its component.\n\n## Decide first\n- Whether the default is a change to `fitBox` (an option, or its behaviour for a drawing with a natural size) or to `draw()`, and whether it is the same for an explicit `width` or `height` (contain today) or only for a use with no size.\n- How a use asks for the controls: a param of the Mermaid component (`controls`), or something every component can declare. Anything that reaches the spec goes through the maintainer first.\n\n## Tests\nUnit tests of the helper; the Mermaid pack's page test, in Chrome and WebKit, with a diagram wider than its column: it scrolls at its natural size, and with the option its controls zoom and pan it.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a244ca-c291-72f8-85ba-620d3106cc9e"
       ],
@@ -9254,7 +9254,7 @@
         "guides/"
       ],
       "created_at": "2026-11-21T12:55:03Z",
-      "updated_at": "2026-12-05T20:45:28Z",
+      "updated_at": "2026-12-06T03:41:26Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -9271,15 +9271,30 @@
           "kind": "note",
           "text": "Settled 2026-12-05: `fitBox` only stops scaling a drawing with a natural size below it, for a use with no size (an explicit width or height still contains). Zoom, pan and fullscreen are no Mermaid param: they are controls on the box around the drawing, designed in CMD-567, which this task follows.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:41:25Z",
+          "kind": "answer",
+          "text": "The settled rule keeps a drawing at its natural size only for a use with no size, but a component can’t tell `width=20rem` from a column-wide box: only the renderer knows the use’s params. May I add `sized: boolean` to the host contract’s `fit` (spec §7.4, additive, with a conformance case), true when the use or its fence gives `width`, `height`, `aspect-ratio` or `fill`? Or should every drawing keep its natural size, `zoom=fit` and the controls shrinking it? → Add `sized` to `fit` (spec §7.4): go ahead (the maintainer, 2026-12-05).",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-05T20:45:18Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "The settled rule keeps a drawing at its natural size only for a use with no size, but a component can’t tell `width=20rem` from a column-wide box: only the renderer knows the use’s params. May I add `sized: boolean` to the host contract’s `fit` (spec §7.4, additive, with a conformance case), true when the use or its fence gives `width`, `height`, `aspect-ratio` or `fill`? Or should every drawing keep its natural size, `zoom=fit` and the controls shrinking it?"
+      "blocks": [
+        {
+          "from": "2026-12-05T20:45:28Z",
+          "to": "2026-12-06T03:41:25Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-05T20:45:28Z"
+      "attempts": [
+        {
+          "from": "2026-12-05T20:45:18Z",
+          "to": "2026-12-05T20:45:28Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:41:26Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1fe46-7ec4-7664-a5d9-7a474f8cf7d6",
@@ -23843,14 +23858,14 @@
       "description": "From the inbox (2026-12-03, another project's request): a host's object field (spec §8.6) can't be a `timestamp` or a `duration`, so a host gives an instant or a length of time as a string, which the checker can't compute with, or as a number, which loses the getters.\n\nSettled with the maintainer (2026-12-05): not two more names in the field types' closed list, but one rule, so an app's need for a type CEL already has never needs a spec change. App-specific types stay object types (`Money { amount, currency }`); hosts get no functions of their own in expressions.\n\n## Change (spec first, with the maintainer's go)\n- §8.6: a field's type is any value type of the profile (§8.2), or an object type; each crosses as JSON as CEL's JSON mapping writes it (RFC 3339 text for a `timestamp`, `\"5400s\"` for a `duration`); a value that doesn't parse is a misfit (W128). A type with no zero value is optional or has a `default`, as `date` is.\n- The changelog entry and conformance cases, from the request's: given `Task { start: timestamp, end: timestamp?, spent: duration? }`, `task.end.value() - task.start` is a `duration`; `task.start.getHours(\"UTC\")` an `int`; `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` a `bool`; `start` given as `\"tomorrow\"` unset with W128; a `default` that isn't RFC 3339 text refused when declared.\n- The processor's host declarations and reads, and the language server's completion and hover on such fields.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
         "crates/processor/src/host"
       ],
       "created_at": "2026-12-05T05:35:19Z",
-      "updated_at": "2026-12-05T20:45:19Z",
+      "updated_at": "2026-12-06T03:41:25Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23882,10 +23897,13 @@
           "kind": "note",
           "text": "Approved: in CR-330 (round 2)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T03:41:25Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
         }
       ],
-      "started_at": "2026-12-05T20:45:19Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "bb93bb421292d6fce0db37c6b72335735bed915a",
       "code_reviews": [
         {
@@ -23898,6 +23916,14 @@
           "from": "2026-12-05T09:52:11Z",
           "to": "2026-12-05T20:44:57Z",
           "outcome": "approved"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-05T20:45:19Z",
+          "to": "2026-12-05T20:45:19Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
         }
       ]
     },

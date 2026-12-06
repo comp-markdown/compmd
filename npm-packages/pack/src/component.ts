@@ -94,8 +94,9 @@ let queue: Promise<unknown> = Promise.resolve();
 export function draw<P = Params>(render: (params: P, context: DrawContext) => Drawing | Promise<Drawing>, options: DrawOptions = {}): Mount {
   return (target, context): MountedDrawing => {
     const drawing = target.ownerDocument.createElement("div");
-    // The box's size, so a drawing fitted in it has the box's inside to fit.
-    drawing.style.cssText = "width: 100%; height: 100%; min-width: 0;";
+    // The box's size, so a drawing fitted in it has the box's inside to fit; it scrolls a drawing that keeps a natural
+    // size larger than the box (`fitBox`, `fit.sized`).
+    drawing.style.cssText = "width: 100%; height: 100%; min-width: 0; overflow-x: auto;";
     if (options.role !== undefined) drawing.setAttribute("role", options.role);
     // A renderer before `fit` has none: as large as fits, centred.
     const fitNow = () => (context as Partial<MountContext>).fit ?? CONTAIN;

@@ -41,6 +41,11 @@ export interface Fit {
   mode: "contain" | "cover" | "fill";
   x: 0 | 0.5 | 1;
   y: 0 | 0.5 | 1;
+  /**
+   * Whether the author sized the box (`width`, `height`, `aspect-ratio` or `fill`, from the use or its fence): without
+   * it, a drawing with a natural size keeps it when it is larger than the box, which scrolls it (spec §7.4).
+   */
+  sized: boolean;
 }
 
 /**

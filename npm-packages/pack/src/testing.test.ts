@@ -35,9 +35,9 @@ describe("mountForTest", () => {
       return { update: (params) => seen.push(`${JSON.stringify(context.fit)} ${JSON.stringify(params)}`) };
     };
     const plain = mountForTest(fitted);
-    const shown = mountForTest(fitted, { params: { n: 1 }, fit: { mode: "cover", x: 0, y: 1 } });
-    shown.setFit({ mode: "fill", x: 1, y: 0.5 });
-    expect(seen).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5 }), JSON.stringify({ mode: "cover", x: 0, y: 1 }), `${JSON.stringify({ mode: "fill", x: 1, y: 0.5 })} {"n":1}`]);
+    const shown = mountForTest(fitted, { params: { n: 1 }, fit: { mode: "cover", x: 0, y: 1, sized: false } });
+    shown.setFit({ mode: "fill", x: 1, y: 0.5, sized: false });
+    expect(seen).toEqual([JSON.stringify({ mode: "contain", x: 0.5, y: 0.5, sized: false }), JSON.stringify({ mode: "cover", x: 0, y: 1, sized: false }), `${JSON.stringify({ mode: "fill", x: 1, y: 0.5, sized: false })} {"n":1}`]);
     plain.destroy();
     shown.destroy();
   });

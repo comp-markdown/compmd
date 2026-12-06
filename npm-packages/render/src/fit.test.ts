@@ -6,7 +6,7 @@ const params = (given: Record<string, unknown>): ExpandedParam[] => Object.entri
 
 describe("fitOf: what a component gets as `fit` (spec §7.4)", () => {
   it("is contain, centred, for a box with neither param", () => {
-    expect(fitOf([], false)).toEqual({ mode: "contain", x: 0.5, y: 0.5 });
+    expect(fitOf([], false)).toEqual({ mode: "contain", x: 0.5, y: 0.5, sized: false });
   });
 
   it("takes each mode as written", () => {
@@ -14,20 +14,20 @@ describe("fitOf: what a component gets as `fit` (spec §7.4)", () => {
   });
 
   it("reads two positions as the block one, then the inline one", () => {
-    expect(fitOf(params({ "object-position": "end start" }), false)).toMatchObject({ x: 0, y: 1 });
-    expect(fitOf(params({ "object-position": "start end" }), false)).toMatchObject({ x: 1, y: 0 });
-    expect(fitOf(params({ "object-position": "center end" }), false)).toMatchObject({ x: 1, y: 0.5 });
+    expect(fitOf(params({ "object-position": "end start" }), false)).toMatchObject({ x: 0, y: 1, sized: false });
+    expect(fitOf(params({ "object-position": "start end" }), false)).toMatchObject({ x: 1, y: 0, sized: false });
+    expect(fitOf(params({ "object-position": "center end" }), false)).toMatchObject({ x: 1, y: 0.5, sized: false });
   });
 
   it("reads one position as both", () => {
-    expect(fitOf(params({ "object-position": "start" }), false)).toMatchObject({ x: 0, y: 0 });
-    expect(fitOf(params({ "object-position": "end" }), false)).toMatchObject({ x: 1, y: 1 });
+    expect(fitOf(params({ "object-position": "start" }), false)).toMatchObject({ x: 0, y: 0, sized: false });
+    expect(fitOf(params({ "object-position": "end" }), false)).toMatchObject({ x: 1, y: 1, sized: false });
   });
 
   it("counts the inline position from the right in a right-to-left box, the block one from the top still", () => {
-    expect(fitOf(params({ "object-position": "center start" }), true)).toMatchObject({ x: 1, y: 0.5 });
-    expect(fitOf(params({ "object-position": "start end" }), true)).toMatchObject({ x: 0, y: 0 });
-    expect(fitOf([], true)).toMatchObject({ x: 0.5, y: 0.5 });
+    expect(fitOf(params({ "object-position": "center start" }), true)).toMatchObject({ x: 1, y: 0.5, sized: false });
+    expect(fitOf(params({ "object-position": "start end" }), true)).toMatchObject({ x: 0, y: 0, sized: false });
+    expect(fitOf([], true)).toMatchObject({ x: 0.5, y: 0.5, sized: false });
   });
 
   it("takes the value written without a breakpoint, the only one a processor passes", () => {
@@ -38,8 +38,16 @@ describe("fitOf: what a component gets as `fit` (spec §7.4)", () => {
     expect(fitOf(given, false).mode).toBe("cover");
   });
 
+  it("is sized when the box has a width, a height, an aspect ratio or fill, at any breakpoint", () => {
+    for (const [key, value] of [["width", "20rem"], ["height", "10rem"], ["aspect-ratio", "16/9"], ["fill", true]] as const) {
+      expect(fitOf(params({ [key]: value }), false).sized, key).toBe(true);
+    }
+    expect(fitOf([{ key: "width", breakpoint: "md", value: "50%" }], false).sized).toBe(true);
+    expect(fitOf(params({ fill: false, width: "auto", "aspect-ratio": "none", padding: "m" }), false).sized).toBe(false);
+  });
+
   it("counts a value the processor wouldn't have passed as the default", () => {
-    expect(fitOf(params({ "object-fit": "none", "object-position": "left top" }), false)).toEqual({ mode: "contain", x: 0.5, y: 0.5 });
-    expect(fitOf(params({ "object-position": 3 }), false)).toMatchObject({ x: 0.5, y: 0.5 });
+    expect(fitOf(params({ "object-fit": "none", "object-position": "left top" }), false)).toEqual({ mode: "contain", x: 0.5, y: 0.5, sized: false });
+    expect(fitOf(params({ "object-position": 3 }), false)).toMatchObject({ x: 0.5, y: 0.5, sized: false });
   });
 });

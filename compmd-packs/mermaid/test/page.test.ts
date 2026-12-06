@@ -23,6 +23,7 @@ const LABELS = [
   "The steps: draft, review, published",
   "A request goes through the cache, then the server",
   "Idea, then plan",
+  "A newsletter's long road, from an idea to the archive, in eleven steps",
 ];
 
 let server: ViteDevServer;
@@ -101,6 +102,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(await svgOf(LABELS[1] ?? "")).toContain("Open the page");
     expect(await svgOf(LABELS[2] ?? "")).toContain("Published");
     expect(problems).toEqual([]);
+  }, 60_000);
+
+  it("keeps a diagram wider than its column at its natural size, and scrolls it", async () => {
+    const { page } = await lightPage();
+    const label = LABELS[5] ?? "";
+    const frame = await frameWith(page, drawing(label));
+    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
+      const scroller = svg.parentElement as HTMLElement;
+      return { svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth), box: scroller.clientWidth, scrolls: scroller.scrollWidth > scroller.clientWidth };
+    });
+    expect(sizes.natural).toBeGreaterThan(sizes.box);
+    expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
+    expect(sizes.scrolls).toBe(true);
+    // A diagram that fits is placed as before: no wider than its box.
+    const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
+    if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
   }, 60_000);
 
   // That each frame is its content's height is `@compmd/sandbox`'s test, and create-pack's for the test page.
