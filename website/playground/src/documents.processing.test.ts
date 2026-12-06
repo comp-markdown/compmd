@@ -77,6 +77,7 @@ describe("the menu's documents, as the tools process them", () => {
         apply(shown, answer, text);
         expect(html(root), JSON.stringify(edits)).toBe(fresh(base, text));
       }
-    });
+      // A long document takes about 200 ms alone, but past 5 s while `cargo make ci` runs every package's tests at once.
+    }, 30_000);
   }
 });
