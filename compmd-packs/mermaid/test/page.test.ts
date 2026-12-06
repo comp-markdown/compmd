@@ -79,9 +79,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     browser = await type.launch({ headless: true, ...options });
   });
 
+  // WebKit can take more than vitest's 10 s to close with the drawn page still open, on a busy runner.
   afterAll(async () => {
     await browser.close();
-  });
+  }, 30_000);
 
   /** The page in `scheme` once every diagram is drawn, with what the browser says went wrong in it. */
   async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {

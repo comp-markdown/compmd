@@ -25018,7 +25018,7 @@
       "description": "CMD-599 taught compmd-grammars the function fence (spec §7.9): a `function_definition` with a `function_body` the injection table marks as CEL, and a `function-name` token. The editor packages pin a grammar release (v0.4.1) that has no such node, so their copies of the queries can't name it yet; and the sandbox pins `@compmd/textmate` 0.4.0's grammar, so a CompMD block it highlights doesn't colour a function fence.\n\n## Change\n\n1. Release compmd-grammars with the change (tree-sitter-compmd, @compmd/textmate, @compmd/lezer) as v0.5.0, with the maintainer's go (given 2026-12-06).\n2. Move the pins: Zed's `extension.toml`, Helix's `languages.toml`, Neovim's `upstream/parsers.lua`, and the Emacs recipes.\n3. Zed's `languages/compmd/injections.scm` and `highlights.scm`: the function body as CEL, the function's name as a function.\n4. `compmd-ts-mode.el`: the function's name in the `definition` feature, and the body's range as CEL.\n5. VS Code takes the TextMate grammar from the submodule: check that a function fence is coloured.\n6. The sandbox's `@compmd/textmate` pin (`npm-packages/sandbox/package.json`) to 0.5.0, once npm has it, with a test that a function fence in a highlighted CompMD block is coloured. It ships in 0.17.1 (the release task after this one).\n\n## Tests\n\n`cargo make zed-check`, `cargo make neovim-check`, the Emacs and Helix checks, each with a function fence in its sample; the sandbox's highlighting test.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-113431e83f17"
       ],
@@ -25032,7 +25032,7 @@
         "npm-packages/sandbox/package.json"
       ],
       "created_at": "2026-12-06T19:00:33Z",
-      "updated_at": "2026-12-06T22:47:47Z",
+      "updated_at": "2026-12-06T22:59:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25063,11 +25063,45 @@
           "kind": "answer",
           "text": "Its first step is a grammar release: pushing compmd-grammars (8b4e62d, the function fence) and tagging it. May I push and release it as v0.5.0, then move the editors’ pins? → Release the grammars as v0.5.0; the sandbox’s pin moves too, then CompMD 0.17.1.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T22:57:31Z",
+          "kind": "review",
+          "text": "CR-357: Function fences in the editors and the sandbox, on the grammars' v0.5.0",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T22:59:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-357 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T22:59:31Z",
+          "kind": "outcome",
+          "text": "The editors and the sandbox on the grammars’ v0.5.0: function names and bodies coloured in Zed, Helix and Emacs; Neovim through the grammars’ queries; VS Code’s function token checked; the sandbox highlights a function fence. Approved in CR-357.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-06T22:30:13Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "9108f49baf02b200819fd02f369ef3542c4a39d3"
+      "commit": "6d3a4d85d9dffd18b59c75b52a4a355b003bb304",
+      "code_reviews": [
+        {
+          "id": "01a24d93-a518-70a2-b2e7-0690b7a5c6ed",
+          "ref": "CR-357"
+        }
+      ],
+      "review_requested_at": "2026-12-06T22:57:31Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T22:57:31Z",
+          "to": "2026-12-06T22:59:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T22:59:31Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24ce5-b8e8-756c-becf-c8db71a9307c",
@@ -25169,7 +25203,7 @@
       "description": "Asked by the maintainer (2026-12-06): once the sandbox pins `@compmd/textmate` 0.5.0 (CMD-603), release it as 0.17.1, so a CompMD block the sandbox highlights colours a function fence (spec §7.9), as the editors do.\n\n## The implementation, `v0.17.1` ([RELEASING.md](RELEASING.md))\n- No spec change: the spec stays at draft 28.\n- The version in every manifest and the lock files, in one commit; the sandbox's README says what changed, the others that nothing else did.\n- Checks: `cargo make ci`, `cargo make tauri-check`, and the Linux checks.\n- The push and the tag on the maintainer's go; the maintainer approves the staged packages and the crates.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24cba-b44b-7177-b34c-e4d5de624fcf",
         "01a24ce5-b8e8-756c-becf-c8db71a9307c"
@@ -25179,7 +25213,7 @@
         "Cargo.toml"
       ],
       "created_at": "2026-12-06T22:31:22Z",
-      "updated_at": "2026-12-06T22:31:22Z",
+      "updated_at": "2026-12-06T22:57:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25189,7 +25223,16 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 606
+      "number": 606,
+      "skipped_at": "2026-12-06T22:57:35Z",
+      "notes": [
+        {
+          "at": "2026-12-06T22:57:35Z",
+          "kind": "note",
+          "text": "Skipped: Folded into 0.17.0: its release run was cancelled before anything was published, and the sandbox’s pin to @compmd/textmate 0.5.0 ships in it (CMD-603).",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }
