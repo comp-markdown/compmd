@@ -11,6 +11,7 @@
 //! ```
 
 mod by_type;
+mod defined;
 #[cfg(test)]
 pub(crate) mod examples;
 mod macros;
@@ -18,6 +19,7 @@ mod macros;
 mod tests;
 
 pub use by_type::of_type;
+pub(crate) use defined::of_definition;
 
 use crate::cel::functions::Function as CelFunction;
 use crate::cel::library::{self, Library};
@@ -61,6 +63,9 @@ pub enum Kind {
     /// A macro: `has(…)`, `cel.bind(…)`, and the comprehensions on a list or a map (`list.map(x, …)`), whose first
     /// arguments name each element, or each index or key and its element or value.
     Macro,
+    /// One a function fence defines (spec §7.9), in the document, a file of the project's or a pack: called by its
+    /// name alone, or by its import's namespace, `qrCode.wifiEscape(…)`.
+    Defined,
 }
 
 /// One way to call a function.

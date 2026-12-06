@@ -2,7 +2,7 @@
 //! names at that step, and the profile's functions. A place sees what the validator gives it: `md`, a definition's
 //! params in its body, and the names templates and macros bind.
 
-use super::{Completion, HintMatch, Place, Subject};
+use super::{Completion, HintMatch, Place, Subject, defined_function};
 use crate::cel::namespaces::Namespace;
 use crate::cel::{self, Program, Type};
 use crate::md::{self, Signatures};
@@ -220,12 +220,16 @@ pub(super) fn expression(place: &Place, source: &[char], at: usize) -> Option<Hi
         .find(|c| !matches!(c, ' ' | '\t'))
         .is_some_and(|c| *c == '(');
     if called {
-        return Some(function(source, start, end));
+        return Some(function(place, source, start, end));
     }
     let mut found = path(place, &sees, &source[..end], start, at, &locals);
-    // A first step is where a value starts, or an operator after one: the operators and literal forms are offered too.
+    // A first step is where a value starts, or an operator after one: the operators and literal forms are offered too,
+    // and the document's own functions.
     if !source[start..at].contains(&'.') {
         found.completions.extend(super::syntax::completions());
+        found
+            .completions
+            .extend(defined_function::completions(place, None));
     }
     Some(found)
 }
@@ -429,33 +433,7 @@ fn path(
             ..Completion::new(name, Some(ty.to_string()))
         })
         .collect();
-    // A namespace of CEL's functions, `math.`, unless a variable has its name.
-    let namespace = match &segments[..step] {
-        [name] if parent.is_none() => Namespace::from_name(name),
-        _ => None,
-    };
-    if segments[..step] == ["md"] {
-        completions.extend(
-            md::MdFunction::NAMES
-                .iter()
-                .map(|name| function_completion(name, "md.", false)),
-        );
-    } else if let Some(namespace) = namespace {
-        let prefix = format!("{}.", namespace.name());
-        completions.extend(
-            namespace
-                .function_names()
-                .iter()
-                .map(|name| function_completion(name, &prefix, false)),
-        );
-    } else if let Some(parent) = &parent {
-        // What a value of the parent's type is called with: `rows.` offers `size`, `map`, `filter`, ….
-        completions.extend(
-            crate::functions::of_type(parent)
-                .into_iter()
-                .map(|function| Completion::new(&function.name.clone(), signature(function, true))),
-        );
-    }
+    completions.extend(functions_after(place, &segments[..step], parent.as_ref()));
     HintMatch {
         start: step_start,
         end: step_end,
@@ -467,12 +445,61 @@ fn path(
     }
 }
 
-/// The completion of the function `name`, written after `prefix` (`md.`, or nothing), with its signature as its
-/// detail.
-fn function_completion(name: &str, prefix: &str, method: bool) -> Completion {
-    let detail = crate::functions::named(&format!("{prefix}{name}"))
-        .and_then(|function| signature(function, method));
-    Completion::new(name, detail)
+/// The functions a path's next step may call, after the steps `before`, whose type is `parent`: `md.`'s, an import's
+/// or an extension's after their namespace, or the methods of the parent's type.
+fn functions_after(place: &Place, before: &[&str], parent: Option<&Type>) -> Vec<Completion> {
+    // A namespace of CEL's functions, `math.`, unless a variable has its name.
+    let extension = match before {
+        [name] if parent.is_none() => Namespace::from_name(name),
+        _ => None,
+    };
+    // An import's namespace, whose functions a call names even where a variable has its name (spec §7.9).
+    let imported = match before {
+        [name] if place.document.functions.has_namespace(name) => Some(*name),
+        _ => None,
+    };
+    if before == ["md"] {
+        return md::MdFunction::NAMES
+            .iter()
+            .filter_map(|name| function_completion(name, "md.", false))
+            .collect();
+    }
+    if imported.is_none() && extension.is_none() {
+        // What a value of the parent's type is called with: `rows.` offers `size`, `map`, `filter`, ….
+        return parent
+            .map(crate::functions::of_type)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|function| {
+                let written = signature(function.clone(), true);
+                Completion::function(&function.name.clone(), written, function)
+            })
+            .collect();
+    }
+    let mut completions = imported
+        .map(|imported| defined_function::completions(place, Some(imported)))
+        .unwrap_or_default();
+    if let Some(extension) = extension {
+        let prefix = format!("{}.", extension.name());
+        completions.extend(
+            extension
+                .function_names()
+                .iter()
+                .filter_map(|name| function_completion(name, &prefix, false)),
+        );
+    }
+    completions
+}
+
+/// The completion of the catalog's function `name`, written after `prefix` (`md.`, or nothing), with its signature
+/// as its detail.
+fn function_completion(name: &str, prefix: &str, method: bool) -> Option<Completion> {
+    let function = crate::functions::named(&format!("{prefix}{name}"))?;
+    Some(Completion::function(
+        name,
+        signature(function.clone(), method),
+        function,
+    ))
 }
 
 /// A function's signature as written: the first that is called on a value when `method`, as `s.trim()`, else its
@@ -557,39 +584,67 @@ fn loop_field(field: &str) -> Option<&'static str> {
 }
 
 /// The hint on the name of a function called at `start..end` of `source`; the caret is in its name.
-fn function(source: &[char], start: usize, end: usize) -> HintMatch {
+fn function(place: &Place, source: &[char], start: usize, end: usize) -> HintMatch {
     let written: String = source[start..end].iter().collect();
     let segments: Vec<&str> = written.split('.').collect();
     let (name, receiver) = segments
         .split_last()
         .expect("splitting gives at least one part");
     let name_start = end - name.chars().count();
-    let namespace = match receiver {
+    let extension = match receiver {
         [namespace] => Namespace::from_name(namespace),
         _ => None,
     };
-    let md = receiver == ["md"];
-    let method = !md && namespace.is_none() && !receiver.is_empty();
-    let (names, prefix) = match namespace {
-        _ if md => (md::MdFunction::NAMES.to_vec(), "md.".to_string()),
-        Some(namespace) => (
-            namespace.function_names().to_vec(),
-            format!("{}.", namespace.name()),
-        ),
-        None => (cel::function_names(method), String::new()),
+    let imported = match receiver {
+        [namespace] if place.document.functions.has_namespace(namespace) => Some(*namespace),
+        _ => None,
     };
+    let md = receiver == ["md"];
+    let method = !md && extension.is_none() && imported.is_none() && !receiver.is_empty();
+    let (names, prefix) = match extension {
+        _ if md => (md::MdFunction::NAMES.to_vec(), "md.".to_string()),
+        Some(extension) => (
+            extension.function_names().to_vec(),
+            format!("{}.", extension.name()),
+        ),
+        None => (
+            if imported.is_some() {
+                Vec::new()
+            } else {
+                cel::function_names(method)
+            },
+            imported
+                .map(|namespace| format!("{namespace}."))
+                .unwrap_or_default(),
+        ),
+    };
+    let mut completions: Vec<Completion> = names
+        .into_iter()
+        .filter_map(|name| function_completion(name, &prefix, method))
+        .collect();
+    // The document's own functions where the call has no namespace, an import's where it has its namespace.
+    if imported.is_some() || receiver.is_empty() {
+        completions.extend(defined_function::completions(place, imported));
+    }
     let shown = format!("{prefix}{name}");
+    // A method is always CEL's; a call with no namespace or with one is the document's, an import's, or the profile's.
+    let called = if method {
+        defined_function::NamedFunction {
+            function: crate::functions::named(name),
+            definition: None,
+        }
+    } else {
+        defined_function::named(place, &shown)
+    };
     HintMatch {
         start: name_start,
         end,
         subject: Subject::Function {
-            function: crate::functions::named(&shown),
             name: shown,
+            function: called.function,
+            definition: called.definition,
         },
-        completions: names
-            .into_iter()
-            .map(|name| function_completion(name, &prefix, method))
-            .collect(),
+        completions,
     }
 }
 

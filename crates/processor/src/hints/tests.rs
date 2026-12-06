@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 mod definitions;
+mod functions;
 mod names;
 mod params;
 mod places;

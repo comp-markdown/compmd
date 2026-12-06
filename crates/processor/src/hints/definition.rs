@@ -1,6 +1,7 @@
 //! Where what a place names is defined, for an editor's "go to definition": a component's name, or a code block's
 //! language, to its definition fence, or to the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to
-//! its data import.
+//! its data import; a called function's name to its fence, in the document, the file or pack it is imported from,
+//! or `@compmd/core` for an `md.` function.
 
 use super::{Place, Subject, found};
 use crate::diagnostic::{Location, Range};
@@ -36,6 +37,7 @@ pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<DefinitionSite>
             file: component.file,
             range: component.defined,
         }),
+        Subject::Function { definition, .. } => definition,
         Subject::Path { path, .. } => {
             let name = path
                 .strip_prefix("md.data.")

@@ -106,7 +106,7 @@ fn about(subject: &Subject) -> String {
             }
             text
         }
-        Subject::Function { name, function } => match function {
+        Subject::Function { name, function, .. } => match function {
             Some(function) => format!("**`{name}`**\n\n{}", markdown::function(function)),
             None => format!("**`{name}`** is no function"),
         },

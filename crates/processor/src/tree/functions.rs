@@ -161,7 +161,7 @@ impl FunctionType {
     }
 
     /// The type as a signature writes it: `string`, `list<int>`, `map<a | b>`.
-    fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         match self {
             Self::Declared(DeclaredType::Enum { members }) => members.join(" | "),
             Self::Declared(declared) => declared.written().trim_start_matches("a ").to_string(),

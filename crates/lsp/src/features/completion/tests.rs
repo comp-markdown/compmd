@@ -245,6 +245,25 @@ fn paths_and_functions_with_the_catalogs_documentation() {
 }
 
 #[test]
+fn a_documents_own_function_with_its_fences_signature_and_doc() {
+    let text = "```compmd function=initial\nparams:\n  name: string\nreturns: string\ndoc: The first letter of a name.\n---\nname.substring(0, 1)\n```\n\n:value[A]{of=(ini|)}\n";
+    let initial = item(text, "initial");
+    assert_eq!(initial.kind, Some(CompletionItemKind::FUNCTION));
+    assert_eq!(
+        initial.detail.as_deref(),
+        Some("initial(name: string) → string")
+    );
+    let documented = documentation(&initial);
+    assert!(
+        documented.contains("The first letter of a name.") && documented.contains("(spec §7.9)"),
+        "{documented}"
+    );
+    let math = item(":value[A]{of=(math.ab|)}\n", "abs");
+    assert_eq!(math.kind, Some(CompletionItemKind::FUNCTION));
+    assert!(documentation(&math).starts_with("```cel\n"));
+}
+
+#[test]
 fn operators_and_literals_with_the_catalogs_documentation() {
     let member = item("::: if {when=(x i|)}\nYes.\n::: /if\n", "in");
     assert_eq!(member.kind, Some(CompletionItemKind::OPERATOR));

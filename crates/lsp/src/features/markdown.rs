@@ -2,29 +2,14 @@
 //! function from the processor's catalog (`compmd::functions`), an operator or a literal (`compmd::syntax`). Writing to a `String` never fails, so `write!`'s result
 //! is let go.
 
-use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::sync::OnceLock;
 
-use compmd::functions::{self, Function};
+use compmd::functions::Function;
 use compmd::hints::{ComponentHint, ParameterHint};
 use compmd::syntax::{self, Syntax, SyntaxKind};
 use compmd::tree::{Signature, SlotDeclaration};
 
 use crate::pack_components::PackComponent;
-
-/// The function written `name` (`md.currency`, `trim`, `map`), from the catalog.
-pub(crate) fn function_named(name: &str) -> Option<&'static Function> {
-    static CATALOG: OnceLock<HashMap<String, Function>> = OnceLock::new();
-    CATALOG
-        .get_or_init(|| {
-            functions::all()
-                .into_iter()
-                .map(|function| (function.name.clone(), function))
-                .collect()
-        })
-        .get(name)
-}
 
 /// A function's signatures, its description and its first example with its result.
 pub(crate) fn function(function: &Function) -> String {

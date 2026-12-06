@@ -442,11 +442,20 @@ export type HintSubject =
   | { kind: "param"; component: string; param: ParameterHint; value?: string }
   | { kind: "slot"; component: string; slot: string; slots: NonNullable<Signature["slots"]> }
   | { kind: "path"; path: string; name: NameHint }
-  | { kind: "function"; name: string; function?: ExpressionFunction }
+  /** A called function: `md.currency`, an import's `qrCode.wifiEscape`, with where its fence is, for a defined or `md.` one. */
+  | { kind: "function"; name: string; function?: ExpressionFunction; definition?: DefinitionSite }
   /** An operator or a literal in an expression. */
   | { kind: "syntax"; syntax: ExpressionSyntax }
   | { kind: "frontmatter"; path: string[]; about?: string }
   | { kind: "type"; name: string; takes?: KindHint };
+
+/** Where something is defined. */
+export interface DefinitionSite {
+  /** The file, as diagnostics name it (a path in the root, a pack's place); absent for the processed document. */
+  file?: string;
+  /** Where in it; absent for the file as a whole. */
+  range?: Required<Range>;
+}
 
 /** A component a name stands for. */
 export interface ComponentHint {
@@ -504,14 +513,16 @@ export interface Completion {
   detail?: string;
   /** What its signature says of it, Markdown: a component's `doc` (spec §7.3). */
   doc?: string;
+  /** The function it calls, when it is one. */
+  function?: ExpressionFunction;
 }
 
-/** A function an expression can call (spec §8.2). */
+/** A function an expression can call (spec §8.2), or one a function fence defines (spec §7.9). */
 export interface ExpressionFunction {
-  /** How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro). */
+  /** How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro), `qrCode.wifiEscape`. */
   name: string;
-  /** Where it comes from: CompMD's `md.` functions, CEL's functions and methods, or a macro. */
-  kind: "md" | "cel" | "macro";
+  /** Where it comes from: CompMD's `md.` functions, CEL's functions and methods, a macro, or a function fence. */
+  kind: "md" | "cel" | "macro" | "defined";
   /** Each way to call it. */
   signatures: FunctionSignature[];
   /** What it gives, in one line. */

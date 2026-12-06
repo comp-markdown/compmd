@@ -75,6 +75,11 @@ impl Loader<'_, '_> {
                 })
                 .collect(),
         };
+        if let Some(target) = target {
+            self.documents[id.0]
+                .function_documents
+                .insert(namespace.clone(), target);
+        }
         scope.add_namespace(&namespace, functions);
     }
 

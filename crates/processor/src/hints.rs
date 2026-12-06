@@ -5,6 +5,7 @@
 //! the place's line again, and looks its names up. Reading the line again gives half-typed text a hint too, such as
 //! `border=` or a list whose `}` isn't written yet.
 
+mod defined_function;
 mod definition;
 mod expression;
 mod frontmatter;
@@ -110,12 +111,16 @@ pub enum Subject {
     },
     /// A function called in an expression.
     Function {
-        /// Its name, `md.currency` for an `md.` function.
+        /// Its name, `md.currency` for an `md.` function, `qrCode.wifiEscape` for an import's.
         name: String,
-        /// The function, as the catalog has it (its signatures, description and examples); `None` for a name that
-        /// is no function.
+        /// The function, as the catalog has it (its signatures, description and examples), or as its fence defines
+        /// it; `None` for a name that is no function.
         #[serde(skip_serializing_if = "Option::is_none")]
         function: Option<crate::functions::Function>,
+        /// Where its fence is: a defined function's, or an `md.` function's signature in `@compmd/core`; `None` for
+        /// one of CEL's.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        definition: Option<DefinitionSite>,
     },
     /// An operator or a literal in an expression (spec §8.2).
     Syntax {
@@ -248,7 +253,7 @@ impl KindHint {
 }
 
 /// What may be written at a hint's range.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Completion {
     /// What a list shows.
     pub label: String,
@@ -260,6 +265,9 @@ pub struct Completion {
     /// What its signature says of it, Markdown: a component's `doc` (spec §7.3).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub doc: Option<String>,
+    /// The function it calls, when it is one: its signatures and what it gives, for its documentation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub function: Option<crate::functions::Function>,
 }
 
 impl Completion {
@@ -269,6 +277,15 @@ impl Completion {
             text: text.to_string(),
             detail,
             doc: None,
+            function: None,
+        }
+    }
+
+    /// The completion of `function`, written `text`, its detail the signature `written`.
+    fn function(text: &str, written: Option<String>, function: crate::functions::Function) -> Self {
+        Self {
+            function: Some(function),
+            ..Self::new(text, written)
         }
     }
 }

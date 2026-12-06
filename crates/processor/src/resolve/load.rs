@@ -197,6 +197,7 @@ impl<'h, 'p> Loader<'h, 'p> {
             imported: Vec::new(),
             functions: Rc::default(),
             function_exports: FunctionTable::new(),
+            function_documents: BTreeMap::new(),
         });
         self.loaded.insert(origin.clone(), id);
         self.loading.push(origin);

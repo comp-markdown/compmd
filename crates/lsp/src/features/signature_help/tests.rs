@@ -31,6 +31,19 @@ fn a_call_gives_its_functions_signatures_and_the_argument() {
 }
 
 #[test]
+fn a_call_of_the_documents_own_function_gives_its_fences_signature() {
+    let help = helped(
+        "```compmd function=initial\nparams:\n  name: string\nreturns: string\ndoc: The first letter of a name.\n---\nname.substring(0, 1)\n```\n\n:value[A]{of=(initial(|))}\n",
+    );
+    assert_eq!(help.active_parameter, Some(0));
+    assert_eq!(help.signatures[0].label, "initial(name: string) → string");
+    let Some(Documentation::MarkupContent(doc)) = &help.signatures[0].documentation else {
+        panic!("documented");
+    };
+    assert_eq!(doc.value, "The first letter of a name.");
+}
+
+#[test]
 fn a_param_list_gives_the_components_params_with_the_one_written() {
     let help = helped("::: box {bor|der=subtle}\n::: /box\n");
     let signature = &help.signatures[0];

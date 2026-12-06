@@ -1,6 +1,6 @@
 //! Go to definition ([the language server], *Go to definition*): a component's name to its definition fence, or to
 //! the file or pack document that exports it; an import's `from` to what it loads; `md.data.<name>` to its data
-//! import.
+//! import; a called function's name to its fence.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#completion-hover-signature-help-go-to-definition
 

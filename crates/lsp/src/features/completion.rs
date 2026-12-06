@@ -127,6 +127,12 @@ fn described(
     subject: Option<&Subject>,
     completion: &Completion,
 ) -> (CompletionItemKind, Option<String>) {
+    if let Some(function) = &completion.function {
+        return (
+            CompletionItemKind::FUNCTION,
+            Some(markdown::function(function)),
+        );
+    }
     match subject {
         Some(Subject::Component { .. }) => (CompletionItemKind::CLASS, None),
         Some(Subject::Language { .. }) => (CompletionItemKind::VALUE, None),
@@ -146,21 +152,9 @@ fn described(
             )
         }
         Some(Subject::Type { .. }) => (CompletionItemKind::TYPE_PARAMETER, None),
-        Some(Subject::Function { name, .. }) => {
-            let prefix = if name.starts_with("md.") { "md." } else { "" };
-            function(&format!("{prefix}{}", completion.label))
-        }
-        Some(Subject::Path { path, .. }) => {
-            // A step after `md.` may be an `md.` function; after a value, a method on it.
-            let prefix = if path.starts_with("md.") && path.matches('.').count() == 1 {
-                "md."
-            } else {
-                ""
-            };
-            match function(&format!("{prefix}{}", completion.label)) {
-                (_, None) => syntax(completion).unwrap_or((CompletionItemKind::FIELD, None)),
-                found => found,
-            }
+        Some(Subject::Function { .. }) => (CompletionItemKind::FUNCTION, None),
+        Some(Subject::Path { .. }) => {
+            syntax(completion).unwrap_or((CompletionItemKind::FIELD, None))
         }
         Some(Subject::Syntax { .. }) => {
             syntax(completion).unwrap_or((CompletionItemKind::OPERATOR, None))
@@ -177,12 +171,6 @@ fn syntax(completion: &Completion) -> Option<(CompletionItemKind, Option<String>
         compmd::syntax::SyntaxKind::Literal => CompletionItemKind::VALUE,
     };
     Some((kind, Some(markdown::syntax(&entry))))
-}
-
-/// The function written `name`, with its documentation, when the catalog has it.
-fn function(name: &str) -> (CompletionItemKind, Option<String>) {
-    let documentation = markdown::function_named(name).map(markdown::function);
-    (CompletionItemKind::FUNCTION, documentation)
 }
 
 #[cfg(test)]

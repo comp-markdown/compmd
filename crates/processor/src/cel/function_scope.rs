@@ -43,6 +43,25 @@ impl FunctionScope {
         self.namespaces.contains_key(namespace)
     }
 
+    /// The names of the functions the import whose namespace is `namespace` gives; `None` for a namespace it hasn't.
+    pub(crate) fn namespace_names(&self, namespace: &str) -> Option<impl Iterator<Item = &str>> {
+        self.namespaces
+            .get(namespace)
+            .map(|functions| functions.keys().map(String::as_str))
+    }
+
+    /// Whether it has the function `name`: the document's own when `namespace` is `None`, else the import's whose
+    /// namespace it is.
+    pub(crate) fn has(&self, namespace: Option<&str>, name: &str) -> bool {
+        match namespace {
+            None => self.own.contains_key(name),
+            Some(namespace) => self
+                .namespaces
+                .get(namespace)
+                .is_some_and(|functions| functions.contains_key(name)),
+        }
+    }
+
     /// Why a variable named `name` would lose its methods (W132): it is named as a namespace the document has, an
     /// import's or an extension's (spec §7.9, §8.2), whose functions a call on it is. `None` otherwise.
     pub(crate) fn namespace_named(&self, name: &str) -> Option<String> {

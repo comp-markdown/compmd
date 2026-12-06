@@ -183,6 +183,30 @@ fn a_function_or_a_macro_is_found_by_its_name() {
     assert_eq!(written("nothing"), None);
 }
 
+#[test]
+fn every_name_a_hint_offers_is_in_the_catalog() {
+    use crate::cel::namespaces::Namespace;
+    let bare = crate::cel::function_names(false)
+        .into_iter()
+        .chain(crate::cel::function_names(true))
+        .map(str::to_string);
+    let md = crate::md::MdFunction::NAMES
+        .iter()
+        .map(|name| format!("md.{name}"));
+    let namespaced = Namespace::ALL.iter().flat_map(|namespace| {
+        namespace
+            .function_names()
+            .iter()
+            .map(move |name| format!("{}.{name}", namespace.name()))
+    });
+    let missing: Vec<String> = bare
+        .chain(md)
+        .chain(namespaced)
+        .filter(|name| super::named(name).is_none())
+        .collect();
+    assert_eq!(missing, Vec::<String>::new());
+}
+
 /// The names `of_type` gives for `ty`.
 fn names_of(ty: &crate::cel::Type) -> Vec<String> {
     super::of_type(ty)

@@ -138,6 +138,8 @@ pub(crate) struct Document {
     pub(crate) functions: Rc<FunctionScope>,
     /// The functions it exports, by name.
     pub(crate) function_exports: FunctionTable,
+    /// The document that defines each import's functions, by the import's namespace, for an editor's hints.
+    pub(crate) function_documents: BTreeMap<String, DocumentId>,
 }
 
 impl Document {

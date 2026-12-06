@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 602,
+    "next_number": 603,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24045,7 +24045,7 @@
         "npm-packages/render/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T06:35:34Z",
+      "updated_at": "2026-12-06T08:07:39Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 591,
@@ -24109,7 +24109,7 @@
       ],
       "started_at": "2026-12-06T05:54:18Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "fe1725ab8ea526eb566a43f51f172478feb291ac",
+      "commit": "4f73b40572940271a42fa801304397538f7723bf",
       "code_reviews": [
         {
           "id": "01a249ce-1b0a-7513-87bf-0b0016c66b60",
@@ -24611,7 +24611,7 @@
       "description": "Task 4 of [functions in expressions](docs/expression-functions.md): completion, hover and signature help for the extensions and defined functions (a pack's under its namespace, core's from its fences); go to a function's definition.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24621,7 +24621,7 @@
         "crates/lsp/src/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:37:37Z",
+      "updated_at": "2026-12-06T08:07:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 598,
@@ -24631,7 +24631,9 @@
           "from": "2026-12-06T04:37:37Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T08:07:52Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a249a4-21cf-77ee-9107-113431e83f17",
@@ -24772,6 +24774,39 @@
       ],
       "completed_at": "2026-12-06T07:13:08Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24a64-fac0-707c-a862-add4c871cc32",
+      "name": "Controls on a box: a wide framed drawing fitted to the column on paper",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "sandbox",
+        "sizing"
+      ],
+      "description": "Decision 9 of [controls on a box](docs/box-controls.md) says a drawing prints whole, fitted to the page's column, however a reader last zoomed it. A drawing in a sandbox frame (a Mermaid diagram wider than its column) doesn't: on paper the frame is the column's width and the diagram is clipped inside it, as it was before CMD-592.\n\n## Change\n- On paper, a framed drawing wider than its box is scaled down to the box's width (from outside the frame, as zooming is: the frame is told nothing), and the box takes the scaled height.\n- No observer runs while the browser lays out for print: the scale must come from CSS or be set before printing (`beforeprint`), and undone after.\n\n## Tests\nIn Chrome and WebKit, with `emulateMedia('print')`: the Mermaid pack's wide diagram shows whole inside the column, zoomed or not before printing, and the screen's zoom comes back after.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf183eddd91f"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/",
+        "npm-packages/render/src/"
+      ],
+      "created_at": "2026-12-06T08:07:41Z",
+      "updated_at": "2026-12-06T08:07:41Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T08:07:41Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 602
     }
   ]
 }
