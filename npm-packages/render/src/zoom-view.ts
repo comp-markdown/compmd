@@ -111,7 +111,10 @@ export class ZoomView {
     if (window?.MutationObserver) {
       this.#mutations = new window.MutationObserver(() => {
         this.#observe();
-        this.#schedule();
+        // The drawing's first size is measured at once: a frame, and a resize's callback with it, may be held back
+        // (WebKit throttles a frame it thinks is hidden), and a view that fits would show the drawing whole until then.
+        if (this.#natural.width === 0) this.measure();
+        else this.#schedule();
       });
       this.#mutations.observe(inside, { childList: true, subtree: true });
     }
@@ -133,11 +136,11 @@ export class ZoomView {
     return Math.min(MAX_SCALE, across, height > 0 ? this.#view.clientHeight / height : MAX_SCALE);
   }
 
-  /** Starts the view where `zoom` says: at the natural size, or fitting. */
+  /** Starts the view where `zoom` says: at the natural size, or fitting, measuring the drawing it holds. */
   start(start: ZoomStart): void {
     this.#fitting = start === "fit";
-    this.#scale = this.#fitting ? this.fitScale : 1;
-    this.#apply();
+    this.#scale = 1;
+    this.measure();
   }
 
   /**
