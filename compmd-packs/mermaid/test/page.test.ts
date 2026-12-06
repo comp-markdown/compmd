@@ -164,6 +164,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await page.mouse.move(middle.x, middle.y);
     await page.mouse.wheel(200, 0);
     await expect.poll(scrollLeft).toBeGreaterThan(0);
+    // A wheel scrolls smoothly in WebKit on Linux: the view is read once it has come to rest.
+    await expect
+      .poll(async () => {
+        const first = await scrollLeft();
+        await page.waitForTimeout(100);
+        return (await scrollLeft()) === first;
+      })
+      .toBe(true);
 
     // The hand tool's layer is over the frame, and dragging it pans the view.
     await button(`Pan ${label} by dragging`).click();

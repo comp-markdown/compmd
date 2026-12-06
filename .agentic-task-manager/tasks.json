@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 606,
+    "next_number": 607,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24774,7 +24774,7 @@
       "description": "Task 6 of [functions in expressions](docs/expression-functions.md), decision 7: the index builder writes a pack's functions into its entry and `packs.json` (`functions`, `functionSummaries`); the website's cards and pack pages show a *Functions* section, and its search finds a pack by a function's name.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-11306dba322c",
         "01a249a4-21cf-77ee-9107-11320fcbad4a"
@@ -24785,7 +24785,7 @@
         "website/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T19:47:40Z",
+      "updated_at": "2026-12-06T21:21:21Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 600,
@@ -24815,6 +24815,18 @@
           "kind": "review",
           "text": "CR-356: Functions in expressions: the registry and the website",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T21:21:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-356 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T21:21:21Z",
+          "kind": "outcome",
+          "text": "The registry and the website show a pack’s functions (CR-356, approved). The index builder’s part is CMD-605, after the 0.17.0 release.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "blocks": [
@@ -24840,7 +24852,15 @@
         }
       ],
       "review_requested_at": "2026-12-06T19:47:40Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-06T19:47:40Z",
+          "to": "2026-12-06T21:21:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T21:21:21Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
@@ -24995,10 +25015,10 @@
       "labels": [
         "editors"
       ],
-      "description": "CMD-599 taught compmd-grammars the function fence (spec §7.9): a `function_definition` with a `function_body` the injection table marks as CEL, and a `function-name` token. The editor packages pin a grammar release (v0.4.1) that has no such node, so their copies of the queries can't name it yet.\n\n## Change\n\n1. Release compmd-grammars with the change (tree-sitter-compmd, @compmd/textmate, @compmd/lezer), with the maintainer's go.\n2. Move the pins: Zed's `extension.toml`, Helix's `languages.toml`, Neovim's `upstream/parsers.lua`, and the Emacs recipes.\n3. Zed's `languages/compmd/injections.scm` and `highlights.scm`: the function body as CEL, the function's name as a function.\n4. `compmd-ts-mode.el`: the function's name in the `definition` feature, and the body's range as CEL.\n5. VS Code takes the TextMate grammar from the submodule: check that a function fence is coloured.\n\n## Tests\n\n`cargo make zed-check`, `cargo make neovim-check`, the Emacs and Helix checks, each with a function fence in its sample.",
+      "description": "CMD-599 taught compmd-grammars the function fence (spec §7.9): a `function_definition` with a `function_body` the injection table marks as CEL, and a `function-name` token. The editor packages pin a grammar release (v0.4.1) that has no such node, so their copies of the queries can't name it yet; and the sandbox pins `@compmd/textmate` 0.4.0's grammar, so a CompMD block it highlights doesn't colour a function fence.\n\n## Change\n\n1. Release compmd-grammars with the change (tree-sitter-compmd, @compmd/textmate, @compmd/lezer) as v0.5.0, with the maintainer's go (given 2026-12-06).\n2. Move the pins: Zed's `extension.toml`, Helix's `languages.toml`, Neovim's `upstream/parsers.lua`, and the Emacs recipes.\n3. Zed's `languages/compmd/injections.scm` and `highlights.scm`: the function body as CEL, the function's name as a function.\n4. `compmd-ts-mode.el`: the function's name in the `definition` feature, and the body's range as CEL.\n5. VS Code takes the TextMate grammar from the submodule: check that a function fence is coloured.\n6. The sandbox's `@compmd/textmate` pin (`npm-packages/sandbox/package.json`) to 0.5.0, once npm has it, with a test that a function fence in a highlighted CompMD block is coloured. It ships in 0.17.1 (the release task after this one).\n\n## Tests\n\n`cargo make zed-check`, `cargo make neovim-check`, the Emacs and Helix checks, each with a function fence in its sample; the sandbox's highlighting test.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a249a4-21cf-77ee-9107-113431e83f17"
       ],
@@ -25008,10 +25028,11 @@
         "editors/zed/languages/compmd/highlights.scm",
         "editors/helix/languages.toml",
         "editors/neovim/upstream/parsers.lua",
-        "editors/emacs/compmd-ts-mode.el"
+        "editors/emacs/compmd-ts-mode.el",
+        "npm-packages/sandbox/package.json"
       ],
       "created_at": "2026-12-06T19:00:33Z",
-      "updated_at": "2026-12-06T19:43:35Z",
+      "updated_at": "2026-12-06T22:31:16Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25022,13 +25043,30 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 603,
-      "started_at": "2026-12-06T19:43:35Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "Its first step is a grammar release: pushing compmd-grammars (8b4e62d, the function fence) and tagging it. May I push and release it as v0.5.0, then move the editors’ pins?"
+      "blocks": [
+        {
+          "from": "2026-12-06T19:43:35Z",
+          "to": "2026-12-06T22:30:13Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-06T19:43:35Z"
+      "attempts": [
+        {
+          "from": "2026-12-06T19:43:35Z",
+          "to": "2026-12-06T19:43:35Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T22:30:13Z",
+          "kind": "answer",
+          "text": "Its first step is a grammar release: pushing compmd-grammars (8b4e62d, the function fence) and tagging it. May I push and release it as v0.5.0, then move the editors’ pins? → Release the grammars as v0.5.0; the sandbox’s pin moves too, then CompMD 0.17.1.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T22:30:13Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24ce5-b8e8-756c-becf-c8db71a9307c",
@@ -25049,7 +25087,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-06T19:47:33Z",
-      "updated_at": "2026-12-06T20:39:40Z",
+      "updated_at": "2026-12-06T22:26:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25060,9 +25098,31 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 604,
-      "started_at": "2026-12-06T19:47:43Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "a9141af80e70adb569ddd6192158a504fe05ab17"
+      "commit": "1fb11e8e2dc834bae560065528a09c73a5dd6b7b",
+      "blocks": [
+        {
+          "from": "2026-12-06T22:21:20Z",
+          "to": "2026-12-06T22:26:06Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-06T19:47:43Z",
+          "to": "2026-12-06T22:21:20Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T22:26:06Z",
+          "kind": "answer",
+          "text": "Push 0.17.0? In order: the grammars submodule (8b4e62d), the index submodule (6 commits), then main (88 commits), then the tag v0.17.0. Or first a CI run on a temporary branch, since the Linux container ran out of resources on the website’s tests? ci, tauri-check and linux site pass. → Push, then tag v0.17.0.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T22:26:07Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24ce5-b8e8-756c-becf-c8dc23d5ac7b",
@@ -25096,6 +25156,39 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 605
+    },
+    {
+      "id": "01a24d7b-b54b-77bf-97cc-0b8531a7d347",
+      "name": "Release 0.17.1: the sandbox highlights a function fence",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Asked by the maintainer (2026-12-06): once the sandbox pins `@compmd/textmate` 0.5.0 (CMD-603), release it as 0.17.1, so a CompMD block the sandbox highlights colours a function fence (spec §7.9), as the editors do.\n\n## The implementation, `v0.17.1` ([RELEASING.md](RELEASING.md))\n- No spec change: the spec stays at draft 28.\n- The version in every manifest and the lock files, in one commit; the sandbox's README says what changed, the others that nothing else did.\n- Checks: `cargo make ci`, `cargo make tauri-check`, and the Linux checks.\n- The push and the tag on the maintainer's go; the maintainer approves the staged packages and the crates.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24cba-b44b-7177-b34c-e4d5de624fcf",
+        "01a24ce5-b8e8-756c-becf-c8db71a9307c"
+      ],
+      "files": [
+        "npm-packages/sandbox/README.md",
+        "Cargo.toml"
+      ],
+      "created_at": "2026-12-06T22:31:22Z",
+      "updated_at": "2026-12-06T22:31:22Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T22:31:22Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 606
     }
   ]
 }
