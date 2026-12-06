@@ -24179,7 +24179,7 @@
       "description": "Task 5 of [controls on a box](docs/box-controls.md).\n\n- `figure`'s fence gives its box `controls` (decision 3), with the pack's version, demo and tests.\n- The Developer Tools' host styles give the controls their look (decision 6), checked in each.\n- The Author's Guide: chapter 17 (code blocks a pack draws: the controls on by default, `controls=false`, `zoom=fit`) and chapter 3 (any box's `controls`), and the syntax at a glance.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a247f3-db14-72ed-a21d-cf1733316f1a"
       ],
@@ -24189,7 +24189,7 @@
         "guides/authors/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T04:11:36Z",
+      "updated_at": "2026-12-06T07:09:53Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 593,
@@ -24199,7 +24199,9 @@
           "from": "2026-12-06T04:11:36Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T07:09:53Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2498d-4c93-71c9-9e5a-2c78b55dfca7",
@@ -24639,7 +24641,7 @@
         "conformance/expand/controls/"
       ],
       "created_at": "2026-12-06T06:33:55Z",
-      "updated_at": "2026-12-06T06:47:21Z",
+      "updated_at": "2026-12-06T06:55:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24652,7 +24654,7 @@
       "number": 601,
       "started_at": "2026-12-06T06:33:57Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "2918a2099c78f765a887f91963de2aa07830fc9e",
+      "commit": "c12662eac6a0e311c5c4c1eb65682c11f411c8f9",
       "code_reviews": [
         {
           "id": "01a24a1b-6cc0-7652-9531-f89e0913c25f",

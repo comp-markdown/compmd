@@ -49,13 +49,24 @@ describe("a figure", () => {
     expect(diagnostics).toEqual([]);
     const [figure] = expanded.children as Node[];
     expect(figure).toMatchObject({ type: "componentContainer", name: "box" });
-    expect(figure?.params).toEqual([
-      { key: "padding-block", breakpoint: null, value: "s" },
-      { key: "width", breakpoint: null, value: "20rem" },
-    ]);
+    expect(figure?.params).toEqual(
+      expect.arrayContaining([
+        { key: "padding-block", breakpoint: null, value: "s" },
+        { key: "controls", breakpoint: null, value: ["zoom", "expand"] },
+        { key: "width", breakpoint: null, value: "20rem" },
+      ]),
+    );
+    expect(figure?.params).toHaveLength(3);
     const [image, caption] = figure?.children ?? [];
     expect(image?.children?.[0]).toMatchObject({ type: "image", url: "images/harbour.jpg", alt: "Boats at the quay, the lamps just lit." });
     expect(caption).toMatchObject({ type: "paragraph", children: [{ type: "text", value: "Boats at the quay, the lamps just lit." }] });
+  });
+
+  it("has the box controls from its fence, which a use takes away with `controls=false`", () => {
+    const off = processed(USE.replace("width=20rem", "width=20rem controls=false"));
+    expect(off.diagnostics).toEqual([]);
+    const [figure] = off.expanded.children as Node[];
+    expect(figure?.params).toContainEqual({ key: "controls", breakpoint: null, value: [] });
   });
 
   it("keeps the image the document's own, seen from where the document is, and never the pack's", () => {
