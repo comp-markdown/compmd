@@ -7,6 +7,35 @@ md:
 
 Each example of `jq` shows its source, then what it outputs.
 
+# A path into nested data
+
+jq's paths: `.key` steps into an object, `[]` into every item of a list. Here the input is shaped as a search API answers, a page of results each with its book and author, and the path finds every author's name.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/jq@0"
+      names: [jq]
+response:
+  data:
+    - result:
+        title: "The Lighthouse Keeper"
+        author: { name: "Mara Quill", born: 1961 }
+    - result:
+        title: "Salt and Signal"
+        author: { name: "Tomas Reyes", born: 1974 }
+    - result:
+        title: "Harbour Lights"
+        author: { name: "Ines Okafor", born: 1988 }
+  page: 1
+---
+
+```jq {input=(md.doc.response) raw alt="The name of each result's author"}
+.data[].result.author.name
+```
+````
+
 # A query over the frontmatter
 
 The newsletter's issues are its frontmatter's; the query lists the ones already sent.

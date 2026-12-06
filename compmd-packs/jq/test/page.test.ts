@@ -19,6 +19,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 
 /** What the demo's queries output, in its order. */
 const OUTPUTS = [
+  "Mara Quill\nTomas Reyes\nInes Okafor",
   '[\n  {\n    "number": 41,\n    "title": "Spring tides"\n  },\n  {\n    "number": 42,\n    "title": "The harbour wall"\n  }\n]',
   "ANA\nBO\nCHIDI",
   '[\n  {\n    "harbour": "North Pier",\n    "sailings": 2\n  },\n  {\n    "harbour": "Quay",\n    "sailings": 3\n  }\n]',

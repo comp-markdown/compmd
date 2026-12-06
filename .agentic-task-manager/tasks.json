@@ -9301,7 +9301,7 @@
         "guides/"
       ],
       "created_at": "2026-11-21T12:55:03Z",
-      "updated_at": "2026-12-06T03:51:36Z",
+      "updated_at": "2026-12-06T04:19:49Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -9348,7 +9348,7 @@
       ],
       "started_at": "2026-12-06T03:41:26Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "9caa69adc7cbe59a2ec38327ffb6e5f3f3d59205",
+      "commit": "2d045eb79863fdd9d64f32217d52e99f53141f64",
       "code_reviews": [
         {
           "id": "01a24976-149b-741f-b110-45193e0b1e71",
@@ -25418,7 +25418,7 @@
       "description": "Task 1 of [controls on a box](docs/box-controls.md) (approved in CR-334): the spec's change as its *The spec's change* section lists it, the wording reviewed in this task's review.\n\n- §9.2: `controls` (a flag, `true`/`false`, or a list of `zoom` and `expand`; a bare value, no breakpoint; F009 otherwise) and `zoom` (`natural` or `fit`); W130 on an inline box, W131 for `zoom` without the `zoom` control.\n- §7.7: a rendered code block's default `controls`; §12.3: the expanded tree writes `controls` as a list, the default included; §14: controls never print; §10.2: W130, W131.\n- The changelog's entry and the conformance cases (`validate/controls-F009`, `validate/controls-inline-W130`, `validate/zoom-W131`, `expand/controls`).\n- The processor: the params read and checked, the default written into the tree; the language server's completion and hover through the signatures.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -25427,7 +25427,7 @@
         "crates/processor/src/"
       ],
       "created_at": "2026-12-05T20:44:53Z",
-      "updated_at": "2026-12-06T04:11:36Z",
+      "updated_at": "2026-12-06T04:19:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 590,
@@ -25437,7 +25437,9 @@
           "from": "2026-12-06T04:11:36Z"
         }
       ],
-      "sprint": "Packs 3: diagrams and code"
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T04:19:54Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf1733316f1a",
