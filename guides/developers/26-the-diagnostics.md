@@ -96,6 +96,8 @@ Every use against its signature, the paths, the expressions' types, the inputs a
 | W120 | warning | a box param given to a `display=contents` component, which has no box; ignored | writer, pack author | removing it |
 | W123 | warning | a ` ```compmd ` block with `render=output` or `both` inside an example; it shows its source | writer | the inner block as source, or rendered where it is a document of its own |
 | W129 | warning | a use of a component whose signature names a `parent` (`tab`'s is `tabs`) outside a use of that parent; it renders as it would anywhere | writer | the use moved inside its parent |
+| W130 | warning | `controls` on an inline use, whose box has no corner to put buttons in; ignored | writer | removing it, or the component as a leaf |
+| W131 | warning | `zoom` on a box without the `zoom` control: no `controls`, `controls=false` or `controls=expand`, or a `render=source` block | writer | `controls`, or `controls=zoom` |
 
 ## Stage 4a, `load`
 

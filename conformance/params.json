@@ -733,6 +733,36 @@
       "breakpoints": false
     },
     {
+      "name": "controls",
+      "tokens": [
+        "true",
+        "false"
+      ],
+      "forms": [
+        "controls"
+      ],
+      "examples": [
+        "zoom expand"
+      ],
+      "upTo": 1,
+      "flag": true,
+      "quoted": true,
+      "breakpoints": false
+    },
+    {
+      "name": "zoom",
+      "tokens": [
+        "natural",
+        "fit"
+      ],
+      "forms": [],
+      "examples": [],
+      "upTo": 1,
+      "flag": false,
+      "quoted": true,
+      "breakpoints": false
+    },
+    {
       "name": "show",
       "tokens": [
         "sm",

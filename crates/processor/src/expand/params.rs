@@ -243,7 +243,11 @@ pub(super) fn boxed(fence: Vec<Out>, caller: Vec<Out>) -> Vec<expanded::Param> {
             input: None,
         });
     }
-    params.into_iter().map(Out::into_param).collect()
+    params
+        .into_iter()
+        .map(super::controls::written)
+        .map(Out::into_param)
+        .collect()
 }
 
 /// A fence param kept unless a caller's param covers it from its breakpoint or a wider one; a shorthand the caller

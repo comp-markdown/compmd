@@ -147,6 +147,10 @@ named! {
         /// A use of a component whose signature names a `parent` outside a use of that parent; it renders as it would
         /// anywhere.
         W129 = "W129",
+        /// `controls` on an inline box, which has no corner to put them in; ignored.
+        W130 = "W130",
+        /// `zoom` on a box without the `zoom` control.
+        W131 = "W131",
     }
 }
 

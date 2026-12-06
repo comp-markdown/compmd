@@ -9,6 +9,7 @@ mod anchors;
 mod blocks;
 mod components;
 mod contrast;
+mod controls;
 mod destinations;
 mod env;
 mod flow;

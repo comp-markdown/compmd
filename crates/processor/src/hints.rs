@@ -487,13 +487,19 @@ impl<'r> Place<'r> {
     }
 
     /// The params a code block the code renderer `name` renders takes on its info string (spec §7.7): the
-    /// renderer's, but `code`, which is the block's text, and `alt` and `render`.
+    /// renderer's, but `code`, which is the block's text, and `alt` and `render`. Its `controls` are on by default.
     fn block_params(&self, name: &str) -> Vec<ParameterHint> {
         let mut params: Vec<ParameterHint> = self
             .params(name)
             .into_iter()
             .filter(|param| param.name != CODE)
             .collect();
+        for controls in params
+            .iter_mut()
+            .filter(|param| param.name == Universal::Controls.name())
+        {
+            controls.default = Some("true".to_string());
+        }
         params.push(ParameterHint {
             name: "alt".to_string(),
             origin: ParamOrigin::Attribute,

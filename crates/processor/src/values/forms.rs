@@ -42,6 +42,8 @@ named! {
         Name = "name",
         /// A font the document declares or imports (spec §9.4), which only its document can tell.
         Font = "font",
+        /// A list of a box's controls, each once (spec §9.2).
+        Controls = "controls",
         /// Any text.
         Text = "text",
         /// Any value at all.
@@ -72,6 +74,7 @@ impl Form {
             Self::Number => text.parse::<f64>().is_ok_and(f64::is_finite),
             Self::Date => parse_date(text).is_some(),
             Self::Name => is_identifier(text),
+            Self::Controls => crate::controls::listed(text).is_some(),
             Self::Text | Self::Any => true,
             Self::Array | Self::Object | Self::Font => false,
         }
@@ -107,6 +110,7 @@ impl Form {
             Self::Object => "an object, as JSON",
             Self::Name => "a name, written as is",
             Self::Font => "a font the document declares",
+            Self::Controls => "a list of `zoom` and `expand`",
             Self::Text => "text",
             Self::Any => "any value",
         }

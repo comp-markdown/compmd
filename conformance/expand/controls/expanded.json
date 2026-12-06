@@ -1,0 +1,172 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "code",
+      "lang": "mermaid",
+      "meta": "{alt=\"A, then B\"}",
+      "value": "graph LR; A --> B",
+      "component": {
+        "name": "mermaid",
+        "params": [
+          {
+            "key": "controls",
+            "breakpoint": null,
+            "value": ["zoom", "expand"]
+          },
+          {
+            "key": "code",
+            "breakpoint": null,
+            "value": "graph LR; A --> B"
+          },
+          {
+            "key": "theme",
+            "breakpoint": null,
+            "value": "default"
+          }
+        ]
+      },
+      "alt": "A, then B",
+      "render": "output"
+    },
+    {
+      "type": "code",
+      "lang": "mermaid",
+      "meta": "{controls=false alt=\"A, then B\"}",
+      "value": "graph LR; A --> B",
+      "component": {
+        "name": "mermaid",
+        "params": [
+          {
+            "key": "code",
+            "breakpoint": null,
+            "value": "graph LR; A --> B"
+          },
+          {
+            "key": "controls",
+            "breakpoint": null,
+            "value": []
+          },
+          {
+            "key": "theme",
+            "breakpoint": null,
+            "value": "default"
+          }
+        ]
+      },
+      "alt": "A, then B",
+      "render": "output"
+    },
+    {
+      "type": "code",
+      "lang": "mermaid",
+      "meta": "{controls=expand alt=\"A, then B\"}",
+      "value": "graph LR; A --> B",
+      "component": {
+        "name": "mermaid",
+        "params": [
+          {
+            "key": "code",
+            "breakpoint": null,
+            "value": "graph LR; A --> B"
+          },
+          {
+            "key": "controls",
+            "breakpoint": null,
+            "value": ["expand"]
+          },
+          {
+            "key": "theme",
+            "breakpoint": null,
+            "value": "default"
+          }
+        ]
+      },
+      "alt": "A, then B",
+      "render": "output"
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        },
+        {
+          "key": "zoom",
+          "breakpoint": null,
+          "value": "fit"
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A wide table."
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": ["zoom", "expand"]
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "The harbour, every mooring numbered."
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "controls",
+          "breakpoint": null,
+          "value": []
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "The harbour, every mooring numbered."
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "A line with The harbour, every mooring numbered. in it."
+        }
+      ]
+    }
+  ]
+}

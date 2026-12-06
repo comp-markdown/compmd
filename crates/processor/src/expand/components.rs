@@ -7,7 +7,7 @@ mod compmd;
 
 use super::env::{Env, Template};
 use super::params::{boxed, key_of};
-use super::{Expander, origins};
+use super::{Expander, controls, origins};
 use crate::cel::Value;
 use crate::diagnostic::{Code, Location};
 use crate::expanded::{self, Container, Content, Instance, Leaf};
@@ -318,7 +318,7 @@ impl<'r> Expander<'r> {
             let defaults = self.defaults(signature, &caller, &fence_env);
             caller.extend(defaults);
         }
-        let params = boxed(fence, caller);
+        let params = boxed(controls::under_the_use(fence, invocation.kind), caller);
         let name = invocation.name.to_string();
         let content = match invocation.kind {
             Kind::Container(_) => {

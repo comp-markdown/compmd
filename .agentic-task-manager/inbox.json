@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 16,
+  "next": 17,
   "items": [
     {
       "id": "IN-1",
@@ -232,6 +232,14 @@
       ],
       "decided_at": "2026-12-05T05:35:26Z",
       "decided_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "IN-16",
+      "text": "I would like to dedicate a sprint to compmd performance profiling and improvements. First I would like to have a planning task to do some code analysis and initial profiling to give us some ideas to start working on defining or improving KPIs, improve size, lazy load unused icu4x and mermaid parts, load and cache packs once, so it can be slow only the first time, then every other load should be instant even for dynamically loaded packs, improve memory usage, find inefficiencies, duplicated executions that can be avoid, and so on.",
+      "state": "created",
+      "created_at": "2026-12-06T04:41:45Z",
+      "created_by": "Hakan Serce",
+      "updated_at": "2026-12-06T04:41:45Z"
     }
   ]
 }

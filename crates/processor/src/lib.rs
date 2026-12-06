@@ -26,6 +26,7 @@ mod breakpoint;
 pub mod cel;
 pub mod components;
 pub mod context;
+pub mod controls;
 pub mod diagnostic;
 mod direction;
 pub mod evaluations;

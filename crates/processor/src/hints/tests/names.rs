@@ -74,6 +74,14 @@ fn a_rendered_code_blocks_language_and_params_are_its_renderers() {
     assert_eq!(texts(&render), ["output", "source", "both"]);
     let alt = hint(&format!("{shout}```shout {{al{CARET}t=\"Hi\"}}\nhi\n```\n"));
     assert_eq!(alt["subject"]["param"]["origin"], "attribute");
+    let controls = hint(&format!(
+        "{shout}```shout {{controls=z{CARET}oom}}\nhi\n```\n"
+    ));
+    assert_eq!(
+        controls["subject"]["param"]["default"], "true",
+        "on by default"
+    );
+    assert_eq!(texts(&controls), ["true", "false"]);
     let before = hint(&format!("{shout}```shout {CARET}{{loud}}\nhi\n```\n"));
     assert_eq!(before.get("subject"), None, "before the list");
     assert_eq!(before["diagnostics"][0]["code"], "W101", "no `alt`");

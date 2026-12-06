@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 595,
+    "next_number": 601,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25429,7 +25429,7 @@
         "docs/expression-functions.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-06T04:36:43Z",
+      "updated_at": "2026-12-06T04:36:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25443,7 +25443,7 @@
       "number": 588,
       "started_at": "2026-12-05T20:26:01Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "8c90a86ba6f216ec8fdc76cbd3784ed4bff55221",
+      "commit": "07615a5fa999d97c8bc9d9d915a7db435f0552ac",
       "code_reviews": [
         {
           "id": "01a247e3-65b2-7151-be54-5304831660ec",
@@ -25495,13 +25495,15 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a247e2-766f-729a-8381-852030648c32"
+        "01a247e2-766f-729a-8381-852030648c32",
+        "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+        "01a249a4-21cf-77ee-9107-11320fcbad4a"
       ],
       "files": [
         "compmd-packs/qr-code/index.comp.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-05T20:25:53Z",
+      "updated_at": "2026-12-06T04:37:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 589
@@ -25671,6 +25673,204 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "number": 594
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-11306dba322c",
+      "name": "Functions in expressions: the spec, its changelog and conformance",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 1 of [functions in expressions](docs/expression-functions.md) (approved in CR-336): *The spec's change* as the design lists it, the wording reviewed in this task's review.\n\n- §8.2: CEL's common extensions (decision 1), the removed `md.` functions (decision 2), `md.encodeUriComponent` (decision 3).\n- §7 (or a new §7.9): the function fence, its header and body, checking, names, calls only, termination (decisions 4, 6).\n- §6: `functions` in imports and exports, namespaces and `as`, `@compmd/core`'s functions as `md.` declared by fences (decision 5).\n- §10.2: the diagnostic for a cycle of calls; F013, F023 and F024 widened.\n- The companion: an entry's `functions`, `packs.json`'s `functions` and `functionSummaries`, their schemas (decision 7).\n- The changelog's entry (breaking for the removed `md.` functions) and the conformance cases the design lists.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "spec/schemas/index-v1/",
+        "conformance/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T04:37:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 595,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+      "name": "Functions in expressions: CEL's extensions and md.encodeUriComponent in the processor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 2 of [functions in expressions](docs/expression-functions.md): the extensions of decision 1 and `md.encodeUriComponent` in the evaluator and the checker, with their costs against the evaluation bound; the removed `md.` functions out, a call to one F024 with the CEL form as its fix; the repository's uses (guides, website, playground tour, spec examples) rewritten to the CEL forms.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-11306dba322c"
+      ],
+      "files": [
+        "crates/processor/src/cel/",
+        "crates/processor/src/md.rs",
+        "guides/",
+        "website/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T04:37:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 596,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-11320fcbad4a",
+      "name": "Functions in expressions: defined functions in the processor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 3 of [functions in expressions](docs/expression-functions.md): the function fence (decision 4), checked when defined; imports and exports with namespaces and `as`, a document's own called bare, F023 for two imports of one namespace (decision 5); `@compmd/core`'s `md.` functions declared by signature fences; cycles of calls refused.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-11306dba322c"
+      ],
+      "files": [
+        "crates/processor/src/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T04:37:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 597,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-113377863678",
+      "name": "Functions in expressions: the language server",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "devtools"
+      ],
+      "description": "Task 4 of [functions in expressions](docs/expression-functions.md): completion, hover and signature help for the extensions and defined functions (a pack's under its namespace, core's from its fences); go to a function's definition.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+        "01a249a4-21cf-77ee-9107-11320fcbad4a"
+      ],
+      "files": [
+        "crates/processor/src/hints/",
+        "crates/lsp/src/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T04:37:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 598,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-113431e83f17",
+      "name": "Functions in expressions: the guides and the editors' grammars",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 5 of [functions in expressions](docs/expression-functions.md): the Author's Guide's chapter on values and expressions and the syntax at a glance (the CEL forms, defining and importing functions), the Developer's Guide's list of functions read from core's fences; the editors' grammars for the function fence.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+        "01a249a4-21cf-77ee-9107-11320fcbad4a"
+      ],
+      "files": [
+        "guides/",
+        "grammars/compmd-grammars/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T04:37:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 599,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-113572c38517",
+      "name": "Functions in expressions: the pack index and the website",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "registry"
+      ],
+      "description": "Task 6 of [functions in expressions](docs/expression-functions.md), decision 7: the index builder writes a pack's functions into its entry and `packs.json` (`functions`, `functionSummaries`); the website's cards and pack pages show a *Functions* section, and its search finds a pack by a function's name.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-11306dba322c",
+        "01a249a4-21cf-77ee-9107-11320fcbad4a"
+      ],
+      "files": [
+        "compmd-index/builder/",
+        "npm-packages/registry/",
+        "website/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T04:37:37Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 600,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code"
     }
   ]
 }

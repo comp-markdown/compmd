@@ -167,6 +167,17 @@ impl Kind<'static> {
         flag: true,
         quoted: false,
     };
+    /// `controls`: every control or none, as a flag or `true` or `false`, or a list of them (spec §9.2).
+    pub const CONTROLS: Self = Kind {
+        tokens: Cow::Borrowed(&["true", "false"]),
+        forms: &[Form::Controls],
+        examples: &["zoom expand"],
+        up_to: 1,
+        flag: true,
+        quoted: true,
+    };
+    /// `zoom`: where the view of a box with the `zoom` control starts (spec §9.2).
+    pub const ZOOM: Self = kind(&["natural", "fit"], &[], &[]);
     /// A date.
     pub const DATE: Self = kind(&[], &[Form::Date], &["2026-10-29"]);
     /// A JSON array.
@@ -219,6 +230,8 @@ impl Kind<'static> {
         Self::LANGUAGE,
         Self::NUMBER,
         Self::BOOLEAN,
+        Self::CONTROLS,
+        Self::ZOOM,
         Self::DATE,
         Self::ARRAY,
         Self::OBJECT,

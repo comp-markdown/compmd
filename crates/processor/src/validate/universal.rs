@@ -52,6 +52,8 @@ named! {
         Fill = "fill",
         Sticky = "sticky",
         StretchLink = "stretch-link",
+        Controls = "controls",
+        Zoom = "zoom",
         Show = "show",
         Hide = "hide",
         Class = "class",
@@ -107,6 +109,8 @@ impl Universal {
             Self::ObjectFit => Kind::one_of(&["contain", "cover", "fill"][..]),
             Self::ObjectPosition => Kind::POSITIONS,
             Self::Scroll | Self::Fill | Self::StretchLink => Kind::BOOLEAN,
+            Self::Controls => Kind::CONTROLS,
+            Self::Zoom => Kind::ZOOM,
             Self::Sticky => Kind::one_of(&["top", "bottom", "none"][..]),
             Self::Show | Self::Hide => Kind::one_of(&["sm", "md", "lg"][..]),
             Self::Class | Self::Id => Kind::TEXT,
@@ -125,6 +129,8 @@ impl Universal {
             | Self::Scroll
             | Self::Fill
             | Self::StretchLink
+            | Self::Controls
+            | Self::Zoom
             | Self::Show
             | Self::Hide
             | Self::Class
@@ -222,6 +228,8 @@ impl Universal {
             | Self::Fill
             | Self::Sticky
             | Self::StretchLink
+            | Self::Controls
+            | Self::Zoom
             | Self::Show
             | Self::Hide
             | Self::Class
@@ -278,8 +286,69 @@ impl Universal {
             | Self::Fill
             | Self::Sticky
             | Self::StretchLink
+            | Self::Controls
+            | Self::Zoom
             | Self::Show
             | Self::Hide => true,
+        }
+    }
+
+    /// Whether its value may be an expression; one decided as the document is written, as what a reader can do with
+    /// the box is (spec §9.2), is written as it is.
+    pub(crate) fn takes_expression(self) -> bool {
+        match self {
+            Self::Controls | Self::Zoom => false,
+            Self::Width
+            | Self::Height
+            | Self::MinWidth
+            | Self::MaxWidth
+            | Self::Padding
+            | Self::PaddingInline
+            | Self::PaddingBlock
+            | Self::PaddingInlineStart
+            | Self::PaddingInlineEnd
+            | Self::PaddingBlockStart
+            | Self::PaddingBlockEnd
+            | Self::Border
+            | Self::BorderInlineStart
+            | Self::BorderInlineEnd
+            | Self::BorderBlockStart
+            | Self::BorderBlockEnd
+            | Self::BorderRadius
+            | Self::Shadow
+            | Self::Rotate
+            | Self::Background
+            | Self::FontSize
+            | Self::FontWeight
+            | Self::FontStyle
+            | Self::FontFamily
+            | Self::Color
+            | Self::TextAlign
+            | Self::LineHeight
+            | Self::LetterSpacing
+            | Self::TextTransform
+            | Self::TextDecoration
+            | Self::GridArea
+            | Self::Order
+            | Self::AlignSelf
+            | Self::JustifySelf
+            | Self::AspectRatio
+            | Self::ObjectFit
+            | Self::ObjectPosition
+            | Self::InsetInlineStart
+            | Self::InsetInlineEnd
+            | Self::InsetBlockStart
+            | Self::InsetBlockEnd
+            | Self::Scroll
+            | Self::Fill
+            | Self::Sticky
+            | Self::StretchLink
+            | Self::Show
+            | Self::Hide
+            | Self::Class
+            | Self::Id
+            | Self::Lang
+            | Self::Dir => true,
         }
     }
 }
@@ -301,5 +370,7 @@ mod tests {
         assert!(Universal::Class.needs_box());
         assert!(!Universal::Dir.needs_box());
         assert!(Universal::Fill.is_common() && !Universal::Lang.is_common());
+        assert!(!Universal::Controls.takes_breakpoint() && !Universal::Zoom.takes_expression());
+        assert!(Universal::Width.takes_expression());
     }
 }

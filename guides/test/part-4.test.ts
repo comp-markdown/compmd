@@ -204,7 +204,8 @@ describe("16, code renderers", () => {
     expect(codesOf(opened)).toEqual([]);
     const block = nodesOf(opened.expanded).find((node) => node.type === "code");
     expect(block?.alt).toBe("Visits by city: Kyoto 12, Osaka 7");
-    expect(paramsOf(opened, "code", "csv")).toEqual({ code: "city,visits\nKyoto,12\nOsaka,7", header: true });
+    // A rendered block's box has the zoom and expand controls by default (spec §7.7).
+    expect(paramsOf(opened, "code", "csv")).toEqual({ controls: ["zoom", "expand"], code: "city,visits\nKyoto,12\nOsaka,7", header: true });
     expect(paramsOf(opened, "componentLeaf", "csv")).toEqual({ code: "open,3\ndone,9", header: false });
     opened.free();
   });

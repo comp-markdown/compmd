@@ -78,6 +78,11 @@
         "name": "meter",
         "params": [
           {
+            "key": "controls",
+            "breakpoint": null,
+            "value": ["zoom", "expand"]
+          },
+          {
             "key": "code",
             "breakpoint": null,
             "value": "3"

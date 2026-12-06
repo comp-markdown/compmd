@@ -105,8 +105,11 @@ impl<'r> Expander<'r> {
         let params: Vec<expanded::Param> = self
             .box_params(component, given, env, body_env)
             .into_iter()
-            // The common params and the attributes; `box`'s own (`display`, `gap`, …) lay out blocks it doesn't hold.
-            .filter(|param| Universal::from_name(&param.key).is_some())
+            // The common params and the attributes; `box`'s own (`display`, `gap`, …) lay out blocks it doesn't hold, and
+            // an inline box has no controls (W130).
+            .filter(|param| {
+                Universal::from_name(&param.key).is_some_and(|key| key != Universal::Controls)
+            })
             .collect();
         if params.is_empty() {
             return children;

@@ -50,6 +50,8 @@ When something in a document isn't right, CompMD says so with a *diagnostic*: a 
 | `W114` | a box whose blocks change at a breakpoint gets its width from its content, in a row for example, and so has none | give it a `width` (chapter 10) |
 | `W119` | a box that places all its blocks by position (`inset-*`) has no height to place them in, at some width | give it a `height`, an `aspect-ratio` or `fill` (chapter 11) |
 | `W120` | a param for a box given to a component that has no box of its own (one defined `display=contents`); it is ignored | remove it, or put it on a `box` around the component |
+| `W130` | `controls` on a component in a line of text, which has no corner to put the buttons in; it is ignored | remove it, or write the component as a leaf on a line of its own |
+| `W131` | `zoom=fit` or `zoom=natural` on a box without the zoom buttons: no `controls`, or `controls=false` or `controls=expand` | add `controls`, or `controls=zoom` |
 
 ## Values and expressions
 

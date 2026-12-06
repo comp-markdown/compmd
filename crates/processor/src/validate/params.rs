@@ -2,6 +2,7 @@
 //! grammar (F009), missing required params (F010), the types of expressions (F024), bound inputs (F030), and names
 //! that can't be bound (F013). Then the invocation's slots (F006, F018), and W102, W103 and W120.
 
+mod box_controls;
 mod fence;
 mod font_family;
 mod slots;
@@ -21,6 +22,7 @@ use crate::tree::{
     SlotTemplate, StringPart, TypeName, start_of,
 };
 use crate::values::Kind;
+pub(super) use box_controls::UseBox;
 use std::collections::{HashMap, HashSet};
 
 /// The text of a bare value, or of a string without interpolations: what a misspelt token is looked for in.
@@ -534,6 +536,13 @@ impl<'r> Checker<'r, '_> {
         }
         let at = value_at(param);
         let value = &param.value;
+        if matches!(value, ParamValue::Expr(_)) && !universal.takes_expression() {
+            self.refuse(
+                at,
+                &format!("`{key}` is written as it is, not as an expression: it is decided as the document is written"),
+            );
+            return false;
+        }
         if let ParamValue::Expr(source) = value {
             return self
                 .expression(source, at, scope, Some(&Type::String), key, false)

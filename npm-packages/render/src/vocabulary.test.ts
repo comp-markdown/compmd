@@ -36,9 +36,10 @@ const PASSED_THROUGH: Record<string, string[]> = {
 
 /**
  * Tokens that mean no CSS of the box's own: `object-fit` and `object-position` are the component's, as `fit` (spec
- * §7.4); `stretch-link` marks the box and its first link instead (stretch-link.ts).
+ * §7.4); `stretch-link` marks the box and its first link instead (stretch-link.ts); `controls` and `zoom` are buttons on
+ * the box (spec §9.2).
  */
-const NOTHING: Record<string, string[]> = { sticky: ["none"], "object-fit": ["contain", "cover", "fill"], "object-position": ["start", "center", "end"], "stretch-link": ["true"] };
+const NOTHING: Record<string, string[]> = { sticky: ["none"], "object-fit": ["contain", "cover", "fill"], "object-position": ["start", "center", "end"], "stretch-link": ["true"], controls: ["true"], zoom: ["natural", "fit"] };
 
 const names = (list: Known[]) => list.map((param) => param.name);
 

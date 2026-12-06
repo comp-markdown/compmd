@@ -30,7 +30,7 @@ export const COMMON = [
   "grid-area", "order", "align-self", "justify-self", "aspect-ratio",
   "object-fit", "object-position",
   "inset-inline-start", "inset-inline-end", "inset-block-start", "inset-block-end",
-  "scroll", "fill", "sticky", "stretch-link", "show", "hide",
+  "scroll", "fill", "sticky", "stretch-link", "controls", "zoom", "show", "hide",
 ];
 export const ATTRIBUTES = ["class", "id", "lang", "dir"];
 const INSETS = ["inset-inline-start", "inset-inline-end", "inset-block-start", "inset-block-end"];
@@ -217,6 +217,10 @@ function declarationsOf(key: string, value: unknown, parent: ParentLayout): Decl
     // What a component draws in its box, which the component gets as `fit` (spec §7.4): nothing for the box itself.
     case "object-fit":
     case "object-position":
+      return {};
+    // Buttons on the box, not CSS of its own (spec §9.2).
+    case "controls":
+    case "zoom":
       return {};
     case "scroll":
       return value === true ? { overflow: "auto" } : {};

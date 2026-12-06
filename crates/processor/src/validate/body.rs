@@ -2,7 +2,7 @@
 //! a template gives its own names.
 
 use super::Checker;
-use super::params::{literal, value_at};
+use super::params::{UseBox, literal, value_at};
 use super::scope::Scope;
 use crate::diagnostic::{Code, Location, Stage};
 use crate::parse::params::interpolations;
@@ -46,6 +46,12 @@ impl<'r> Checker<'r, '_> {
             Node::ComponentLeaf(leaf) | Node::ComponentInline(leaf) => {
                 self.inside_parent(&leaf.name, leaf.position);
                 self.invocation(&leaf.name, &leaf.params, leaf.position, None, scope);
+                let use_box = if matches!(node, Node::ComponentInline(_)) {
+                    UseBox::Inline
+                } else {
+                    UseBox::Block
+                };
+                self.box_controls(&leaf.name, &leaf.params, use_box);
                 self.within(None, |this| this.nodes(&leaf.fallback, scope));
             }
             Node::ComponentDefinition(definition) => {
@@ -193,6 +199,12 @@ impl<'r> Checker<'r, '_> {
                     );
                 }
                 self.invocation(name, &info.params, code.position, None, scope);
+                let use_box = if info.render.draws() {
+                    UseBox::Drawing
+                } else {
+                    UseBox::Block
+                };
+                self.box_controls(name, &info.params, use_box);
                 if let Some(alt) = &info.alt
                     && let ParamValue::String(parts) = &alt.value
                 {
@@ -293,6 +305,7 @@ impl<'r> Checker<'r, '_> {
             Some(container),
             scope,
         );
+        self.box_controls(&container.name, &container.params, UseBox::Block);
         let areas = self.items_areas(container);
         self.opened(&container.name, |this| {
             this.within(areas, |this| {
