@@ -7915,7 +7915,7 @@
         "compmd-packs/jq/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-06T04:12:35Z",
+      "updated_at": "2026-12-06T04:20:35Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 326,
@@ -7970,7 +7970,7 @@
           "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "d0ea3840087c28db57e5eac06ba3173741b299d0",
+      "commit": "dbe387b0c917107b87e72460381e56601fd66b3d",
       "started_at": "2026-12-06T04:12:14Z",
       "started_by": "claude:b9a31f8c",
       "code_reviews": [
@@ -9301,9 +9301,9 @@
         "guides/"
       ],
       "created_at": "2026-11-21T12:55:03Z",
-      "updated_at": "2026-12-06T04:19:49Z",
+      "updated_at": "2026-12-06T04:20:53Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -9330,6 +9330,12 @@
           "kind": "review",
           "text": "CR-337: A diagram wider than its column keeps its size; fit.sized",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:20:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-337 (round 3)",
+          "by": "Hakan Serce"
         }
       ],
       "blocks": [
@@ -9356,7 +9362,8 @@
         }
       ],
       "review_requested_at": "2026-12-06T03:46:45Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T04:20:53Z"
     },
     {
       "id": "01a1fe46-7ec4-7664-a5d9-7a474f8cf7d6",
@@ -22304,9 +22311,9 @@
         "website/components/src/PackList.svelte"
       ],
       "created_at": "2026-12-02T18:13:17Z",
-      "updated_at": "2026-12-06T03:58:08Z",
+      "updated_at": "2026-12-06T04:21:16Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -22333,6 +22340,12 @@
           "kind": "review",
           "text": "CR-339: Component summaries in packs.json",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:21:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-339 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "blocks": [
@@ -22359,7 +22372,8 @@
         }
       ],
       "review_requested_at": "2026-12-06T03:58:08Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T04:21:16Z"
     },
     {
       "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
@@ -24724,9 +24738,9 @@
         "docs/ci.md"
       ],
       "created_at": "2026-12-05T06:06:34Z",
-      "updated_at": "2026-12-06T03:52:18Z",
+      "updated_at": "2026-12-06T04:21:38Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 3: diagrams and code",
@@ -24761,6 +24775,12 @@
           "kind": "review",
           "text": "CR-338: The website rebuilds daily, for scheduled posts",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:21:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-338 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-06T03:51:47Z",
@@ -24773,7 +24793,8 @@
         }
       ],
       "review_requested_at": "2026-12-06T03:52:18Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-06T04:21:38Z"
     },
     {
       "id": "01a244f4-6c90-7248-a921-f35517779f89",
