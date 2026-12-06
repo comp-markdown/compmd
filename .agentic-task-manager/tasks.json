@@ -25709,7 +25709,7 @@
       "description": "Task 1 of [functions in expressions](docs/expression-functions.md) (approved in CR-336): *The spec's change* as the design lists it, the wording reviewed in this task's review.\n\n- §8.2: CEL's common extensions (decision 1), the removed `md.` functions (decision 2), `md.encodeUriComponent` (decision 3).\n- §7 (or a new §7.9): the function fence, its header and body, checking, names, calls only, termination (decisions 4, 6).\n- §6: `functions` in imports and exports, namespaces and `as`, `@compmd/core`'s functions as `md.` declared by fences (decision 5).\n- §10.2: the diagnostic for a cycle of calls; F013, F023 and F024 widened.\n- The companion: an entry's `functions`, `packs.json`'s `functions` and `functionSummaries`, their schemas (decision 7).\n- The changelog's entry (breaking for the removed `md.` functions) and the conformance cases the design lists.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -25719,7 +25719,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-06T04:37:03Z",
-      "updated_at": "2026-12-06T04:49:04Z",
+      "updated_at": "2026-12-06T04:53:43Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 595,
@@ -25731,7 +25731,24 @@
       ],
       "sprint": "Packs 3: diagrams and code",
       "started_at": "2026-12-06T04:49:04Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "52bc09c2bc0d8d6018deae12a3e7666e4c1fb1d0",
+      "code_reviews": [
+        {
+          "id": "01a249b3-64bc-74f8-b126-723519d7dd37",
+          "ref": "CR-343"
+        }
+      ],
+      "review_requested_at": "2026-12-06T04:53:43Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-06T04:53:43Z",
+          "kind": "review",
+          "text": "CR-343: Functions in expressions: the spec wording",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a249a4-21cf-77ee-9107-1131ca7e5eb4",

@@ -1,0 +1,7 @@
+[
+  { "day": "2027-04-10", "time": "10:00", "match": "Hornets vs Comets", "court": "Court 1" },
+  { "day": "2027-04-10", "time": "11:30", "match": "Rockets vs Lions", "court": "Court 2" },
+  { "day": "2027-04-11", "time": "10:00", "match": "Comets vs Rockets", "court": "Court 1" },
+  { "day": "2027-04-17", "time": "10:00", "match": "Lions vs Hornets", "court": "Court 1" },
+  { "day": "2027-04-24", "time": "10:00", "match": "Hornets vs Rockets", "court": "Court 2" }
+]
