@@ -8,15 +8,27 @@ export const CARD = { width: 1200, height: 630 } as const;
 /** The card's file at the site's root. */
 export const CARD_FILE = "og.png";
 
-/** The card as a page: the logo `logo` (its SVG), the hero's line, the lede and the site's address. */
-export function cardHtml(logo: string): string {
+/** The repository's social preview on GitHub, the card's design at the size GitHub asks for, with its address. */
+export const SOCIAL_PREVIEW = { size: { width: 1280, height: 640 }, address: "github.com/comp-markdown/compmd" } as const;
+
+/** What a card is drawn at and points to: the site's own card unless another is given. */
+export interface CardLayout {
+  size: { width: number; height: number };
+  address: string;
+}
+
+/** The sheet's margin on every side of the card. */
+const MARGIN = 60;
+
+/** The card as a page: the logo `logo` (its SVG), the hero's line, the lede and the address, at the layout's size. */
+export function cardHtml(logo: string, { size, address }: CardLayout = { size: CARD, address: "compmd.dev" }): string {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <style>
   * { box-sizing: border-box; }
-  html, body { margin: 0; width: ${String(CARD.width)}px; height: ${String(CARD.height)}px; }
+  html, body { margin: 0; width: ${String(size.width)}px; height: ${String(size.height)}px; }
   body {
     display: grid;
     place-items: center;
@@ -29,8 +41,8 @@ export function cardHtml(logo: string): string {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    width: 1080px;
-    height: 510px;
+    width: ${String(size.width - 2 * MARGIN)}px;
+    height: ${String(size.height - 2 * MARGIN)}px;
     padding: 64px 72px;
     border-radius: 14px;
     background: #fbfcfd;
@@ -63,7 +75,7 @@ export function cardHtml(logo: string): string {
       <h1>Markdown with components.</h1>
       <p>Readable as text, rendered as a page.</p>
     </div>
-    <div class="address">compmd.dev</div>
+    <div class="address">${address}</div>
   </div>
 </body>
 </html>`;

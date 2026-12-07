@@ -5,9 +5,20 @@
   </picture>
 </h1>
 
-CompMD (Component Markdown) is a Markdown flavor that adds components, containers, slots and layout to CommonMark and GFM, and stays readable in any plain Markdown renderer. Files end in `.comp.md`.
+**Markdown with components: readable as text, rendered as a page.** CompMD (Component Markdown) adds components, containers, slots, data, inputs and layout to CommonMark and GFM, in lines any plain Markdown renderer still shows as readable text. Files end in `.comp.md`.
 
-**[The website](https://compmd.dev/)** shows CompMD live, with [the playground](https://compmd.dev/playground/) and [the spec](https://compmd.dev/spec/) as a page.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="branding/readme-dark.png">
+  <img src="branding/readme-light.png" alt="A CompMD document, club.comp.md, beside the page it renders: a book club's notes with a shelf of book covers to pick from and the picked book's verdict.">
+</picture>
+
+## Try it
+
+- **In a minute:** [the playground](https://compmd.dev/playground/?doc=book-club) opens this document; edit the text and the page follows.
+- **In your editor:** Neovim, Emacs, Helix and VS Code highlight it, and its language server checks it as you type ([the Author's Guide](https://compmd.dev/guides/authors/), Part VII).
+- **As a site:** `npm create @compmd/blog` writes a blog of CompMD documents.
+
+**[The website](https://compmd.dev/)** shows CompMD live, with [the guides](https://compmd.dev/guides/), [the components](https://compmd.dev/components/) and [the spec](https://compmd.dev/spec/) as a page.
 
 **Status: early draft.** CompMD is at an early stage. Until version 1 is released, the spec and the packages will change in ways that break documents and code written for an earlier draft; the [changelog](spec/CHANGELOG.md) says when one does.
 

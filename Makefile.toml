@@ -79,6 +79,12 @@ description = "Build the site and check it, as the Pages workflow does before it
 clear = true
 script = ["pnpm -r build", "pnpm --dir website check --no-timing"]
 
+[tasks.repository-images]
+description = "Make the repository's own pictures in branding/ from the built site (`cargo make site` first): the README's, the landing page's hero in light and dark, and the social preview GitHub shows, the site's card at its size (docs/promotion.md, step 1)"
+clear = true
+command = "node"
+args = ["website/scripts/repository-images.ts"]
+
 [tasks.linux]
 description = "Run a check on Linux, in a container like CI's runner (tools/linux-ci/Dockerfile), on a commit of this repository: `cargo make linux` runs `cargo make ci` on HEAD; `cargo make linux site` the site's build and check, as the Pages workflow runs them; `cargo make linux package <folder> [vitest's arguments]` one package's tests after every package's build; `cargo make linux <command>` any command; `cargo make linux --ref <commit> …` another commit. Needs Docker; x86-64 runs emulated on an Arm Mac."
 clear = true

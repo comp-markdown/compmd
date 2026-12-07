@@ -22831,13 +22831,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 1.\n\n- [ ] the README's top: one sentence, the picture, how to try it\n- [ ] the picture: a document beside its page\n- [ ] the social preview image, in the social cards' design\n- [ ] the description and topics, set by the maintainer on GitHub",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "README.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T05:42:46Z",
+      "updated_at": "2026-12-07T06:00:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 572,
@@ -22862,7 +22862,9 @@
           "text": "Stopped for the VS Code extension fix. Its work is in the stash “CMD-572: README top, hero pictures and social preview, set aside”: README top, `website/scripts/repository-images.ts`, the card at GitHub’s size. Left: Makefile task, branding/README.md, Zed out of the editors line.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T06:00:05Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917baf7970a0",
@@ -25037,13 +25039,13 @@
       "description": "Found by the maintainer 2026-12-07: graphviz shows its documentation and completes in VS Code, but its preview draws nothing. The extension 0.1.1 ships `compmd-lsp` 0.16.1 (`compmdLsp` in `editors/vscode/package.json`), whose sandbox frames have no `'wasm-unsafe-eval'`: it came back with graphviz (8f93b064, CMD-324), in 0.17.0. So graphviz and jq, the packs that are WebAssembly, can't draw in the extension's preview.\n\n## Steps ([the extension's README](editors/vscode/README.md#publishing))\n1. `editors/vscode/package.json`: version 0.1.2, `compmdLsp` 0.17.0; the extension's changelog says why.\n2. Committed; pushed with the maintainer's go.\n3. With the maintainer's go: the tag `vscode-v0.1.2`, pushed, which runs `release-vscode.yml`.\n4. The maintainer approves the environments `vscode-marketplace` and `open-vsx`.\n\nDone when the Marketplace and Open VSX have 0.1.2, and its shipped server says `compmd-lsp 0.17.0`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [],
       "files": [
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-07T05:43:01Z",
-      "updated_at": "2026-12-07T05:55:27Z",
+      "updated_at": "2026-12-07T06:00:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25060,12 +25062,27 @@
           "from": "2026-12-07T05:43:52Z",
           "to": "2026-12-07T05:55:23Z",
           "on": "user"
+        },
+        {
+          "from": "2026-12-07T05:58:46Z",
+          "to": "2026-12-07T05:59:44Z",
+          "on": "user"
         }
       ],
       "attempts": [
         {
           "from": "2026-12-07T05:43:06Z",
           "to": "2026-12-07T05:43:52Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-07T05:55:27Z",
+          "to": "2026-12-07T05:58:46Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-07T05:59:48Z",
+          "to": "2026-12-07T06:00:04Z",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -25075,10 +25092,20 @@
           "kind": "answer",
           "text": "Committed 9d3083c: the extension 0.1.2, `compmdLsp` 0.17.0. Go to push `main`, then the tag `vscode-v0.1.2`, which runs `release-vscode.yml`? You then approve the `vscode-marketplace` and `open-vsx` environments. → Go given 2026-12-07: main pushed (9d3083c) and the tag vscode-v0.1.2 pushed.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T05:59:44Z",
+          "kind": "answer",
+          "text": "release-vscode.yml run 47759830312 built the six packages on compmd-lsp 0.17.0. Approve its environments `vscode-marketplace` and `open-vsx`: https://github.com/comp-markdown/compmd/actions/runs/47759830312 → Approved by the maintainer 2026-12-07; both jobs published the six packages (run 47759830312).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T06:00:04Z",
+          "kind": "handoff",
+          "text": "Published to both stores (run 47759830312, the jobs’ logs list the six packages); neither lists 0.1.2 yet, still scanning. Left: check both list it, and its darwin-arm64 server says compmd-lsp 0.17.0.",
+          "by": "claude:b9a31f8c"
         }
-      ],
-      "started_at": "2026-12-07T05:55:27Z",
-      "started_by": "claude:b9a31f8c"
+      ]
     },
     {
       "id": "01a24f06-e533-749c-8ac4-8a467e9c48af",
@@ -25092,7 +25119,7 @@
       "description": "So the extension can't be left behind again: 0.17.0 was released while the extension still shipped 0.16.1, as seven packs had waited (CMD-607).\n\n## Change\n- A check in `cargo make ci`: `editors/vscode/package.json`'s `compmdLsp` is the version of `crates/lsp`. The commit that changes the language server's version moves the pin too; its message names the pack-like rule: the extension is released after the implementation.\n- RELEASING.md: after an implementation release, the VS Code extension's release (a new version on the new `compmd-lsp`), with the extension's README's steps.\n- docs/releases.md, decision 11: the pin follows the implementation's version.\n\n## Tests\nThe check's tests: the same version passes; another fails, naming both and what to do.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "RELEASING.md",
@@ -25100,7 +25127,7 @@
         "Makefile.toml"
       ],
       "created_at": "2026-12-07T05:43:01Z",
-      "updated_at": "2026-12-07T05:43:52Z",
+      "updated_at": "2026-12-07T05:59:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25112,7 +25139,44 @@
       "sprint": "Packs 4: music",
       "number": 612,
       "started_at": "2026-12-07T05:43:52Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "3aee2f228efd7b39cfd744230aeb0dcd32a56bc3",
+      "code_reviews": [
+        {
+          "id": "01a24f15-24fb-74b0-acae-d48c92bc141f",
+          "ref": "CR-364"
+        }
+      ],
+      "review_requested_at": "2026-12-07T05:58:35Z",
+      "notes": [
+        {
+          "at": "2026-12-07T05:58:35Z",
+          "kind": "review",
+          "text": "CR-364: CI fails when the VS Code extension's language server isn't the current one",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T05:59:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-364 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T05:59:42Z",
+          "kind": "outcome",
+          "text": "cargo make editor-versions, in ci, fails when the extension’s compmdLsp isn’t crates/lsp’s version; RELEASING.md has the extension’s release after each implementation release. Approved in CR-364.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T05:58:35Z",
+          "to": "2026-12-07T05:59:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T05:59:42Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
