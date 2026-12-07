@@ -122,13 +122,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await page.setViewportSize({ width: 600, height: 900 });
     try {
       const [all, , , , picked] = await framesNow();
-      // The frames follow the window's width after a layout or two.
+      // The frames follow the window's width after a layout or two, longer than a second on a slow runner.
       for (const frame of [all, picked]) {
         await expect
           .poll(async () => {
             const { table, box, content } = await widthsOf(frame);
             return { fits: content <= box && table <= box + 0.5, box: box < 600 };
-          })
+          }, { timeout: 10_000 })
           .toEqual({ fits: true, box: true });
       }
       expect(await picked.locator(".compmd-data-table th").last().isVisible()).toBe(true);

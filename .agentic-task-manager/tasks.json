@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 626,
+    "next_number": 627,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -26194,13 +26194,13 @@
       "description": "CMD-619 made `fit` `zoom`'s default (spec §9.2, draft.29), and `cargo make ci` failed in `compmd-packs/mermaid/test/page.test.ts`: two tests still expected the demo's wide diagram to start at its natural size and scroll.\n\n- The first now checks the default: the frame keeps the diagram's natural width, and the view starts it fitted, with nothing to scroll.\n- The zoom test zooms in once from fit, so the view scrolls only a quarter of its width: the hand tool's drag starts at the view's left edge.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/test/page.test.ts"
       ],
       "created_at": "2026-12-07T10:34:07Z",
-      "updated_at": "2026-12-07T10:34:11Z",
+      "updated_at": "2026-12-07T10:37:49Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26215,6 +26215,82 @@
       ],
       "number": 625,
       "started_at": "2026-12-07T10:34:11Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "302681468d6e1d808d0b6f63af80f07992fa89eb",
+      "code_reviews": [
+        {
+          "id": "01a25011-9b55-73df-8ed5-c5f508a5fb2f",
+          "ref": "CR-380"
+        }
+      ],
+      "review_requested_at": "2026-12-07T10:34:20Z",
+      "notes": [
+        {
+          "at": "2026-12-07T10:34:20Z",
+          "kind": "review",
+          "text": "CR-380: mermaid's test page: a wide diagram starts fitted",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T10:37:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-380 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T10:37:49Z",
+          "kind": "outcome",
+          "text": "mermaid’s test page checks the fitted default for the wide diagram; the hand tool’s drag starts at the view’s left edge. Approved in CR-380.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T10:34:20Z",
+          "to": "2026-12-07T10:37:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T10:37:49Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a25049-c632-7625-8ca7-d5023cc96847",
+      "name": "The pack release's CI on Linux: data-table's narrow box, and Tauri's serde_json",
+      "type": "test",
+      "priority": "P0",
+      "labels": [
+        "packs"
+      ],
+      "description": "The pack release of 2026-12-07 (chord, chord-sheet, music-abc, qr-code 0.2.0, data-table 0.2.0) failed in its `cargo make ci` step, and the Tauri workflow failed on the push before it.\n\n- **data-table's headings wrap.** *Fits a narrow box* failed on Linux in Chrome and WebKit. In a 600 px window the four quake columns came to 520 px in a 506 px box. The headings didn't wrap (`white-space: nowrap`, from 0.1.0, when the table took the box's whole width). Linux's fallback font is wider, so \"magnitude\" and \"depth (km)\" were 141 and 144 px there, against 120 and 121 px on macOS. A heading now wraps at its spaces. Its sort arrow has no break before it, so it stays with the last word. data-table 0.2.0 isn't on npm yet, so its version stays. The test's poll also waits up to 10 s, since the frames follow a narrowed window later than a second on a slow runner.\n- **Tauri:** the plugin's and the example app's own lockfiles still had serde_json 1.0.154 (RUSTSEC-2026-0649, RUSTSEC-2026-0650; CMD-623 updated only the root's). They now have 1.0.157, and so does the Zed extension's.\n\nThen the release runs again: `cargo make release-packs`, then `cargo make approve-packs`.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/data-table/test/page.test.ts",
+        "crates/tauri/Cargo.lock",
+        "crates/tauri/examples/tauri-app/src-tauri/Cargo.lock",
+        "editors/zed/Cargo.lock",
+        "compmd-packs/data-table/src/table-css.ts"
+      ],
+      "created_at": "2026-12-07T11:35:41Z",
+      "updated_at": "2026-12-07T16:34:44Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T11:35:41Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "related": [
+        "01a24fab-b300-76b3-a703-8c3af5fdab87",
+        "01a25001-f05f-73f0-9441-c33d3a009eae"
+      ],
+      "number": 626,
+      "started_at": "2026-12-07T11:35:44Z",
       "started_by": "claude:b9a31f8c"
     }
   ]
