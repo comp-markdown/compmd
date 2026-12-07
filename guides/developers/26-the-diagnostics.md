@@ -136,14 +136,16 @@ What only running a component finds. `@compmd/sandbox` reports it in the view's 
 |---|---|---|
 | `threw` | W118 | the component threw while mounting or updating, called `fail`, or its frame stopped answering |
 | `failed` | W121 | its code didn't compile or load: an import it may not make, a compile error, a built module that doesn't match its hash |
+| `file` | W133 | a `file` param's file can't be had: not there or refused by its server, of a type its `accept` doesn't list, or larger than the cap (`fileCap`); the message says which param and why |
 | `missing` | none | the request gave no code for it; the processor reported why |
 | `not-here` | none | a component of a level its place can't hold: a trusted or permissive one in frame mode, or in a strict component's slot; this is the sandbox's design |
 
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | W118 | warning | a host-language component threw, failed or hung; its fallback is shown | pack author | the component; a test with `mountForTest` ([chapter 17](17-testing-and-publishing.md)) |
+| W133 | warning | a `file` param's file can't be had when rendering: missing, refused by its server, of a type its `accept` doesn't list, or larger than the cap for a read file; its fallback is shown | writer, host | the file there, of a type the component takes |
 
-W121 at rendering is the same code as above: the sandbox reports a module that can't load, and the processor a pack's `peerDependencies`.
+W121 at rendering is the same code as above: the sandbox reports a module that can't load, and the processor a pack's `peerDependencies`. A file whose origin the reader refused isn't W133: the use shows its fallback with a button to allow it.
 
 ## Only in the Rust crate
 
@@ -159,8 +161,7 @@ The crate takes a document's metadata apart from its text (`ParseOptions::metada
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
-| W133 | warning | a `file` param's file can't be had when rendering: missing, refused by its server, of a type its `accept` doesn't list, or larger than the cap for a read file; its fallback is shown | writer, host | the file there, of a type the component takes |
 
-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W133 is the renderer's, which doesn't get a `file` param's file yet.
+W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
 
 Next: [a glossary](27-a-glossary.md).

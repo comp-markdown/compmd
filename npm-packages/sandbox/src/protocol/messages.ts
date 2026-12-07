@@ -1,15 +1,16 @@
 // The sandbox's frame protocol (docs/sandbox-protocol.md): the messages between a frame and its parent, the window
 // that made it. They travel on the port `@compmd/render`'s frame protocol uses too, beside its own.
 
-import type { CodeLines, ExpandedInput, ExpandedUse, TypeStyle } from "@compmd/render";
+import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileParam, TypeStyle } from "@compmd/render";
 
 /**
  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
  * `highlighted`, and the level's `timeout`; 3 made a use frame's `size` its component's natural size, and added `box`
  * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
- * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4).
+ * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4); 7 added `file`,
+ * `file-given` and `open`, `part`'s `files`, and the reason `file` (docs/files-in-the-sandbox.md).
  */
-export const SANDBOX_VERSION = 6;
+export const SANDBOX_VERSION = 7;
 
 /** What the parent first posts to the frame's window, with the frame's port. */
 export const HELLO = "compmd-sandbox";
@@ -93,6 +94,23 @@ export interface Part {
   inputs: Record<string, ExpandedInput>;
   /** The number of the example the use is in (spec §7.8), whose components its node names; absent for the document. */
   example?: number;
+  /**
+   * The answers for the file params of the use and its slots' uses, by `fileKeyOf`: the frame never asks for a file
+   * (docs/files-in-the-sandbox.md, decision 6), and a file it wasn't given can't be had.
+   */
+  files?: Record<string, FileAnswer>;
+}
+
+/**
+ * What a file param's answer is kept by, and what a parent checks a frame's ask against: all that decides the answer,
+ * so two uses of one file share it, and a frame can't ask for it with another `accept` than the tree's.
+ */
+export const fileKeyOf = ({ destination, read, pack, url, accept }: FileParam): string => JSON.stringify([destination, read, pack, url, accept ?? null]);
+
+/** The file param a key of `fileKeyOf` stands for; its `key` is none of the answer's, so it is empty. */
+export function fileParamOfKey(key: string): FileParam {
+  const [destination, read, pack, url, accept] = JSON.parse(key) as [FileParam["destination"], boolean, boolean, string, string[] | null];
+  return { key: "", url, destination, pack, read, ...(accept === null ? {} : { accept }) };
 }
 
 /** A source to compile, for the compile frame. */
@@ -137,8 +155,10 @@ export type ToFrame =
    * with its origin when the reader hasn't allowed that origin (spec §15).
    */
   | { type: "fetched"; url: string; image?: Blob; refused?: string }
-  /** The reader allowed the origin `origin`: the frame's images refused for it ask again (spec §15). */
+  /** The reader allowed the origin `origin`: the frame's images, and its uses' files, refused for it ask again (spec §15). */
   | { type: "images-allowed"; origin: string }
+  /** The answer to the page frame's `file` with the same `id` (spec §7.4). */
+  | { type: "file-given"; id: number; answer: FileAnswer }
   /**
    * The answer to the frame's `highlight` with the same `id`: the block's tokens, or none for a language the host's
    * highlighter doesn't cover, a block the parent didn't send, or a failure (docs/host-highlighter.md).
@@ -151,20 +171,29 @@ export type ToFrame =
    */
   | { type: "box"; width: number };
 
-/** Why a component shows its fallback: `@compmd/render`'s reasons, code that didn't load, a level the frame can't hold. */
-export type ErrorReason = "missing" | "threw" | "failed" | "not-here";
+/**
+ * Why a component shows its fallback: `@compmd/render`'s reasons (its file can't be had among them), code that didn't
+ * load, a level the frame can't hold.
+ */
+export type ErrorReason = "missing" | "threw" | "file" | "failed" | "not-here";
+
+/** Every reason, as a message from a frame may name it. */
+export const ERROR_REASONS: readonly ErrorReason[] = ["missing", "threw", "file", "failed", "not-here"];
 
 /** The diagnostics a sandbox reports itself, at rendering (spec §10.2). */
-export type SandboxDiagnostic = "W118" | "W121";
+export type SandboxDiagnostic = "W118" | "W121" | "W133";
+
+/** The diagnostic each reason is, when it is one. */
+const DIAGNOSTICS: Partial<Record<ErrorReason, SandboxDiagnostic>> = { threw: "W118", failed: "W121", file: "W133" };
 
 /**
  * The diagnostic a component's fallback is, by why it shows: code that threw or stopped answering is W118, code that
- * didn't compile or load (an import it may not make, a module that doesn't match its file) W121. A component the
- * request didn't give, or one of a level its frame can't hold, is none: the processor reports the first, and the
- * second is the sandbox's design.
+ * didn't compile or load (an import it may not make, a module that doesn't match its file) W121, a file param's file
+ * that can't be had W133. A component the request didn't give, or one of a level its frame can't hold, is none: the
+ * processor reports the first, and the second is the sandbox's design.
  */
 export function diagnosticOf(reason: ErrorReason): SandboxDiagnostic | undefined {
-  return reason === "threw" ? "W118" : reason === "failed" ? "W121" : undefined;
+  return DIAGNOSTICS[reason];
 }
 
 /** Messages from a frame to its parent. `set` has `@compmd/render`'s shape, so a page frame's comes as it is. */
@@ -207,14 +236,24 @@ export type FromFrame =
    */
   | { type: "highlight"; id: number; code: string; language: string }
   /**
+   * A page frame asks for a file param's file of its page, `id` its own count (spec §7.4): the parent answers only for
+   * a file param of the trees and splices it sent the frame.
+   */
+  | { type: "file"; id: number; param: FileParam }
+  /**
+   * A use's component offers the reader a file param's file (`open`, spec §7.4): the parent acts only for a file param
+   * of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9).
+   */
+  | { type: "open"; param: FileParam }
+  /**
    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
    * own frames settled and sized, its images and fonts loaded, then a frame with nothing moving.
    */
   | { type: "settled"; seen: number };
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "highlighted", "box"];
-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "settled"];
+export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "file-given", "highlighted", "box"];
+export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "settled"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
 export const HIGHLIGHT_MS = 5000;

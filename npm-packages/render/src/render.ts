@@ -9,6 +9,7 @@ import type { ComponentError, ComponentRecovered, Mount } from "./contract.ts";
 import type { DestinationResolver } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import { ExampleView } from "./example-view.ts";
+import type { FileParam, FileSource } from "./file-params.ts";
 import type { FontSource } from "./fonts.ts";
 import type { CodeHighlighter } from "./highlight.ts";
 import { withHtml } from "./html.ts";
@@ -93,7 +94,11 @@ export interface Surface {
   fonts?: FontSource | undefined;
   /** The reader asks to see the images of an origin the image source refused (spec §15). */
   allowOrigin?: ((origin: string) => void) | undefined;
-  /** The images refused for their origin, asked for again once it is allowed. */
+  /** Where the uses' file params' files come from (`SurfaceOptions.files`). */
+  files?: FileSource | undefined;
+  /** Offers the reader a use's file (`SurfaceOptions.openFile`). */
+  openFile?: ((param: FileParam) => void) | undefined;
+  /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
   refused: RefusedImages;
   /** The views drawn for each node with an origin. */
   drawn: Drawn;

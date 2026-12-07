@@ -3,8 +3,8 @@
 // view its own document's base. Without a resolver they stay as written, and the page's URL is their base.
 import { urlScheme } from "./html.ts";
 
-/** What a destination is for: a link's `href`, an image's `src`, or a font's file. */
-export type DestinationKind = "link" | "image" | "font";
+/** What a destination is for: a link's `href`, an image's `src`, a font's file, or a `file` param's (spec §7.3). */
+export type DestinationKind = "link" | "image" | "font" | "file";
 
 /** The URL a relative destination of the document stands for, as the host resolves it against the document's base. */
 export type DestinationResolver = (destination: string, kind: DestinationKind) => string;

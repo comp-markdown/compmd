@@ -5,7 +5,7 @@ import { applySplices } from "./apply-splices.ts";
 import type { Mount, RenderError } from "./contract.ts";
 import type { Line, Rect } from "./lines.ts";
 import { lookup } from "./lookup.ts";
-import { messageOf } from "./message-of.ts";
+import { fallbackMessage } from "./fallback-message.ts";
 import { createPage, type Page, type PageOptions } from "./page.ts";
 import { reveal, type Source } from "./source.ts";
 import type { Change } from "./stable.ts";
@@ -135,7 +135,7 @@ export function serveFrame(port: Port, options: FrameOptions): { page: Page; clo
       post({ type: "exampleSet", example, input, value });
     },
     onError: (error) => {
-      if ("component" in error) post({ type: "error", reason: error.reason, component: error.component, ...(error.use === undefined ? {} : { use: error.use }), message: messageOf(error.error) });
+      if ("component" in error) post({ type: "error", reason: error.reason, component: error.component, ...(error.use === undefined ? {} : { use: error.use }), message: fallbackMessage(error) });
       else post({ type: "error", reason: error.reason, message: error.message });
     },
     onRecovered: ({ component, use }) => {

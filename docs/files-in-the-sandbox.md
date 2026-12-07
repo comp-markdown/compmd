@@ -1,6 +1,6 @@
 # A use's files in the renderer and the sandbox
 
-- **Status:** Proposed (2026-12-07, CMD-634). How `@compmd/render` and `@compmd/sandbox` build [a component's
+- **Status:** Approved (2026-12-07, CMD-634, CR-394); built in CMD-634. How `@compmd/render` and `@compmd/sandbox` build [a component's
   files](component-files.md), which spec §7.4, §12.3 and §15 settle: what a component gets, and when. This note
   settles how the files reach it in both page modes, and how `open` is kept to a reader's click.
 
@@ -25,20 +25,24 @@
 3. **Refused, the fallback and a button.** A `{ refused }` answer shows the fallback with "Show files from
    example.org", which calls the surface's `allowOrigin`, as a refused image's button does. The renderer's list of
    refused images keeps the uses too, so `images-allowed` (frame mode) or the gate (host mode) asks their files again.
-   No W133.
+   No W133. In host mode the host's page asks before it frames a use, so the fallback and its button are in the host's
+   page. A use in a permissive frame's slot gets its files with that frame's part: its button sends `allow-origin`,
+   which H takes only for an origin that part's files were refused for, and not again within a minute of a refusal (as
+   for images); once allowed, H sends the part again with its files answered anew, then `images-allowed`, and the
+   frame's region asks again (`Region.imagesAllowed`).
 4. **The host's page gets every file; frames never fetch.** Both modes answer through one class in the sandbox,
-   `UseFiles`, in the host's page, in `PageImages`' order: one of the host's own schemes from the `file` the host
+   `HostFiles`, in the host's page, in `PageImages`' order: one of the host's own schemes from the `file` the host
    gives with its schemes (`OwnImages.file`, which gives any file of them, not only images); a registry pack's file the host holds; the file the host's document folder
    gives (`DocumentFolder.file`, which gains the kind `file`); else fetched once the gate allows its origin, without
    credentials or a `Referer`.
-5. **Frame mode: the page frame asks, as for images.** P sends `file {url, read}` for a file param of its page; H
-   answers `file-given {url, file?, details?, refused?, unavailable?}`, only for a destination of a file param of the
-   trees and splices it sent P (a `SentNodes` of `fileSources(nodes)`, beside `imageSources`), so code in P can't ask
-   for anything else.
+5. **Frame mode: the page frame asks, as for images.** P sends `file {id, param}` for a file param of its page, the
+   param as the tree marks it; H answers `file-given {id, answer}`, only for a file param of the trees and splices it
+   sent P (a `SentNodes` of the keys of `fileSources(nodes)`, beside `imageSources`; a key is what decides the answer:
+   destination, `read`, `pack`, URL and `accept`), so code in P can't ask for anything else.
 6. **Host mode: a use frame gets its files with its part.** H answers the use's file params before it sends `part`,
-   and sends them in it: `part {node, inputs, files}`, `files` by param key. U never asks, so there is no message a
+   and sends them in it: `part {node, inputs, files}`, `files` by the key of decision 5. U never asks, so there is no message a
    use's code could send for another use's file. A trusted component in the host's page gets them from the same
-   `UseFiles`.
+   `HostFiles`.
 7. **Type and cap are checked in the host's page.** A file's type is the response's `Content-Type`, else the type its
    host gives (`Blob.type`), else its name's extension's (a short table: `.pdf`, `.gp*`, `.musicxml`, `.xlsx`, …).
    `accept` matches a media type exactly or by `type/*`, or an extension against the name. For the cap, a
@@ -47,9 +51,9 @@
 8. **Details without the contents.** For `read: false`: a host-given file's or held pack file's `size`, `type` and
    `lastModified` (a `File`'s, else `null`); a remote one by a `HEAD` request, after the gate as for a fetch:
    `Content-Length`, `Content-Type`, `Last-Modified`. A size the server doesn't give is `0`.
-9. **`open` goes to the host's page, which checks the click.** The component's `open(param)` sends `open {url}` (P,
-   the param's destination) or `open {param}` (U). H acts only when (a) the destination is a file param of what it sent
-   that frame (U: of its use), and (b) its own window has a transient user activation
+9. **`open` goes to the host's page, which checks the click.** The component's `open(param)` sends `open {param}`, the
+   file param as the tree marks it. H acts only when (a) it is a file param of what it sent that frame (U: of its use),
+   and (b) its own window has a transient user activation
    (`navigator.userActivation.isActive`): a click in a frame activates its ancestors too (HTML's *user activation*),
    so a frame's code can't fake it, and a click elsewhere on the page doesn't count for long (Chrome about 5 s, WebKit
    1 s). It then calls the host's `openFile(url, name)` when given, else offers it itself: a host-given or held file,
@@ -68,12 +72,17 @@
 - **Streaming a file larger than the cap** isn't offered (component-files.md decision 8).
 - **Extensions' types** are a short table, not the whole of the media types' registry; a server's `Content-Type`
   comes first, and `accept` can list extensions.
+- **An optional file param with no value** has no value in the tree, so it reaches the component as `undefined`, not
+  the `null` decision 1 says: the renderer has the tree's marks, not the component's declaration. Found while building;
+  the processor could mark it in a later change.
 
 ## Changes
 
 - `render`: `FileSource`, `FileParam`, `FileAnswer`, `ExpandedParam`'s `destination`, `pack`, `accept`, `read`;
-  `mountComponent` waiting for the files; `ComponentError`'s `file`; the refused file's button; `fileSources(nodes)`.
-- `sandbox`: `UseFiles` (fetch, cap, type, details, `open`); the messages `file`, `file-given` and `open`, and
+  `mountComponent` waiting for the files; `ComponentError`'s `file`; the refused file's button; `fileSources(nodes)`;
+  `fallbackMessage`, which words W133 for both modes; `Region.imagesAllowed`.
+- `sandbox`: `HostFiles` (fetch, cap, type, details, `open`); `OriginRequests`, the minute's limit on asking again,
+  shared with images; the messages `file`, `file-given` and `open`, and
   `part`'s `files`, in `messages.ts`, the schema and [the protocol](sandbox-protocol.md); `diagnosticOf("file")`;
   `createSandbox`'s `fileCap` and `openFile`.
 - Tests in Chrome and WebKit, both modes: a pack's file, a folder's file, an own scheme's, a remote one asked about

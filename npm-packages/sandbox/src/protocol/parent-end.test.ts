@@ -452,4 +452,40 @@ describe("the parent's end (connectChild)", () => {
     await settle();
     expect(none.slice(1)).toEqual([{ type: "highlighted", id: 1 }]);
   });
+
+  const MINUTES = { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false } as const;
+
+  it("answers a frame's `file` with what `file` gives, by its id; can't have it without `file` or when it fails; and drops a malformed request", async () => {
+    const { parent, frame, got } = parentChannel();
+    const details = { name: "minutes.pdf", type: "application/pdf", size: 2048, modified: null };
+    const file = ({ url }: { url: string }) => (url === "./minutes.pdf" ? Promise.resolve(details) : Promise.reject(new Error("offline")));
+    connectChild(parent, { level: "strict", binds: () => false, file });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "file", id: 1, param: MINUTES });
+    frame.postMessage({ type: "file", id: 2, param: { ...MINUTES, url: "./broken.pdf" } });
+    frame.postMessage({ type: "file", id: 3, param: { ...MINUTES, destination: "image" } });
+    frame.postMessage({ type: "file", id: "4", param: MINUTES });
+    await settle();
+    expect(got.slice(1)).toEqual([
+      { type: "file-given", id: 1, answer: details },
+      { type: "file-given", id: 2, answer: { unavailable: "missing" } },
+    ]);
+    const { parent: alone, frame: asking, got: none } = parentChannel();
+    connectChild(alone, { level: "strict", binds: () => false });
+    asking.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    asking.postMessage({ type: "file", id: 1, param: MINUTES });
+    await settle();
+    expect(none.slice(1)).toEqual([{ type: "file-given", id: 1, answer: { unavailable: "missing" } }]);
+  });
+
+  it("passes on a frame's `open` of a file param, and drops one that isn't", async () => {
+    const { parent, frame } = parentChannel();
+    const opened: unknown[] = [];
+    connectChild(parent, { level: "strict", binds: () => false, open: (param) => opened.push(param) });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "open", param: MINUTES });
+    frame.postMessage({ type: "open", param: "./minutes.pdf" });
+    await settle();
+    expect(opened).toEqual([MINUTES]);
+  });
 });

@@ -7,6 +7,7 @@ import { resolveDestination, type DestinationKind } from "./destination.ts";
 import type { ImageSource } from "./images.ts";
 import { safeUrl } from "./html.ts";
 import { lookup } from "./lookup.ts";
+import { hostOf } from "./origin-host.ts";
 import { destroyAll, patch, pendingTag, shapeOf, type Pass, type Surface, type View } from "./render.ts";
 import { textOf, type ExpandedNode, type MarkdownNode } from "./tree.ts";
 
@@ -416,15 +417,6 @@ export class ImageView implements View {
     else if (text && text.textContent !== this.#alt) text.textContent = this.#alt;
     if (this.#title) dom.title = this.#title;
     else dom.removeAttribute("title");
-  }
-}
-
-/** The host of `origin`, as a reader knows a site; the origin itself when it isn't a URL. */
-function hostOf(origin: string): string {
-  try {
-    return new URL(origin).host;
-  } catch {
-    return origin;
   }
 }
 

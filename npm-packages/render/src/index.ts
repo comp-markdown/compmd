@@ -22,6 +22,8 @@ export { CODE_FRAME_RULES, CodeFrame, followCodeFrames } from "./code-frame.ts";
 export type { CodeHighlighter, CodeLines, CodeToken } from "./highlight.ts";
 export { nextTask } from "./next-task.ts";
 export { imageSources, type ImageSource, type RefusedImage } from "./images.ts";
+export { fallbackMessage } from "./fallback-message.ts";
+export { fileParamsOf, fileSources, isFileDetails, type FileAnswer, type FileDetails, type FileParam, type FileProblem, type FileSource, type UnavailableFile } from "./file-params.ts";
 export { resolveDestination, type DestinationKind, type DestinationResolver } from "./destination.ts";
 export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
 export { ownSchemes, safeUrl, urlScheme } from "./html.ts";

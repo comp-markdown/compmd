@@ -1,7 +1,7 @@
 // The frame's end of the protocol: it believes its port, which its parent gave it, and keeps the order the protocol
 // asks for. The level comes first and once: before it, the frame acts on nothing, since its policy isn't narrowed yet.
 
-import type { CodeLines, TypeStyle } from "@compmd/render";
+import type { CodeLines, FileAnswer, FileParam, TypeStyle } from "@compmd/render";
 import { messageOf } from "../message-of.ts";
 import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import type { ObserverEntry } from "./observed.ts";
@@ -74,6 +74,10 @@ export interface FrameEnd {
    * `undefined` when the parent gives none, or doesn't answer within the level's `timeout`.
    */
   highlight(code: string, language: string): Promise<CodeLines | undefined>;
+  /** Asks for a file param's file of the page frame's page (spec §7.4): a `FileSource` for its renderer. */
+  file(param: FileParam): Promise<FileAnswer>;
+  /** A component offers the reader a file param's file (`open`): the parent decides whether it may. */
+  open(param: FileParam): void;
   /** How many messages that change what the frame shows it has taken. */
   readonly seen: number;
   /** The frame has settled after the first `seen` of them. */
@@ -100,6 +104,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
   /** The code blocks asked for and not answered yet, by the request's `id`. */
   const blocks = new Map<number, (lines: CodeLines | undefined) => void>();
   let blocksAsked = 0;
+  /** The files asked for and not answered yet, by the request's `id`. */
+  const files = new Map<number, (answer: FileAnswer) => void>();
+  let filesAsked = 0;
   let highlightTimeout = HIGHLIGHT_MS;
   let seen = 0;
   /** Counts a change, `@compmd/render`'s too, which its own listener on the port handles after this one. */
@@ -179,6 +186,13 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
       case "images-allowed":
         if (typeof data.origin === "string") handlers.imagesAllowed?.(data.origin);
         break;
+      case "file-given": {
+        const answered = files.get(data.id);
+        files.delete(data.id);
+        // The renderer takes only an answer of the shape its param takes.
+        answered?.(data.answer);
+        break;
+      }
       case "box":
         if (typeof data.width === "number" && data.width >= 0) handlers.box?.(data.width);
         break;
@@ -245,6 +259,15 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
         });
         post({ type: "highlight", id, code, language });
       }),
+    file: (param) =>
+      new Promise((resolve) => {
+        const id = ++filesAsked;
+        files.set(id, resolve);
+        post({ type: "file", id, param });
+      }),
+    open: (param) => {
+      post({ type: "open", param });
+    },
     get seen() {
       return seen;
     },

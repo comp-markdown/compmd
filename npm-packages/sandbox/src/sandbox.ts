@@ -22,7 +22,7 @@ import { Settling } from "./settling.ts";
  * `sandbox`: the bundle's `frames` and `modules`), under the origin the host's adapter gives (`__COMPMD__`); a host
  * that serves frames it built itself gives their `base` instead.
  */
-export interface SandboxOptions extends Omit<HostRuntimeOptions, "base" | "modules">, Where {
+export interface SandboxOptions extends Omit<HostRuntimeOptions, "base" | "modules" | "folder">, Where {
   /** Where the page renders: in a strict frame per document (the default), or in the host's page. */
   page?: "frame" | "host";
 }
@@ -278,7 +278,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
         }
       });
       const runtime = new HostRuntime(
-        { ...options, observer },
+        { ...options, observer, folder },
         {
           set: (input, value) => {
             emit("set", { input, value });

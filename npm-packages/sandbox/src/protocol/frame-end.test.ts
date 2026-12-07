@@ -294,4 +294,25 @@ describe("the frame's end (serveParent)", () => {
     parent.postMessage({ type: "highlighted", id: 1, lines: [[{ text: "let a" }]] });
     expect(await waited).toBeUndefined();
   });
+
+  it("asks its parent for a file param's file by an id of its own, takes each answer by its id, and offers a file through its parent", async () => {
+    const { parent, frame, got } = frameChannel();
+    const end = serveParent(frame, { level: () => undefined });
+    parent.postMessage({ type: "level", level: "strict" });
+    await settle();
+    const tabs = { key: "src", url: "./tabs.gp5", destination: "file", pack: false, read: true } as const;
+    const first = end.file(tabs);
+    const second = end.file({ ...tabs, url: "./gone.gp5" });
+    end.open(tabs);
+    await settle();
+    expect(got.slice(1)).toEqual([
+      { type: "file", id: 1, param: tabs },
+      { type: "file", id: 2, param: { ...tabs, url: "./gone.gp5" } },
+      { type: "open", param: tabs },
+    ]);
+    parent.postMessage({ type: "file-given", id: 2, answer: { unavailable: "missing" } });
+    parent.postMessage({ type: "file-given", id: 1, answer: { refused: "https://tabs.example.org" } });
+    expect(await first).toEqual({ refused: "https://tabs.example.org" });
+    expect(await second).toEqual({ unavailable: "missing" });
+  });
 });

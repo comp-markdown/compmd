@@ -1,4 +1,5 @@
 // The host contract (spec §7.4): how the renderer runs a host-language component, whatever its framework.
+import type { FileProblem } from "./file-params.ts";
 
 /** A component's params, validated and typed by the processor. */
 export type Params = Record<string, unknown>;
@@ -92,6 +93,12 @@ export interface MountContext {
    * §7.4). A host that waits for its page to settle (to print, in a test) waits for it; nothing shows differently.
    */
   busy: (work: Promise<unknown>) => void;
+  /**
+   * Offers the reader the file of the `file` param `param` (spec §7.4): to save it, or to show it in the browser's
+   * viewer. Only from a reader's click in the component's box, and only for a `file` param of this use; any other call
+   * is ignored.
+   */
+  open: (param: string) => void;
   /** What the host gives components it trusts; absent otherwise. */
   host?: unknown;
 }
@@ -110,15 +117,19 @@ export interface MountedComponent {
 export type Mount = (target: Element, context: MountContext) => MountedComponent | undefined | void;
 
 /**
- * Why a component shows its fallback: it isn't available here, or it threw while mounting or updating or called
- * `fail`, with the message as `error` (W118).
+ * Why a component shows its fallback: it isn't available here; it threw while mounting or updating or called `fail`,
+ * with the message as `error` (W118); or a file one of its params names can't be had, `param` with `why` (W133).
  */
 export interface ComponentError {
   component: string;
   /** The use that shows its fallback: an id the renderer gives each mounted use, which a later `onRecovered` names. */
   use?: string;
-  reason: "missing" | "threw";
+  reason: "missing" | "threw" | "file";
   error?: unknown;
+  /** For `file`: the param whose file can't be had. */
+  param?: string;
+  /** For `file`: why it can't be had. */
+  why?: FileProblem;
 }
 
 /** A use that failed (`threw`, without giving up for good) draws again: after an update that follows its failure. */

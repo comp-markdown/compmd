@@ -78,7 +78,7 @@ describe("urlScheme", () => {
 
 describe("ownSchemes", () => {
   it("gives the host's schemes as safeUrl takes them", () => {
-    expect(ownSchemes(["App", "fig:", "x-my.app+1"])).toEqual(["app", "fig", "x-my.app+1"]);
+    expect(ownSchemes(["App", "notes:", "x-my.app+1"])).toEqual(["app", "notes", "x-my.app+1"]);
   });
 
   it("refuses a scheme that runs code or carries content of its own, and what isn't a scheme", () => {

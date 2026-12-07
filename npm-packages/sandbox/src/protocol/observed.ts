@@ -2,7 +2,7 @@
 // events, a check of each one, which code of a lower level may have written, and the ids that nest a frame's events
 // under it, so a frame can only report on its own part of the tree.
 
-import type { ErrorReason, Level } from "./messages.ts";
+import { ERROR_REASONS, type ErrorReason, type Level } from "./messages.ts";
 
 /**
  * A frame, by its path from the window that records it: `""` is that window itself, `"2"` its second frame, `"2/1"`
@@ -77,7 +77,7 @@ export function copyOf(value: unknown): unknown {
 }
 
 const LEVELS: readonly string[] = ["strict", "permissive"];
-const REASONS: readonly string[] = ["missing", "threw", "failed", "not-here"];
+const REASONS: readonly string[] = ERROR_REASONS;
 const GONE: readonly string[] = ["removed", "hung", "version", "unloaded", "navigated"];
 
 /** A message kept to its first 2,000 characters. */

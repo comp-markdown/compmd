@@ -20,6 +20,14 @@ export interface ExpandedParam {
   breakpoint: string | null;
   value: unknown;
   input?: string;
+  /** A `file` or `url` param's mark (spec §12.3): its `value` is a destination, resolved as a link's. */
+  destination?: "file" | "url";
+  /** A pack's file, its `value` its place (spec §12.3). */
+  pack?: boolean;
+  /** The media types and extensions a `file` param takes (spec §7.3). */
+  accept?: string[];
+  /** `false` for a `file` param whose component gets the file's details only (spec §7.3). */
+  read?: boolean;
 }
 
 /** A template slot's element, with the slot content expanded for it (spec §7.5). */

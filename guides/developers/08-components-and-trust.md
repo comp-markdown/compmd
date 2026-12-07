@@ -26,6 +26,8 @@ Strict code gets the host contract ([spec §7.4](https://compmd.dev/spec/#74-the
 
 That is why any document can import any pack: a pack nobody reviewed still can't send what it is given anywhere, because it has nowhere to send it. Private data you pass a strict component as a param stays in its frame.
 
+**Its files come from your page.** A component that reads a file (a `file` param, spec §7.4) never fetches it: your page gets it, only for a file param of what it sent the frame, as it gets the document's images, a remote one only once the reader allows its origin, and gives the frame a copy. A file of another type than the param's `accept`, or larger than `fileCap` (25 MB unless you set it), isn't given, and the use shows its fallback (W133). The component can offer the file to the reader with `open`, which your page acts on only while it has a reader's click, through your `openFile` when you give it ([the sandbox README](https://github.com/comp-markdown/compmd/blob/main/npm-packages/sandbox/README.md)).
+
 ## Permissive: what you list, and nothing more
 
 A permissive pack keeps rules 3 to 5, and gets only what your configuration lists for it:

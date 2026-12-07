@@ -112,9 +112,16 @@ export class RenderedCodeView implements View {
 /** The common params of a `render=both` block that are its drawing's box's, not the block's: its controls. */
 const DRAWING_PARAMS: ReadonlySet<string> = new Set(["controls", "zoom"]);
 
-/** What every component of the surface is mounted with: its scheme, the caller's callbacks, `host` and the stylesheet. */
-function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet"> {
+/**
+ * What every component of the surface is mounted with: its scheme, the caller's callbacks, `host`, the stylesheet, and
+ * where its files come from.
+ */
+function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "open"> {
   return {
+    files: surface.files,
+    allowOrigin: surface.allowOrigin,
+    refused: surface.refused,
+    open: surface.openFile,
     scheme: surface.schemes.current,
     onSet: surface.onSet,
     ...(surface.onError ? { onError: surface.onError } : {}),

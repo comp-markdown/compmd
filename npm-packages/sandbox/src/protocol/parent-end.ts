@@ -1,9 +1,10 @@
 // The parent's end of the protocol, one per frame it made: it waits for the frame's `ready`, gives it its level first,
 // checks what the frame sends against the part it gave it, and stops a frame that stops answering.
 
-import { BUSY_MS, safeUrl, type CodeLines, type TypeStyle } from "@compmd/render";
+import { BUSY_MS, safeUrl, type CodeLines, type FileAnswer, type FileParam, type TypeStyle } from "@compmd/render";
 import { afterAwake } from "./awake.ts";
-import { FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+import { fileParamIn } from "./file-param-in.ts";
+import { ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import { shortened } from "./observed.ts";
 
 export interface ChildOptions {
@@ -42,6 +43,16 @@ export interface ChildOptions {
    * asked, so it gives only blocks of what it sent the frame. Without it, the frame's blocks keep their text.
    */
   highlight?(code: string, language: string): Promise<CodeLines | undefined>;
+  /**
+   * The answer for a file param a page frame asks for (spec §7.4). Strict code may have asked, so it answers only for
+   * a file param of the page it sent. Without it, the frame's files can't be had.
+   */
+  file?(param: FileParam): Promise<FileAnswer>;
+  /**
+   * The frame's component offers the reader a file param's file (spec §7.4). Strict code may have asked, at any time,
+   * so the parent acts only for a file param of what it sent the frame, and only on a reader's click.
+   */
+  open?(param: FileParam): void;
 }
 
 /**
@@ -111,10 +122,8 @@ export const MAX_SIZE = 1_000_000;
 /** `size` as a box's width or height: from 0 to `MAX_SIZE`. */
 const within = (size: number): number => Math.min(Math.max(size, 0), MAX_SIZE);
 
-const REASONS: readonly ErrorReason[] = ["missing", "threw", "failed", "not-here"];
-
 /** Whether `reason` is one of the protocol's reasons a component shows its fallback. */
-const isReason = (reason: unknown): reason is ErrorReason => REASONS.includes(reason as ErrorReason);
+const isReason = (reason: unknown): reason is ErrorReason => ERROR_REASONS.includes(reason as ErrorReason);
 
 export interface ChildEnd {
   code(components: ComponentCode[]): void;
@@ -336,6 +345,24 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
             if (closed) return;
             port.postMessage({ type: "highlighted", id, ...(lines ? { lines } : {}) } satisfies ToFrame);
           });
+        break;
+      }
+      case "file": {
+        // Strict code may have written anything: a request that isn't an id with a file param gets no answer.
+        const { id } = data as { id: unknown };
+        const param = fileParamIn((data as { param: unknown }).param);
+        if (typeof id !== "number" || !param) break;
+        void (options.file?.(param) ?? Promise.resolve<FileAnswer>({ unavailable: "missing" }))
+          .catch((): FileAnswer => ({ unavailable: "missing" }))
+          .then((answer) => {
+            if (!closed) port.postMessage({ type: "file-given", id, answer } satisfies ToFrame);
+          });
+        break;
+      }
+      case "open": {
+        // Strict code may have sent it, at any time: whether it may is checked where it is offered.
+        const param = fileParamIn((data as { param: unknown }).param);
+        if (param) options.open?.(param);
         break;
       }
       case "settled":

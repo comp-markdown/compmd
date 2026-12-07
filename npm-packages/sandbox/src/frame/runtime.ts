@@ -4,7 +4,7 @@
 // on the same port) or one use with its slots.
 // A component of a lower level gets a nested strict frame; one of a higher level shows its fallback.
 
-import { createRegion, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
+import { createRegion, fallbackMessage, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
 import { serveFrame, type Port as RenderPort } from "@compmd/render/frame";
 import { packFileOf, type PackFile } from "../found.ts";
 import { hostClient, type HostClient } from "../host-api.ts";
@@ -12,7 +12,7 @@ import { codeFor, Mounts } from "../mounts.ts";
 import { batches, Observer } from "../observer.ts";
 import { serveParent, type FrameEnd } from "../protocol/frame-end.ts";
 import { failureText } from "../protocol/parent-end.ts";
-import { hasCode, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
+import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
 import { Settling } from "../settling.ts";
 import { frameUse } from "../use.ts";
 import { compile } from "./compile.ts";
@@ -270,6 +270,11 @@ function start(port: MessagePort): void {
         schemes,
         ...(packsAt === undefined ? {} : { packs: packsAt }),
         highlight,
+        // A permissive use's part came with its strict children's files too.
+        files: (params) => Promise.resolve(Object.fromEntries(params.map((param) => [fileKeyOf(param), givenFile(param)]))),
+        open: (param) => {
+          parent.open(param);
+        },
         ping: { every: 1000, timeout: 5000 },
         observer,
         on: {
@@ -332,6 +337,10 @@ function start(port: MessagePort): void {
   let page: Page | undefined;
   /** A use frame's errors nothing caught, once it renders its use. */
   let uncaught: { updated(): void } | undefined;
+  /** The answers for the file params of a use frame's part, which came with it, by `fileKeyOf`. */
+  let partFiles: Readonly<Record<string, FileAnswer>> = {};
+  /** The answer the part came with for `param`; a file it wasn't given can't be had. */
+  const givenFile = (param: FileParam): FileAnswer => partFiles[fileKeyOf(param)] ?? { unavailable: "missing" };
   /** Whether a component's uses print their fallback, as the code the parent sent says (spec §7.3, §14). */
   const printsFallback = (name: string) => components.some((component) => component.name === name && component.print === "fallback");
   /** The region a part renders in: with the components of the example its use is in, if it is in one (spec §7.8). */
@@ -346,13 +355,22 @@ function start(port: MessagePort): void {
         parent.set(input, value);
       },
       onError: (error) => {
-        if ("component" in error) report(error.component, error.reason, error.error instanceof Error ? error.error.message : "", error.use);
+        if ("component" in error) report(error.component, error.reason, fallbackMessage(error), error.use);
       },
       onRecovered: ({ component, use }) => {
         parent.recovered(component, use);
       },
       onLayout: moved,
       ownSchemes: schemes,
+      // The part's files came with it: the frame asks for none (docs/files-in-the-sandbox.md, decision 6).
+      files: (param) => Promise.resolve(givenFile(param)),
+      // A refused file's button asks the parent, which sends the part again with its files once the origin is allowed.
+      allowOrigin: (origin) => {
+        parent.allowOrigin(origin);
+      },
+      openFile: (param) => {
+        parent.open(param);
+      },
       ...packs,
       ...(host ? { host } : {}),
     });
@@ -368,6 +386,8 @@ function start(port: MessagePort): void {
       const images = imagesFrom(parent);
       if (container) page = serveFrame(recordingFallbacks(port, observer), { container, components: mounts.mounts, examples: mounts.examples, math, highlight, images, fonts: fontsFrom(images), allowOrigin: (origin) => {
             parent.allowOrigin(origin);
+          }, files: (param) => parent.file(param), openFile: (param) => {
+            parent.open(param);
           }, onLayout: moved, ownSchemes: schemes, ...packs, printsFallback }).page;
     },
     code: async (next) => {
@@ -377,9 +397,10 @@ function start(port: MessagePort): void {
       mounts.set(next);
       await loadingNow;
     },
-    part: ({ node, inputs, example }: Part) => {
+    part: ({ node, inputs, example, files }: Part) => {
       const target = document.getElementById("part");
       if (!target) return;
+      partFiles = files ?? {};
       document.documentElement.classList.add(USE_FRAME);
       region ??= regionFor(target, example);
       // What the use's component throws later (spec §7.4), each message reported again after an update.
@@ -450,6 +471,7 @@ function start(port: MessagePort): void {
     },
     imagesAllowed: (origin) => {
       page?.imagesAllowed(origin);
+      region?.imagesAllowed(origin);
     },
     box: (width) => {
       sizeNow(width);

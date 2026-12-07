@@ -4,6 +4,7 @@ import { Busy } from "./busy.ts";
 import type { ComponentError, ComponentRecovered, Mount, RenderError } from "./contract.ts";
 import type { DestinationKind } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
+import type { FileParam, FileSource } from "./file-params.ts";
 import type { FontSource } from "./fonts.ts";
 import type { CodeHighlighter } from "./highlight.ts";
 import { ownSchemes } from "./html.ts";
@@ -87,6 +88,17 @@ export interface SurfaceOptions {
    */
   allowOrigin?(origin: string): void;
   /**
+   * Where the files of the uses' `file` and `url` params come from (spec §7.4): a use shows its fallback until each of
+   * its own is answered, and with W133 when one can't be had. Without it, a file can't be had, and a page's address is
+   * given as written. A refused one's button calls `allowOrigin`; once allowed (`imagesAllowed`), it asks again.
+   */
+  files?: FileSource;
+  /**
+   * Offers the reader the file of a use's `file` param, from the component's `open` (spec §7.4): only from a reader's
+   * click in its box, which the host checks, and never from the component's copy. Without it, `open` does nothing.
+   */
+  openFile?(param: FileParam): void;
+  /**
    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.
    */
@@ -140,6 +152,8 @@ export interface Region {
   lines(from?: number): Generator<Line>;
   /** Resolves once the components of the last render have mounted and drawn: as a page's `drawn`. */
   drawn(): Promise<void>;
+  /** The reader allowed `origin`: the region's images and uses refused for it ask again, as a page's `imagesAllowed`. */
+  imagesAllowed(origin: string): void;
   destroy(): void;
   readonly stylesheet: Stylesheet;
 }
@@ -169,6 +183,8 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
     images: options.images,
     fonts: options.fonts?.bind(options),
     allowOrigin: options.allowOrigin?.bind(options),
+    files: options.files,
+    openFile: options.openFile?.bind(options),
     refused: new RefusedImages(),
     drawn: new Drawn(),
     busy: new Busy(),
@@ -247,6 +263,9 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}): 
     elementsAt: (offset) => elementsIn(placed(), offset),
     lines: (from) => linesIn(placed(), target, from),
     drawn: () => surface.busy.idle(),
+    imagesAllowed: (origin) => {
+      surface.refused.allowed(origin);
+    },
     destroy() {
       layout?.destroy();
       schemes.destroy();

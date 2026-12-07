@@ -8,7 +8,11 @@ import { languageOf } from "./box-language.ts";
 import { controlsOf } from "./control-params.ts";
 import { COMPONENT_INSIDE } from "./control-rules.ts";
 import { DrawingViewer } from "./drawing-viewer.ts";
+import { fileParamsOf, type FileParam, type FileSource } from "./file-params.ts";
+import { filesRefusedButton } from "./files-refused.ts";
+import type { RefusedImages } from "./refused-images.ts";
 import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
+import { filesKey, useFiles, type UseFiles } from "./use-files.ts";
 import type { ExpandedComponent } from "./tree.ts";
 
 export interface ComponentOptions {
@@ -46,6 +50,17 @@ export interface ComponentOptions {
    * component mounts into a box with its styles, its theme and its place; by default it mounts at once.
    */
   later?: (mount: () => void) => void;
+  /**
+   * Where the files of the use's `file` and `url` params come from (spec §7.4): the use shows its fallback until each
+   * is answered. Without it, a file can't be had (W133), and a page's address is given as written.
+   */
+  files?: FileSource | undefined;
+  /** The reader asks to see the files of an origin `files` refused: the button beside the fallback calls it. */
+  allowOrigin?: ((origin: string) => void) | undefined;
+  /** The page's refused images and uses, by origin: a use whose file was refused asks again once it is allowed. */
+  refused?: RefusedImages | undefined;
+  /** Offers the reader the file of a `file` param of the use (`context.open`); without it, `open` does nothing. */
+  open?: ((param: FileParam) => void) | undefined;
 }
 
 /** The next use's id in this window. */
@@ -110,8 +125,29 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   let showing = false;
   let updating = false;
   let destroyed = false;
+  /** Whether the mount ran: the caller placed the box. */
+  let placed = false;
+  /** Whether the component mounted and drew; it may have returned nothing to update. */
+  let drew = false;
+  /** The fallback shows before the component mounted: its files aren't all there, or one can't be had. */
+  let waiting = false;
+  /** Whether a warning was reported for the fallback showing now, which drawing again recovers from. */
+  let reported = false;
+  /** The values of the use's file params, for the params they stand for (`filesKey`). */
+  let files: { key: string; values: Record<string, unknown> } | undefined;
+  /** The params whose files are being asked for. */
+  let asking: string | undefined;
+  /** The params whose files were refused or can't be had: asked again only when they change, or the origin is allowed. */
+  let unanswered: string | undefined;
   /** Whether the fallback is in the box now: `update` may have called `fail`, which TypeScript can't see. */
   const shows = (): boolean => showing;
+  /** The component's params: a file param's value is its file once answered. */
+  const paramsNow = () => (files ? { ...ownParams(current.params), ...files.values } : ownParams(current.params));
+  /** Whether the use's files are answered for its params as they are now, so the component may draw with them. */
+  const filesReady = (): boolean => {
+    const params = fileParamsOf(current.params);
+    return params.length === 0 || files?.key === filesKey(params);
+  };
   /** The fit the box's params give, with its direction as it is placed now. */
   const fitNow = () => fitOf(current.params, isRtl(element));
   /** Takes the box's type and language as they are now; whether either changed. */
@@ -138,6 +174,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   const fallBack = (error: unknown) => {
     if (destroyed || failed || showing) return;
     showing = true;
+    reported = true;
     showFallback(false);
     options.onError?.({ component: current.name, use, reason: "threw", error });
   };
@@ -164,19 +201,24 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     busy: (work) => {
       if (!destroyed) options.onBusy?.(work);
     },
+    open: (param) => {
+      const file = fileParamsOf(current.params).find((asked) => asked.key === param && asked.destination === "file");
+      if (file && !destroyed) options.open?.(file);
+    },
     ...(options.host === undefined ? {} : { host: options.host }),
   };
   const runUpdate = () => {
-    if (failed || !mounted?.update) return;
-    const recovering = showing;
+    if (failed || !mounted?.update || !filesReady()) return;
+    const recovering = showing && reported;
     if (showing) {
       showing = false;
+      reported = false;
       options.hideFallback?.(inside);
       inside.replaceChildren();
     }
     updating = true;
     try {
-      mounted.update(ownParams(current.params), slots);
+      mounted.update(paramsNow(), slots);
     } catch (error) {
       fallBack(error);
     } finally {
@@ -186,23 +228,100 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     if (recovering && !shows()) options.onRecovered?.({ component: current.name, use });
   };
 
-  applyBox(element, current.params, parent, options.stylesheet);
   const mount = options.mount;
+  const mountNow = () => {
+    if (destroyed || !mount) return;
+    const recovering = waiting && reported;
+    if (waiting) {
+      waiting = false;
+      reported = false;
+      options.hideFallback?.(inside);
+      inside.replaceChildren();
+    }
+    // An update before a later mount: the component mounts with what it gives.
+    context.params = paramsNow();
+    context.slots = slots;
+    // Placed now: its direction, its type and its language are its place's.
+    context.fit = fitNow();
+    context.type = typeStyleOf(element);
+    context.lang = languageOf(element);
+    try {
+      mounted = mount(inside, context) ?? undefined;
+      drew = true;
+    } catch (error) {
+      giveUp("threw", error);
+      return;
+    }
+    if (recovering) options.onRecovered?.({ component: current.name, use });
+  };
+  /** What asks for the use's files again once the origin the reader refused is allowed. */
+  const retry = {
+    retry: () => {
+      files = undefined;
+      unanswered = undefined;
+      if (askFiles() && placed) draw();
+    },
+  };
+  /** The component draws with its files as they are now: it mounts, or updates. */
+  const draw = () => {
+    if (failed) return;
+    if (drew) runUpdate();
+    else mountNow();
+  };
+  /** The fallback, for a file refused (with a way to allow its origin) or one that can't be had (W133). */
+  const filesFallback = (outcome: Exclude<UseFiles, { values: unknown }>) => {
+    if (drew) showing = true;
+    else waiting = true;
+    showFallback(false);
+    if ("refused" in outcome) {
+      options.refused?.add(outcome.refused, retry);
+      if (options.allowOrigin) inside.append(filesRefusedButton(document, outcome.refused, options.allowOrigin));
+      return;
+    }
+    reported = true;
+    options.onError?.({ component: current.name, use, reason: "file", param: outcome.unavailable.param, why: outcome.unavailable.why });
+  };
+  /**
+   * Whether the use's files are answered for its params as they are now; when they aren't, asks for them, and draws
+   * once they come, or shows the fallback. What the component drew stays meanwhile.
+   */
+  const askFiles = (): boolean => {
+    if (filesReady()) return true;
+    const params = fileParamsOf(current.params);
+    const key = filesKey(params);
+    if (asking === key || unanswered === key) return false;
+    asking = key;
+    const answered = useFiles(params, options.files).then((outcome) => {
+      if (destroyed || asking !== key) return;
+      asking = undefined;
+      options.refused?.remove(retry);
+      if (!("values" in outcome)) {
+        files = undefined;
+        unanswered = key;
+        filesFallback(outcome);
+        return;
+      }
+      files = { key, values: outcome.values };
+      if (placed) draw();
+    });
+    // A use waiting for its files hasn't drawn yet: whoever waits for the page waits for them (spec §7.4).
+    options.onBusy?.(answered);
+    return false;
+  };
+
+  applyBox(element, current.params, parent, options.stylesheet);
   if (!mount) giveUp("missing");
   else {
     const run = () => {
       if (destroyed) return;
-      // An update before a later mount: the component mounts with what it gives.
-      context.params = ownParams(current.params);
-      context.slots = slots;
-      // Placed now: its direction, its type and its language are its place's.
-      context.fit = fitNow();
-      context.type = typeStyleOf(element);
-      context.lang = languageOf(element);
-      try {
-        mounted = mount(inside, context) ?? undefined;
-      } catch (error) {
-        giveUp("threw", error);
+      placed = true;
+      if (askFiles()) {
+        mountNow();
+        return;
+      }
+      if (!waiting && !drew) {
+        waiting = true;
+        showFallback(false);
       }
     };
     if (options.later) options.later(run);
@@ -224,7 +343,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       viewer?.update(controlsOf(next.params), labelOf(next));
       const fit = fitNow();
       if (!sameFit(fit, context.fit)) context.fit = fit;
-      runUpdate();
+      if (askFiles() && placed) draw();
       // The box's new params are flushed after the render that updates it: its type is read then, and an update
       // follows when it changed.
       queueMicrotask(() => {
@@ -242,6 +361,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     },
     destroy() {
       destroyed = true;
+      options.refused?.remove(retry);
       try {
         mounted?.destroy?.();
       } catch (error) {

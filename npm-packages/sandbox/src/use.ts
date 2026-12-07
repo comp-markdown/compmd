@@ -2,7 +2,7 @@
 // gives it, and the frame over a sizer of its component's natural size, which it reports. The host's page frames strict and permissive uses this way,
 // and a permissive frame its strict ones (docs/running-components-in-the-sandbox.md, decision 1).
 
-import { BUSY_MS, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type TypeStyle } from "@compmd/render";
+import { BUSY_MS, fileSources, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileParam, type TypeStyle } from "@compmd/render";
 import { fontFilesOf, namesFonts } from "./box-fonts.ts";
 import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
@@ -12,8 +12,9 @@ import { networkPolicy } from "./frame/narrow.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
 import type { Observer } from "./observer.ts";
 import { boundInputs } from "./protocol/inputs.ts";
-import { HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
+import { fileKeyOf, HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
 import { connectChild, type ChildEnd, type ChildEvents } from "./protocol/parent-end.ts";
+import { sentFiles } from "./sent-files.ts";
 import { sizerIn } from "./sizer.ts";
 
 export interface UseFrameOptions {
@@ -39,6 +40,18 @@ export interface UseFrameOptions {
   /** The tokens of a code block in the use's slots, which the frame asks for; asked only for a block of its node. */
   highlight?: FrameHighlight;
   ping?: { every: number; timeout: number };
+  /**
+   * The answers for the file params of the use and its slots' uses, by `fileKeyOf`, which the frame gets with its
+   * part: it never asks for a file (docs/files-in-the-sandbox.md, decision 6). Without it, its files can't be had.
+   */
+  files?: (params: readonly FileParam[]) => Promise<Record<string, FileAnswer>>;
+  /** The frame's component offers the reader a file param's file (`open`): passed on only for a file param of its node. */
+  open?: (param: FileParam) => void;
+  /**
+   * The button beside a use refused its file asks for the reader to be asked about `origin`: passed on only for an
+   * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
+   */
+  allowOrigin?: (origin: string) => void;
   on: { [T in keyof ChildEvents]?: (event: ChildEvents[T]) => void };
   /** The observer of the window the frame is made in, which records the frame and the messages on its port. */
   observer?: Observer;
@@ -58,6 +71,11 @@ export interface UseFrame {
   restyle(): void;
   /** Resolves once the frame has settled after everything sent it, its size applied; or it is gone. */
   settled(): Promise<void>;
+  /**
+   * The reader allowed `origin`: when the last part's files were refused for it, the part goes again with its files
+   * answered anew, and the frame asks them again (`images-allowed`).
+   */
+  allowed(origin: string): void;
   destroy(): void;
 }
 
@@ -95,6 +113,32 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   /** The code blocks of the node sent, which alone the frame gets tokens for. */
   const blocks = sentBlocks();
   blocks.rendered([node]);
+  /** The file params of the node sent, which alone the frame may offer the reader. */
+  const files = sentFiles();
+  files.rendered([node]);
+  /** The parts sent, counted, so only the latest is sent once its files are answered. */
+  let parts = 0;
+  /** Resolves once the latest part is sent: its files take a while to answer. */
+  let partSent: Promise<void> = Promise.resolve();
+  /** The origins the latest part's files were refused for, which alone the frame may ask about. */
+  let refused = new Set<string>();
+  /** Sends `end` the use's node and inputs, with the answers for its files. */
+  const sendPart = (end: ChildEnd) => {
+    const sent = ++parts;
+    const asked = fileSources([node]);
+    const send = (answers?: Record<string, FileAnswer>) => {
+      if (sent !== parts) return;
+      refused = new Set(Object.values(answers ?? {}).flatMap((answer) => (typeof answer === "object" && "refused" in answer ? [answer.refused] : [])));
+      end.part({ node: framedNode(node, target), inputs: { ...inputs }, ...inExample, ...(answers ? { files: answers } : {}) });
+    };
+    if (!options.files || asked.length === 0) {
+      send();
+      return;
+    }
+    partSent = options.files(asked).then(send, () => {
+      send();
+    });
+  };
   let code = options.code;
   let styles = options.styles ?? [];
   let tokens: Readonly<Record<string, string>> | undefined;
@@ -153,6 +197,20 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       ...(options.host ? { host: options.host() } : {}),
       ...(options.highlight ? { highlight: forSent(blocks, options.highlight) } : {}),
       ...(options.ping ? { ping: options.ping } : {}),
+      ...(options.open
+        ? {
+            open: (param: FileParam) => {
+              if (files.has(fileKeyOf(param))) options.open?.(param);
+            },
+          }
+        : {}),
+      ...(options.allowOrigin
+        ? {
+            allowOrigin: (origin: string) => {
+              if (refused.has(origin)) options.allowOrigin?.(origin);
+            },
+          }
+        : {}),
     });
     if (observer && id !== undefined) {
       observer.connected(id, end);
@@ -196,7 +254,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     end.lang(sentLang);
     end.code([...code]);
     if (tokens) end.send({ type: "theme", tokens: { ...tokens } });
-    end.part({ node: framedNode(node, target), inputs: { ...inputs }, ...inExample });
+    sendPart(end);
     end.box(sizer.getBoundingClientRect().width);
     child = end;
     connected();
@@ -231,9 +289,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       inputs = nextInputs;
       bound = boundInputs([next]);
       blocks.rendered([next]);
+      files.rendered([next]);
       // After the render that updates this, once the page has flushed the box's new params.
       queueMicrotask(restyle);
-      child?.part({ node: framedNode(node, target), inputs: { ...inputs }, ...inExample });
+      if (child) sendPart(child);
     },
     code: (next) => {
       code = next;
@@ -258,7 +317,17 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([first, new Promise((resolve) => (timer = setTimeout(resolve, BUSY_MS)))]);
       clearTimeout(timer);
+      await partSent;
       await child?.settled();
+    },
+    allowed: (origin) => {
+      const end = child;
+      if (!end || !refused.has(origin)) return;
+      sendPart(end);
+      // After the part, whose files the frame's uses then ask again.
+      void partSent.then(() => {
+        end.imagesAllowed(origin);
+      });
     },
     destroy: () => {
       loads.stop();

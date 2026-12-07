@@ -36,7 +36,21 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
       { name: "card", level: "strict", example: 2, binding: "plain", code: "export default () => undefined" },
     ],
   },
-  { type: "part", part: { node: { type: "componentLeaf", name: "map", params: [] }, inputs: {} } },
+  {
+    type: "part",
+    part: {
+      node: { type: "componentLeaf", name: "map", params: [] },
+      inputs: {},
+      example: 2,
+      files: {
+        '["file",true,false,"./tabs.gp5",null]': new File(["tab"], "tabs.gp5"),
+        '["file",false,false,"./minutes.pdf",null]': { name: "minutes.pdf", type: "application/pdf", size: 2048, modified: null },
+        '["url",true,false,"https://tiles.example.com/",null]': "https://tiles.example.com/",
+        '["file",true,false,"https://tabs.example.org/a.gp5",null]': { refused: "https://tabs.example.org" },
+        '["file",true,false,"./gone.gp5",null]': { unavailable: "missing" },
+      },
+    },
+  },
   { type: "styles", urls: ["/docs.css"] },
   { type: "scheme", scheme: "dark" },
   {
@@ -51,6 +65,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "observe", on: true },
   { type: "fetched", url: "./logo.png", image: new Blob([], { type: "image/png" }) },
   { type: "images-allowed", origin: "https://photos.example.com" },
+  { type: "file-given", id: 4, answer: { unavailable: "too-large" } },
   { type: "highlighted", id: 3, lines: [[{ text: "let ", color: { light: "#d73a49", dark: "#f97583" } }, { text: "a", italic: true }]] },
   { type: "box", width: 464 },
   { type: "ready", sandbox: 3 },
@@ -84,6 +99,8 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "image", url: "./logo.png" },
   { type: "allow-origin", origin: "https://photos.example.com" },
   { type: "highlight", id: 3, code: "let a", language: "ts" },
+  { type: "file", id: 4, param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: true, accept: ["application/pdf"] } },
+  { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false } },
   { type: "settled", seen: 3 },
 ];
 
@@ -114,6 +131,8 @@ describe("protocol.schema.json", () => {
     ["a block asked for has its language", { type: "highlight", id: 1, code: "let a" }],
     ["a font's face is one the page declared", { type: "type-style", style: { family: "a", size: 1, weight: "400", style: "normal", color: "red", lineHeight: "normal", letterSpacing: "normal" }, fonts: [{ name: "Georgia; }", weight: "normal", style: "normal", file: new Blob([]) }] }],
     ["a language is a BCP 47 tag's characters", { type: "lang", lang: 'fr"><script>' }],
+    ["a file param's destination is a file or a url", { type: "file", id: 1, param: { key: "src", url: "./a.png", destination: "image", pack: false, read: true } }],
+    ["a file can't be had for a known reason", { type: "file-given", id: 1, answer: { unavailable: "secret" } }],
     ["an observed event is of a known type", { type: "observed", events: [{ type: "other", frame: "", at: 1 }] }],
   ])("refuses what isn't a message: %s", (_rule, message) => {
     expect(validate(message), JSON.stringify(message)).toBe(false);

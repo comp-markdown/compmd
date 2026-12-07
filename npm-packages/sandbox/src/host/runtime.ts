@@ -4,8 +4,11 @@
 // components and to permissive frames of packs given it, sends them the host's events, and stops a frame that stops answering.
 
 import type { HostComponent, Trust } from "@compmd/processor";
-import { createRegion, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type Mount } from "@compmd/render";
+import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileParam, type Mount } from "@compmd/render";
+import type { DocumentFolder } from "../document-folder.ts";
+import { offerFile, type OpenFile } from "../file-offer.ts";
 import { followLoads, sandboxedFrame } from "../frame-loads.ts";
+import { HostFiles } from "../host-files.ts";
 import type { Gone } from "../protocol/observed.ts";
 import { frameUrl } from "../frame-url.ts";
 import { packFileOf } from "../found.ts";
@@ -17,12 +20,13 @@ import { ImageGate, type ImageGateOptions } from "../image-gate.ts";
 import { messageOf } from "../message-of.ts";
 import { MountSet } from "../mount-set.ts";
 import { codeFor, Mounts } from "../mounts.ts";
+import { OriginRequests } from "../origin-requests.ts";
 import { RefusedStyles, type RefusedStyle } from "../refused-styles.ts";
 import type { Observer } from "../observer.ts";
 import { cacheStorage, compiledWith, type CompiledCache } from "../compiled-cache.ts";
 import { connectCompiler, type Compiler } from "../protocol/compiler.ts";
 import { failureText } from "../protocol/parent-end.ts";
-import { bindingOf, entryOf, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Libraries, type LibraryCode, type Scheme } from "../protocol/messages.ts";
+import { bindingOf, entryOf, fileKeyOf, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Libraries, type LibraryCode, type Scheme } from "../protocol/messages.ts";
 import { frameUse } from "../use.ts";
 
 type Place = NonNullable<HostComponent["module"]>;
@@ -98,6 +102,20 @@ export interface HostRuntimeOptions {
   compiled?: CompiledCache | null;
   /** How long a frame may not answer before it is stopped, in ms (default 5000). */
   timeout?: number;
+  /**
+   * The largest file a component reads through a `file` param, in bytes (spec §7.4): 25 MB by default. A larger one
+   * shows the use's fallback, with W133. A file only offered (`read: false`) has no cap.
+   */
+  fileCap?: number;
+  /**
+   * Offers the reader a use's file (`open`, spec §7.4), by the address its param names and its name, after a reader's
+   * click the sandbox checked: for a host that saves files its own way, or wants a remote one saved rather than opened
+   * as a link. Without it, a file the host gives or the page's origin serves is downloaded, and a remote one comes as
+   * `link`.
+   */
+  openFile?: OpenFile;
+  /** The document's relative destinations and the files the host gives of them, for its `file` params too. */
+  folder?: DocumentFolder;
   /** The observer of the host's page, which records the document's frames, their messages and its components. */
   observer?: Observer;
 }
@@ -188,6 +206,8 @@ export class HostRuntime {
   readonly highlight: CodeHighlighter;
   /** What answers a frame's code blocks: `highlight`, one block a task across the window's frames. */
   readonly framesHighlight: FrameHighlight;
+  /** The uses' files, got in the host's page for it and every frame (spec §7.4). */
+  readonly files: HostFiles;
 
   /** @throws Error when `options.ownSchemes` names something that isn't a scheme, or one a host can't name. */
   constructor(options: HostRuntimeOptions, events: HostEvents) {
@@ -197,6 +217,8 @@ export class HostRuntime {
     this.gate = new ImageGate(options.origins);
     this.highlight = options.highlight ?? framesHighlight(options.base);
     this.framesHighlight = oneBlockATask(this.highlight);
+    const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
+    this.files = new HostFiles(fetch, document.baseURI, { schemes: this.schemes, file: options.ownImages }, this.gate, packs, options.folder, options.fileCap);
     this.#styles = options.stylesheets ?? [];
     this.#compiled = options.compiled === undefined ? cacheStorage() : options.compiled;
     const source = options.host;
@@ -261,6 +283,21 @@ export class HostRuntime {
   }
 
   /**
+   * Offers the reader `param`'s file (`open`, spec §7.4), when the host's page has a reader's click now. The caller has
+   * checked that `param` is a file param of what it sent the component's window.
+   */
+  offer(param: FileParam): void {
+    void offerFile(window, this.files, param, this.#options.openFile, (url) => {
+      this.#events.link(url);
+    });
+  }
+
+  /** The answers for `params`, by `fileKeyOf`, as a use frame gets them with its part. */
+  async #answers(params: readonly FileParam[]): Promise<Record<string, FileAnswer>> {
+    return Object.fromEntries(await Promise.all(params.map(async (param) => [fileKeyOf(param), await this.files.answer(param)] as const)));
+  }
+
+  /**
    * Mounts one use in `target`, inline or in a frame of its level, as an editor's widget does; the handle updates and
    * removes it.
    */
@@ -271,7 +308,7 @@ export class HostRuntime {
         this.#events.set(input, value);
       },
       onError: (error) => {
-        if ("component" in error) this.#fallback(error.component, error.reason, messageOf(error.error ?? ""), error.use);
+        if ("component" in error) this.#fallback(error.component, error.reason, fallbackMessage(error), error.use);
       },
       onRecovered: ({ component, use }) => {
         this.#events.recovered?.(component, use);
@@ -279,6 +316,10 @@ export class HostRuntime {
       ownSchemes: this.schemes,
       ...(this.#options.packs === undefined ? {} : { packFile: packFileOf(this.#options.packs) }),
       printsFallback: (name) => this.printsFallback(name),
+      files: (param) => this.files.answer(param),
+      openFile: (param) => {
+        this.offer(param);
+      },
       ...(this.#local ? { host: this.#local.client } : {}),
     });
     region.render([node], { inputs: { ...inputs } });
@@ -477,6 +518,8 @@ export class HostRuntime {
     };
     let failed: (message: string, reason: "threw" | "failed") => void = () => undefined;
     const url = frameUrl(this.#options.base, `${level}.html`);
+    /** The frame's requests to ask the reader about an origin its use's files were refused for. */
+    const requests = new OriginRequests(this.gate);
     const frame = frameUse(target, {
       url,
       level,
@@ -503,6 +546,11 @@ export class HostRuntime {
       schemes: this.schemes,
       ...(this.#options.packs === undefined ? {} : { packs: this.#options.packs }),
       highlight: this.framesHighlight,
+      files: (params) => this.#answers(params),
+      open: (param) => {
+        this.offer(param);
+      },
+      allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
       ...(this.#options.observer ? { observer: this.#options.observer } : {}),
       on: {
@@ -531,11 +579,15 @@ export class HostRuntime {
         },
       },
     });
+    const unfollowAllowed = this.gate.onAllowed((origin) => {
+      frame.allowed(origin);
+    });
     return {
       update: (next: ExpandedUse, nextInputs: Readonly<Record<string, ExpandedInput>>) => {
         frame.update(next, nextInputs);
       },
       destroy: () => {
+        unfollowAllowed();
         unserve();
         frame.destroy();
       },

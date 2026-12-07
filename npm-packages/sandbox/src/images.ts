@@ -8,12 +8,10 @@ import { imageSources, urlScheme, type ExpandedRoot, type FontSource, type Image
 import { DocumentFolder } from "./document-folder.ts";
 import { packFileOf } from "./found.ts";
 import { ImageGate } from "./image-gate.ts";
+import { OriginRequests } from "./origin-requests.ts";
 import { remoteOrigin } from "./remote-origin.ts";
 import { SentFonts } from "./sent-fonts.ts";
 import { SentNodes } from "./sent-nodes.ts";
-
-/** How long a frame may not ask about an origin again after the reader refused it, in ms (docs/remote-images.md, decision 6). */
-export const ASK_AGAIN_MS = 60_000;
 
 /** The host's own URL schemes, checked, and the file of an image of one of them (`ownImages`), when it gives them. */
 export interface OwnImages {
@@ -22,7 +20,7 @@ export interface OwnImages {
 }
 
 /** Whether `src` uses one of the host's own `schemes`. */
-const isOwn = (src: string, schemes: readonly string[]): boolean => {
+export const isOwn = (src: string, schemes: readonly string[]): boolean => {
   const scheme = urlScheme(src);
   return scheme !== undefined && schemes.includes(scheme);
 };
@@ -37,8 +35,8 @@ export interface PackFiles {
   files?: ((place: string) => Blob | undefined) | undefined;
 }
 
-/** The registry pack's file a pack's image's or font's `src` (its URL under `packs.at`) names, if the host holds it. */
-const heldFile = (src: string, packs: PackFiles | undefined): Blob | undefined =>
+/** The registry pack's file a pack's image's, font's or file param's `src` (its URL under `packs.at`) names, if the host holds it. */
+export const heldFile = (src: string, packs: PackFiles | undefined): Blob | undefined =>
   packs?.files && src.startsWith(packs.at) ? packs.files(src.slice(packs.at.length)) : undefined;
 
 /**
@@ -60,8 +58,10 @@ export class PageImages {
   readonly #sources: SentNodes<string>;
   /** The files of the fonts of the document's own, which the frame asks for as it asks for images (spec §9.4). */
   readonly #fonts: SentFonts;
-  /** When the reader last refused an origin the frame asked about, by origin. */
-  readonly #refusedAt = new Map<string, number>();
+  /** The frame's requests to ask the reader about an origin again. */
+  readonly #requests: OriginRequests;
+  /** Whether the frame was sent something else of an origin, which it may ask about too: a use's file. */
+  #alsoSent: (origin: string) => boolean = () => false;
 
   /**
    * Fetches with `fetch`, a relative `src` against `base`, as an image in the host's page would load, once `gate` lets
@@ -75,6 +75,7 @@ export class PageImages {
     this.#base = base;
     this.#own = own;
     this.#gate = gate;
+    this.#requests = new OriginRequests(gate);
     this.#packs = packs;
     this.#folder = folder;
     // A pack's image by the URL the frame asks for, which the frame makes from `packs.at` too (spec §12.3).
@@ -127,10 +128,16 @@ export class PageImages {
    * stands until they give a new one (`ImageGate.askAgain`).
    */
   async allowOrigin(origin: string, now: () => number = Date.now): Promise<void> {
-    if (!this.#sources.some((src) => remoteOrigin(this.#folder.address(src, "image"), this.#base) === origin)) return;
-    const refused = this.#refusedAt.get(origin);
-    if (refused !== undefined && now() - refused < ASK_AGAIN_MS) return;
-    if (!(await this.#gate.askAgain(origin))) this.#refusedAt.set(origin, now());
+    if (!this.#alsoSent(origin) && !this.#sources.some((src) => remoteOrigin(this.#folder.address(src, "image"), this.#base) === origin)) return;
+    await this.#requests.ask(origin, now);
+  }
+
+  /**
+   * The frame may ask about the origins `sent` takes too, as it asks about its images': those of its uses' files
+   * (docs/files-in-the-sandbox.md, decision 3), with the same limits.
+   */
+  alsoAskAbout(sent: (origin: string) => boolean): void {
+    this.#alsoSent = sent;
   }
 
   /**

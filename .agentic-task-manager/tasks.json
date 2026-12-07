@@ -25944,7 +25944,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-09**, the second of the four.\n\nQR codes for paper: `qr-code` for a link, sharp in print with its fallback the link, and its kinds that write the text a phone acts on from plain params: `qr-wifi`, `qr-contact`, `qr-phone`, `qr-sms`, `qr-email`, `qr-event`, `qr-place`; values from the document's data; `caption` and `level`. Examples a poster, a newsletter or an event flyer would hold.\n\nWaits for qr-code 0.2.0 (`qr-email`, CMD-589) on npm. Drafted and reviewed with the user; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a247e2-766f-729a-8381-852114fba138"
       ],
@@ -25952,7 +25952,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T19:53:07Z",
+      "updated_at": "2026-12-07T20:02:09Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25975,11 +25975,23 @@
           "kind": "review",
           "text": "CR-392: Blog: QR codes with CompMD",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T20:01:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-392 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T20:02:09Z",
+          "kind": "outcome",
+          "text": "The QR codes post, approved in CR-392 after four rounds on tone: plain intro, short section intros, the conclusion as asked.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-07T18:07:46Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "10e9627d08799f091fc53eebf3e78566c26aa1ee",
+      "commit": "f1441f6ad62b598d580b4c3b203d7e79e092c80a",
       "code_reviews": [
         {
           "id": "01a251bb-e13e-76b0-a5a5-81d1df34094c",
@@ -25987,7 +25999,15 @@
         }
       ],
       "review_requested_at": "2026-12-07T18:19:57Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-07T18:19:57Z",
+          "to": "2026-12-07T20:01:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T20:02:09Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-2203909f97ce",
@@ -27141,10 +27161,17 @@
         "crates/lsp/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T17:56:53Z",
+      "updated_at": "2026-12-07T20:45:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 635
+      "number": 635,
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T20:45:15Z"
+        }
+      ],
+      "sprint": "Packs 4: music"
     }
   ]
 }

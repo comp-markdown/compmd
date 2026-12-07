@@ -1,7 +1,7 @@
 // Where a view's page renders (docs/running-components-in-the-sandbox.md, Q1, Q7): in the host's page, with the
 // runtime's components, or in one strict frame, which renders it through `@compmd/render`'s frame protocol.
 
-import { applySplices, createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
+import { applySplices, createPage, fallbackMessage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
 import { connectFrame, type FrameConnection } from "@compmd/render/frame";
 import type { DocumentFolder } from "./document-folder.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
@@ -14,8 +14,9 @@ import { hostFonts, hostImages, PageImages } from "./images.ts";
 import { codeFor } from "./mounts.ts";
 import { PageInputs } from "./page-inputs.ts";
 import type { Observer } from "./observer.ts";
-import { diagnosticOf, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
+import { diagnosticOf, fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
 import { connectChild, failureText, type ChildEnd, type ChildFailure } from "./protocol/parent-end.ts";
+import { sentFiles } from "./sent-files.ts";
 import type { FoundOptions, ViewEvents, ViewSpliceOptions } from "./sandbox.ts";
 
 /** The `error` event for `component`, with its diagnostic, and its use when it has one. */
@@ -78,6 +79,11 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     // The document's own fonts as the page loads them, a registry pack's the host holds from its file (spec §9.4).
     fonts: hostFonts(packs, folder),
     allowOrigin: (origin) => void runtime.gate.allow(origin),
+    // The uses' files as images come, under the same gate; a trusted component's `open` after a reader's click (spec §7.4).
+    files: (param) => runtime.files.answer(param),
+    openFile: (param) => {
+      runtime.offer(param);
+    },
     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
     ...(runtime.host ? { host: runtime.host } : {}),
     onSet: (input, value) => {
@@ -88,7 +94,7 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     },
     onError: (error) => {
       if (!("component" in error)) return;
-      const message = error.error instanceof Error ? error.error.message : "";
+      const message = fallbackMessage(error);
       observer.fallback(error.component, error.reason, message);
       emit("error", errorEvent(error.component, error.reason, message, error.use));
     },
@@ -182,6 +188,9 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs, folder);
   /** The code blocks of the trees and splices sent, which alone the frame gets tokens for. */
   const blocks = sentBlocks();
+  /** The file params of the trees and splices sent, which alone the frame gets files for, or offers. */
+  const files = sentFiles();
+  images.alsoAskAbout((origin) => files.some((key) => runtime.files.originOf(fileParamOfKey(key)) === origin));
   const { port1, port2 } = new MessageChannel();
   const id = observer.frame("strict", { kind: "page" });
   const port = observer.port(id, port1);
@@ -194,6 +203,10 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
     image: (url) => images.file(url),
     allowOrigin: (origin) => void images.allowOrigin(origin),
     highlight: forSent(blocks, runtime.framesHighlight),
+    file: (param) => (files.has(fileKeyOf(param)) ? runtime.files.answer(param) : Promise.resolve({ unavailable: "missing" })),
+    open: (param) => {
+      if (files.has(fileKeyOf(param))) runtime.offer(param);
+    },
   });
   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
     child.imagesAllowed(origin);
@@ -260,12 +273,14 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
       inputs.rendered(tree);
       images.rendered(tree);
       blocks.rendered(tree.children);
+      files.rendered(tree.children);
       frame.render(tree, change);
     },
     splice: (splices, change, spliceOptions = {}) => {
       inputs.spliced(splices, spliceOptions.inputs);
       images.spliced(splices);
       blocks.spliced(splices);
+      files.spliced(splices);
       frame.splice(splices, change, spliceOptions.replace ? { replace: true } : {});
     },
     code: () => {

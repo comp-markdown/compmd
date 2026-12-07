@@ -65,7 +65,7 @@ export function safeUrl(url: string, schemes: readonly string[] = []): string | 
  * @throws Error when one isn't a scheme, or is one a host can never name: `javascript`, `vbscript`, `data`, `blob`
  * or `file`.
  * @example
- * ownSchemes(["App", "fig"]); // ["app", "fig"]
+ * ownSchemes(["App", "app"]); // ["app", "app"]
  */
 export function ownSchemes(schemes: readonly string[]): readonly string[] {
   return schemes.map((given) => {
