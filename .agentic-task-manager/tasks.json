@@ -25683,7 +25683,7 @@
       "description": "The maintainer's go, 2026-12-07: a box with the `zoom` control starts fitted unless it says otherwise.\n\n## Spec\n- [§9.2](spec/compmd-spec-v1.md#:~:text=is%20where%20the%20view%20of%20a%20box%20with%20the) `zoom`: `fit` is the default (all of what the box holds scaled down to its width, never enlarged); `natural` only when a box says `zoom=natural`.\n- §7.7's rendered blocks follow it.\n- A changelog entry under `### Unreleased`, and conformance cases for the default and for `zoom=natural`.\n\n## Code\nThe processor, if it writes the default in, and `@compmd/render`'s box controls; the sandbox's framed drawings follow.\n\n## The bug found on the diagramming post\nAt `zoom=natural` a framed drawing's inside (`.compmd-inside`) gets the window's width as its `inline-size` (1250 px) instead of the drawing's natural width (`--compmd-natural-width`, 1000 px for the post's flowchart). Mermaid centres its SVG in it, so in a 652 px column the diagram starts far to the right. Fix it, since `natural` stays.\n\n## Tests\nUnit tests, conformance, and browser tests in Chrome and WebKit: a Mermaid block in a narrow column, fitted by default and at its natural width with `zoom=natural`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -25693,7 +25693,7 @@
         "npm-packages/sandbox/src/"
       ],
       "created_at": "2026-12-07T07:49:17Z",
-      "updated_at": "2026-12-07T07:49:31Z",
+      "updated_at": "2026-12-07T07:58:24Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25705,7 +25705,24 @@
       "sprint": "Packs 4: music",
       "number": 619,
       "started_at": "2026-12-07T07:49:31Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2e06386ebd749cea394b4225aeaff9b265352295",
+      "code_reviews": [
+        {
+          "id": "01a24f82-d63d-7397-951e-ac935d151e80",
+          "ref": "CR-374"
+        }
+      ],
+      "review_requested_at": "2026-12-07T07:58:24Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T07:58:24Z",
+          "kind": "review",
+          "text": "CR-374: A box's zoom starts fitted; a framed drawing keeps its own width",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }

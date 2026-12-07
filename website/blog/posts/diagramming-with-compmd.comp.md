@@ -134,9 +134,10 @@ quadrantChart
 
 ## Screen sketches, with wireframe
 
-Before a page or an app is built, people sketch it: a few boxes, a button, a note on what happens when. `wireframe`
-draws those sketches from an indented outline, one part per line. It is CompMD's own language, made for sketches that
-should look like sketches, not like a finished design. Here is the booking screen the club would like on a phone:
+A wireframe, a rough visual sketch of a screen, a window or a page, is a great tool for showing what will be built
+before getting into building it. CompMD provides wireframes as a pack, its language adopted from
+[Wireloom](https://github.com/StardockCorp/Wireloom): `wireframe` draws a sketch from an indented outline, one part per
+line. Here is the booking screen the club would like on a phone:
 
 ````compmd {render=both}
 ---
