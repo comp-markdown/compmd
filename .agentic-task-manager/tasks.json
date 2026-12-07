@@ -27080,7 +27080,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T19:14:30Z",
+      "updated_at": "2026-12-07T19:21:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -27091,8 +27091,36 @@
       ],
       "sprint": "Packs 4: music",
       "number": 634,
-      "started_at": "2026-12-07T19:14:30Z",
-      "started_by": "claude:b9a31f8c"
+      "started_at": "2026-12-07T19:21:42Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "faaed66395174664e9a991d9aeba415bb5cbcb6c",
+      "code_reviews": [
+        {
+          "id": "01a251f0-f90d-75af-a330-07f96ace8663",
+          "ref": "CR-394"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T19:17:56Z",
+          "kind": "review",
+          "text": "CR-394: Design: a use files in the renderer and the sandbox",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T19:21:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-394 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T19:17:56Z",
+          "to": "2026-12-07T19:21:33Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a251a6-c3e1-7510-a646-ff7e20a01804",

@@ -1,19 +1,17 @@
 ---
 title: "QR codes with CompMD: links, Wi-Fi, contacts and events on paper"
 date: 2026-12-09
-summary: A link on a printed page does nothing until someone types it. A QR code, written as one line of a document, gives the reader the link, the Wi-Fi password, the contact or the event with a phone's camera.
+summary: A link on paper has to be typed by hand. A QR code, written as one line of a document, gives a phone's camera the link, the Wi-Fi details, the contact or the event.
 tags: [packs, print]
 socialImage: { url: "qr-codes-with-compmd/social.png", alt: "QR codes with CompMD: three event codes from a club's flyer, each with its title and time printed under it." }
 ---
 
-Plenty of what we write still ends up on paper: a newsletter pinned to the club's notice board, a poster for the
-festival, a flyer on a café table, the slides of a talk. A link on paper does nothing on its own. The reader has to
-type it, and most won't.
+Some of what we write ends up on paper: a newsletter pinned to the club's notice board, a poster for the festival, a
+flyer on a café table. A link on paper has to be typed by hand.
 
-A QR code fixes that: point a phone's camera at it, and the link opens. It can do more than links, too: join a Wi-Fi
-network, save a contact, add an event to a calendar. CompMD has a pack for them, `qr-code`. You write one line, the page
-draws the code as SVG, sharp at any size on paper, and a plain Markdown viewer shows the link instead. Let's see what it
-can do, with some examples.
+A QR code saves the typing: a phone's camera reads it and opens the link. A code can also hold a Wi-Fi network's
+details, a contact or an event. CompMD's `qr-code` pack draws them: you write one line, the page draws the code as
+SVG, and a plain Markdown viewer shows the link instead.
 
 ## A link on paper, with qr-code
 
@@ -69,7 +67,7 @@ md:
 ## Codes a phone acts on
 
 A phone does more with some codes than open a link: it joins the network, offers to save the contact, starts the
-message. Each of those needs its text in an exact form, with its own escaping, which nobody wants to write by hand.
+message. Each of those needs its text in an exact form, with its own escaping, which is easy to get wrong by hand.
 The pack has a component for each, which writes that text from plain params.
 
 The café's Wi-Fi, on a card on each table. `qr-wifi` joins the network, and the fallback and the fine print give its
