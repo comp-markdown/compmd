@@ -18,7 +18,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["WebKit", webkit, {}],
 ];
 
-const LABELS = ["Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C", "Amazing Grace in G, with its chords", "A G major scale, up one octave and down"];
+const LABELS = ["Üsküdar'a Gider İken, a Turkish folk song from Istanbul, in E minor, with its chords", "The opening of Mozart's Rondo alla Turca, in A minor", "A G major scale, up one octave and down"];
 
 /** `inkOf` in `src/music-abc.ts`: the notes' colour in each scheme. */
 const INK = { light: "#1f2328", dark: "#e6edf3" };
@@ -92,8 +92,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("draws every tune, as a block and as a leaf, with nothing refused", async () => {
     const { page, problems } = await lightPage();
     const textOf = async (label: string) => (await frameWith(page, score(label))).locator(score(label)).textContent();
-    expect(await textOf(LABELS[0] ?? "")).toContain("Ah! vous dirai-je, maman");
-    expect(await textOf(LABELS[1] ?? "")).toContain("Amazing Grace");
+    expect(await textOf(LABELS[0] ?? "")).toContain("Üsküdar'a Gider İken");
+    expect(await textOf(LABELS[1] ?? "")).toContain("Rondo alla Turca");
     expect(await textOf(LABELS[2] ?? "")).toContain("G major, up and down");
     expect(problems).toEqual([]);
   }, 60_000);

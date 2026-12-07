@@ -7493,7 +7493,7 @@
       "description": "Item 17 of [the first list](docs/first-components.md#:~:text=A%20guitar%20or%20ukulele%20chord%20diagram): a leaf from a chord's name (`Am7`) or a fingering, wrapping `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT), transposed with `chord-symbol` (MIT), strict.\n\n## Do\nThe pack, guitar and ukulele, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7502,7 +7502,7 @@
         "compmd-packs/chord/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T06:22:29Z",
+      "updated_at": "2026-12-07T06:35:06Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 328,
@@ -7514,7 +7514,24 @@
       ],
       "sprint": "Packs 4: music",
       "started_at": "2026-12-07T06:22:29Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d7e316bb12587d088ddf0c3665ef14682e94e4ef",
+      "code_reviews": [
+        {
+          "id": "01a24f36-93c2-712e-abef-6492d68029f3",
+          "ref": "CR-370"
+        }
+      ],
+      "review_requested_at": "2026-12-07T06:35:06Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T06:35:06Z",
+          "kind": "review",
+          "text": "CR-370: chord: guitar and ukulele chord diagrams",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d8f585a478",
@@ -25456,13 +25473,13 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-08** (a scheduled post: `cblo build` leaves it out until a build on its day), the first of four a day apart.\n\nDiagrams in CompMD: ` ```mermaid ` (flowcharts, sequences), ` ```wireframe ` (screen sketches) and ` ```graphviz `'s `dot`, each a code block a plain renderer shows as its source, drawn in the host's strict sandbox, following the page's colours and printing sharp. Its examples are in the post, drawn live (`render=both` where the source helps), written as people write: notes, a how-to, a newsletter.\n\nDrafted and reviewed with the user before it goes out; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T06:30:56Z",
+      "updated_at": "2026-12-07T06:35:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25472,7 +25489,9 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 616
+      "number": 616,
+      "started_at": "2026-12-07T06:35:17Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-220206eff4f8",
