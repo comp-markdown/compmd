@@ -16,6 +16,7 @@ packages:
   - compmd-packs/badge
   - compmd-packs/calendar
   - compmd-packs/card
+  - compmd-packs/chord
   - compmd-packs/chart
   - compmd-packs/columns
   - compmd-packs/data-table

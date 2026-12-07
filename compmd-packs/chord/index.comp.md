@@ -1,0 +1,56 @@
+---
+md:
+  import:
+    - from: ./dist/chord.js
+      names: [chord]
+  export:
+    pack: "@comp-markdown/chord"
+    version: "0.1.0"
+    names: [chord]
+---
+
+# @comp-markdown/chord
+
+`chord` draws a guitar or ukulele chord diagram from a chord's name, as people write it (`Am7`, `A-7`, `F#dim`, `C/E`), with chords-db's voicings, or from a fingering you give in frets. `transpose` moves a named chord, for a song in another key or a capo.
+
+```md
+:: chord[A minor seventh: x02010] {name=Am7}
+
+:: chord[D on a ukulele, a tone up: E] {name=D instrument=ukulele transpose=2}
+
+:: chord[An open G with the third on top: 320033] {name=G frets=320033}
+```
+
+The text in `[…]` is what a reader without the component sees, and the diagram's text alternative: write the chord and its frets. The diagram is drawn in the page's text colour, 8rem wide unless a use says otherwise; it prints as drawn.
+
+```compmd component=chord signature {width=8rem max-width=100%}
+keywords: [chord, guitar, ukulele, fingering, chord diagram, music]
+doc: |
+  A guitar or ukulele chord diagram from a chord's name (`Am7`), with chords-db's voicings, or from a fingering in
+  frets. The text in `[…]` is its text alternative, and what a reader without the component sees: write the chord
+  and its frets.
+params:
+  name:
+    type: string?
+    doc: The chord's name, as people write it (`Am7`, `A-7`, `F#dim`, `C/E`); the diagram's title.
+  frets:
+    type: string?
+    doc: |
+      A fingering, drawn in place of chords-db's: a fret for each string from the lowest, `x` for one not played,
+      `0` for an open one (`x32010`); separated by spaces once a fret has two digits (`x 10 12 12 11 10`).
+  instrument:
+    type: guitar | ukulele
+    default: guitar
+    doc: A guitar in standard tuning, or a ukulele tuned G C E A.
+  transpose:
+    type: number
+    default: 0
+    doc: Semitones to move the named chord, up when positive; its title names the chord it moves to.
+  voicing:
+    type: number
+    default: 1
+    doc: Which of chords-db's voicings of the named chord, from 1, the most usual, up the neck.
+examples:
+  - |
+    :: chord[A minor seventh: x02010] {name=Am7}
+```
