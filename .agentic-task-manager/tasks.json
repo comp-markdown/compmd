@@ -22831,13 +22831,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 1.\n\n- [ ] the README's top: one sentence, the picture, how to try it\n- [ ] the picture: a document beside its page\n- [ ] the social preview image, in the social cards' design\n- [ ] the description and topics, set by the maintainer on GitHub",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "README.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T06:00:05Z",
+      "updated_at": "2026-12-07T06:01:10Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 572,
@@ -22864,7 +22864,13 @@
         }
       ],
       "started_at": "2026-12-07T06:00:05Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "3a239063a440ec894b3d13415e7d253d158ef8e2",
+      "waiting_on": "user",
+      "questions": [
+        "Committed 3a23906, not pushed: the README top, its picture, branding/social-preview.png. Yours on GitHub: upload branding/social-preview.png (Settings → Social preview); add topics tree-sitter, language-server, static-site-generator, documentation; optionally the description “Markdown with components: readable as text, rendered as a page.” Then go to push; I open the review."
+      ],
+      "blocked_at": "2026-12-07T06:01:10Z"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917baf7970a0",
@@ -22898,11 +22904,11 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 14. RustWeek 2027 (Utrecht, 24–29 May) takes proposals until **10 January 2027**.\n\n- [ ] the call's rules read\n- [ ] the abstract and outline drafted, then rewritten by the maintainer\n- [ ] submitted by the maintainer",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T05:25:35Z",
+      "updated_at": "2026-12-07T06:01:24Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -22913,7 +22919,9 @@
           "from": "2026-12-07T05:25:35Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "started_at": "2026-12-07T06:01:24Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
