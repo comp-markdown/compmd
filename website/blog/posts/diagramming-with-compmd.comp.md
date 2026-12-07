@@ -5,15 +5,17 @@ summary: Flowcharts, sequence diagrams, screen sketches and graphs, written as t
 tags: [packs, diagrams]
 ---
 
-A diagram is often the quickest way to explain something: how a booking goes through, what a screen should hold, which
-ferry calls where. In most writing tools a diagram is a picture you draw somewhere else, export, and paste in, and the
-next time something changes you draw it again.
+A diagram is often the quickest way to explain something. A few boxes and a few arrows can say what would otherwise
+take a long paragraph, one the reader has to go through several times to follow.
 
-In CompMD a diagram is text. You write it in a code block, in a language made for it, and the page draws it. Three
-packs do this: `mermaid` for flowcharts and sequence diagrams, `wireframe` for screen sketches, and `graphviz` for
-graphs. Each one draws in the host's strict sandbox, follows the page's light or dark colours, and prints sharp, since
-what it draws is SVG or HTML, not a picture. A Markdown viewer without the pack, GitHub included, shows the code block
-as it is, which is still a readable description of the diagram.
+In some fields diagrams are part of the daily work. Software development is a good example: flowcharts, sequence
+diagrams and architecture diagrams are an essential part of it, and when there is a frontend, wireframes are another
+piece of the puzzle. There are many diagramming tools around, some free, some commercial.
+
+CompMD lets you write diagrams as plain text inside a Markdown document, with Mermaid, wireframes and Graphviz.
+You write each in a code block and the page draws it, in the host's strict sandbox, in the page's light or dark
+colours, and sharp on paper. A Markdown viewer without the pack, GitHub included, shows the code block as it is, which
+still describes the diagram. Let's see how each one works, with some examples.
 
 ## Flowcharts and sequences, with Mermaid
 

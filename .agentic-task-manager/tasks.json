@@ -25430,7 +25430,7 @@
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T07:08:23Z",
+      "updated_at": "2026-12-07T07:35:37Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25468,7 +25468,8 @@
         }
       ],
       "started_at": "2026-12-07T07:08:23Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "f92861e7a105f2080485afd9d8deb5c0ccf5d0cd"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e8451986e02",
