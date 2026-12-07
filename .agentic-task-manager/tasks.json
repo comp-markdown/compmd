@@ -8214,7 +8214,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-07T06:30:57Z",
+      "updated_at": "2026-12-07T09:51:30Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -8224,7 +8224,15 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 342
+      "number": 342,
+      "notes": [
+        {
+          "at": "2026-12-07T09:51:30Z",
+          "kind": "note",
+          "text": "Needs a social image like the earlier posts: social.png in the post folder (1200x630, the CompMD card with the title, a line and a screenshot of a drawn example on the right) and socialImage in the frontmatter.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef8351ab5e4",
@@ -25691,7 +25699,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T06:30:56Z",
+      "updated_at": "2026-12-07T09:51:30Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25701,7 +25709,15 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 617
+      "number": 617,
+      "notes": [
+        {
+          "at": "2026-12-07T09:51:30Z",
+          "kind": "note",
+          "text": "Needs a social image like the earlier posts: social.png in the post folder (1200x630, the CompMD card with the title, a line and a screenshot of a drawn example on the right) and socialImage in the frontmatter.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-2203909f97ce",
@@ -25722,7 +25738,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T09:40:40Z",
+      "updated_at": "2026-12-07T09:51:24Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25735,7 +25751,7 @@
       "number": 618,
       "started_at": "2026-12-07T07:36:19Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "ef81a714199e4e861b9a33f65dd30bc7371b376e",
+      "commit": "190e567fd632d8e5ca7f0e695f96040d8597da95",
       "code_reviews": [
         {
           "id": "01a24f72-b504-7550-a24d-2ec46eb8301c",
