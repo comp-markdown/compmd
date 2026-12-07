@@ -53,6 +53,11 @@ md:
 ---
 
 ```mermaid {alt="An SMTP exchange: the receiving server greets, the sender says HELO, names the sender and the recipient, sends the message after DATA, and quits; the receiver answers each step with a code"}
+---
+config:
+  sequence:
+    mirrorActors: false
+---
 sequenceDiagram
   participant S as Sending server
   participant R as Receiving server
