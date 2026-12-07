@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 628,
+    "next_number": 632,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7441,7 +7441,7 @@
       "description": "Item 16 of [the first list](docs/first-components.md#music): a code renderer for ` ```abc `, wrapping `abcjs` (MIT, 148 KB), strict, played offline: a trimmed sound font ships in the pack and loads when the reader presses play ([Music](docs/first-components.md#music)). FluidR3 is CC BY 3.0, credited.\n\n## Do\nThe pack, the play button in its own frame, Web Audio started from the click in Chrome and WebKit (G9), print, a demo, tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7450,7 +7450,7 @@
         "compmd-packs/music/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T17:26:19Z",
+      "updated_at": "2026-12-07T17:34:17Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 327,
@@ -7466,6 +7466,10 @@
         {
           "id": "01a24f25-2d51-7662-b091-47c5cac41d42",
           "ref": "CR-366"
+        },
+        {
+          "id": "01a25191-bb8c-7042-a74d-0e67a771af29",
+          "ref": "CR-384"
         }
       ],
       "notes": [
@@ -7492,12 +7496,35 @@
           "kind": "handoff",
           "text": "Released: music-abc 0.1.0 on npm and in the index; approved in CR-366. Only marking it done is left.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:33:55Z",
+          "kind": "review",
+          "text": "CR-384: music-abc 0.1.0 released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:07Z",
+          "kind": "note",
+          "text": "Approved: in CR-384 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:34:17Z",
+          "kind": "outcome",
+          "text": "music-abc 0.1.0 on npm and in the index. Approved in CR-366 and CR-384.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-07T06:16:06Z",
           "to": "2026-12-07T06:46:02Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T17:33:55Z",
+          "to": "2026-12-07T17:34:07Z",
           "outcome": "approved"
         }
       ],
@@ -7519,7 +7546,12 @@
           "to": "2026-12-07T17:26:19Z",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T17:33:54Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-07T17:33:55Z",
+      "completed_at": "2026-12-07T17:34:17Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -7533,7 +7565,7 @@
       "description": "Item 17 of [the first list](docs/first-components.md#:~:text=A%20guitar%20or%20ukulele%20chord%20diagram): a leaf from a chord's name (`Am7`) or a fingering, wrapping `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT), transposed with `chord-symbol` (MIT), strict.\n\n## Do\nThe pack, guitar and ukulele, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7542,7 +7574,7 @@
         "compmd-packs/chord/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T17:27:08Z",
+      "updated_at": "2026-12-07T17:34:23Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 328,
@@ -7558,6 +7590,10 @@
         {
           "id": "01a24f36-93c2-712e-abef-6492d68029f3",
           "ref": "CR-370"
+        },
+        {
+          "id": "01a25191-c393-70a6-bcda-2adeed7bf90d",
+          "ref": "CR-385"
         }
       ],
       "notes": [
@@ -7578,12 +7614,35 @@
           "kind": "answer",
           "text": "Approved (CR-370). `@comp-markdown/chord` 0.1.0 waits for its first release: an npm placeholder for the new name, `cargo make release-packs` (dry run first) to tag `chord-v0.1.0`, CI publishes it, then the index lists it. Release it with music-abc, the pushes waiting on your go? → Released: chord 0.1.0 is on npm and in the pack index.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:33:57Z",
+          "kind": "review",
+          "text": "CR-385: chord 0.1.0 released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-385 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:34:23Z",
+          "kind": "outcome",
+          "text": "chord 0.1.0 on npm and in the index. Approved in CR-370 and CR-385.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-07T06:35:06Z",
           "to": "2026-12-07T07:21:58Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T17:33:57Z",
+          "to": "2026-12-07T17:34:11Z",
           "outcome": "approved"
         }
       ],
@@ -7600,7 +7659,12 @@
           "to": "2026-12-07T07:36:18Z",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T17:33:56Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-07T17:33:57Z",
+      "completed_at": "2026-12-07T17:34:23Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d8f585a478",
@@ -7614,7 +7678,7 @@
       "description": "Item 18 of [the first list](docs/first-components.md#:~:text=Lyrics%20with%20chords%20over%20them): a code renderer for ` ```chordpro `: lyrics with chords over them (`[C]` inline chords, the main directives), transposable. Its own parser, since `chordsheetjs` is GPL-2.0 (G7, decision 8).\n\n## Do\nThe parser with unit tests over real songs' ChordPro, transposing, print, a demo, browser tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -7622,7 +7686,7 @@
         "compmd-packs/chord-sheet/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T17:27:09Z",
+      "updated_at": "2026-12-07T17:34:24Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 329,
@@ -7669,6 +7733,24 @@
           "kind": "answer",
           "text": "chord-sheet 0.1.0 is approved (CR-375): release it with `cargo make release-packs` (RELEASING.md, *A new pack*), then add it to the pack index. Done once 0.1.0 is on npm and the index lists it. → Released: chord-sheet 0.1.0 is on npm and in the pack index.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:33:59Z",
+          "kind": "review",
+          "text": "CR-386: chord-sheet 0.1.0 released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-386 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:34:24Z",
+          "kind": "outcome",
+          "text": "chord-sheet 0.1.0 on npm and in the index. Approved in CR-375 and CR-386.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "commit": "da1317b01cd8e18be8d8671054f71353e05ac494",
@@ -7676,12 +7758,21 @@
         {
           "id": "01a24f9e-2280-7141-a78c-556c9eb1ab52",
           "ref": "CR-375"
+        },
+        {
+          "id": "01a25191-cb42-7444-9849-8614a7f07f96",
+          "ref": "CR-386"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-07T08:28:13Z",
           "to": "2026-12-07T08:59:25Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T17:33:59Z",
+          "to": "2026-12-07T17:34:16Z",
           "outcome": "approved"
         }
       ],
@@ -7691,7 +7782,12 @@
           "to": "2026-12-07T17:27:09Z",
           "on": "user"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T17:33:58Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-07T17:33:59Z",
+      "completed_at": "2026-12-07T17:34:24Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d9a242182b",
@@ -7708,13 +7804,14 @@
       "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
-        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
+        "01a1ebb5-4120-7007-85a3-68e63c5137a7",
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
       ],
       "files": [
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T08:29:43Z",
+      "updated_at": "2026-12-07T17:42:43Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -23552,7 +23649,7 @@
       "description": "Split from CMD-331 by the maintainer in CR-333 (2026-12-05): `qr-email`, a QR code that starts an e-mail, in `@comp-markdown/qr-code`, as a `compmd` definition over `qr-code` like the pack's other kinds.\n\n- Params: `to`, `subject?`, `body?`, `level`, `caption`; its text `mailto:<to>?subject=…&body=…`, subject and body percent-encoded with `md.encodeUriComponent` once the design task and its implementation land.\n- A test of its text (spaces, `&`, `?`, `#`, letters beyond ASCII), the demo, the README's table.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a247e2-766f-729a-8381-852030648c32",
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
@@ -23562,7 +23659,7 @@
         "compmd-packs/qr-code/index.comp.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-07T17:27:10Z",
+      "updated_at": "2026-12-07T17:34:29Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 589,
@@ -23578,6 +23675,10 @@
         {
           "id": "01a24f29-cc5f-749c-9538-f5660ff106e9",
           "ref": "CR-369"
+        },
+        {
+          "id": "01a25191-d282-74cd-8819-12234bf16273",
+          "ref": "CR-387"
         }
       ],
       "notes": [
@@ -23598,12 +23699,35 @@
           "kind": "answer",
           "text": "Approved (CR-369). qr-code 0.2.0 waits for its release: `cargo make release-packs` (dry run first) tags `qr-code-v0.2.0`, CI publishes it, then the index lists it. Go to release, with the pushes waiting? → Released: qr-code 0.2.0 is on npm.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:00Z",
+          "kind": "review",
+          "text": "CR-387: qr-code 0.2.0 with qr-email released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:22Z",
+          "kind": "note",
+          "text": "Approved: in CR-387 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:34:29Z",
+          "kind": "outcome",
+          "text": "qr-code 0.2.0 with qr-email on npm. Approved in CR-369 and CR-387.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-07T06:21:09Z",
           "to": "2026-12-07T06:23:24Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T17:34:00Z",
+          "to": "2026-12-07T17:34:22Z",
           "outcome": "approved"
         }
       ],
@@ -23620,7 +23744,12 @@
           "to": "2026-12-07T06:23:53Z",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T17:33:59Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-07T17:34:00Z",
+      "completed_at": "2026-12-07T17:34:29Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf167b1a6981",
@@ -25935,7 +26064,7 @@
       "description": "Agreed in CR-373 (c1 to c5): a number column's header sits at the start of the column and its values at the end, and with no column rules the header floats away from its numbers. Options 3 and 4 together.\n\n## Change\nIn `compmd-packs/data-table/src/table-css.ts`:\n- light rules between columns, from the text colour as the row rules are (`color-mix(in srgb, currentColor 18%, transparent)`), none on the table's outer edges;\n- the table `width: auto` with `max-width: 100%`, so it is as wide as its content and never wider than the column; the wrapper (`.gridjs-wrapper`, `overflow-x: auto`) scrolls sideways for wide data.\n\n## Also\nIn the data processing post's earthquake table (`website/blog/posts/data-processing-with-compmd.comp.md`, rows from a JSON file mapped to objects), a fourth column, `type`, didn't show with `columns=[\"place\", \"magnitude\", \"depth (km)\", \"type\"]`: find why and fix it, with a test. Once fixed, the post may show the column again.\n\n## Release\nVersion 0.2.0 in `compmd-packs/versions.json`, the README's releases, and `compmd-packs/unreleased.json`. Done once 0.2.0 is on npm and in the pack index.\n\n## Tests\nThe test page in Chrome and WebKit: the column rules are drawn, the table's width follows its content, and a wide table scrolls inside the column.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/data-table/src/table-css.ts",
@@ -25945,7 +26074,7 @@
         "compmd-packs/unreleased.json"
       ],
       "created_at": "2026-12-07T08:43:02Z",
-      "updated_at": "2026-12-07T17:27:11Z",
+      "updated_at": "2026-12-07T17:34:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25961,6 +26090,10 @@
         {
           "id": "01a24fae-851b-754c-8483-cba4bfdcc69a",
           "ref": "CR-376"
+        },
+        {
+          "id": "01a25191-daf0-74cb-87e6-554a87260222",
+          "ref": "CR-388"
         }
       ],
       "notes": [
@@ -25993,12 +26126,35 @@
           "kind": "answer",
           "text": "data-table 0.2.0 is approved (CR-376): release it to npm and the pack index (RELEASING.md, The packs), before the data processing post on 10 December. → Released: data-table 0.2.0 is on npm.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:03Z",
+          "kind": "review",
+          "text": "CR-388: data-table 0.2.0 released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-388 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:34:34Z",
+          "kind": "outcome",
+          "text": "data-table 0.2.0 on npm, its headings wrapping (CMD-626). Approved in CR-376 and CR-388.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-07T08:46:07Z",
           "to": "2026-12-07T09:45:04Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T17:34:03Z",
+          "to": "2026-12-07T17:34:28Z",
           "outcome": "approved"
         }
       ],
@@ -26015,7 +26171,12 @@
           "to": "2026-12-07T09:48:23Z",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T17:34:01Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-07T17:34:03Z",
+      "completed_at": "2026-12-07T17:34:34Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24fb9-8559-752b-b8a9-acf2b80fd86b",
@@ -26339,7 +26500,7 @@
       "description": "The pack release of 2026-12-07 (chord, chord-sheet, music-abc, qr-code 0.2.0, data-table 0.2.0) failed in its `cargo make ci` step, and the Tauri workflow failed on the push before it.\n\n- **data-table's headings wrap.** *Fits a narrow box* failed on Linux in Chrome and WebKit. In a 600 px window the four quake columns came to 520 px in a 506 px box. The headings didn't wrap (`white-space: nowrap`, from 0.1.0, when the table took the box's whole width). Linux's fallback font is wider, so \"magnitude\" and \"depth (km)\" were 141 and 144 px there, against 120 and 121 px on macOS. A heading now wraps at its spaces. Its sort arrow has no break before it, so it stays with the last word. data-table 0.2.0 isn't on npm yet, so its version stays. The test's poll also waits up to 10 s, since the frames follow a narrowed window later than a second on a slow runner.\n- **Tauri:** the plugin's and the example app's own lockfiles still had serde_json 1.0.154 (RUSTSEC-2026-0649, RUSTSEC-2026-0650; CMD-623 updated only the root's). They now have 1.0.157, and so does the Zed extension's.\n\nThen the release runs again: `cargo make release-packs`, then `cargo make approve-packs`.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/data-table/test/page.test.ts",
@@ -26349,7 +26510,7 @@
         "compmd-packs/data-table/src/table-css.ts"
       ],
       "created_at": "2026-12-07T11:35:41Z",
-      "updated_at": "2026-12-07T17:24:42Z",
+      "updated_at": "2026-12-07T17:34:16Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26396,6 +26557,18 @@
           "kind": "review",
           "text": "CR-382: The release's rest: weather's WebKit race, the index lists the music packs",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:34:02Z",
+          "kind": "note",
+          "text": "Approved: in CR-382 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:34:16Z",
+          "kind": "outcome",
+          "text": "The five packs released, the music packs listed in the index; weather’s WebKit race fixed. Approved in CR-381 and CR-382.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-07T16:48:48Z",
@@ -26415,10 +26588,16 @@
           "from": "2026-12-07T16:42:37Z",
           "to": "2026-12-07T16:48:27Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T17:24:42Z",
+          "to": "2026-12-07T17:34:02Z",
+          "outcome": "approved"
         }
       ],
       "review_requested_at": "2026-12-07T17:24:42Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-07T17:34:16Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2518f-3e20-719d-86c5-ce2e956f5891",
@@ -26432,14 +26611,14 @@
       "description": "Decided by the maintainer on 2026-12-07, after the music packs' release. Pack tasks waiting on npm had been blocked with a question, like a real decision (CMD-330's), and blocking dropped their approvals.\n\n## Decisions\n1. A pack task is done once its review is approved: its code, tests, demo, version and `compmd-packs/unreleased.json` entry are what the review covers.\n2. Each batch of pack versions gets one release task: the versions it releases in its name, `with: user` (the maintainer's one-time codes), label `release`, depending on the pack tasks. Its checklist: placeholders for new names, `release-packs` (dry run first), `approve-packs`, the index listing, `unreleased.json`, `deprecate-placeholders`. Done once npm has every version and the index lists the new packs.\n3. Blocked is for a decision only: nothing waits blocked on a release.\n4. The first pack task that gives a pack a new version creates the release task, or joins the open one.\n\n## Change\n- `AGENTS.md`, *Tasks and reviews*: the rule that a pack task is blocked on its release.\n- `RELEASING.md`, *A new pack* and *The packs*: the release task and its checklist.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "AGENTS.md",
         "RELEASING.md"
       ],
       "created_at": "2026-12-07T17:31:11Z",
-      "updated_at": "2026-12-07T17:31:12Z",
+      "updated_at": "2026-12-07T17:32:51Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26451,6 +26630,172 @@
       "sprint": "Packs 4: music",
       "number": 627,
       "started_at": "2026-12-07T17:31:12Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "14ebfcd7223f8a35a6199be9bf221acdda355fec",
+      "code_reviews": [
+        {
+          "id": "01a2518f-ce21-7676-8674-8956e8cb0ef3",
+          "ref": "CR-383"
+        }
+      ],
+      "review_requested_at": "2026-12-07T17:31:48Z",
+      "notes": [
+        {
+          "at": "2026-12-07T17:31:48Z",
+          "kind": "review",
+          "text": "CR-383: A pack release is a task of its own; a pack task is done once approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:32:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-383 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:32:51Z",
+          "kind": "outcome",
+          "text": "AGENTS.md and RELEASING.md: a pack task is done on approval; the npm release is a release task per batch, with: user. Approved in CR-383.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T17:31:48Z",
+          "to": "2026-12-07T17:32:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T17:32:51Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a25195-7b7a-700e-a27a-b949858ea09f",
+      "name": "Component: embed-file, a file attached to the document",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Asked for by the maintainer on 2026-12-07. A file the document links, shown as an attachment: its name, type and size, and a way to download it. A plain link to the file stays the fallback.\n\nHow a component gets a file it names is being settled with CMD-330's question (Guitar Pro files), together with PDF and web page embeds: one model for all of them. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+      ],
+      "files": [],
+      "created_at": "2026-12-07T17:38:00Z",
+      "updated_at": "2026-12-07T17:42:42Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-07T17:38:00Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 628
+    },
+    {
+      "id": "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
+      "name": "Component: embed-pdf, a PDF's pages in the document",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Asked for by the maintainer on 2026-12-07. A PDF the document links, its pages drawn in place, with a link to open it whole as the fallback.\n\nHow a component gets a file's bytes is being settled with CMD-330's question (Guitar Pro files), together with file and web page embeds: one model for all of them. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+      ],
+      "files": [],
+      "created_at": "2026-12-07T17:38:00Z",
+      "updated_at": "2026-12-07T17:42:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-07T17:38:00Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 629
+    },
+    {
+      "id": "01a25195-7b7a-700e-a27a-b94b589332c0",
+      "name": "Component: embed-page, a web page in the document",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component",
+        "security"
+      ],
+      "description": "Asked for by the maintainer on 2026-12-07. A web page shown in place, from its own address, loaded only once the reader allows its site, as remote images are (spec §15, *Privacy*). A link to the page stays the fallback.\n\nIts frame is close to the provider embeds' (CMD-332); how a component names a destination is being settled with CMD-330's question, together with file and PDF embeds. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+      ],
+      "files": [],
+      "created_at": "2026-12-07T17:38:00Z",
+      "updated_at": "2026-12-07T17:42:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-07T17:38:00Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 630
+    },
+    {
+      "id": "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+      "name": "Design: a component's files, a destination param delivered as images are",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "security"
+      ],
+      "description": "Chosen by the maintainer on 2026-12-07 (option B): a param that names a file or an address, resolved by the processor as a destination is (§8.6), marked in the tree, and delivered at render time under the images' rules (document folder, pack files, host schemes, the reader's consent for remote sites). A `file` param reaches a strict frame as bytes; a `url` param opens in a frame of its own.\n\nIt unblocks CMD-330 (Guitar Pro files), CMD-628 (embed-file), CMD-629 (embed-pdf), CMD-630 (embed-page) and a Mermaid diagram from a file.\n\n## Do\nA design note in `docs/`, decisions first, its gaps listed up front and tested on example documents: the param types, the tree, the component's file value, delivery in both page modes, size and type, downloads, print and export, processing alone, editors. Reviewed with the maintainer; then the spec change, its changelog entry and conformance cases as tasks of their own.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/component-files.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-07T17:41:10Z",
+      "updated_at": "2026-12-07T17:42:36Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-07T17:41:10Z",
+          "to": "2026-12-07T17:42:36Z"
+        },
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T17:42:36Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 631,
+      "started_at": "2026-12-07T17:41:49Z",
       "started_by": "claude:b9a31f8c"
     }
   ]
