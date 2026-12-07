@@ -44,9 +44,19 @@ Change an amount in the frontmatter and the list, the total and the share all fo
 
 ## A table to sort and search, with data-table
 
-Some data is there to be looked through: the results of a season, a list of books, the members of a club. `data-table`
-draws rows as a table whose columns sort when the reader clicks their header, with a search box above it. Here are a
-running club's results from its summer races:
+Some data is there to be looked through: the results of a season, a list of books, the earthquakes of a day.
+`data-table` draws rows as a table whose columns sort when the reader clicks their header, with a search box above it.
+
+The US Geological Survey publishes every earthquake it records as JSON. I downloaded the earthquakes of 1 January 2014
+next to this post, as `earthquakes.json`, the same data as in my [jq post](https://blog.hakanserce.com/post/jq/) from
+2017:
+
+```sh
+curl -o earthquakes.json 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2014-01-01&endtime=2014-01-02'
+```
+
+The file holds 325 earthquakes, each a `feature` with its `properties` (the magnitude, the place, the time) and its
+`geometry` (where it was, and how deep). Here are those of magnitude 2.5 and up, the expression picking the fields:
 
 ````compmd {render=both}
 ---
@@ -54,32 +64,27 @@ md:
   import:
     - from: "@comp-markdown/data-table@0"
       names: [data-table]
-results:
-  - { runner: "Ana Lima", race: "Harbour 5K", minutes: 21.4 }
-  - { runner: "Bo Larsen", race: "Harbour 5K", minutes: 24.1 }
-  - { runner: "Chidi Obi", race: "Harbour 5K", minutes: 19.8 }
-  - { runner: "Ana Lima", race: "Lighthouse 10K", minutes: 45.2 }
-  - { runner: "Chidi Obi", race: "Lighthouse 10K", minutes: 41.7 }
-  - { runner: "Dana Kim", race: "Lighthouse 10K", minutes: 52.9 }
+  data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---
 
-::: data-table {rows=(md.doc.results) columns=["runner", "race", "minutes"]}
-| runner | race | minutes |
+::: data-table {rows=(md.data.quakes.features.filter(f, f.properties.mag >= 2.5).map(f, {"place": f.properties.place, "magnitude": f.properties.mag, "depth (km)": f.geometry.coordinates[2]})) columns=["place", "magnitude", "depth (km)"]}
+| place | magnitude | depth (km) |
 | --- | --- | --- |
-| Ana Lima | Harbour 5K | 21.4 |
-| Bo Larsen | Harbour 5K | 24.1 |
-| Chidi Obi | Harbour 5K | 19.8 |
+| 32 km W of Sola, Vanuatu | 6.5 | 187 |
+| 76 km NNW of Davila, Philippines | 5.1 | 10.07 |
+| 55 km NW of Abra Pampa, Argentina | 4.9 | 240.69 |
 ::: /data-table
 ````
 
-Click *minutes* to see who was fastest, or type a name to see one runner's races. The table inside the container is
-what a reader without the pack sees, GitHub included: all the rows, or the first few, as you like.
+Click *magnitude* to see the strongest first, or type *Alaska* to see only Alaska's. The table inside the container is
+what a reader without the pack sees, GitHub included: here the three strongest, but all the rows or none, as you like.
 
 ## Queries, with jq
 
 When the data is nested, or the question is more than a sum, [jq](https://jqlang.org/) is the tool many people
 reach for in a terminal. `jq` runs the same jq, compiled to WebAssembly, in the page: write the query in a ` ```jq `
-block, give it the data, and the page shows what it outputs. Here is a reading list, and the books finished each year:
+block, give it the data, and the page shows what it outputs. Here are a few queries from my jq post, over the same
+earthquakes. First, the day's first earthquake, a few of its `properties`:
 
 ````compmd {render=both}
 ---
@@ -87,27 +92,55 @@ md:
   import:
     - from: "@comp-markdown/jq@0"
       names: [jq]
-reading:
-  - { title: "Piranesi", author: "Susanna Clarke", finished: 2024 }
-  - { title: "Klara and the Sun", author: "Kazuo Ishiguro", finished: 2024 }
-  - { title: "The Overstory", author: "Richard Powers", finished: 2025 }
-  - { title: "Tomorrow, and Tomorrow, and Tomorrow", author: "Gabrielle Zevin", finished: 2025 }
-  - { title: "The Hare with Amber Eyes", author: "Edmund de Waal", finished: 2025 }
+  data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---
 
-```jq {input=(md.doc.reading) render=both alt="The books finished each year, by year"}
-group_by(.finished) | map({year: .[0].finished, books: map(.title)})
+```jq {input=(md.data.quakes) render=both alt="The first earthquake's magnitude, place, time and title"}
+.features[0].properties | {mag, place, time, title}
 ```
 ````
 
-`render=both` shows the query and then its output, so the reader sees how the answer was found. `raw` writes text
-without JSON's quotes, as `jq -r` does. A query jq can't run shows the query, and the host reports what jq said.
+`render=both` shows the query and then its output, so the reader sees how the answer was found.
+
+The five strongest earthquakes of the day, by their titles. `raw` writes text without JSON's quotes, as `jq -r` does:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/jq@0"
+      names: [jq]
+  data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
+---
+
+```jq {input=(md.data.quakes) raw render=both alt="The titles of the day's five strongest earthquakes"}
+.features | sort_by(-.properties.mag) | .[:5][] | .properties.title
+```
+````
+
+And those stronger than 4.5 as tab-separated values, with a header, ready to paste into a spreadsheet:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/jq@0"
+      names: [jq]
+  data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
+---
+
+```jq {input=(md.data.quakes) raw render=both alt="The earthquakes stronger than 4.5, their magnitude and place, as tab-separated values"}
+["Magnitude", "Place"], (.features[].properties | select(.mag > 4.5) | [.mag, .place]) | @tsv
+```
+````
+
+A query jq can't run shows the query, and the host reports what jq said.
 
 ## Data from files
 
-The examples above keep their data in the frontmatter, which is right for a few rows. For more, keep the data in a
-file next to the document and name it under `md.data`: CSV, JSON and YAML all work, and every example above reads it
-the same way, from `md.data.results` instead of `md.doc.results`.
+The weekend's costs live in the frontmatter, which is right for a few rows. The earthquakes come from a file next to
+the document, named under `md.data`, and read as `md.data.quakes`. CSV, JSON and YAML all work. A CSV file's values
+are text unless a `schema` says what each column holds:
 
 ```yaml
 md:
@@ -117,7 +150,7 @@ md:
       schema: { runner: string, race: string, minutes: number }
 ```
 
-The `schema` says what each column holds, so `minutes` sorts as a number and adds up as one.
+Here `minutes` sorts as a number and adds up as one. A JSON or YAML file's values already have their types.
 
 ## Conclusion
 

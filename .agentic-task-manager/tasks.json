@@ -7577,7 +7577,7 @@
       "description": "Item 18 of [the first list](docs/first-components.md#:~:text=Lyrics%20with%20chords%20over%20them): a code renderer for ` ```chordpro `: lyrics with chords over them (`[C]` inline chords, the main directives), transposable. Its own parser, since `chordsheetjs` is GPL-2.0 (G7, decision 8).\n\n## Do\nThe parser with unit tests over real songs' ChordPro, transposing, print, a demo, browser tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -7585,7 +7585,7 @@
         "compmd-packs/chord-sheet/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T08:23:23Z",
+      "updated_at": "2026-12-07T08:28:13Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 329,
@@ -7609,10 +7609,25 @@
           "kind": "handoff",
           "text": "Set aside for CMD-619 (P1). Uncommitted in compmd-packs/chord-sheet/: package.json, .gitignore, eslint.config.js, tsconfig.json, LICENSE, src/song.ts, src/song-reader.ts, src/transposition.ts, src/sheet.ts. Left: src/chord-sheet.ts (draw with code and transpose), index.comp.md, demo, README, tests, workspace entries, versions.json and unreleased.json.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T08:28:13Z",
+          "kind": "review",
+          "text": "CR-375: chord-sheet: ChordPro chord sheets, transposable",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-07T08:23:23Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "85a91de4fda702443cd0a04694545d75457092f7",
+      "code_reviews": [
+        {
+          "id": "01a24f9e-2280-7141-a78c-556c9eb1ab52",
+          "ref": "CR-375"
+        }
+      ],
+      "review_requested_at": "2026-12-07T08:28:13Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d9a242182b",
@@ -7626,7 +7641,7 @@
       "description": "Item 19 of [the first list](docs/first-components.md#music): tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex, a leaf over a file or a code renderer for ` ```alphatex `, wrapping `@coderline/alphatab` (MPL-2.0, bundled unmodified; its music font in the pack), strict, drawing only: playing waits for G6.\n\n## Do\nThe pack with alphaTab's workers off, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7635,9 +7650,9 @@
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:02Z",
+      "updated_at": "2026-12-07T08:29:43Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 330,
       "sprint_history": [
         {
@@ -7645,7 +7660,14 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "started_at": "2026-12-07T08:29:17Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "How should a leaf get a Guitar Pro file (binary)? The spec has no way to give a component a file’s bytes: data imports are text formats, and a strict frame fetches nothing. (a) A new param kind, a file resolved as a destination, whose bytes the renderer fetches as it does images (the sandbox’s files hook, CMD-614) and hands to the component: a spec change. (b) Ship alphaTex and MusicXML as text code blocks now, Guitar Pro once (a) is settled. (c) Something else."
+      ],
+      "blocked_at": "2026-12-07T08:29:43Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
