@@ -256,7 +256,7 @@ script = [
 ]
 
 [tasks.pack-versions]
-description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there"
+description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there; or when a pack is neither in the pack index's listing.json nor named in compmd-packs/unreleased.json, or in both"
 clear = true
 command = "node"
 args = ["tools/packs/versions.ts"]

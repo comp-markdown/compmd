@@ -24600,11 +24600,11 @@
       "description": "Seven packs have a version in `compmd-packs/versions.json` that npm doesn't have, so the pack index and the website's Components page don't show it. graphviz, jq and qr-code (CMD-324, CMD-326, CMD-331) were never published. figure 0.4.0, mermaid 0.4.1, timeline 0.3.1 and wireframe 0.4.1 were never released: npm has 0.3.0, 0.4.0, 0.3.0 and 0.4.0.\n\n## Steps ([RELEASING.md](RELEASING.md), *A new pack* and *The packs*)\n1. The maintainer: `cargo make pack-placeholders graphviz jq qr-code`, in their terminal (npm asks for a one-time code). The trusted publishers expire after 2 days without a publish.\n2. With the maintainer's go: `cargo make release-packs`, which tags the seven at `main` and runs `release-packs.yml`.\n3. The maintainer: `cargo make approve-packs` once the workflow is green.\n4. With the maintainer's go: graphviz, jq and qr-code added to `compmd-index/listing.json`, the index pushed, and its Pages build checked: `packs.json` lists all seven at their versions.\n5. The maintainer: `cargo make deprecate-placeholders graphviz jq qr-code`.\n\nDone when `https://index.compmd.dev/v1/packs.json` lists every pack in `versions.json` at its version.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T01:18:58Z",
+      "updated_at": "2026-12-07T05:03:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24614,7 +24614,81 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 607
+      "number": 607,
+      "blocks": [
+        {
+          "from": "2026-12-07T01:19:51Z",
+          "to": "2026-12-07T01:49:22Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-07T02:27:41Z",
+          "to": "2026-12-07T04:56:33Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-07T01:19:51Z",
+          "to": "2026-12-07T01:19:51Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-07T01:49:23Z",
+          "to": "2026-12-07T02:27:41Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T01:49:22Z",
+          "kind": "answer",
+          "text": "Run `cargo make pack-placeholders graphviz jq qr-code` in your terminal (npm asks for a one-time code): it creates the three packs on npm with their trusted publishers. Then say go for `cargo make release-packs`, which tags all seven at `main` and runs `release-packs.yml`. → Placeholders made for graphviz, jq and qr-code, with their trusted publishers (checked on npmjs.com); release-packs run by the maintainer, workflow run 47731300103.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T04:56:33Z",
+          "kind": "answer",
+          "text": "All seven packs are on npm and the index lists them at their versions. Last step: run `cargo make deprecate-placeholders graphviz jq qr-code` in your terminal (npm asks for a one-time code), so installs and the index skip the 0.0.0 placeholders. → Deprecated: every 0.0.0 and 0.0.0-stage of graphviz, jq and qr-code (the dry run finds none left).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T04:56:41Z",
+          "kind": "review",
+          "text": "CR-362: The seven waiting packs released and listed",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T05:03:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-362 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T05:03:47Z",
+          "kind": "outcome",
+          "text": "Seven packs released (graphviz, jq, qr-code 0.1.0; figure 0.4.0, mermaid 0.4.1, timeline 0.3.1, wireframe 0.4.1), the new three listed (index 817f687), placeholders deprecated. Approved in CR-362.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-07T04:56:33Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a24edc-7a5f-76f9-82d9-c3aaff5019d0",
+          "ref": "CR-362"
+        }
+      ],
+      "review_requested_at": "2026-12-07T04:56:41Z",
+      "reviews": [
+        {
+          "from": "2026-12-07T04:56:41Z",
+          "to": "2026-12-07T05:03:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T05:03:47Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24e15-23ff-7055-ab32-95ee4d116bf4",
@@ -24628,13 +24702,13 @@
       "description": "A pack in `compmd-packs/` that the index's `listing.json` doesn't name fails `cargo make ci`, so a finished pack can't be forgotten. The index's own listing check already refuses a pack npm doesn't have, so listed means published.\n\n## Change\n- `tools/packs/versions.ts` (the `pack-versions` task, in `ci`) also reads `compmd-index/listing.json`: each pack in `versions.json` is listed as `@comp-markdown/<pack>`, or marked unreleased. The mark is a pack under development before its first release, removed by that release (the maintainer settles the form before work starts).\n- Its message names the pack and the steps: RELEASING.md, *A new pack*.\n- A new version of a listed pack isn't checked here: `release-packs` runs `cargo make ci` at the commit it tags, before npm has the version. The release checklist (its own task) covers versions.\n\n## Tests\nThe tool's tests: a listed pack passes, an unlisted one fails with its name, a marked one passes, and a marked one that is listed fails (the mark is stale).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a24e15-23ff-7055-ab32-95ed1e13b2b4"
       ],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T01:18:58Z",
+      "updated_at": "2026-12-07T05:03:48Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24644,7 +24718,17 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 608
+      "number": 608,
+      "notes": [
+        {
+          "at": "2026-12-07T01:20:46Z",
+          "kind": "note",
+          "text": "Settled with the maintainer 2026-12-07: the mark is compmd-packs/unreleased.json, a list of pack names; the first release removes a name, and CI fails for a listed pack still in it. versions.json stays as it is.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-07T05:03:48Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24e15-23ff-7055-ab32-95ef51cb43da",
@@ -24658,11 +24742,11 @@
       "description": "The steps for a `v<version>` release in [RELEASING.md](RELEASING.md) gain a step before the tag: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have; any it lists is released first (*The packs*). The packs have versions of their own and the tag's release doesn't publish them, which is how seven waited unreleased through 0.17.0.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T01:19:18Z",
+      "updated_at": "2026-12-07T04:53:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24675,7 +24759,43 @@
       "number": 609,
       "started_at": "2026-12-07T01:19:02Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "da8e46ce4aab8462506c63a0ebcf50055dbbf1c8"
+      "commit": "da8e46ce4aab8462506c63a0ebcf50055dbbf1c8",
+      "code_reviews": [
+        {
+          "id": "01a24e15-d733-71f7-863b-d4f26da513aa",
+          "ref": "CR-360"
+        }
+      ],
+      "review_requested_at": "2026-12-07T01:19:44Z",
+      "notes": [
+        {
+          "at": "2026-12-07T01:19:44Z",
+          "kind": "review",
+          "text": "CR-360: RELEASING.md: no release tag while a pack waits",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T04:53:10Z",
+          "kind": "note",
+          "text": "Approved: in CR-360 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T04:53:56Z",
+          "kind": "outcome",
+          "text": "RELEASING.md’s Prepare: no release tag while release-packs --dry-run lists a pack. Approved in CR-360.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T01:19:44Z",
+          "to": "2026-12-07T04:53:10Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T04:53:56Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24e15-23ff-7055-ab32-95f01be7b4df",
@@ -24689,11 +24809,11 @@
       "description": "In [AGENTS.md](AGENTS.md), *Tasks and reviews*: a task that adds a pack or changes one's version is done only once that version is on npm and the pack index lists it. Until then it is blocked on the release, with the release's steps as its question. graphviz, jq and qr-code were marked done with their code and never published.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T01:19:22Z",
+      "updated_at": "2026-12-07T04:53:45Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24705,7 +24825,44 @@
       "sprint": "Packs 3: diagrams and code",
       "number": 610,
       "started_at": "2026-12-07T01:19:22Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "7042cf0396b6eea77037659c4cd6501d5f3ee731",
+      "code_reviews": [
+        {
+          "id": "01a24e15-dbd7-7128-b5a7-f49b809aa805",
+          "ref": "CR-361"
+        }
+      ],
+      "review_requested_at": "2026-12-07T01:19:45Z",
+      "notes": [
+        {
+          "at": "2026-12-07T01:19:45Z",
+          "kind": "review",
+          "text": "CR-361: AGENTS.md: a pack's task is done once the pack is released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T04:52:49Z",
+          "kind": "note",
+          "text": "Approved: in CR-361 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T04:53:45Z",
+          "kind": "outcome",
+          "text": "AGENTS.md: a pack task is done once its version is on npm and the index lists it. Approved in CR-361.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T01:19:45Z",
+          "to": "2026-12-07T04:52:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T04:53:45Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

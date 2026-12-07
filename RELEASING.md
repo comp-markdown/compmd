@@ -112,6 +112,8 @@ Run them from this repository's root, where its tags are. Git won't remove a wor
 
 ## A new pack
 
+Every pack in `compmd-packs/` is in the pack index: `cargo make ci` fails for one that the index's `listing.json` doesn't list. While a new pack is being built, before its first release, its folder's name is in `compmd-packs/unreleased.json`; the commit that moves the index submodule to its listing takes the name out, and `ci` fails while a listed pack is still named there.
+
 A pack in `compmd-packs/` is created on npm before its first release ([releases](docs/releases.md), decision 8), by one command for any number of packs:
 
 ```sh
@@ -121,7 +123,7 @@ cargo make pack-placeholders card chart
 
 For each pack npm doesn't have, it publishes a placeholder `0.0.0` (`@comp-markdown/<pack>`, with no code: a `package.json` that says so and names the pack's folder, a README pointing to the real versions, and the code's `LICENSE`, Apache 2.0), then sets its trusted publisher with `npm trust github`: the repository `comp-markdown/compmd`, the workflow `release-packs.yml`, staging only. A pack npm has is left as it is. It runs a pinned npm (11.21.1) from a folder outside the repository, in the terminal, so npm asks for the one-time code itself; npm's two-factor window covers about 80 packages, with the pause between packages that npm asks for.
 
-A new trusted publisher that hasn't published in 2 days expires, so the pack's first release follows soon after. Deprecate each placeholder once its first version is out, so installs and the pack index skip it: `cargo make deprecate-placeholders` does it for every pack (or those named), `0.0.0` and the `0.0.0-…` staging left, each pointing to the pack's first version, with `--dry-run` to see what it would run. It runs the pinned npm in the terminal, as `pack-placeholders` does, so npm asks for the one-time code itself.
+A new trusted publisher that hasn't published in 2 days expires, so the pack's first release follows soon after. Once npm has its first version, list it: its entry in `compmd-index/listing.json`, in name order (`{ "name": "@comp-markdown/<pack>", "listed": "<today>", "by": "comp-markdown" }`), the index pushed, then the submodule moved here with the pack's name taken out of `compmd-packs/unreleased.json`. Deprecate each placeholder once its first version is out, so installs and the pack index skip it: `cargo make deprecate-placeholders` does it for every pack (or those named), `0.0.0` and the `0.0.0-…` staging left, each pointing to the pack's first version, with `--dry-run` to see what it would run. It runs the pinned npm in the terminal, as `pack-placeholders` does, so npm asks for the one-time code itself.
 
 ## The packs
 

@@ -3,6 +3,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { listingErrors, readListing } from "./index-listing.ts";
 
 /** The packs' folder, and the file of their versions in it, relative to the repository. */
 export const PACKS = "compmd-packs";
@@ -89,11 +90,16 @@ export function writePack(root: string, pack: Pack): void {
   writeFileSync(join(root, PACKS, pack.name, "index.comp.md"), pack.document);
 }
 
-/** `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree. */
+/**
+ * `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree, or a pack is neither in
+ * the pack index nor unreleased.
+ */
 export function check(root: string): number {
   const { versions, packs } = readPacks(root);
+  const { listed, unreleased } = readListing(root);
   const found = [
     ...errors(versions, packs),
+    ...listingErrors(packs.map(({ name }) => name), listed, unreleased),
     ...differing(versions, packs).map(({ pack, version, written }) => `${PACKS}/${pack.name} has ${written.join(" and ")}, ${VERSIONS} ${version}: \`cargo make release-packs\` writes it`),
   ];
   for (const problem of found) console.error(problem);
