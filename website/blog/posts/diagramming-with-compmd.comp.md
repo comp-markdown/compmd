@@ -3,6 +3,7 @@ title: "Diagramming with CompMD: Mermaid, wireframes and Graphviz"
 date: 2026-12-08
 summary: Flowcharts, sequence diagrams, screen sketches and graphs, written as text in a code block, drawn in the page, and still readable in any Markdown viewer.
 tags: [packs, diagrams]
+socialImage: { url: "diagramming-with-compmd/social.png", alt: "Diagramming with CompMD: a Mermaid flowchart and a wireframe of an image editor, each written as text." }
 ---
 
 A diagram is often the quickest way to explain something. A few boxes and a few arrows can say what would otherwise

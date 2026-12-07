@@ -25858,7 +25858,7 @@
       "description": "Agreed in CR-373 (c1 to c5): a number column's header sits at the start of the column and its values at the end, and with no column rules the header floats away from its numbers. Options 3 and 4 together.\n\n## Change\nIn `compmd-packs/data-table/src/table-css.ts`:\n- light rules between columns, from the text colour as the row rules are (`color-mix(in srgb, currentColor 18%, transparent)`), none on the table's outer edges;\n- the table `width: auto` with `max-width: 100%`, so it is as wide as its content and never wider than the column; the wrapper (`.gridjs-wrapper`, `overflow-x: auto`) scrolls sideways for wide data.\n\n## Also\nIn the data processing post's earthquake table (`website/blog/posts/data-processing-with-compmd.comp.md`, rows from a JSON file mapped to objects), a fourth column, `type`, didn't show with `columns=[\"place\", \"magnitude\", \"depth (km)\", \"type\"]`: find why and fix it, with a test. Once fixed, the post may show the column again.\n\n## Release\nVersion 0.2.0 in `compmd-packs/versions.json`, the README's releases, and `compmd-packs/unreleased.json`. Done once 0.2.0 is on npm and in the pack index.\n\n## Tests\nThe test page in Chrome and WebKit: the column rules are drawn, the table's width follows its content, and a wide table scrolls inside the column.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "compmd-packs/data-table/src/table-css.ts",
@@ -25868,9 +25868,9 @@
         "compmd-packs/unreleased.json"
       ],
       "created_at": "2026-12-07T08:43:02Z",
-      "updated_at": "2026-12-07T09:45:04Z",
+      "updated_at": "2026-12-07T09:48:31Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -25879,17 +25879,15 @@
       ],
       "sprint": "Packs 4: music",
       "number": 620,
-      "started_at": "2026-12-07T08:43:10Z",
+      "started_at": "2026-12-07T09:48:19Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "63df3773550e16846c3187e9b45e2de95ad88761",
+      "commit": "cd12c16c976f85dc0172cb158b926d6afc09a5df",
       "code_reviews": [
         {
           "id": "01a24fae-851b-754c-8483-cba4bfdcc69a",
           "ref": "CR-376"
         }
       ],
-      "review_requested_at": "2026-12-07T08:46:07Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T08:46:07Z",
@@ -25908,9 +25906,26 @@
           "kind": "note",
           "text": "Approved: in CR-376 (round 6)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T09:48:31Z",
+          "kind": "note",
+          "text": "Pages replaced (CR-373 c17 to c24): visibleRows, 10 by default; a button shows that many more at each click, Show 10 more rows (total 325), then Show fewer rows; every row on paper. The clipped border was the old inline button, fixed in b78a423 and checked after a click on the blog.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "reviewed_at": "2026-12-07T09:45:04Z"
+      "reviews": [
+        {
+          "from": "2026-12-07T08:46:07Z",
+          "to": "2026-12-07T09:45:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "data-table 0.2.0 is approved (CR-376): release it to npm and the pack index (RELEASING.md, The packs), before the data processing post on 10 December."
+      ],
+      "blocked_at": "2026-12-07T09:48:23Z"
     },
     {
       "id": "01a24fb9-8559-752b-b8a9-acf2b80fd86b",
