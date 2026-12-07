@@ -18,6 +18,8 @@ the frame its file, under the reader's consent for a remote site. This note give
   it.
 - **The file value** is what a component's `context.params` holds for a file param: a web platform `File` (name,
   type, size, `arrayBuffer()`, `text()`), whose contents the host fetched.
+- **A file's details** are what a component that doesn't read the file gets instead (`read: false`, decision 8): its
+  `name`, `type`, `size` and `modified`, which the host learns without fetching the contents.
 - **The use's files** are the files a use's file params name, after resolution. A frame gets those and no others.
 
 ## Decisions
@@ -38,7 +40,8 @@ the frame its file, under the reader's consent for a remote site. This note give
 4. **The host fetches, the component reads.** Before `mount`, the renderer gets each of the use's files as it gets an
    image's (`PageImages`, `hostImages`): a registry pack's file the host holds; the file the host's document folder
    gives for a relative one (CMD-614's resolver); one of the host's own schemes from the host; any other fetched
-   without credentials or a `Referer`. The component's `context.params.src` is a `File`. Until every file is there,
+   without credentials or a `Referer`. The component's `context.params.src` is a `File`, or the file's details for
+   one declared `read: false` (decision 8). Until every file is there,
    the use shows its fallback, as any component not drawn yet does (§7.4); `update` gets a new `File` when the
    param's value changes.
 5. **A remote file asks the reader first**, with the images' and the data's answers (spec §15, *Privacy*; [remote
@@ -51,15 +54,23 @@ the frame its file, under the reader's consent for a remote site. This note give
    type the param doesn't accept: the use shows its fallback and the renderer reports a new warning (W1xx, *file not
    available*), naming the param and why. An optional file param (`file?`) with no value gives the component
    `null`; one whose file can't be had shows the fallback too, since the author named a file.
-8. **Size: a cap per file, the host's to set**, 25 MB by default. Larger files show the fallback with the warning of
-   decision 7. A component that streams (a long video) is not this note's: a file param is read whole.
+8. **Size: a file read is capped; a file only offered is not.** A file param is read by default: the host fetches
+   it and the component gets a `File`, capped per file at 25 MB by default, the host's to change. A signature that
+   only shows a file and offers it to the reader declares `read: false` in the long form
+   (`src: {type: file, read: false}`): the component gets the file's details, never its contents, and the host never
+   fetches them for it. It learns the details from its document folder, from the pack's file, or with a `HEAD`
+   request for a remote one, which asks the reader first as a fetch does (decision 5). Such a file has no cap of the
+   renderer's: offering it (decision 10) is the browser's download, which writes to disk as it comes. A host MAY set
+   its own limit for it. A larger file than a read cap shows the fallback with the warning of decision 7. A component
+   that streams (a long video) is not this note's: a read file param is read whole.
 9. **Types: what a signature accepts, in its long form.** `accept` lists media types or extensions, as HTML's file
    input does: `{type: file, accept: [application/pdf, .pdf]}`. A file's type is the `Content-Type` its host or server
    gives, else its extension's; a file of another type is decision 7's warning. Without `accept`, any type.
 10. **Downloads are the processor's.** A strict frame can't save a file, and shouldn't be able to make the reader
     save anything. The host contract gains `open(param)`: the processor offers the reader the file of that file param
     (a save, or the browser's own viewer), only for a file param of that use and only from a reader's click in it.
-    `embed-file`'s button calls it.
+    `embed-file`'s button calls it. The host saves the file from where it is (its URL, or the folder's file), never
+    from bytes the frame holds, so a read and an unread file param are offered the same way.
 11. **Print waits for the files**, since a use isn't drawn until they are there (decision 4); a component that draws
     from its file later calls `busy` (§7.4) as now.
 12. **Processing alone reads no file.** The processor resolves, marks and checks the path's place (decision 2), but
@@ -97,7 +108,7 @@ the frame its file, under the reader's consent for a remote site. This note give
 | --- | --- | --- |
 | `guitar-tab` (CMD-330) | `src: file?`, `accept: [.gp, .gp3, .gp4, .gp5, .gpx, .musicxml, .xml]`, and `renders: alphatex` for text | `arrayBuffer()` into alphaTab |
 | `embed-pdf` (CMD-629) | `src: file`, `accept: [application/pdf]` | `arrayBuffer()` into pdf.js, drawn in its strict frame |
-| `embed-file` (CMD-628) | `src: file` | `name`, `type`, `size`; `open("src")` from its button |
+| `embed-file` (CMD-628) | `src: {type: file, read: false}` | its details; `open("src")` from its button |
 | `embed-page` (CMD-630) | `src: url` | the address, in CMD-332's frame |
 
 ## Gaps, listed up front
@@ -117,7 +128,8 @@ the frame its file, under the reader's consent for a remote site. This note give
 
 ## Open questions for the review
 
-1. **The cap:** 25 MB by default, the host's to change?
+1. **The read cap:** 25 MB by default, the host's to change? (An unread file has none of the renderer's,
+   decision 8.)
 2. **`url` in this spec change, or with CMD-332?** Decision 15 declares the type now and leaves its frame to CMD-332.
    Declaring it later would be a second spec change for one model.
 3. **Decision 12's warning:** a processor checking that a local file exists is new (images aren't checked). Worth it
