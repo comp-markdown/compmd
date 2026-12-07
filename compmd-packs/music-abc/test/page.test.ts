@@ -20,7 +20,7 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 
 const LABELS = ["Ah! vous dirai-je, maman: the tune of Twinkle, Twinkle, Little Star, in C", "Amazing Grace in G, with its chords", "A G major scale, up one octave and down"];
 
-/** `inkOf` in `src/music.ts`: the notes' colour in each scheme. */
+/** `inkOf` in `src/music-abc.ts`: the notes' colour in each scheme. */
 const INK = { light: "#1f2328", dark: "#e6edf3" };
 
 let server: ViteDevServer;
@@ -115,13 +115,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const { page } = await lightPage();
     const frame = await frameWith(page, "pre >> text=This is a note about a tune");
     expect(await frame.locator("pre", { hasText: "This is a note about a tune" }).count()).toBe(1);
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 music shows its fallback in frame \d+: abcjs couldn't read this tune: /)]);
+    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 music-abc shows its fallback in frame \d+: abcjs couldn't read this tune: /)]);
   }, 60_000);
 
   it("prints the score without its button", async () => {
     const { page } = await lightPage();
     const frame = await frameWith(page, score(LABELS[0] ?? ""));
-    const button = frame.locator(".music-play").first();
+    const button = frame.locator(".music-abc-play").first();
     expect(await button.isVisible()).toBe(true);
     await page.emulateMedia({ media: "print" });
     await expect.poll(() => button.isVisible(), { timeout: 10_000 }).toBe(false);

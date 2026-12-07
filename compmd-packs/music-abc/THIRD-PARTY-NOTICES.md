@@ -1,6 +1,6 @@
-# The music pack's notices
+# The music-abc pack's notices
 
-The pack's module (`dist/music.js`) bundles [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT), which
+The pack's module (`dist/music-abc.js`) bundles [abcjs](https://github.com/paulrosen/abcjs) 6.7.3 (MIT), which
 `dist/LICENSES.md` lists, and the sound font below.
 
 ## The sound font

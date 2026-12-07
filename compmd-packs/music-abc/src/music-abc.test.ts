@@ -2,14 +2,14 @@
 // no tune. Playing needs Web Audio, which the browser tests have.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
-import component, { inkOf } from "./music.ts";
+import component, { inkOf } from "./music-abc.ts";
 
 const TUNE = "X:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nCDEF|GABc|]";
 
 /** The component drawing `code` in `scheme`. */
 const drawing = (code: string, scheme: "light" | "dark" = "light") => mountForTest(component, { params: { code }, fallback: "A scale of C", scheme });
 
-describe("music", () => {
+describe("music-abc", () => {
   it("draws the tune as sheet music, labelled with the fallback text, with its title", async () => {
     const shown = drawing(TUNE);
     await shown.settled();
@@ -37,7 +37,7 @@ describe("music", () => {
     await shown.settled();
     const button = shown.target.querySelector("button");
     expect(button?.textContent).toBe("▶ Play");
-    expect(button?.className).toBe("music-play");
+    expect(button?.className).toBe("music-abc-play");
     expect(button?.getAttribute("aria-pressed")).toBe("false");
     shown.destroy();
   });

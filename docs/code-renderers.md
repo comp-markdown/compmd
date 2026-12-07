@@ -31,7 +31,7 @@ A component author already chooses between a container (it takes Markdown) and a
 |---|---|---|
 | Params only, on one line | a leaf | `:: stars[4 of 5] {value=4}`, `:: chart[Sales] {rows=(md.data.sales)}` |
 | Markdown, which plain renderers should show as Markdown | a container | `::: card`, `::: tabs`, `::: callout` |
-| Source in a language that exists outside CompMD, which plain renderers should show as source | a code block | ` ```mermaid `, ` ```dot ` (Graphviz), ` ```abc ` (music), ` ```vega-lite ` (a chart as JSON), ` ```geojson ` (a map; GitHub draws it) |
+| Source in a language that exists outside CompMD, which plain renderers should show as source | a code block | ` ```mermaid `, ` ```dot ` (Graphviz), ` ```music-abc ` (music in ABC notation), ` ```vega-lite ` (a chart as JSON), ` ```geojson ` (a map; GitHub draws it) |
 | Source computed from data or inputs | the same component as a leaf, its source as a param | `:: mermaid[Our process] {source=(md.data.steps.map(s, s.name).join(" --> "))}`, since a code block is never interpolated (§8.1) |
 
 The test for a code block: would a reader of the plain Markdown want to see that source, and does a tool outside CompMD already know the language? If not, it's a leaf or a container.

@@ -7493,7 +7493,7 @@
       "description": "Item 17 of [the first list](docs/first-components.md#:~:text=A%20guitar%20or%20ukulele%20chord%20diagram): a leaf from a chord's name (`Am7`) or a fingering, wrapping `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT), transposed with `chord-symbol` (MIT), strict.\n\n## Do\nThe pack, guitar and ukulele, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7502,9 +7502,9 @@
         "compmd-packs/chord/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:00Z",
+      "updated_at": "2026-12-07T06:22:29Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 328,
       "sprint_history": [
         {
@@ -7512,7 +7512,9 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "started_at": "2026-12-07T06:22:29Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d8f585a478",
@@ -23390,7 +23392,7 @@
       "description": "Split from CMD-331 by the maintainer in CR-333 (2026-12-05): `qr-email`, a QR code that starts an e-mail, in `@comp-markdown/qr-code`, as a `compmd` definition over `qr-code` like the pack's other kinds.\n\n- Params: `to`, `subject?`, `body?`, `level`, `caption`; its text `mailto:<to>?subject=…&body=…`, subject and body percent-encoded with `md.encodeUriComponent` once the design task and its implementation land.\n- A test of its text (spaces, `&`, `?`, `#`, letters beyond ASCII), the demo, the README's table.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a247e2-766f-729a-8381-852030648c32",
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
@@ -23400,7 +23402,7 @@
         "compmd-packs/qr-code/index.comp.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-07T06:19:36Z",
+      "updated_at": "2026-12-07T06:23:53Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 589,
@@ -23411,8 +23413,41 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "started_at": "2026-12-07T06:19:36Z",
-      "started_by": "claude:b9a31f8c"
+      "started_at": "2026-12-07T06:23:48Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "485c36e053b26dac1101cb75a108016a6f282054",
+      "code_reviews": [
+        {
+          "id": "01a24f29-cc5f-749c-9538-f5660ff106e9",
+          "ref": "CR-369"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T06:21:09Z",
+          "kind": "review",
+          "text": "CR-369: qr-email: a QR code that starts an e-mail",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T06:23:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-369 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T06:21:09Z",
+          "to": "2026-12-07T06:23:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "Approved (CR-369). qr-code 0.2.0 waits for its release: `cargo make release-packs` (dry run first) tags `qr-code-v0.2.0`, CI publishes it, then the index lists it. Go to release, with the pushes waiting?"
+      ],
+      "blocked_at": "2026-12-07T06:23:53Z"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf167b1a6981",
@@ -25276,13 +25311,13 @@
       "description": "The checker types `value()` on `optional(date)` as `string`, not `date`, while `orValue()` keeps `date`. Where it unwraps an optional it takes the value's CEL base (`value.cel()`, [check.rs](crates/processor/src/cel/check.rs#L533-L541) and the optional entry at line 289), which turns a grammar type such as `date` into `string`. A host's optional `date` field (spec §8.6) then can't be read as a date through `value()`.\n\n## Change\n`value()` on `optional(T)` gives `T` for every `T`, grammar types included, as CEL's optional types define it and as `orValue()` does. Check every place the checker unwraps an optional (selects and indexes on an optional, optional entries) for the same loss.\n\n## Tests\nGiven `d: optional(date)` and `ods: list(optional(date))`:\n\n| Expression | Checks as |\n|---|---|\n| `d.value()` | `date` |\n| `ods.map(x, x.value())` | `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | `date` |\n| `d.value() < md.today()` | `bool` |\n\nIf the spec says nothing on what `value()` gives, its CEL profile section says it, with a changelog entry (a spec change: the maintainer's go).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/processor/src/cel/check.rs"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T06:19:31Z",
+      "updated_at": "2026-12-07T06:24:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25306,15 +25341,35 @@
         }
       ],
       "review_requested_at": "2026-12-07T06:19:31Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-07T06:19:31Z",
           "kind": "review",
           "text": "CR-368: value() on an optional date checks as a date",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T06:23:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-368 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T06:24:04Z",
+          "kind": "outcome",
+          "text": "value() and orValue() on optional(T) give T, a date included; approved in CR-368.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T06:19:31Z",
+          "to": "2026-12-07T06:23:51Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T06:24:04Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e83f45d5330",
@@ -25328,14 +25383,14 @@
       "description": "`@compmd/render` has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts ([destination.ts](npm-packages/render/src/destination.ts)), but `@compmd/sandbox`'s `open()` can't pass one, so a host that renders through the sandbox can't use it. A host that serves a document's folder from its own route, at a revision, or as `blob:` URLs needs it, and rewrites relative images itself until then.\n\n## Change\n`open()` takes an optional `resolve(destination, kind)`, per view, and the sandbox passes it to the renderer in page mode and uses it for what frame mode draws, so relative images, links and fonts resolve the same way in both. Remote destinations still go through the image gate.\n\n## Tests\nUnit tests of the option, and browser tests in Chrome and WebKit: a relative image, a link and a font resolved through the resolver in both page modes. The sandbox's README and its release notes say it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src",
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T06:08:59Z",
+      "updated_at": "2026-12-07T06:22:24Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25348,7 +25403,14 @@
       "number": 614,
       "from": [
         "IN-18"
-      ]
+      ],
+      "started_at": "2026-12-07T06:21:12Z",
+      "started_by": "claude:b9a31f8c",
+      "waiting_on": "user",
+      "questions": [
+        "Frame mode can’t take a function: the frame has no network and a resolver can’t be posted (page mode just passes it to createPage). I propose: with each render or splice the parent sends the resolved URL of each relative link, image and font in it (frame protocol 6); the frame resolves from that map, and the parent fetches images by the resolved URL through the gate. Or the parent rewrites the tree before posting. OK with the map?"
+      ],
+      "blocked_at": "2026-12-07T06:22:24Z"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e8451986e02",

@@ -1,5 +1,6 @@
-// `music`: draws a ```abc block, its text the `code` param, as sheet music with abcjs, and plays it when the reader
-// presses its play button, offline, on the piano the pack ships. A reader without the pack sees the ABC.
+// `music-abc`: draws a ```music-abc block, a tune in ABC notation, its text the `code` param, as sheet music with
+// abcjs, and plays it when the reader presses its play button, offline, on the piano the pack ships. A reader without
+// the pack sees the ABC.
 import { renderAbc, type TuneObject } from "abcjs";
 import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
 import { play, type Performance } from "./player.ts";
@@ -16,7 +17,7 @@ export function inkOf(scheme: Scheme): string {
 }
 
 /** The play button's class, which paper hides: a score prints, its button doesn't. */
-const PLAY = "music-play";
+const PLAY = "music-abc-play";
 
 /** The pack's stylesheet: the button hidden on paper. */
 const CSS = `@media print { .${PLAY} { display: none; } }`;
@@ -81,7 +82,7 @@ export default draw<Params>(
   ({ code }, { scheme, fallback, signal }) => {
     const document = globalThis.document;
     const drawing = document.createElement("div");
-    drawing.className = "music";
+    drawing.className = "music-abc";
     const score = drawing.appendChild(document.createElement("div"));
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", fallback);

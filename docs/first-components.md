@@ -53,7 +53,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
        "../app": { "trust": "trusted", "ambient": true },
        "@comp-markdown/card": { "ambient": true },
        "@comp-markdown/chart": { "ambient": true },
-       "@comp-markdown/music": { "ambient": true },
+       "@comp-markdown/music-abc": { "ambient": true },
        "@comp-markdown/embed-youtube": { "trust": "permissive", "ambient": true, "network": ["https://www.youtube-nocookie.com"] }
      }
    }
@@ -97,7 +97,7 @@ pages have, and what CompMD covers already, with the list, each component's pack
 | 13 | `graphviz` | a code renderer for ```` ```dot ```` | `@viz-js/viz` (MIT, with Graphviz in it under EPL-2.0; 486 KB) | strict | The other text-to-diagram language people write, as Mermaid is; WebAssembly, which the frames allow again (decision 11), no network. |
 | 14 | `data-table` | a container over data rows, its body the Markdown table that is its fallback (as `calendar`'s, decided 2026-11-30, CMD-325) | `gridjs` (MIT, 16 KB) | strict | A table of data the reader sorts and searches: `rows`, `columns` (the fields, in order; all by default), `search` and `sort` (both on by default). |
 | 15 | `jq` | a code renderer for ```` ```jq ```` | `jq-wasm` (MIT, real jq 1.8, 330 to 500 KB) | strict | A query over JSON with `render=both`: the query, then its output; with an input the reader changes, a playground in the page. [jq](#jq). |
-| 16 | `music` | a code renderer for ```` ```abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
+| 16 | `music-abc` | a code renderer for ```` ```music-abc ```` | `abcjs` (MIT, 148 KB) | strict, its sound font in the pack | Sheet music from text, which a plain renderer shows as its source, and played offline. [Music](#music). |
 | 17 | `chord` | a leaf | `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT) | strict | A guitar or ukulele chord diagram from its name (`Am7`) or a fingering; transposed with `chord-symbol` (MIT). |
 | 18 | `chord-sheet` | a code renderer for ```` ```chordpro ```` | its own parser | strict | Lyrics with chords over them, in ChordPro (`[C]` inline chords, the main directives), transposable. Its own parser, since the complete one, `chordsheetjs`, is GPL-2.0. |
 | 19 | `guitar-tab` | a leaf over a Guitar Pro file, or a code renderer for ```` ```alphatex ```` | `@coderline/alphatab` (MPL-2.0, 311 KB, its music font 313 KB) | strict, drawing only | Tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex. Playing them waits for G6. |
@@ -309,7 +309,7 @@ From CR-19's comments, in round 2 and, for c30, round 3:
 | Comment | Where it is |
 |---|---|
 | c1: components that need the network | Decision 5, replacing "only what runs in a strict frame"; the weather widget (12) and the embeds (21) |
-| c2, c18: music, guitar chords, Guitar Pro, playing | `music` (16), `chord` (17), `chord-sheet` (18), `guitar-tab` (19); [Music](#music); G6, G7, G9 |
+| c2, c18: music, guitar chords, Guitar Pro, playing | `music-abc` (16), `chord` (17), `chord-sheet` (18), `guitar-tab` (19); [Music](#music); G6, G7, G9 |
 | c3: weather, calendar, sticky note, gallery, rating | `weather` (12), `calendar` (11), `sticky-note` (7), `gallery` (4), `rating` (9) |
 | c4: a rich chart with an ergonomic API | Decision 7 and [Charts](#charts): the params, then the library |
 | c5: a jq renderer | `jq` (15) and [jq](#jq) |
