@@ -87,6 +87,7 @@
           {#if card.summary}<br />{card.summary}{/if}
           {#if card.functions}<br />Functions: {#each card.functions as name, at (name)}{at > 0 ? ", " : ""}<code>{name}</code>{/each}.{/if}
           {#if card.parts.length > 0}<br />With {#each card.parts as part, at (part)}{at > 0 ? ", " : ""}<code>{part}</code>{/each}.{/if}
+          {#if card.also.length > 0}<br />Also {#each card.also as kind, at (kind)}{at > 0 ? ", " : ""}<a href="?pack={card.pack}#component-{kind}"><code>{kind}</code></a>{/each}.{/if}
           <br /><small>{card.pack}{#if card.weeklyDownloads !== undefined} · {numberFormat.format(card.weeklyDownloads)} downloads a week{/if}</small>
         </li>
       {/each}

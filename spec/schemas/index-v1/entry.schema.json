@@ -66,6 +66,7 @@
     },
     "preview": { "type": "string" },
     "previews": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Each component's picture, by its name: a path in the pack." },
+    "cards": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } }, "description": "Each shared card, by its component's name: the components on it, in order." },
     "withdrawn": {
       "type": "object",
       "required": ["reason", "at"],

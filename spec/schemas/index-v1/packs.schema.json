@@ -22,7 +22,7 @@
           "components": { "type": "array", "items": { "type": "string" } },
           "componentSummaries": {
             "type": "array",
-            "description": "The newest version's components that name no parent, in its document's order, as a list of components shows them.",
+            "description": "The newest version's components that name no parent and aren't on another's card, in its document's order, as a list of components shows them.",
             "items": {
               "type": "object",
               "required": ["name"],
@@ -32,7 +32,8 @@
                 "preview": { "type": "string", "description": "Its own picture, a path under the root." },
                 "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
                 "parts": { "type": "array", "items": { "type": "string" }, "description": "The components whose parent names it, in order." },
-                "keywords": { "type": "array", "items": { "type": "string" }, "description": "Its signature's, then its pack's but compmd and compmd-pack, each once." }
+                "also": { "type": "array", "items": { "type": "string" }, "description": "The components on its card (the entry's cards), in order." },
+                "keywords": { "type": "array", "items": { "type": "string" }, "description": "Its signature's, then those of the components in also, then its pack's but compmd and compmd-pack, each once." }
               }
             }
           },

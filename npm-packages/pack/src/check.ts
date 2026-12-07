@@ -9,6 +9,7 @@ import { isSkipped, mdOf, publishedFiles, reachOf, type Reach } from "@compmd/vi
 import { documentFindings } from "./document-check.ts";
 import { languageProblems, renderedLanguages } from "./languages.ts";
 import type { Pack } from "./pack.ts";
+import { sharedCardProblems } from "./shared-cards.ts";
 import { demoOf, showcaseProblems } from "./showcase.ts";
 
 /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
@@ -99,6 +100,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
     }
     for (const path of reach.outside) problems.push(`${pack.document} names ${path}, which leaves the pack or isn't a path in it`);
     problems.push(...showcaseProblems(dir, manifest, published, exportedNames(text)));
+    problems.push(...sharedCardProblems(typeof manifest.compmd === "object" ? manifest.compmd.cards : undefined, exportedNames(text)));
     const category = typeof manifest.compmd === "object" ? manifest.compmd.category : undefined;
     if (category !== undefined && !isCategory(category)) problems.push(`package.json's \`compmd.category\` is ${JSON.stringify(category)}, which tools list as other: give a short label of lowercase words joined by -, such as data or maps`);
     const languages = typeof manifest.compmd === "object" ? manifest.compmd.languages : undefined;

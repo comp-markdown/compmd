@@ -13,7 +13,13 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
+  "compmd": {
+    "document": "./index.comp.md",
+    "category": "media",
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png",
+    "cards": { "qr-code": ["qr-wifi", "qr-contact", "qr-phone", "qr-sms", "qr-email", "qr-event", "qr-place"] }
+  },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
   "scripts": {
     "build": "compmd-pack build",

@@ -105,7 +105,7 @@ function indexFiles(): Record<string, Buffer | string> {
   const coreSummaries = [
     { name: "box", summary: "A box around anything.", preview: "packs/@compmd/core/0.15.0/previews/box.png", category: "layout", keywords: ["panel"] },
     { name: "tabs", summary: "Panels a reader switches between.", category: "layout", parts: ["tab"] },
-    { name: "if", summary: "A part shown when true.", category: "logic" },
+    { name: "if", summary: "A part shown when true.", category: "logic", also: ["unless"] },
   ];
   return {
     "packs.json": JSON.stringify({
@@ -252,6 +252,17 @@ describe("the list of components", () => {
     await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: "Panels a reader switches between." }).textContent()).toContain("With tab.");
     expect(await page.locator(".card", { hasText: "One panel." }).count()).toBe(0);
+    await page.close();
+  });
+
+  it("names on a card the kinds of it its pack shares the card with, each linking to its pack's page, found by their names", async () => {
+    const page = await opened("");
+    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    const card = page.locator(".card", { hasText: "A part shown when true." });
+    expect(await card.textContent()).toContain("Also unless.");
+    expect(await card.getByRole("link", { name: "unless" }).getAttribute("href")).toBe("?pack=@compmd/core#component-unless");
+    await page.locator("input[type=search]").fill("unless");
+    await expect.poll(() => page.locator(".card strong").allTextContents()).toEqual(["if"]);
     await page.close();
   });
 

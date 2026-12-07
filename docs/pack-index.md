@@ -117,7 +117,11 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
     with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
     fails is left out, with a line in the report. A pack of several components may name one for each too,
     `"previews": {"timeline": "previews/timeline.png"}` (decided in CR-284), which a list of components shows on that
-    component's card, under the same rules. The builder copies the demo and those files
+    component's card, under the same rules. A pack whose components are kinds of one may share that one's card,
+    `"cards": {"qr-code": ["qr-wifi", "qr-event"]}` (decided by the user, 2026-12-07, CMD-624): a list of components
+    names them on its card, as *Also*, and gives them none of their own, so qr-code's eight components are one card. A
+    field of the pack's, not a signature key: spec §7.3's `parent` would also mean "used only inside", W129 elsewhere.
+    The builder copies the demo and those files
     into the index (they are data and documents, not code), so a client can show it with the pack fetched from npm, and
     a playground can open it. A pack without one has examples only (its signatures' `examples`).
 
@@ -172,7 +176,7 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
     and draws what the address names:
     - `/components/`, the list: `packs.json` alone, a card per component from each pack's `componentSummaries`
       (decided in CR-284 and CMD-530; a pack listed before them, from its newest entry), grouped by category, each
-      card the component's picture, else its pack's (decision 11), name, summary and parts; a component with no
+      card the component's picture, else its pack's (decision 11), name, summary, parts and the kinds on its card; a component with no
       picture has a card of words alone. The list draws no demo;
     - `/components/?pack=@scope/name`, a pack's page: its newest entry, or `&version=` for another, with its
       components' params and docs and its README rendered by the processor (`plainHtml`, as the site renders Markdown),

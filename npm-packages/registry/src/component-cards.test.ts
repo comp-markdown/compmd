@@ -64,6 +64,7 @@ describe("cardsOf", () => {
       group: "layout",
       picture: "packs/@compmd/core/0.15.0/preview.png",
       parts: [],
+      also: [],
       keywords: ["columns", "design"],
     });
     expect(cardsOf(CORE)[1]?.picture).toBe("packs/@compmd/core/0.15.0/previews/box.png");
@@ -88,6 +89,22 @@ describe("cardsOf", () => {
     expect(cardsOf(TIMELINE)[0]?.keywords).toEqual(["history", "dates"]);
   });
 
+  it("names the components on a shared card on it, their keywords among its own, with no card of their own", () => {
+    const qr: Entry = {
+      name: "@comp-markdown/qr-code",
+      version: "0.2.0",
+      keywords: ["compmd-pack", "print"],
+      components: [
+        { name: "qr-code", kind: "compmd", signature: { ...signature("A QR code."), keywords: ["qr"] } },
+        { name: "qr-wifi", kind: "compmd", signature: { ...signature("A QR code that joins a network."), keywords: ["wifi"] } },
+        { name: "qr-event", kind: "compmd", signature: { ...signature(), keywords: ["calendar"] } },
+      ],
+      cards: { "qr-code": ["qr-wifi", "qr-event"] },
+    };
+    expect(cardsOf(qr)).toEqual([expect.objectContaining({ name: "qr-code", also: ["qr-wifi", "qr-event"], keywords: ["qr", "wifi", "calendar", "print"] })]);
+    expect(groupCards(cardsOf(qr), "calendar").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["qr-code"]);
+  });
+
   it("gives a pack's functions one card after its components, named by their namespace, in the pack's group", () => {
     const text: Entry = {
       name: "@kit/text-tools",
@@ -101,7 +118,7 @@ describe("cardsOf", () => {
     };
     expect(cardsOf(text, { week: 5, month: 20 })).toEqual([
       expect.objectContaining({ name: "pull-quote" }),
-      { name: "textTools", functions: ["slug"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "text", picture: "packs/@kit/text-tools/1.0.0/preview.png", parts: [], keywords: ["writing"], weeklyDownloads: 5 },
+      { name: "textTools", functions: ["slug"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "text", picture: "packs/@kit/text-tools/1.0.0/preview.png", parts: [], also: [], keywords: ["writing"], weeklyDownloads: 5 },
     ]);
     expect(groupCards(cardsOf(text), "SLUG").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["textTools"]);
   });
@@ -124,14 +141,20 @@ describe("cardsOfListed", () => {
 
   it("gives the cards packs.json summarises, as an entry's would be, with no entry read", () => {
     expect(cardsOfListed(listed)).toEqual([
-      { name: "tabs", summary: "Panels a reader switches between.", pack: "@compmd/basics", version: "0.15.0", group: "layout", picture: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], keywords: ["panels"], weeklyDownloads: 12 },
-      { name: "steps", pack: "@compmd/basics", version: "0.15.0", group: "text", picture: "packs/@compmd/basics/0.15.0/preview.png", parts: [], keywords: [], weeklyDownloads: 12 },
+      { name: "tabs", summary: "Panels a reader switches between.", pack: "@compmd/basics", version: "0.15.0", group: "layout", picture: "packs/@compmd/basics/0.15.0/previews/tabs.png", parts: ["tab"], also: [], keywords: ["panels"], weeklyDownloads: 12 },
+      { name: "steps", pack: "@compmd/basics", version: "0.15.0", group: "text", picture: "packs/@compmd/basics/0.15.0/preview.png", parts: [], also: [], keywords: [], weeklyDownloads: 12 },
     ]);
+  });
+
+  it("gives a card the components packs.json names on it", () => {
+    const qr: ListedPack = { name: "@comp-markdown/qr-code", components: ["qr-code", "qr-wifi"], componentSummaries: [{ name: "qr-code", also: ["qr-wifi"] }], versions: ["0.2.0"] };
+    expect(cardsOfListed(qr)).toEqual([expect.objectContaining({ name: "qr-code", also: ["qr-wifi"] })]);
+    expect(groupCards(cardsOfListed(qr), "wifi").flatMap((section) => section.cards.map(({ name }) => name))).toEqual(["qr-code"]);
   });
 
   it("gives a pack's functions one card, a pack of functions alone too", () => {
     const text: ListedPack = { name: "@kit/text-tools", category: "nothing known", summary: "Text, tidied.", components: [], componentSummaries: [], functions: ["slug", "initials"], versions: ["1.0.0"] };
-    expect(cardsOfListed(text)).toEqual([{ name: "textTools", functions: ["slug", "initials"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "other", parts: [], keywords: [] }]);
+    expect(cardsOfListed(text)).toEqual([{ name: "textTools", functions: ["slug", "initials"], summary: "Text, tidied.", pack: "@kit/text-tools", version: "1.0.0", group: "other", parts: [], also: [], keywords: [] }]);
   });
 
   it("gives none for a packs.json written before summaries, or a pack with no version", () => {

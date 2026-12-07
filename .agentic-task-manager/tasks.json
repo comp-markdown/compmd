@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 624,
+    "next_number": 625,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -26050,13 +26050,13 @@
       "description": "`cargo deny check` fails on two advisories against serde_json 1.0.154 (a `RawValue` read from a map skips validation; a crafted `RawValue` input overflows the stack). `cargo update -p serde_json` takes it to 1.0.157, which fixes both; `Cargo.lock` only.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "Cargo.lock"
       ],
       "created_at": "2026-12-07T10:17:14Z",
-      "updated_at": "2026-12-07T10:17:18Z",
+      "updated_at": "2026-12-07T10:17:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26068,6 +26068,82 @@
       "sprint": "Packs 4: music",
       "number": 623,
       "started_at": "2026-12-07T10:17:18Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "9d6c932862ee81c4c532089ec57d66db7ba42ba7",
+      "code_reviews": [
+        {
+          "id": "01a25002-3394-71f0-94dc-9078b2c29ef2",
+          "ref": "CR-378"
+        }
+      ],
+      "review_requested_at": "2026-12-07T10:17:31Z",
+      "notes": [
+        {
+          "at": "2026-12-07T10:17:31Z",
+          "kind": "review",
+          "text": "CR-378: serde_json 1.0.157, for two RustSec advisories",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T10:17:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-378 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T10:17:54Z",
+          "kind": "outcome",
+          "text": "serde_json 1.0.157; cargo deny check passes. Approved in CR-378.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T10:17:31Z",
+          "to": "2026-12-07T10:17:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T10:17:54Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a25003-3477-7604-99a5-806b160fcb86",
+      "name": "A pack's kinds of one component on one card in lists of components: compmd.cards",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "The Components page draws a card per component, so qr-code shows eight. Decided with the user (2026-12-07): a field in the registry companion, not a signature key (spec §7.3's `parent` means used only inside, W129 elsewhere).\n\n## Change\n- The companion, section 2: `\"compmd\": { \"cards\": { \"qr-code\": [\"qr-wifi\", …] } }`, a component its document exports to others it exports, shown on that component's card and not on cards of their own. Section 6.4: the entry's `cards`; 6.3: `componentSummaries` leaves those out and gives the card `also`, their keywords among its own; 6.7: what the builder keeps. The JSON Schemas, the changelog, [docs/pack-index.md](docs/pack-index.md).\n- `compmd-index`'s builder (entry and lists); `@compmd/registry`'s cards (`cardsOf`, `cardsOfListed`, the filter); the Components page shows *Also*.\n- qr-code 0.2.0's `package.json`, before its release.\n\n## Tests\nThe builder's and the registry's unit tests; the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/schemas/index-v1/entry.schema.json",
+        "spec/schemas/index-v1/packs.schema.json",
+        "spec/CHANGELOG.md",
+        "docs/pack-index.md",
+        "compmd-index/builder/entry.ts",
+        "compmd-index/builder/lists.ts",
+        "npm-packages/registry/src/pack-index.ts",
+        "compmd-packs/qr-code/package.json"
+      ],
+      "created_at": "2026-12-07T10:18:37Z",
+      "updated_at": "2026-12-07T10:18:40Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T10:18:37Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 624,
+      "started_at": "2026-12-07T10:18:40Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

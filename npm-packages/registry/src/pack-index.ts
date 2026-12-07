@@ -32,7 +32,10 @@ export interface ListedPack {
   downloads?: Downloads;
 }
 
-/** A component as `packs.json` summarises it (section 6.3): one that names no parent, its parts named on it. */
+/**
+ * A component as `packs.json` summarises it (section 6.3): one that names no parent and is on no other's card, its parts
+ * and the components on its card named on it.
+ */
 export interface ComponentSummary {
   name: string;
   /** The first line of its signature's `doc`. */
@@ -41,7 +44,9 @@ export interface ComponentSummary {
   preview?: string;
   category?: string;
   parts?: string[];
-  /** Its signature's keywords, then its pack's, `compmd` and `compmd-pack` aside. */
+  /** The components on its card (the entry's `cards`), in order. */
+  also?: string[];
+  /** Its signature's keywords, then those of the components in `also`, then its pack's, `compmd` and `compmd-pack` aside. */
   keywords?: string[];
 }
 
@@ -106,6 +111,8 @@ export interface Entry {
   preview?: string;
   /** A picture of each component by its name, a path in the pack (section 6.4). */
   previews?: Record<string, string>;
+  /** Each shared card by its component's name: the components on it, in order (section 6.4). */
+  cards?: Record<string, string[]>;
 }
 
 /**
@@ -127,7 +134,9 @@ export interface ComponentCard {
   picture?: string;
   /** The components meaningful only inside it (`tab` in `tabs`), which have no card of their own. */
   parts: string[];
-  /** Words a search finds it by: its own and its pack's, `compmd` and `compmd-pack` aside. */
+  /** Kinds of it its pack shares its card with (`qr-wifi` on `qr-code`'s), which have no card of their own. */
+  also: string[];
+  /** Words a search finds it by: its own, those of the components in `also`, and its pack's, `compmd` and `compmd-pack` aside. */
   keywords: string[];
   /** Its pack's npm downloads over the last week, when counted. */
   weeklyDownloads?: number;
@@ -138,8 +147,8 @@ const EVERY_PACK = new Set(["compmd", "compmd-pack"]);
 
 /**
  * The cards of `entry`'s components, in its order: each its own picture, else the pack's; a component with a parent
- * named among its parent's `parts`, with no card of its own. `downloads` are its pack's, from `packs.json`, which each
- * card shows: a component's are its pack's.
+ * named among its parent's `parts`, and one on another's shared card among its `also`, with no card of its own.
+ * `downloads` are its pack's, from `packs.json`, which each card shows: a component's are its pack's.
  */
 export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
   const under = (path: string) => `packs/${entry.name}/${entry.version}/${path}`;
@@ -148,12 +157,18 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
     { name: entry.name, version: entry.version, category: entry.category, summary: entry.description, picture: entry.preview === undefined ? undefined : under(entry.preview), keywords: packKeywords, downloads },
     (entry.functions ?? []).map(({ name }) => name),
   );
+  const onCards = new Set(Object.values(entry.cards ?? {}).flat());
+  const keywordsOf = (name: string): string[] => {
+    const component = entry.components.find((other) => other.name === name);
+    return component === undefined ? [] : (listingOf(component).keywords ?? []);
+  };
   const components = entry.components
-    .filter((component) => listingOf(component).parent === undefined)
+    .filter((component) => listingOf(component).parent === undefined && !onCards.has(component.name))
     .map((component) => {
       const listing = listingOf(component);
       const summary = component.signature.doc?.split("\n")[0]?.trim();
       const picture = entry.previews?.[component.name] ?? entry.preview;
+      const also = entry.cards?.[component.name] ?? [];
       return {
         name: component.name,
         ...(summary ? { summary } : {}),
@@ -162,7 +177,8 @@ export function cardsOf(entry: Entry, downloads?: Downloads): ComponentCard[] {
         group: [listing.category, entry.category].find(isCategory) ?? "other",
         ...(picture === undefined ? {} : { picture: under(picture) }),
         parts: entry.components.filter((part) => listingOf(part).parent === component.name).map((part) => part.name),
-        keywords: [...new Set([...(listing.keywords ?? []), ...packKeywords])],
+        also: [...also],
+        keywords: [...new Set([...(listing.keywords ?? []), ...also.flatMap(keywordsOf), ...packKeywords])],
         ...(downloads === undefined ? {} : { weeklyDownloads: downloads.week }),
       };
     });
@@ -194,6 +210,7 @@ function functionsCard(pack: FunctionsPack, functions: readonly string[]): Compo
       group: isCategory(pack.category) ? pack.category : "other",
       ...(pack.picture === undefined ? {} : { picture: pack.picture }),
       parts: [],
+      also: [],
       keywords: pack.keywords,
       ...(pack.downloads === undefined ? {} : { weeklyDownloads: pack.downloads.week }),
     },
@@ -219,6 +236,7 @@ export function cardsOfListed(listed: ListedPack): ComponentCard[] {
       group: [component.category, listed.category].find(isCategory) ?? "other",
       ...(picture === undefined ? {} : { picture }),
       parts: component.parts ?? [],
+      also: component.also ?? [],
       keywords: component.keywords ?? [],
       ...(listed.downloads === undefined ? {} : { weeklyDownloads: listed.downloads.week }),
     };
@@ -234,7 +252,8 @@ export interface CardSection {
 
 /**
  * The cards a filter keeps, by group in the list's order, each group's by name, a group with none left out. A card is
- * kept when each of `filter`'s words is in its name, summary, pack, group, parts, functions or keywords, ignoring case.
+ * kept when each of `filter`'s words is in its name, summary, pack, group, parts, kinds, functions or keywords, ignoring
+ * case.
  */
 export function groupCards(cards: readonly ComponentCard[], filter: string): CardSection[] {
   const kept = filterCards(cards, filter);
@@ -255,11 +274,11 @@ export function sortCards(cards: readonly ComponentCard[], filter: string, order
   return kept.sort((a, b) => (b.weeklyDownloads ?? -1) - (a.weeklyDownloads ?? -1) || byName(a, b));
 }
 
-/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts, functions or keywords, ignoring case. */
+/** The cards each of `filter`'s words is in: their name, summary, pack, group, parts, kinds, functions or keywords, ignoring case. */
 function filterCards(cards: readonly ComponentCard[], filter: string): ComponentCard[] {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter((card) => {
-    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...(card.functions ?? []), ...card.keywords].join(" ").toLowerCase();
+    const text = [card.name, card.summary ?? "", card.pack, card.group, categoryHeading(card.group), ...card.parts, ...card.also, ...(card.functions ?? []), ...card.keywords].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
