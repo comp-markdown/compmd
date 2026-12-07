@@ -66,8 +66,7 @@ md:
 ## Codes a phone acts on
 
 A phone does more with some codes than open a link: it joins the network, offers to save the contact, starts the
-message. Each of those needs its text in an exact form, with its own escaping, which is easy to get wrong by hand.
-The pack has a component for each, which writes that text from plain params.
+message. The pack has a component for each.
 
 The café's Wi-Fi, on a card on each table. `qr-wifi` joins the network, and the fallback and the fine print give its
 name and password for anyone who'd rather type them:
