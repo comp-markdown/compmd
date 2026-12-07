@@ -39,9 +39,10 @@ flowchart LR
 ```
 ````
 
-`alt` is what a screen reader reads, and what shows where the diagram can't be drawn. Mermaid draws sequence diagrams,
-timelines, Gantt charts and more in the same way. Here is how one mail server hands an e-mail to another, as SMTP
-has done since 1982:
+`alt` is what a screen reader reads, and what shows where the diagram can't be drawn.
+
+Mermaid draws sequence diagrams, timelines, Gantt charts and more in the same way. Here is how one mail server hands
+an e-mail to another, as SMTP has done since 1982:
 
 ````compmd {render=both}
 ---
@@ -68,6 +69,61 @@ sequenceDiagram
   R->>S: 250 OK, queued
   S->>R: QUIT
   R->>S: 221 Bye
+```
+````
+
+You can do whatever Mermaid can do, fancier diagrams included: a mind map of a project, a git history with its
+branches, a quadrant chart that sorts ideas by effort and value:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/mermaid@0"
+      names: [mermaid]
+---
+
+```mermaid {alt="A mind map of the club's website: bookings, news and members, each with its parts"}
+mindmap
+  root((Club website))
+    Bookings
+      Boats
+      Waiting list
+    News
+      Race results
+      Newsletter
+    Members
+      Sign-up
+      Fees
+```
+
+```mermaid {alt="A git history: main, a bookings branch with two commits merged back, then a release tag"}
+gitGraph
+  commit id: "Start"
+  commit id: "Home page"
+  branch bookings
+  checkout bookings
+  commit id: "Booking form"
+  commit id: "Waiting list"
+  checkout main
+  commit id: "News"
+  merge bookings
+  commit id: "Release" tag: "v1.0"
+```
+
+```mermaid {alt="A quadrant chart of the club's ideas: online booking is high value and low effort, a club app high value and high effort"}
+quadrantChart
+  title Ideas for next season
+  x-axis Low effort --> High effort
+  y-axis Low value --> High value
+  quadrant-1 Plan it
+  quadrant-2 Do it now
+  quadrant-3 Maybe later
+  quadrant-4 Skip it
+  Online booking: [0.25, 0.85]
+  Club app: [0.85, 0.75]
+  New logo: [0.3, 0.3]
+  Printed calendar: [0.7, 0.2]
 ```
 ````
 
