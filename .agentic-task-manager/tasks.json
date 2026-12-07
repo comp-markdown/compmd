@@ -23038,7 +23038,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T06:02:36Z",
+      "updated_at": "2026-12-07T09:45:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -23046,10 +23046,10 @@
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
-          "from": "2026-12-07T05:25:35Z"
+          "from": "2026-12-07T05:25:35Z",
+          "to": "2026-12-07T09:45:35Z"
         }
       ],
-      "sprint": "Packs 4: music",
       "started_at": "2026-12-07T06:01:24Z",
       "started_by": "claude:b9a31f8c",
       "commit": "ca1ef9c3823a2fa273ff81445dc15119d3b08057",
@@ -25868,9 +25868,9 @@
         "compmd-packs/unreleased.json"
       ],
       "created_at": "2026-12-07T08:43:02Z",
-      "updated_at": "2026-12-07T09:39:05Z",
+      "updated_at": "2026-12-07T09:45:04Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -25881,7 +25881,7 @@
       "number": 620,
       "started_at": "2026-12-07T08:43:10Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "b78a42339d363743b61166feedeab0209fe5e118",
+      "commit": "63df3773550e16846c3187e9b45e2de95ad88761",
       "code_reviews": [
         {
           "id": "01a24fae-851b-754c-8483-cba4bfdcc69a",
@@ -25889,7 +25889,7 @@
         }
       ],
       "review_requested_at": "2026-12-07T08:46:07Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T08:46:07Z",
@@ -25902,8 +25902,15 @@
           "kind": "note",
           "text": "Pagination added on request (CR-373 c11): `perPage`, 10 by default, 0 for every row; page numbers and arrows only; every row on paper. 11cb7d7, round 2 of CR-376.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T09:45:04Z",
+          "kind": "note",
+          "text": "Approved: in CR-376 (round 6)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-07T09:45:04Z"
     },
     {
       "id": "01a24fb9-8559-752b-b8a9-acf2b80fd86b",
