@@ -782,10 +782,99 @@
       },
       {
         "id": "Packs 3: diagrams and code",
-        "state": "active",
+        "state": "closed",
         "goal": "From 2026-12-09. graphviz, jq and qr-code; the post MDX and CompMD.",
         "due": "2026-12-11",
-        "start": "2026-12-05T05:24:03Z"
+        "start": "2026-12-05T05:24:03Z",
+        "end": "2026-12-07T05:23:06Z",
+        "report": {
+          "done": [
+            "01a1f870-9ad9-761a-afe5-57d3471661ac",
+            "01a1f870-9ad9-761a-afe5-57d520d37f01",
+            "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
+            "01a1fe2c-acaf-74d2-941d-8667a07cc056",
+            "01a237f5-fa4d-73ce-98b1-04f728c18a22",
+            "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
+            "01a2381e-c8ea-7718-85d8-57ffdef75053",
+            "01a2381e-c8ea-7718-85d8-5800b9312c5e",
+            "01a2382d-41b7-729f-9316-1002bda223a7",
+            "01a2394e-6667-7464-ba71-d87b0f3827a5",
+            "01a244b3-2144-770a-bb66-7fb59d83370c",
+            "01a244b3-2144-770a-bb66-7fb61b9c5db5",
+            "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
+            "01a244bd-8e34-750e-bc10-66906121a9db",
+            "01a244ca-c291-72f8-85ba-620d3106cc9e",
+            "01a244cf-bc9b-7465-80d3-2ecedf01d926",
+            "01a244f4-6c90-7248-a921-f35517779f89",
+            "01a24558-1ccc-76d8-aa9c-5ea4d5d449b9",
+            "01a247e2-766f-729a-8381-852030648c32",
+            "01a247f3-db14-72ed-a21d-cf167b1a6981",
+            "01a247f3-db14-72ed-a21d-cf1733316f1a",
+            "01a247f3-db14-72ed-a21d-cf183eddd91f",
+            "01a247f3-db14-72ed-a21d-cf1994f292fc",
+            "01a2498d-4c93-71c9-9e5a-2c78b55dfca7",
+            "01a249a4-21cf-77ee-9107-11306dba322c",
+            "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+            "01a249a4-21cf-77ee-9107-11320fcbad4a",
+            "01a249a4-21cf-77ee-9107-113377863678",
+            "01a249a4-21cf-77ee-9107-113431e83f17",
+            "01a249a4-21cf-77ee-9107-113572c38517",
+            "01a24a0f-22bf-768e-a3eb-f940389144f1",
+            "01a24a64-fac0-707c-a862-add4c871cc32",
+            "01a24cba-b44b-7177-b34c-e4d5de624fcf",
+            "01a24ce5-b8e8-756c-becf-c8db71a9307c",
+            "01a24ce5-b8e8-756c-becf-c8dc23d5ac7b",
+            "01a24e15-23ff-7055-ab32-95ed1e13b2b4",
+            "01a24e15-23ff-7055-ab32-95ee4d116bf4",
+            "01a24e15-23ff-7055-ab32-95ef51cb43da",
+            "01a24e15-23ff-7055-ab32-95f01be7b4df"
+          ],
+          "carried": [],
+          "added": [
+            "01a244b3-2144-770a-bb66-7fb59d83370c",
+            "01a244b3-2144-770a-bb66-7fb61b9c5db5",
+            "01a244b9-88e5-7035-a7f3-9a76a1db6ec9",
+            "01a244b9-88e5-7035-a7f3-9a77bc34f277",
+            "01a244b9-88e5-7035-a7f3-9a78ba709b20",
+            "01a244b9-88e5-7035-a7f3-9a792d8cd1dc",
+            "01a244b9-88e5-7035-a7f3-9a7a8bffb030",
+            "01a244b9-88e5-7035-a7f3-9a7b80e85c96",
+            "01a244b9-88e5-7035-a7f3-9a7ca66f069c",
+            "01a244b9-88e5-7035-a7f3-9a7d79c17473",
+            "01a244b9-88e5-7035-a7f3-9a7e050ff1f9",
+            "01a244b9-88e5-7035-a7f3-9a7ffdcdc87d",
+            "01a244b9-88e5-7035-a7f3-9a8060ff53de",
+            "01a244bd-8e34-750e-bc10-66906121a9db",
+            "01a244ca-c291-72f8-85ba-620d3106cc9e",
+            "01a244cf-bc9b-7465-80d3-2ecedf01d926",
+            "01a244f4-6c90-7248-a921-f35517779f89",
+            "01a2450d-b586-75f9-96c0-da73b9b61535",
+            "01a2450d-b586-75f9-96c0-da7404405a84",
+            "01a24558-1ccc-76d8-aa9c-5ea4d5d449b9",
+            "01a247e2-766f-729a-8381-852030648c32",
+            "01a247f3-db14-72ed-a21d-cf167b1a6981",
+            "01a247f3-db14-72ed-a21d-cf1733316f1a",
+            "01a247f3-db14-72ed-a21d-cf183eddd91f",
+            "01a247f3-db14-72ed-a21d-cf1994f292fc",
+            "01a2498d-4c93-71c9-9e5a-2c78b55dfca7",
+            "01a249a4-21cf-77ee-9107-11306dba322c",
+            "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+            "01a249a4-21cf-77ee-9107-11320fcbad4a",
+            "01a249a4-21cf-77ee-9107-113377863678",
+            "01a249a4-21cf-77ee-9107-113431e83f17",
+            "01a249a4-21cf-77ee-9107-113572c38517",
+            "01a24a0f-22bf-768e-a3eb-f940389144f1",
+            "01a24a64-fac0-707c-a862-add4c871cc32",
+            "01a24cba-b44b-7177-b34c-e4d5de624fcf",
+            "01a24ce5-b8e8-756c-becf-c8db71a9307c",
+            "01a24ce5-b8e8-756c-becf-c8dc23d5ac7b",
+            "01a24d7b-b54b-77bf-97cc-0b8531a7d347",
+            "01a24e15-23ff-7055-ab32-95ed1e13b2b4",
+            "01a24e15-23ff-7055-ab32-95ee4d116bf4",
+            "01a24e15-23ff-7055-ab32-95ef51cb43da",
+            "01a24e15-23ff-7055-ab32-95f01be7b4df"
+          ]
+        }
       },
       {
         "id": "Packs 4: music",
@@ -21372,7 +21461,7 @@
       ],
       "files": [],
       "created_at": "2026-12-04T10:15:29Z",
-      "updated_at": "2026-12-06T06:01:50Z",
+      "updated_at": "2026-12-07T05:25:36Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -21388,10 +21477,10 @@
         },
         {
           "sprint": "Packs 4: music",
-          "from": "2026-12-06T06:01:50Z"
+          "from": "2026-12-06T06:01:50Z",
+          "to": "2026-12-07T05:25:36Z"
         }
       ],
-      "sprint": "Packs 4: music",
       "with": "user",
       "number": 547,
       "started_at": "2026-12-05T10:25:53Z",
@@ -22403,7 +22492,7 @@
       ],
       "files": [],
       "created_at": "2026-12-05T05:46:43Z",
-      "updated_at": "2026-12-06T07:11:39Z",
+      "updated_at": "2026-12-07T05:25:36Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22414,10 +22503,10 @@
         },
         {
           "sprint": "Packs 4: music",
-          "from": "2026-12-06T07:11:39Z"
+          "from": "2026-12-06T07:11:39Z",
+          "to": "2026-12-07T05:25:36Z"
         }
       ],
-      "sprint": "Packs 4: music",
       "number": 566
     },
     {
@@ -22747,10 +22836,17 @@
         "README.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-07T05:25:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 572
+      "number": 572,
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T05:25:35Z"
+        }
+      ],
+      "sprint": "Packs 4: music"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917baf7970a0",
@@ -22788,11 +22884,18 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-07T05:25:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
-      "number": 574
+      "number": 574,
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T05:25:35Z"
+        }
+      ],
+      "sprint": "Packs 4: music"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
@@ -23230,10 +23333,17 @@
         "compmd-packs/qr-code/index.comp.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-06T04:37:04Z",
+      "updated_at": "2026-12-07T05:25:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 589
+      "number": 589,
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T05:25:35Z"
+        }
+      ],
+      "sprint": "Packs 4: music"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf167b1a6981",
@@ -24702,13 +24812,13 @@
       "description": "A pack in `compmd-packs/` that the index's `listing.json` doesn't name fails `cargo make ci`, so a finished pack can't be forgotten. The index's own listing check already refuses a pack npm doesn't have, so listed means published.\n\n## Change\n- `tools/packs/versions.ts` (the `pack-versions` task, in `ci`) also reads `compmd-index/listing.json`: each pack in `versions.json` is listed as `@comp-markdown/<pack>`, or marked unreleased. The mark is a pack under development before its first release, removed by that release (the maintainer settles the form before work starts).\n- Its message names the pack and the steps: RELEASING.md, *A new pack*.\n- A new version of a listed pack isn't checked here: `release-packs` runs `cargo make ci` at the commit it tags, before npm has the version. The release checklist (its own task) covers versions.\n\n## Tests\nThe tool's tests: a listed pack passes, an unlisted one fails with its name, a marked one passes, and a marked one that is listed fails (the mark is stale).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a24e15-23ff-7055-ab32-95ed1e13b2b4"
       ],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T05:03:48Z",
+      "updated_at": "2026-12-07T05:22:16Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24725,10 +24835,45 @@
           "kind": "note",
           "text": "Settled with the maintainer 2026-12-07: the mark is compmd-packs/unreleased.json, a list of pack names; the first release removes a name, and CI fails for a listed pack still in it. versions.json stays as it is.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T05:05:09Z",
+          "kind": "review",
+          "text": "CR-363: CI fails for a pack the pack index doesn't list",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T05:22:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-363 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T05:22:16Z",
+          "kind": "outcome",
+          "text": "pack-versions (in ci) fails for a pack neither in the index’s listing.json nor in compmd-packs/unreleased.json, or in both. Approved in CR-363.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-07T05:03:48Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "54bd71ce67941947d1b218c4bf88cb0b51d90e18",
+      "code_reviews": [
+        {
+          "id": "01a24ee4-3af9-7742-aef2-5267f401e58b",
+          "ref": "CR-363"
+        }
+      ],
+      "review_requested_at": "2026-12-07T05:05:09Z",
+      "reviews": [
+        {
+          "from": "2026-12-07T05:05:09Z",
+          "to": "2026-12-07T05:22:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T05:22:16Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24e15-23ff-7055-ab32-95ef51cb43da",
