@@ -1,0 +1,64 @@
+{
+  "name": "@comp-markdown/guitar-tab",
+  "version": "0.1.0",
+  "description": "A CompMD pack that draws guitar tabs and scores from Guitar Pro files, MusicXML or ```alphatex blocks with alphaTab, in the host's strict sandbox.",
+  "keywords": [
+    "compmd",
+    "compmd-pack",
+    "music",
+    "guitar",
+    "tab",
+    "guitar-pro",
+    "musicxml",
+    "alphatex"
+  ],
+  "homepage": "https://compmd.dev/",
+  "bugs": "https://github.com/comp-markdown/compmd/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comp-markdown/compmd.git",
+    "directory": "compmd-packs/guitar-tab"
+  },
+  "author": "Hakan Serce",
+  "license": "Apache-2.0",
+  "type": "module",
+  "compmd": {
+    "document": "./index.comp.md",
+    "category": "music",
+    "demo": "./demo.comp.md",
+    "languages": [
+      {
+        "id": "alphatex",
+        "extensions": [
+          ".atex",
+          ".alphatex"
+        ]
+      }
+    ]
+  },
+  "files": [
+    "dist",
+    "index.comp.md",
+    "README.md",
+    "demo.comp.md",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "scripts": {
+    "build": "compmd-pack build",
+    "dev": "compmd-pack dev",
+    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
+    "lint": "eslint . && tsc --noEmit",
+    "prepublishOnly": "compmd-pack build && compmd-pack test"
+  },
+  "devDependencies": {
+    "@coderline/alphatab": "1.9.0",
+    "@compmd/pack": "workspace:*",
+    "@compmd/processor": "workspace:*",
+    "@types/node": "26.6.5",
+    "happy-dom": "21.0.3",
+    "playwright": "1.64.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

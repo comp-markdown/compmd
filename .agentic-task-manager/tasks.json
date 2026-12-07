@@ -7801,7 +7801,7 @@
       "description": "Item 19 of [the first list](docs/first-components.md#music): tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex, a leaf over a file or a code renderer for ` ```alphatex `, wrapping `@coderline/alphatab` (MPL-2.0, bundled unmodified; its music font in the pack), strict, drawing only: playing waits for G6.\n\n## Do\nThe pack with alphaTab's workers off, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7812,7 +7812,7 @@
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T17:57:05Z",
+      "updated_at": "2026-12-07T20:57:57Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -7844,7 +7844,9 @@
           "text": "How should a leaf get a Guitar Pro file (binary)? The spec has no way to give a component a file’s bytes: data imports are text formats, and a strict frame fetches nothing. (a) A new param kind, a file resolved as a destination, whose bytes the renderer fetches as it does images (the sandbox’s files hook, CMD-614) and hands to the component: a spec change. (b) Ship alphaTex and MusicXML as text code blocks now, Guitar Pro once (a) is settled. (c) Something else. → Option B (2026-12-07): a file param, resolved as a destination and delivered as images are; designed in CMD-631, which this task waits on. alphaTex and MusicXML need no file param.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T20:57:57Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
@@ -27183,7 +27185,7 @@
       "description": "Decision 14 of [a component's files](docs/component-files.md): the language server offers the document's files after a file param's `=`, filtered by its `accept`; the preview draws a use again when its file changes.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
       ],
@@ -27191,7 +27193,7 @@
         "crates/lsp/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T20:46:37Z",
+      "updated_at": "2026-12-07T20:57:49Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 635,
@@ -27203,7 +27205,13 @@
       ],
       "sprint": "Packs 4: music",
       "started_at": "2026-12-07T20:46:37Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "56868f2dd841fe415b433cf7b34f25fd7627f62b",
+      "waiting_on": "user",
+      "questions": [
+        "Completion is done (56868f2). How should the preview learn that a use’s file changed? Today the client reports only .md and data files, and the renderer asks again only when the value changes. Proposed: the preview’s server checks the files it served under files/ (modification time, once a second) and sends a files event naming the changed ones; the view asks again for the uses (and images) whose files they are. Or: watch every file through the client, or redraw the whole page."
+      ],
+      "blocked_at": "2026-12-07T20:57:49Z"
     }
   ]
 }
