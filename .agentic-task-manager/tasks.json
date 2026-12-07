@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 625,
+    "next_number": 626,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -26118,7 +26118,7 @@
       "description": "The Components page draws a card per component, so qr-code shows eight. Decided with the user (2026-12-07): a field in the registry companion, not a signature key (spec §7.3's `parent` means used only inside, W129 elsewhere).\n\n## Change\n- The companion, section 2: `\"compmd\": { \"cards\": { \"qr-code\": [\"qr-wifi\", …] } }`, a component its document exports to others it exports, shown on that component's card and not on cards of their own. Section 6.4: the entry's `cards`; 6.3: `componentSummaries` leaves those out and gives the card `also`, their keywords among its own; 6.7: what the builder keeps. The JSON Schemas, the changelog, [docs/pack-index.md](docs/pack-index.md).\n- `compmd-index`'s builder (entry and lists); `@compmd/registry`'s cards (`cardsOf`, `cardsOfListed`, the filter); the Components page shows *Also*.\n- qr-code 0.2.0's `package.json`, before its release.\n\n## Tests\nThe builder's and the registry's unit tests; the page's.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -26132,7 +26132,7 @@
         "compmd-packs/qr-code/package.json"
       ],
       "created_at": "2026-12-07T10:18:37Z",
-      "updated_at": "2026-12-07T10:18:40Z",
+      "updated_at": "2026-12-07T10:25:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26144,6 +26144,77 @@
       "sprint": "Packs 4: music",
       "number": 624,
       "started_at": "2026-12-07T10:18:40Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "f10cfde36606d77e80205e240d3b7b04febdbdf5",
+      "code_reviews": [
+        {
+          "id": "01a25009-1b28-70d4-9c33-509e9cd5d8e2",
+          "ref": "CR-379"
+        }
+      ],
+      "review_requested_at": "2026-12-07T10:25:03Z",
+      "notes": [
+        {
+          "at": "2026-12-07T10:25:03Z",
+          "kind": "review",
+          "text": "CR-379: A pack's kinds of one component on one card: compmd.cards",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T10:25:34Z",
+          "kind": "note",
+          "text": "Approved: in CR-379 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T10:25:46Z",
+          "kind": "outcome",
+          "text": "compmd.cards: a pack’s kinds of one component on one card (companion §2, 6.3, 6.4, 6.7; builder, registry, page, pack check; qr-code 0.2.0). Approved in CR-379. The index’s fcc0f95 is pushed and pointed to with the release.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T10:25:03Z",
+          "to": "2026-12-07T10:25:34Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T10:25:46Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a25011-655f-7346-bbae-fe8ec69c702e",
+      "name": "mermaid's test page: a wide diagram starts fitted",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "CMD-619 made `fit` `zoom`'s default (spec §9.2, draft.29), and `cargo make ci` failed in `compmd-packs/mermaid/test/page.test.ts`: two tests still expected the demo's wide diagram to start at its natural size and scroll.\n\n- The first now checks the default: the frame keeps the diagram's natural width, and the view starts it fitted, with nothing to scroll.\n- The zoom test zooms in once from fit, so the view scrolls only a quarter of its width: the hand tool's drag starts at the view's left edge.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/mermaid/test/page.test.ts"
+      ],
+      "created_at": "2026-12-07T10:34:07Z",
+      "updated_at": "2026-12-07T10:34:11Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T10:34:07Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "related": [
+        "01a24f7a-7fb1-7629-9457-5b9e2e1f9273"
+      ],
+      "number": 625,
+      "started_at": "2026-12-07T10:34:11Z",
       "started_by": "claude:b9a31f8c"
     }
   ]
