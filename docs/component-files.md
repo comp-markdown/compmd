@@ -84,8 +84,8 @@ the frame its file, under the reader's consent for a remote site. This note give
     images; a change to the file draws the use again. Completion offers paths after `src=` for a file param.
 15. **A page param shares 2, 3 and 5, not 4.** A `url` param is resolved, marked and consented to as a file param,
     but never fetched into the component: the component shows the address in a frame of its own, after the reader
-    allowed its site. How that frame is made and what its policy allows is the provider embeds' frame's design
-    (CMD-332), which `embed-page` follows.
+    allowed its site. The type comes with this spec change, so the model is one change; how that frame is made and
+    what its policy allows is the provider embeds' frame's design (CMD-332), which `embed-page` follows.
 16. **Data imports stay as they are.** A data import gives values to expressions; a file param gives a component
     something to draw. A CSV a table shows stays a data import.
 17. **A code block's text from a file is not this note's.** A code renderer (Mermaid, alphaTex) takes its text from
@@ -125,11 +125,6 @@ the frame its file, under the reader's consent for a remote site. This note give
 - **A host with no network and no folder** (an editor showing an unsaved document) has no file to give: the fallback
   and the warning of decision 7 show, which is right but should say why.
 - **Moving a document** breaks its relative file params as it breaks its images; nothing new.
-
-## Open questions for the review
-
-1. **`url` in this spec change, or with CMD-332?** Decision 15 declares the type now and leaves its frame to CMD-332.
-   Declaring it later would be a second spec change for one model.
 
 ## Changes, once approved
 
