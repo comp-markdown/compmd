@@ -14,6 +14,7 @@
     "@comp-markdown/data-table": "workspace:*",
     "@comp-markdown/figure": "workspace:*",
     "@comp-markdown/gallery": "workspace:*",
+    "@comp-markdown/graphviz": "workspace:*",
     "@comp-markdown/link-card": "workspace:*",
     "@comp-markdown/mermaid": "workspace:*",
     "@comp-markdown/qr-code": "workspace:*",
@@ -21,6 +22,7 @@
     "@comp-markdown/sticky-note": "workspace:*",
     "@comp-markdown/timeline": "workspace:*",
     "@comp-markdown/weather": "workspace:*",
+    "@comp-markdown/wireframe": "workspace:*",
     "@comp-markdown/word-cloud": "workspace:*",
     "d3": "7.9.0"
   }

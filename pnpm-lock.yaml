@@ -1775,6 +1775,9 @@ importers:
       '@comp-markdown/gallery':
         specifier: workspace:*
         version: link:../../compmd-packs/gallery
+      '@comp-markdown/graphviz':
+        specifier: workspace:*
+        version: link:../../compmd-packs/graphviz
       '@comp-markdown/link-card':
         specifier: workspace:*
         version: link:../../compmd-packs/link-card
@@ -1796,6 +1799,9 @@ importers:
       '@comp-markdown/weather':
         specifier: workspace:*
         version: link:../../compmd-packs/weather
+      '@comp-markdown/wireframe':
+        specifier: workspace:*
+        version: link:../../compmd-packs/wireframe
       '@comp-markdown/word-cloud':
         specifier: workspace:*
         version: link:../../compmd-packs/word-cloud
