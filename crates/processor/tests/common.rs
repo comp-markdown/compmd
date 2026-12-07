@@ -4,9 +4,12 @@
     reason = "each test file uses some of the helpers, and this file's own build none"
 )]
 
+#[path = "common/case_folder.rs"]
+mod case_folder;
 #[path = "common/case_host.rs"]
 mod case_host;
 
+use case_folder::CaseFolder;
 #[allow(
     unused_imports,
     reason = "only the conformance runner's pure cases read objects without a document"
@@ -283,7 +286,7 @@ impl Setup {
         };
         parsed
             .resolve_with(
-                Rc::clone(&self.files),
+                CaseFolder(Rc::clone(&self.files)),
                 Rc::clone(&self.packs),
                 &self.ambient,
                 &self.policy,

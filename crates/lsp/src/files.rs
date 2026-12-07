@@ -54,14 +54,25 @@ impl EditorFiles {
     }
 }
 
+impl EditorFiles {
+    /// The full path of the root folder's `/`-separated `path`.
+    fn full(&self, path: &str) -> PathBuf {
+        path.split('/')
+            .fold(self.root.clone(), |full, part| full.join(part))
+    }
+}
+
 impl Files for EditorFiles {
     fn file(&self, path: &str) -> Option<String> {
-        let full = path
-            .split('/')
-            .fold(self.root.clone(), |full, part| full.join(part));
+        let full = self.full(path);
         self.open
             .text(&full)
             .or_else(|| std::fs::read_to_string(&full).ok())
+    }
+
+    fn has_file(&self, path: &str) -> Option<bool> {
+        let full = self.full(path);
+        Some(self.open.text(&full).is_some() || full.is_file())
     }
 }
 
@@ -89,5 +100,17 @@ mod tests {
                 .is_some_and(|text| text.contains("compmd-lsp"))
         );
         assert_eq!(files.file("none.comp.md"), None);
+    }
+
+    #[test]
+    fn a_file_is_there_on_the_disk_or_open_in_the_editor() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let open = OpenTexts::default();
+        let files = EditorFiles::new(root.clone(), open.clone());
+        assert_eq!(files.has_file("Cargo.toml"), Some(true));
+        assert_eq!(files.has_file("src"), Some(false), "a folder isn't a file");
+        assert_eq!(files.has_file("draft.comp.md"), Some(false));
+        open.set(root.join("draft.comp.md"), "unsaved".into());
+        assert_eq!(files.has_file("draft.comp.md"), Some(true));
     }
 }

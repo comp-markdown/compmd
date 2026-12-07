@@ -29,6 +29,7 @@ pub(super) fn under_the_use(mut fence: Vec<Out>, kind: Kind) -> Vec<Out> {
                         breakpoint: None,
                         value: Value::Bool(true),
                         input: None,
+                        destination: None,
                     },
                 );
             }
@@ -71,6 +72,7 @@ impl<'r> Expander<'r> {
                     breakpoint: None,
                     value: every,
                     input: None,
+                    destination: None,
                 },
             );
         } else if let Some(zoom) = given

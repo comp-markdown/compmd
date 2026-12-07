@@ -496,7 +496,7 @@ impl Processor<Resolved> {
                  edit_context,
              },
              diagnostics| {
-                let checks = validate::validate(&resolved, &allowed_origins);
+                let checks = validate::validate(&resolved, &*store.files, &allowed_origins);
                 diagnostics.extend(checks.diagnostics().cloned());
                 let examples = examples::Examples::of(
                     &resolved,

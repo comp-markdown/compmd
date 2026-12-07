@@ -14,6 +14,7 @@ pub(crate) mod universal;
 use crate::AllowedOrigins;
 use crate::cel::{self, Program};
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
+use crate::host::Files;
 use crate::lines::Lines;
 use crate::parse::BlockSplice;
 use crate::reserved;
@@ -139,6 +140,7 @@ impl ValidationReport {
     pub(crate) fn splice(
         &mut self,
         resolved: &Resolution,
+        files: &dyn Files,
         spliced: &BlockSplice,
         allowed_origins: &AllowedOrigins,
     ) -> bool {
@@ -156,7 +158,7 @@ impl ValidationReport {
         }
         let start = spliced.blocks.start;
         let blocks = &resolved.document(main).root.children[start..start + spliced.inserted];
-        let checked = self.blocks_of(resolved, blocks);
+        let checked = self.blocks_of(resolved, files, blocks);
         let removed: Vec<Checks> = self
             .blocks
             .splice(spliced.blocks.clone(), checked)
@@ -168,15 +170,20 @@ impl ValidationReport {
         let refused = self.blocks.iter().flat_map(|block| &block.refused);
         self.refused.extend(refused.copied());
         let data = std::mem::take(&mut self.imports.refused);
-        self.check_imports(resolved, allowed_origins);
+        self.check_imports(resolved, files, allowed_origins);
         data != self.imports.refused
     }
 
     /// What checking each of `blocks`, the processed document's, finds.
-    fn blocks_of<'r>(&mut self, resolved: &'r Resolution, blocks: &'r [Node]) -> Vec<Checks> {
+    fn blocks_of<'r>(
+        &mut self,
+        resolved: &'r Resolution,
+        files: &dyn Files,
+        blocks: &'r [Node],
+    ) -> Vec<Checks> {
         let main = resolved.main;
         let scope = Scope::body(resolved, main);
-        let mut checker = Checker::new(resolved, main, &mut self.programs);
+        let mut checker = Checker::new(resolved, main, files, &mut self.programs);
         blocks
             .iter()
             .map(|block| {
@@ -188,13 +195,18 @@ impl ValidationReport {
 
     /// Checks the processed document's inputs and data imports, which may not interpolate inputs its blocks bind to
     /// host-language components.
-    fn check_imports(&mut self, resolved: &Resolution, allowed_origins: &AllowedOrigins) {
+    fn check_imports(
+        &mut self,
+        resolved: &Resolution,
+        files: &dyn Files,
+        allowed_origins: &AllowedOrigins,
+    ) {
         let bound = self
             .blocks
             .iter()
             .flat_map(|block| block.bound_by_hosts.iter().cloned())
             .collect();
-        let mut checker = Checker::new(resolved, resolved.main, &mut self.programs);
+        let mut checker = Checker::new(resolved, resolved.main, files, &mut self.programs);
         checker.bound_by_hosts = bound;
         checker.inputs();
         checker.data(allowed_origins);
@@ -204,22 +216,24 @@ impl ValidationReport {
 }
 
 /// Validates a resolved document, stage 3 of spec §11: gives its diagnostics, and what they refused. Remote data
-/// from an origin `allowed_origins` doesn't allow is F028 (spec §8.6).
+/// from an origin `allowed_origins` doesn't allow is F028 (spec §8.6); a `file` param that names none of `files` is
+/// W134 (spec §7.3).
 pub(crate) fn validate(
     resolved: &Resolution,
+    files: &dyn Files,
     allowed_origins: &AllowedOrigins,
 ) -> ValidationReport {
     let mut validated = ValidationReport::default();
     for id in resolved.ids() {
         let document = resolved.document(id);
         if id == resolved.main {
-            validated.blocks = validated.blocks_of(resolved, &document.root.children);
+            validated.blocks = validated.blocks_of(resolved, files, &document.root.children);
             let refused = validated.blocks.iter().flat_map(|block| &block.refused);
             validated.refused.extend(refused.copied());
-            validated.check_imports(resolved, allowed_origins);
+            validated.check_imports(resolved, files, allowed_origins);
             continue;
         }
-        let mut checker = Checker::new(resolved, id, &mut validated.programs);
+        let mut checker = Checker::new(resolved, id, files, &mut validated.programs);
         for node in &document.root.children {
             match node {
                 Node::ComponentDefinition(definition) => checker.definition(definition),
@@ -258,13 +272,21 @@ struct Checker<'r, 'd> {
     open: Option<Vec<&'r str>>,
     found: Checks,
     programs: &'d mut Programs,
+    /// The host's files, which a `file` param's relative destination names one of (W134).
+    files: &'d dyn Files,
 }
 
 impl<'r, 'd> Checker<'r, 'd> {
-    fn new(resolved: &'r Resolution, id: DocumentId, programs: &'d mut Programs) -> Self {
+    fn new(
+        resolved: &'r Resolution,
+        id: DocumentId,
+        files: &'d dyn Files,
+        programs: &'d mut Programs,
+    ) -> Self {
         Self {
             resolved,
             id,
+            files,
             lines: resolved.document(id).lines(),
             file: resolved.file(id),
             bound_by_hosts: HashSet::new(),

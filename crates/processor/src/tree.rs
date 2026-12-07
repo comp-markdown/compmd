@@ -22,6 +22,7 @@ pub use functions::{
 };
 pub use print::Print;
 pub(crate) use shift::{Move, Moved, Shift};
+pub(crate) use signature_json::strings;
 
 use crate::diagnostic::{Diagnostic, Location};
 use serde::Serialize;

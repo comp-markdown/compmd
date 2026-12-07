@@ -3,6 +3,7 @@
 //! pack's.
 
 use crate::resolve::Origin;
+use crate::url_scheme::is_relative;
 use compmd_pack::FilePath;
 
 /// A destination as the expanded tree writes it.
@@ -63,16 +64,6 @@ fn in_root_folder(file: &FilePath, main: &FilePath, path: &str, rest: &str) -> O
 /// Whether the relative `path` names a folder: it ends with `/`, `.` or `..`.
 fn names_a_folder(path: &str) -> bool {
     path.ends_with('/') || matches!(path.rsplit('/').next(), Some("." | ".."))
-}
-
-/// Whether `url` is a relative path: no scheme, not from the root of its host, not a fragment or a query alone.
-fn is_relative(url: &str) -> bool {
-    let has_scheme = url.split_once(':').is_some_and(|(scheme, _)| {
-        let mut chars = scheme.chars();
-        chars.next().is_some_and(|c| c.is_ascii_alphabetic())
-            && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
-    });
-    !(url.is_empty() || has_scheme || url.starts_with(['/', '#', '?']))
 }
 
 /// The path of `file` seen from the folder of `from`, both `/`-separated paths from the same root; a folder `file`

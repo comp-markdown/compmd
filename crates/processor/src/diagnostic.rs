@@ -156,6 +156,8 @@ named! {
         /// An `as` name, a `compmd` definition's param or an input named as a namespace the document has, whose
         /// methods can't be called.
         W132 = "W132",
+        /// A `file` param's relative destination that names no file, from a processor that has the document's files.
+        W134 = "W134",
     }
 }
 

@@ -50,6 +50,13 @@ pub trait Files {
     /// The file at `path` under the document's root folder, which relative paths can't leave (spec §8.6), or `None`
     /// when there is none. `path` is `/`-separated.
     fn file(&self, path: &str) -> Option<String>;
+
+    /// Whether the root folder has a file at `path`, of any kind, a binary one too: `Some(false)` makes a `file`
+    /// param that names it W134 (spec §7.3). `None`, the default, when the host doesn't have all the folder's files,
+    /// as a page that hands over only some; the processor then reports nothing.
+    fn has_file(&self, _path: &str) -> Option<bool> {
+        None
+    }
 }
 
 /// The packs a document can import (spec §6.4): npm packages with a `package.json` and a CompMD document.
@@ -338,6 +345,10 @@ impl<T: Files + ?Sized> Files for Rc<T> {
     fn file(&self, path: &str) -> Option<String> {
         (**self).file(path)
     }
+
+    fn has_file(&self, path: &str) -> Option<bool> {
+        (**self).has_file(path)
+    }
 }
 
 /// Packs a host shares with the processor.
@@ -476,6 +487,28 @@ mod tests {
         assert_eq!(().data("tasks"), None);
         assert_eq!(().offset("UTC", 0), Some(0));
         assert_eq!(().offset("Europe/Berlin", 0), None);
+    }
+
+    #[test]
+    fn only_a_host_with_the_whole_folder_says_whether_a_file_is_there() {
+        /// A folder of one file, which it knows it holds all of.
+        struct Folder;
+        impl Files for Folder {
+            fn file(&self, _path: &str) -> Option<String> {
+                None
+            }
+
+            fn has_file(&self, path: &str) -> Option<bool> {
+                Some(path == "minutes.pdf")
+            }
+        }
+        let shared = Rc::new(Folder);
+        assert_eq!(shared.has_file("minutes.pdf"), Some(true));
+        assert_eq!(shared.has_file("budget.xlsx"), Some(false));
+        assert_eq!(shared.file("minutes.pdf"), None);
+        let handed_over: HashMap<String, String> = HashMap::new();
+        assert_eq!(handed_over.has_file("minutes.pdf"), None);
+        assert_eq!(().has_file("minutes.pdf"), None);
     }
 
     #[test]

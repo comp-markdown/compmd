@@ -82,6 +82,11 @@ impl<T: Files> Files for ReadRecorder<T> {
             .insert(path.to_owned(), text.clone());
         Some(text)
     }
+
+    /// Not recorded: the page's processor, which gets only the files read, reports no W134.
+    fn has_file(&self, path: &str) -> Option<bool> {
+        self.inner.has_file(path)
+    }
 }
 
 impl<T: Packs> Packs for ReadRecorder<T> {

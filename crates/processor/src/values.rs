@@ -195,6 +195,12 @@ impl Kind<'static> {
     };
     /// Any text.
     pub const TEXT: Self = kind(&[], &[Form::Text], &[]);
+    /// A `file` or `url` param's destination (spec §7.3).
+    pub const DESTINATION: Self = kind(
+        &[],
+        &[Form::Destination],
+        &["./songs/intro.gp5", "https://example.org/minutes.pdf"],
+    );
     /// Any value: a type the spec doesn't define, or `enum` in `input<enum>`.
     pub const ANY: Self = Kind {
         tokens: Cow::Borrowed(&[]),
@@ -237,6 +243,7 @@ impl Kind<'static> {
         Self::OBJECT,
         Self::NAME,
         Self::TEXT,
+        Self::DESTINATION,
         Self::ANY,
     ];
 }
@@ -375,6 +382,7 @@ impl TypeName {
             Self::Shadow => Kind::SHADOW,
             Self::Angle => Kind::ANGLE,
             Self::Name => Kind::NAME,
+            Self::File | Self::Url => Kind::DESTINATION,
             Self::Enum | Self::Json => Kind::ANY,
         }
     }

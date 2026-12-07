@@ -180,6 +180,13 @@ impl Loader<'_, '_> {
                 self.report(id, Code::F013, param.type_at.unwrap_or(at), why);
             }
             self.check_type(id, param);
+            if let Some(default_at) = param.refused_default_at {
+                let message = format!(
+                    "`{}` names a file, which has no default: a pack's own file is the pack's to use without a param; the default is ignored",
+                    param.name
+                );
+                self.report(id, Code::F009, default_at, message);
+            }
         }
         self.check_code(id, signature, at);
         self.check_print(id, signature, compmd);
@@ -249,11 +256,21 @@ impl Loader<'_, '_> {
     }
 
     /// F037 for a declaration whose type isn't a type name (spec §7.3), with the nearest one and the fix that writes
-    /// it. The declaration is kept: its type takes any value.
+    /// it, or that binds an input to a `file` or `url`. The declaration is kept.
     fn check_type(&mut self, id: DocumentId, declaration: &Declaration) {
         self.check_unquoted(id, declaration);
-        let (Some(at), Some(written)) = (declaration.unknown_at, declaration.declared.unknown())
-        else {
+        let Some(at) = declaration.refused_at else {
+            return;
+        };
+        if let Some(name) = declaration.declared.not_an_input() {
+            let message = format!(
+                "`input<{name}>` isn't a type of `{}`: an input never holds a file",
+                declaration.name
+            );
+            self.report(id, Code::F037, at, message);
+            return;
+        }
+        let Some(written) = declaration.declared.unknown() else {
             return;
         };
         // `enum` is a type only inside `input<…>`.

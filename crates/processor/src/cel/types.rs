@@ -104,7 +104,11 @@ impl Type {
             DeclaredType::Enum { .. } => Self::String,
             DeclaredType::Input { input } => Self::declared(input),
             DeclaredType::Name(name) => match name {
-                TypeName::String | TypeName::Name | TypeName::Enum => Self::String,
+                TypeName::String
+                | TypeName::Name
+                | TypeName::Enum
+                | TypeName::File
+                | TypeName::Url => Self::String,
                 TypeName::Date => Self::Date,
                 TypeName::Number => Self::Double,
                 TypeName::Boolean => Self::Bool,

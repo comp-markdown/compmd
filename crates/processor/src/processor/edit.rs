@@ -83,7 +83,7 @@ impl Processor<Expanded> {
         };
         let report = context.ambient.report;
         resolved.splice((text, lines), Rc::clone(&document.root), &spliced, report);
-        let reload = checks.splice(&resolved, &spliced, &allowed_origins);
+        let reload = checks.splice(&resolved, &*store.files, &spliced, &allowed_origins);
         let mut diagnostics = document.diagnostics.clone();
         diagnostics.extend(resolved.diagnostics().cloned());
         diagnostics.extend(checks.diagnostics().cloned());

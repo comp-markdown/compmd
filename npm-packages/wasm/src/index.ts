@@ -673,6 +673,11 @@ export interface Policy {
   runtimes?: Library[];
   /** The libraries the host offers component code (spec §6.3), checked against a pack's `peerDependencies` (W121). */
   libraries?: Library[];
+  /**
+   * The URL schemes the host names as its own (spec §15), without their `:`, such as `app`: a `file` or `url` param
+   * takes them (spec §7.3; F009 otherwise). Give the renderer the same list as `ownSchemes`.
+   */
+  schemes?: string[];
 }
 
 /** A runtime or library the host provides component code: its npm name and the version it has. */

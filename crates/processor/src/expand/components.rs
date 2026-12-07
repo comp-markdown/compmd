@@ -516,6 +516,7 @@ impl<'r> Expander<'r> {
                     breakpoint: None,
                     value,
                     input: None,
+                    destination: None,
                 });
             }
         }

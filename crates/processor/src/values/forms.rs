@@ -5,6 +5,7 @@ mod gradient;
 
 use crate::cel::time::parse_date;
 use crate::named::named;
+use crate::url_scheme::scheme;
 use gradient::is_gradient;
 
 named! {
@@ -44,6 +45,9 @@ named! {
         Font = "font",
         /// A list of a box's controls, each once (spec §9.2).
         Controls = "controls",
+        /// A destination, as a link's: a relative path, or an `https:` or `http:` URL (spec §7.3). A URL of the
+        /// host's own scheme is one too, which only the host can tell.
+        Destination = "destination",
         /// Any text.
         Text = "text",
         /// Any value at all.
@@ -75,6 +79,7 @@ impl Form {
             Self::Date => parse_date(text).is_some(),
             Self::Name => is_identifier(text),
             Self::Controls => crate::controls::listed(text).is_some(),
+            Self::Destination => is_destination(text),
             Self::Text | Self::Any => true,
             Self::Array | Self::Object | Self::Font => false,
         }
@@ -111,6 +116,7 @@ impl Form {
             Self::Name => "a name, written as is",
             Self::Font => "a font the document declares",
             Self::Controls => "a list of `zoom` and `expand`",
+            Self::Destination => "a relative path or an `https:` or `http:` URL",
             Self::Text => "text",
             Self::Any => "any value",
         }
@@ -129,6 +135,12 @@ pub(crate) fn is_identifier(text: &str) -> bool {
         .next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// `./songs/intro.gp5`, `https://example.org/a.pdf`: a destination without a scheme, or of `https:` or `http:`.
+fn is_destination(text: &str) -> bool {
+    !text.is_empty()
+        && scheme(text).is_none_or(|scheme| matches!(scheme.as_str(), "https" | "http"))
 }
 
 /// `12`, `-0.5`, `.5`: a CSS number.
@@ -571,6 +583,26 @@ mod tests {
         for value in bad {
             assert!(!form.accepts(value), "{form:?} took {value}");
         }
+    }
+
+    #[test]
+    fn destinations_are_relative_or_on_the_web() {
+        check(
+            Form::Destination,
+            &[
+                "./songs/intro.gp5",
+                "../a.pdf",
+                "/root.pdf",
+                "https://example.org/a.pdf",
+                "HTTP://a.org",
+            ],
+            &[
+                "",
+                "ftp://example.org/a.pdf",
+                "javascript:alert(1)",
+                "app:minutes.pdf",
+            ],
+        );
     }
 
     #[test]

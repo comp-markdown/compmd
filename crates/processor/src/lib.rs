@@ -58,6 +58,7 @@ pub mod syntax;
 pub mod tokens;
 pub mod tree;
 pub mod unresolved_references;
+mod url_scheme;
 mod validate;
 pub mod values;
 mod written_expressions;

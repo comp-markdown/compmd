@@ -179,8 +179,9 @@ impl Shift for Signature {
             if let Some(DefaultValue::Param(value)) = &mut declaration.default {
                 value.shift(by);
             }
-            declaration.unknown_at.shift(by);
+            declaration.refused_at.shift(by);
             declaration.type_at.shift(by);
+            declaration.refused_default_at.shift(by);
             if let Some(unquoted) = &mut declaration.unquoted {
                 unquoted.at.shift(by);
                 unquoted.rest_at.shift(by);

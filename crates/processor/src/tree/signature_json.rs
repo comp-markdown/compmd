@@ -71,8 +71,8 @@ impl Signature {
     }
 }
 
-/// The strings of the list `json`.
-fn strings(json: &Value) -> Option<Vec<String>> {
+/// The strings of the list `json`; `None` when it isn't a list of strings.
+pub(crate) fn strings(json: &Value) -> Option<Vec<String>> {
     json.as_array()?
         .iter()
         .map(|each| each.as_str().map(str::to_owned))
@@ -135,7 +135,7 @@ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> 
     }))
 }
 
-/// A declared param, `{name, type, optional, default, doc}`.
+/// A declared param, `{name, type, optional, default, doc}`, with a `file` param's `accept` and `read`.
 fn declaration(json: &Value) -> Option<Declaration> {
     let default = match json.get("default") {
         None | Some(Value::Null) => None,
@@ -147,7 +147,16 @@ fn declaration(json: &Value) -> Option<Declaration> {
         optional: json.get("optional")?.as_bool()?,
         default,
         doc: doc_of(json).ok()?,
-        unknown_at: None,
+        accept: match json.get("accept") {
+            None => None,
+            Some(accept) => Some(strings(accept)?),
+        },
+        read: match json.get("read") {
+            None => None,
+            Some(read) => Some(read.as_bool()?),
+        },
+        refused_at: None,
+        refused_default_at: None,
         type_at: None,
         unquoted: None,
     })

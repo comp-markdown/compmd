@@ -150,15 +150,17 @@ W121 at rendering is the same code as above: the sandbox reports a module that c
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | W115 | warning | the host gave metadata for a document that has its own frontmatter, which wins; at line 1, in parsing | host | giving metadata only for documents without frontmatter |
+| W134 | warning | a `file` param's relative destination, written in the document's folder, that names no file of it (`src=./budget-2025.xlsx`); in validating | writer | the path of a file that is there |
 
-The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115.
+The crate takes a document's metadata apart from its text (`ParseOptions::metadata`); `@compmd/processor`'s request has no field for it, so a host on WebAssembly can't give metadata and never sees W115. W134 needs a host that has all the folder's files and says whether one is there (`Files::has_file`), as the language server does; the request's `files` are what a page hands over, which may be some of them, so a host on WebAssembly never sees it.
 
 ## In the catalogue, not reported
 
 | Code | Severity | What causes it | Who | What fixes it |
 |---|---|---|---|---|
 | W104 | warning | a signature fence and its component disagree: a prop, type or slot | pack author | the fence and the component the same |
+| W133 | warning | a `file` param's file can't be had when rendering: missing, refused by its server, of a type its `accept` doesn't list, or larger than the cap for a read file; its fallback is shown | writer, host | the file there, of a type the component takes |
 
-W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either.
+W104 needs the spec's *component analysis* feature, reading a component's code for its props. The processor reports it when it is given a component reader: `@compmd/processor/components`' `readProps` (`process(request, { componentReader: readProps })`), or `compmd-components` in Rust. `@compmd/vite` checks the listed packs with it at build time, and the Developer Tools and the Playground as you type. Without a reader, a signature fence is believed as it is written. W113 for a library the host offers, which the spec allows, isn't reported either. W133 is the renderer's, which doesn't get a `file` param's file yet.
 
 Next: [a glossary](27-a-glossary.md).

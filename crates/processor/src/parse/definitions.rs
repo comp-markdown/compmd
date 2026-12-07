@@ -9,7 +9,7 @@ use crate::diagnostic::Location;
 use crate::tree::{
     Declaration, DeclaredType, DefaultValue, Definition, DefinitionBody, ExampleLines, Headings,
     Node, Param, Point, Position, Print, Signature, SignatureFence, SlotDeclaration, SlotTemplate,
-    TypeName, UnquotedDefault,
+    TypeName, UnquotedDefault, strings,
 };
 use markdown::mdast;
 use serde_json::Value;
@@ -183,14 +183,21 @@ fn signature(value: &Value, places: &Places) -> Signature {
                 .iter()
                 .map(|(name, declared)| {
                     let at = text_at(&type_pointer(&format!("/params/{name}"), declared));
+                    let mut declaration = declaration(name, declared, at);
                     if declared.is_object() {
+                        if declaration.refused_default_at.is_some() {
+                            declaration.refused_default_at =
+                                text_at(&format!("/params/{name}/default")).or(at);
+                        }
                         documentation.text(
                             declared.get("doc"),
                             &format!("/params/{name}/doc"),
                             &format!("the param `{name}`'s `doc`"),
                         );
+                        let file = declaration.declared == DeclaredType::Name(TypeName::File);
+                        documentation.file_keys(name, declared, file);
                     }
-                    declaration(name, declared, at)
+                    declaration
                 })
                 .collect()
         })
@@ -247,8 +254,11 @@ fn code_declaration() -> Declaration {
         optional: false,
         default: None,
         doc: None,
-        unknown_at: None,
+        accept: None,
+        read: None,
+        refused_at: None,
         type_at: None,
+        refused_default_at: None,
         unquoted: None,
     }
 }
@@ -319,7 +329,7 @@ fn slots(
 /// type's text starts in the document, when known.
 pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>) -> Declaration {
     if let Some(short) = written.as_str() {
-        let (type_text, default, unquoted) = match split_default(short) {
+        let (type_text, default, unquoted, default_at) = match split_default(short) {
             Some((type_text, written)) => {
                 let text = written.trim();
                 let (default, cut) = short_default(text);
@@ -328,29 +338,45 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
                     .then_some(type_at)
                     .flatten()
                     .map(|at| unquoted(short, start, text, at));
-                (type_text, default, unquoted)
+                let default_at = type_at
+                    .map(|at| Location::new(at.line, at.column + short[..start].chars().count()));
+                (type_text, default, unquoted, default_at)
             }
-            None => (short, None, None),
+            None => (short, None, None, None),
         };
         let (declared, optional) = type_of(type_text);
-        let unknown_at = unknown_at(&declared, type_text, type_at);
-        return Declaration {
-            name: name.to_string(),
-            declared,
-            optional,
-            default,
-            doc: None,
-            unknown_at,
-            type_at,
-            unquoted,
-        };
+        let refused_at = refused_at(&declared, type_text, type_at);
+        return without_destination_default(
+            Declaration {
+                name: name.to_string(),
+                declared,
+                optional,
+                default,
+                doc: None,
+                accept: None,
+                read: None,
+                refused_at,
+                type_at,
+                refused_default_at: None,
+                unquoted,
+            },
+            default_at,
+        );
     }
     let type_text = written.get("type").and_then(Value::as_str).unwrap_or("");
     let (declared, optional) = type_of(type_text);
-    Declaration {
+    let file_key = |key: &str| {
+        written
+            .get(key)
+            .filter(|_| declared == DeclaredType::Name(TypeName::File))
+    };
+    let declaration = Declaration {
+        accept: file_key("accept").and_then(strings),
+        read: file_key("read").and_then(Value::as_bool),
         name: name.to_string(),
-        unknown_at: unknown_at(&declared, type_text, type_at),
+        refused_at: refused_at(&declared, type_text, type_at),
         type_at,
+        refused_default_at: None,
         declared,
         optional,
         default: written.get("default").cloned().map(DefaultValue::Yaml),
@@ -359,17 +385,35 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
             .get("doc")
             .and_then(Value::as_str)
             .map(str::to_string),
-    }
+    };
+    without_destination_default(declaration, type_at)
 }
 
-/// Where the name of `declared` that isn't a type name is, in `type_text`, which starts at `type_at`: the last place
-/// it is written, since in `input<…>` it is the inner one.
-fn unknown_at(
+/// `declaration` without its default when it is a `file` or `url` param, which has none (spec §7.3): where it is
+/// written, `default_at`, is kept for F009.
+fn without_destination_default(
+    mut declaration: Declaration,
+    default_at: Option<Location>,
+) -> Declaration {
+    let destination = matches!(
+        declaration.declared,
+        DeclaredType::Name(TypeName::File | TypeName::Url)
+    );
+    if destination && declaration.default.take().is_some() {
+        declaration.refused_default_at = default_at.or(declaration.type_at);
+        declaration.unquoted = None;
+    }
+    declaration
+}
+
+/// Where the name F037 refuses in `declared` is, in `type_text`, which starts at `type_at`: the last place it is
+/// written, since in `input<…>` it is the inner one.
+fn refused_at(
     declared: &DeclaredType,
     type_text: &str,
     type_at: Option<Location>,
 ) -> Option<Location> {
-    let unknown = declared.unknown()?;
+    let unknown = declared.refused()?;
     let at = type_at?;
     let before = type_text
         .rfind(unknown)

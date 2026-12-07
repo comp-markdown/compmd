@@ -6,14 +6,18 @@
 //! It shares the mdast node types of the [parse tree](crate::tree), with expanded children, and serializes to the
 //! JSON `conformance/compmd-tree.schema.json` defines as `#/$defs/expandedRoot`.
 
+mod destination_kind;
 mod heading;
+mod param_destination;
 
 use crate::cel;
 use crate::tree::{
     Blockquote, FootnoteDefinition, Image, ImageReference, Link, LinkDefinition, LinkReference,
     List, ListItem, Literal, Math, Parent, Point, Reference, Table, Void, WikiLink,
 };
+pub use destination_kind::DestinationKind;
 pub use heading::Heading;
+pub use param_destination::ParamDestination;
 use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 use serde_json::Value;
@@ -441,6 +445,9 @@ pub struct Param {
     /// For a param bound to an input, the input's name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub input: Option<String>,
+    /// For a `file` or `url` param, its marks; `value` is then its destination, resolved.
+    #[serde(flatten)]
+    pub destination: Option<ParamDestination>,
 }
 
 /// The range of the processed document that made an expanded node, and how many nodes before it in the same list

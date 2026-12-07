@@ -8,7 +8,9 @@ use super::origins;
 use crate::cel::Value;
 use crate::diagnostic::{Code, Location};
 use crate::expanded::{self, Content};
+use crate::resolve::DocumentId;
 use crate::tree::{self, Image, Interpolation, Link, Node, StringPart, start_of};
+use crate::url_scheme::scheme;
 use std::fmt::Write as _;
 
 /// The schemes an interpolated URL may have (spec §8.1).
@@ -257,6 +259,18 @@ impl<'r> Expander<'r> {
             }
             _ => env.document,
         };
+        self.resolved_destination(url, base, start_of(node.position()), env)
+    }
+
+    /// `url`, written in the document `base`, as the expanded tree writes it (spec §8.6, §12.3); kept as written, with
+    /// F026 at `at`, when its path leaves its root.
+    pub(super) fn resolved_destination(
+        &mut self,
+        url: String,
+        base: DocumentId,
+        at: Location,
+        env: &Env<'r>,
+    ) -> Destination {
         let main = &self.resolved.document(self.resolved.main).origin;
         let origin = &self.resolved.document(base).origin;
         if let Some(destination) = destinations::resolved(&url, origin, main) {
@@ -265,7 +279,7 @@ impl<'r> Expander<'r> {
         self.report(
             Code::F026,
             env,
-            start_of(node.position()),
+            at,
             format!("`{url}` leaves the root of `{origin}`, so it is kept as written"),
         );
         Destination { url, pack: false }
@@ -374,15 +388,6 @@ fn interpolates_scheme(parts: &[StringPart]) -> bool {
     false
 }
 
-/// A URL's scheme, lowercased, when it has one.
-fn scheme(url: &str) -> Option<String> {
-    let (scheme, _) = url.split_once(':')?;
-    let mut chars = scheme.chars();
-    let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
-        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
-    valid.then(|| scheme.to_ascii_lowercase())
-}
-
 /// `text` with the characters a URL can't hold percent-encoded; `/`, `?` and `#` are kept.
 fn url_safe(text: &str) -> String {
     let mut out = String::new();
@@ -425,15 +430,6 @@ mod tests {
     fn urls_keep_their_structure() {
         assert_eq!(url_safe("acme/ray play?q=1#x"), "acme/ray%20play?q=1#x");
         assert_eq!(url_safe("é\"<>"), "%C3%A9%22%3C%3E");
-    }
-
-    #[test]
-    fn schemes_are_letters_before_a_colon() {
-        assert_eq!(scheme("JavaScript:alert(1)"), Some("javascript".into()));
-        assert_eq!(scheme("https://a.org"), Some("https".into()));
-        assert_eq!(scheme("./a:b"), None);
-        assert_eq!(scheme("1a:b"), None);
-        assert_eq!(scheme("docs/page"), None);
     }
 
     #[test]

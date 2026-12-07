@@ -182,3 +182,28 @@ fn an_edit_after_text_of_two_blocks_was_joined_expands_the_whole_document() {
     let json = serde_json::to_value(processor.expanded()).expect("a tree");
     assert_eq!(json["children"][1]["children"][0]["value"], "Two!.");
 }
+
+#[test]
+fn a_file_param_takes_a_scheme_the_host_names_as_its_own_and_no_default() {
+    let text = "```jsx component=viewer runtime=react@19\nexport default function Viewer() { return null; }\n```\n\n```compmd component=viewer signature\nparams:\n  src: file\n  page: url? = ./index.html\n```\n\n:: viewer[The minutes] {src=app:minutes.pdf}\n";
+    let validated = |schemes: serde_json::Value| {
+        let policy: Policy =
+            serde_json::from_value(json!({ "schemes": schemes })).expect("a policy");
+        Processor::new("a.comp.md", text)
+            .parse(&ParseOptions::default())
+            .resolve_with((), (), &Ambient::default(), &policy)
+            .validate(&[])
+    };
+    assert_eq!(
+        codes(&validated(json!(["App"]))),
+        ["F009"],
+        "the default alone"
+    );
+    assert_eq!(codes(&validated(json!([]))), ["F009", "F009"]);
+    let page = validated(json!([])).diagnostics()[0].range.start;
+    assert_eq!(
+        (page.line, page.column),
+        (8, 16),
+        "at the short form's default"
+    );
+}

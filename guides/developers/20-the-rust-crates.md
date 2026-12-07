@@ -63,7 +63,7 @@ The processor does no I/O. What it reads comes through the traits of `compmd::ho
 
 | Trait | Gives | In memory | None |
 |---|---|---|---|
-| `Files` | `file(path)`: a file under the document's root folder | `HashMap<String, String>` | `()` |
+| `Files` | `file(path)`: a file under the document's root folder; `has_file(path)`, for a host that has all the folder's files, whether one is there, so a `file` param that names none is W134 | `HashMap<String, String>`, which can't tell | `()` |
 | `Packs` | `releases(pack)` and `pack_file(pack, version, path)` | `HashMap<String, Vec<LoadedRelease>>` | `()` |
 | `Fetch` | `fetch(url)`: what the host fetched for a remote URL, a `Fetched { text, content_type }` | `HashMap<String, Fetched>` | `()`: every URL fails |
 | `Data` | `data(source)`: a `host:` source's data, as JSON | `HashMap<String, serde_json::Value>` | `()` |
@@ -109,6 +109,8 @@ let policy: Policy = serde_json::from_str(r#"{
 assert_eq!(policy.imports, Imports::Listed);
 assert_eq!(policy.trust("@acme/charts"), Trust::Strict);
 ```
+
+A host with URL schemes of its own (spec §15) lists them in `schemes`, without their `:`, as `["app"]`, so a `file` or `url` param takes them; it gives the renderer the same list as `ownSchemes`.
 
 **What to fetch first.** The processor fetches nothing. After validating, `sources(&context)` says what a render needs that the host hasn't given: the remote URLs, those of origins it doesn't allow (`disallowed`, for a host that asks its reader), the `host:` sources, and the packs no release matches (each `NeededPack` with its range and pinned integrity), for a host that fetches them, then loads; `compmd::host::newest_matching(range, versions)` picks a version as the processor will.
 

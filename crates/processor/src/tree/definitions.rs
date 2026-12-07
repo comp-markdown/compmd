@@ -267,12 +267,23 @@ pub struct Declaration {
     pub default: Option<DefaultValue>,
     /// The long form's `doc`.
     pub doc: Option<String>,
-    /// Where its type is written when that isn't a type name (F037), in the document that declares it.
+    /// A `file` param's `accept`: the media types and extensions the component takes (spec §7.3).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accept: Option<Vec<String>>,
+    /// A `file` param's `read`: `false` when the component only shows the file and offers it (spec §7.3).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub read: Option<bool>,
+    /// Where the name F037 refuses in its type is written ([`DeclaredType::refused`]), in the document that declares
+    /// it.
     #[serde(skip)]
-    pub(crate) unknown_at: Option<Location>,
+    pub(crate) refused_at: Option<Location>,
     /// Where its type is written, in the document that declares it, when known.
     #[serde(skip)]
     pub(crate) type_at: Option<Location>,
+    /// Where a `file` or `url` param's default is written (F009), in the document that declares it: it has none
+    /// (spec §7.3), so the default is left out.
+    #[serde(skip)]
+    pub(crate) refused_default_at: Option<Location>,
     /// A short form's unquoted default with more after its first white space, which the default leaves out (F011).
     #[serde(skip)]
     pub(crate) unquoted: Option<UnquotedDefault>,
@@ -329,6 +340,10 @@ named! {
         Angle = "angle",
         /// A name the author binds, written as is: never read as an expression.
         Name = "name",
+        /// A file a component draws from or offers, written as a destination; the component gets the file (spec §7.3).
+        File = "file",
+        /// A page a component shows in a frame of its own, written as a destination (spec §7.3).
+        Url = "url",
         /// Any enum, in `input<enum>`.
         Enum = "enum",
     }
@@ -374,6 +389,23 @@ impl DeclaredType {
             Self::Input { input } => input.unknown(),
             Self::Name(_) | Self::Enum { .. } => None,
         }
+    }
+
+    /// The type name `input<…>` binds that an input can't have: `file` or `url`, since a file is never an input's
+    /// value (spec §7.3).
+    pub(crate) fn not_an_input(&self) -> Option<&'static str> {
+        match self {
+            Self::Input { input } => match input.as_ref() {
+                Self::Name(name @ (TypeName::File | TypeName::Url)) => Some(name.name()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// The name F037 refuses in it, as written: one that isn't a type name, or one an input can't have.
+    pub(crate) fn refused(&self) -> Option<&str> {
+        self.unknown().or_else(|| self.not_an_input())
     }
 
     /// The type as messages write it: `a number`, `one of a, b`, `an input of a date`.

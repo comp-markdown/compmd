@@ -3,13 +3,16 @@
 //! definition fence's params under the caller's, and all classes in one `class`.
 
 use super::Expander;
+use super::destinations::Destination;
 use super::env::Env;
 use super::fonts::FONT_FAMILY;
 use crate::breakpoint::{BREAKPOINTS, rank};
 use crate::cel::{Error, Value};
 use crate::diagnostic::{Code, Location};
-use crate::expanded;
-use crate::tree::{DeclaredType, Param, ParamValue, Point, Signature, StringPart};
+use crate::expanded::{self, DestinationKind};
+use crate::tree::{
+    Declaration, DeclaredType, Param, ParamValue, Point, Signature, StringPart, TypeName,
+};
 use crate::validate::params::value_at;
 
 /// An evaluated param.
@@ -20,6 +23,8 @@ pub(super) struct Out {
     pub(super) value: Value,
     /// The input it is bound to.
     pub(super) input: Option<String>,
+    /// A `file` or `url` param's marks; `value` is then its destination, resolved.
+    pub(super) destination: Option<expanded::ParamDestination>,
 }
 
 impl Out {
@@ -29,6 +34,7 @@ impl Out {
             breakpoint: self.breakpoint,
             value: self.value.to_json(),
             input: self.input,
+            destination: self.destination,
         }
     }
 }
@@ -149,9 +155,9 @@ impl<'r> Expander<'r> {
         let mut out = Vec::new();
         for param in params {
             let key = key_of(param).to_string();
-            let declared = signature
-                .and_then(|signature| signature.params.iter().find(|d| d.name == key))
-                .map(|declaration| &declaration.declared);
+            let declaration =
+                signature.and_then(|signature| signature.params.iter().find(|d| d.name == key));
+            let declared = declaration.map(|declaration| &declaration.declared);
             if let (Some(DeclaredType::Input { .. }), ParamValue::Bare(input)) =
                 (declared, &param.value)
             {
@@ -160,6 +166,7 @@ impl<'r> Expander<'r> {
                     key,
                     breakpoint: param.breakpoint.clone(),
                     input: Some(input.clone()),
+                    destination: None,
                 });
                 continue;
             }
@@ -170,11 +177,13 @@ impl<'r> Expander<'r> {
                 continue;
             };
             let mut previous = value.to_json();
+            let (value, destination) = self.destination_of(value, param, declaration, env);
             out.push(Out {
                 key: key.clone(),
                 breakpoint: param.breakpoint.clone(),
                 value,
                 input: None,
+                destination,
             });
             let responsive =
                 matches!(param.value, ParamValue::Expr(_)) && param.breakpoint.is_none();
@@ -192,17 +201,51 @@ impl<'r> Expander<'r> {
                 let written = value.to_json();
                 if written != previous {
                     previous = written;
+                    let (value, destination) = self.destination_of(value, param, declaration, env);
                     out.push(Out {
                         key: key.clone(),
                         breakpoint: Some(breakpoint.to_string()),
                         value,
                         input: None,
+                        destination,
                     });
                 }
             }
         }
         out.retain(|out| !matches!(out.value, Value::Null));
         out
+    }
+
+    /// `value`, given `param`, declared `declaration`: for a `file` or `url` param, its destination resolved against
+    /// the document it came from (spec §8.6), with the marks the expanded tree gives it (spec §12.3); any other
+    /// value as it is.
+    fn destination_of(
+        &mut self,
+        value: Value,
+        param: &Param,
+        declaration: Option<&Declaration>,
+        env: &Env<'r>,
+    ) -> (Value, Option<expanded::ParamDestination>) {
+        let kind = match declaration.map(|declaration| &declaration.declared) {
+            Some(DeclaredType::Name(TypeName::File)) => DestinationKind::File,
+            Some(DeclaredType::Name(TypeName::Url)) => DestinationKind::Url,
+            _ => return (value, None),
+        };
+        let Some(url) = value.written().ok().flatten() else {
+            return (value, None);
+        };
+        let base = env.base_of(&param.value);
+        let Destination { url, pack } = self.resolved_destination(url, base, value_at(param), env);
+        let declaration = declaration.filter(|_| kind == DestinationKind::File);
+        let marks = expanded::ParamDestination {
+            destination: kind,
+            pack,
+            accept: declaration.and_then(|declaration| declaration.accept.clone()),
+            read: declaration
+                .and_then(|declaration| declaration.read)
+                .filter(|read| !read),
+        };
+        (Value::string(&url), Some(marks))
     }
 }
 
@@ -241,6 +284,7 @@ pub(super) fn boxed(fence: Vec<Out>, caller: Vec<Out>) -> Vec<expanded::Param> {
             breakpoint: None,
             value: Value::string(&classes.join(" ")),
             input: None,
+            destination: None,
         });
     }
     params
@@ -315,6 +359,7 @@ fn longhands(out: &Out) -> Option<Vec<Out>> {
         breakpoint: out.breakpoint.clone(),
         value: Value::string(text.trim()),
         input: None,
+        destination: None,
     };
     if out.key == "border" {
         return Some(names.iter().map(side).collect());
@@ -336,6 +381,7 @@ fn longhands(out: &Out) -> Option<Vec<Out>> {
                 breakpoint: out.breakpoint.clone(),
                 value: Value::string(value),
                 input: None,
+                destination: None,
             })
             .collect(),
     )
@@ -352,6 +398,7 @@ mod tests {
             breakpoint: breakpoint.map(Into::into),
             value: Value::string(value),
             input: None,
+            destination: None,
         }
     }
 
@@ -451,6 +498,7 @@ mod tests {
             breakpoint: None,
             value: Value::Double(5.0),
             input: Some("limit".into()),
+            destination: None,
         };
         let param = number.into_param();
         assert_eq!(serde_json::to_value(&param).unwrap()["value"], json!(5));

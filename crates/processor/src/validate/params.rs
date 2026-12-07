@@ -1,10 +1,11 @@
 //! Params against signatures (spec §5.3, §9.2): unknown params and breakpoints (F008), values outside their type or
 //! grammar (F009), missing required params (F010), the types of expressions (F024), bound inputs (F030), and names
-//! that can't be bound (F013). Then the invocation's slots (F006, F018), and W102, W103 and W120.
+//! that can't be bound (F013). Then the invocation's slots (F006, F018), and W102, W103, W120 and W134.
 
 mod box_controls;
 mod fence;
 mod font_family;
+mod missing_file;
 mod slots;
 
 use super::Checker;
@@ -21,6 +22,7 @@ use crate::tree::{
     Container, Declaration, DeclaredType, Node, Param, ParamValue, Point, Position, Signature,
     SlotTemplate, StringPart, TypeName, start_of,
 };
+use crate::url_scheme::scheme;
 use crate::values::Kind;
 pub(super) use box_controls::UseBox;
 use std::collections::{HashMap, HashSet};
@@ -399,8 +401,11 @@ impl<'r> Checker<'r, '_> {
                     self.string_paths(parts, at, scope);
                 }
                 let kind = Kind::declared(declared_type);
-                if !kind.accepts(value) {
+                if !kind.accepts(value) && !self.of_own_scheme(value, declared_type) {
                     return self.refused(param, key, &kind);
+                }
+                if *declared_type == DeclaredType::Name(TypeName::File) {
+                    self.missing_file(value, at);
                 }
                 if let (ParamValue::Bare(bound), DeclaredType::Name(TypeName::Name)) =
                     (value, declared_type)
@@ -419,6 +424,15 @@ impl<'r> Checker<'r, '_> {
                 Verdict::Declared(None)
             }
         }
+    }
+
+    /// Whether `value`, given a `file` or `url` param, is a URL of a scheme the host names as its own, which the param
+    /// takes (spec §7.3, §15).
+    fn of_own_scheme(&self, value: &ParamValue, declared: &DeclaredType) -> bool {
+        matches!(declared, DeclaredType::Name(TypeName::File | TypeName::Url))
+            && literal(value)
+                .and_then(|text| scheme(&text))
+                .is_some_and(|scheme| self.resolved.policy.owns_scheme(&scheme))
     }
 
     /// F009 for how a value is written, such as an expression where a name is bound: the param is treated as absent.

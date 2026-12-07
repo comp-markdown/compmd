@@ -1,6 +1,6 @@
 //! The host's configuration of packs (spec §6.4, §15): which packs a document may import, how far each one's code is
 //! trusted, the packs the host denies or left out, and the runtimes and libraries it provides component code (spec
-//! §7.6).
+//! §7.6); and the URL schemes it names as its own, which `file` and `url` params take (spec §7.3).
 //!
 //! ```
 //! use compmd::policy::{Imports, Policy, Trust};
@@ -103,9 +103,20 @@ pub struct Policy {
     /// libraries aren't checked.
     #[serde(default)]
     pub libraries: Option<Vec<Library>>,
+    /// The URL schemes the host names as its own (spec §15), without their `:`, such as `app`: a `file` or `url`
+    /// param takes them (spec §7.3). The renderer gets the same list.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schemes: Vec<String>,
 }
 
 impl Policy {
+    /// Whether `scheme`, lowercased, is one the host names as its own.
+    pub(crate) fn owns_scheme(&self, scheme: &str) -> bool {
+        self.schemes
+            .iter()
+            .any(|own| own.eq_ignore_ascii_case(scheme))
+    }
+
     /// How far the code of `pack` is trusted: a pack the processor builds in is the host's own code (spec §6.4).
     #[must_use]
     pub fn trust(&self, pack: &PackName) -> Trust {

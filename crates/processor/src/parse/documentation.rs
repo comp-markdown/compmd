@@ -1,9 +1,9 @@
 //! A signature's documentation keys (spec §7.3): `doc` on the signature, its long-form params and its slots,
 //! `examples`, and what tools list it by, `parent`, `category` and `keywords`, each kept with where it is written; one
-//! whose value has the wrong type is W127, and ignored.
+//! whose value has the wrong type is W127, and ignored, as is a `file` param's `accept` or `read` misused.
 
 use crate::diagnostic::Location;
-use crate::tree::{Documentation, ExampleLines, SignatureExample};
+use crate::tree::{Documentation, ExampleLines, SignatureExample, strings};
 use serde_json::Value;
 
 /// Where a signature's values are in the document, by JSON pointer.
@@ -101,6 +101,38 @@ impl<'p> DocumentationKeys<'p> {
         }
         self.found(pointer, format!("{what} isn't a string, so it is ignored"));
         None
+    }
+
+    /// The param `name`'s `accept` and `read`, as its long form `declared` writes them (spec §7.3): found when the
+    /// param isn't a `file` param (`file` false), or when `accept` isn't a list of strings or `read` a boolean.
+    pub(super) fn file_keys(&mut self, name: &str, declared: &Value, file: bool) {
+        let keys = [
+            (
+                "accept",
+                declared
+                    .get("accept")
+                    .is_some_and(|accept| strings(accept).is_some()),
+                "a list of strings",
+            ),
+            (
+                "read",
+                declared.get("read").is_some_and(Value::is_boolean),
+                "`true` or `false`",
+            ),
+        ];
+        for (key, of_its_kind, kind) in keys {
+            if declared.get(key).is_none() {
+                continue;
+            }
+            let why = if !file {
+                format!("`{key}` is for a `file` param, and `{name}` isn't one, so it is ignored")
+            } else if !of_its_kind {
+                format!("the param `{name}`'s `{key}` isn't {kind}, so it is ignored")
+            } else {
+                continue;
+            };
+            self.found(&format!("/params/{name}/{key}"), why);
+        }
     }
 
     /// `examples`, `value`: none when it isn't a list of strings.
