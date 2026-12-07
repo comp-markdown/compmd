@@ -7509,7 +7509,7 @@
       "description": "Item 17 of [the first list](docs/first-components.md#:~:text=A%20guitar%20or%20ukulele%20chord%20diagram): a leaf from a chord's name (`Am7`) or a fingering, wrapping `svguitar` (MIT, 68 KB) with `@tombatossals/chords-db` (MIT), transposed with `chord-symbol` (MIT), strict.\n\n## Do\nThe pack, guitar and ukulele, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7518,9 +7518,9 @@
         "compmd-packs/chord/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T07:21:58Z",
+      "updated_at": "2026-12-07T07:36:18Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 328,
       "sprint_history": [
         {
@@ -7529,7 +7529,7 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "started_at": "2026-12-07T06:22:29Z",
+      "started_at": "2026-12-07T07:36:11Z",
       "started_by": "claude:b9a31f8c",
       "commit": "8008ddbc9512f2e0172cf91eb46fb90ddca99ffe",
       "code_reviews": [
@@ -7538,8 +7538,6 @@
           "ref": "CR-370"
         }
       ],
-      "review_requested_at": "2026-12-07T06:35:06Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T06:35:06Z",
@@ -7554,7 +7552,18 @@
           "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-07T07:21:58Z"
+      "reviews": [
+        {
+          "from": "2026-12-07T06:35:06Z",
+          "to": "2026-12-07T07:21:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "Approved (CR-370). `@comp-markdown/chord` 0.1.0 waits for its first release: an npm placeholder for the new name, `cargo make release-packs` (dry run first) to tag `chord-v0.1.0`, CI publishes it, then the index lists it. Release it with music-abc, the pushes waiting on your go?"
+      ],
+      "blocked_at": "2026-12-07T07:36:18Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d8f585a478",
@@ -25423,14 +25432,14 @@
       "description": "`@compmd/render` has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts ([destination.ts](npm-packages/render/src/destination.ts)), but `@compmd/sandbox`'s `open()` can't pass one, so a host that renders through the sandbox can't use it. A host that serves a document's folder from its own route, at a revision, or from its own storage needs it; atm (IN-18, IN-19) rewrites relative images and links itself until then, and shows them as alt text in its desktop app and at past revisions.\n\n## Change\n`open()` takes, per view, both optional:\n\n- `resolve(destination, kind)`: synchronous, an address for each relative link, image and font (`kind`: `link`, `image`, `font`), as `@compmd/render`'s. A link the reader follows comes to the host as the view's `link` event, resolved.\n- a file hook, asynchronous: the bytes of a relative image or font file the page can't load by address (a desktop app with no server, a document at a past revision), shown from a `blob:` URL, as `packFiles` serves a pack's files. A file it doesn't give falls back to the resolved address, then to the alt text.\n\nBoth modes:\n\n- **Host mode:** both go to `createPage` (the hook through the page's `images` and `fonts`).\n- **Frame mode:** the frame has no network and a function can't be posted to it, so the parent calls `resolve` for each relative destination in a render or a splice and sends the frame the resolved addresses; the parent fetches images and fonts from them, or takes them from the file hook, and sends the frame the files, as it does now. Remote addresses still go through the image gate.\n\n## Tests\nUnit tests of both options, and browser tests in Chrome and WebKit: a relative image, a link and a font, by address and from the file hook, in both page modes. The sandbox's README and its release notes say it. Then tell atm (IN-19's thread) which release has it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src",
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T07:35:37Z",
+      "updated_at": "2026-12-07T07:36:09Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25465,11 +25474,25 @@
           "kind": "answer",
           "text": "Frame mode can’t take a function: the frame has no network and a resolver can’t be posted (page mode just passes it to createPage). I propose: with each render or splice the parent sends the resolved URL of each relative link, image and font in it (frame protocol 6); the frame resolves from that map, and the parent fetches images by the resolved URL through the gate. Or the parent rewrites the tree before posting. OK with the map? → Both modes, now (maintainer, 2026-12-07). atm (IN-19) renders in host mode only, and wants links through the same resolver, plus an async file hook for its desktop app and past revisions: both are in the description.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T07:36:09Z",
+          "kind": "review",
+          "text": "CR-372: Sandbox: open() takes resolve and files, per view, in both modes",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-07T07:08:23Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "f92861e7a105f2080485afd9d8deb5c0ccf5d0cd"
+      "commit": "f92861e7a105f2080485afd9d8deb5c0ccf5d0cd",
+      "code_reviews": [
+        {
+          "id": "01a24f6e-798e-771d-84e2-9513d57e9957",
+          "ref": "CR-372"
+        }
+      ],
+      "review_requested_at": "2026-12-07T07:36:09Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e8451986e02",
@@ -25521,7 +25544,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T06:52:48Z",
+      "updated_at": "2026-12-07T07:35:56Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25534,7 +25557,7 @@
       "number": 616,
       "started_at": "2026-12-07T06:35:17Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "21b7b74a18745d6434dc1c1aa7c315d7cf6233a0",
+      "commit": "800ca466afa3373619248847412172f750d9caec",
       "code_reviews": [
         {
           "id": "01a24f46-c903-7113-b818-dec2fbb6bba4",
@@ -25594,13 +25617,13 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-10**, the third of the four.\n\nWorking with data in a document: data from the frontmatter and data files, `data-table` (a table the reader sorts and searches) and `jq` (a query over JSON shown with its output), with CompMD's own expressions where they do the job. Examples from what people keep: a club's results, a reading list, a trip's costs.\n\nDrafted and reviewed with the user; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T06:30:56Z",
+      "updated_at": "2026-12-07T07:36:19Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25610,7 +25633,9 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 618
+      "number": 618,
+      "started_at": "2026-12-07T07:36:19Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

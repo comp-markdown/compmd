@@ -10,12 +10,11 @@ take a long paragraph, one the reader has to go through several times to follow.
 
 In some fields diagrams are part of the daily work. Software development is a good example: flowcharts, sequence
 diagrams and architecture diagrams are an essential part of it, and when there is a frontend, wireframes are another
-piece of the puzzle. There are many diagramming tools around, some free, some commercial.
+piece of the puzzle.
 
-CompMD lets you write diagrams as plain text inside a Markdown document, with Mermaid, wireframes and Graphviz.
-You write each in a code block and the page draws it, in the host's strict sandbox, in the page's light or dark
-colours, and sharp on paper. A Markdown viewer without the pack, GitHub included, shows the code block as it is, which
-still describes the diagram. Let's see how each one works, with some examples.
+There are many diagramming tools around, some free, some commercial. CompMD lets you write diagrams as plain text
+inside a Markdown document, with Mermaid, wireframes and Graphviz: you write each in a code block, and the page draws
+it. Let's see how each one works, with some examples.
 
 ## Flowcharts and sequences, with Mermaid
 
