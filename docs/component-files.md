@@ -100,9 +100,12 @@ the frame its file, under the reader's consent for a remote site. This note give
 
 ## Gaps, listed up front
 
-- **A file's bytes cross a frame's boundary each time it is drawn.** `postMessage` clones a `File` without copying
-  its contents in Chrome and WebKit, but a 25 MB PDF in five frames is five handles to one file, not one: measure it
-  with the performance KPIs.
+- **The frame gets a handle; reading it makes a copy.** A `File` is a handle to bytes the browser keeps: sending it
+  to a frame (`postMessage`) passes the handle, not the bytes, so five frames given one 25 MB PDF share one copy.
+  Each frame that calls `arrayBuffer()` gets the bytes in its own memory, which isolation can't avoid: a buffer two
+  frames share (`SharedArrayBuffer`) needs the page cross-origin isolated, which a host can't be made to be, and a
+  file system handle is Chromium's alone and tied to an origin a strict frame doesn't have. A transferred
+  `ArrayBuffer` moves without a copy, but only to one frame. Measure it with the performance KPIs.
 - **Print of a large PDF** draws every page before printing; `embed-pdf` decides what it prints (its first pages, or
   all), as `print` already lets a component choose.
 - **A host with no network and no folder** (an editor showing an unsaved document) has no file to give: the fallback

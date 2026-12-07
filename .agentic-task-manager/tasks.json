@@ -7801,7 +7801,7 @@
       "description": "Item 19 of [the first list](docs/first-components.md#music): tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex, a leaf over a file or a code renderer for ` ```alphatex `, wrapping `@coderline/alphatab` (MPL-2.0, bundled unmodified; its music font in the pack), strict, drawing only: playing waits for G6.\n\n## Do\nThe pack with alphaTab's workers off, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7811,7 +7811,7 @@
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T17:42:43Z",
+      "updated_at": "2026-12-07T17:43:00Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -7822,13 +7822,28 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "started_at": "2026-12-07T08:29:17Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "How should a leaf get a Guitar Pro file (binary)? The spec has no way to give a component a file’s bytes: data imports are text formats, and a strict frame fetches nothing. (a) A new param kind, a file resolved as a destination, whose bytes the renderer fetches as it does images (the sandbox’s files hook, CMD-614) and hands to the component: a spec change. (b) Ship alphaTex and MusicXML as text code blocks now, Guitar Pro once (a) is settled. (c) Something else."
+      "blocks": [
+        {
+          "from": "2026-12-07T08:29:43Z",
+          "to": "2026-12-07T17:43:00Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-07T08:29:43Z"
+      "attempts": [
+        {
+          "from": "2026-12-07T08:29:17Z",
+          "to": "2026-12-07T08:29:43Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T17:43:00Z",
+          "kind": "answer",
+          "text": "How should a leaf get a Guitar Pro file (binary)? The spec has no way to give a component a file’s bytes: data imports are text formats, and a strict frame fetches nothing. (a) A new param kind, a file resolved as a destination, whose bytes the renderer fetches as it does images (the sandbox’s files hook, CMD-614) and hands to the component: a spec change. (b) Ship alphaTex and MusicXML as text code blocks now, Guitar Pro once (a) is settled. (c) Something else. → Option B (2026-12-07): a file param, resolved as a destination and delivered as images are; designed in CMD-631, which this task waits on. alphaTex and MusicXML need no file param.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
@@ -26772,14 +26787,14 @@
       "description": "Chosen by the maintainer on 2026-12-07 (option B): a param that names a file or an address, resolved by the processor as a destination is (§8.6), marked in the tree, and delivered at render time under the images' rules (document folder, pack files, host schemes, the reader's consent for remote sites). A `file` param reaches a strict frame as bytes; a `url` param opens in a frame of its own.\n\nIt unblocks CMD-330 (Guitar Pro files), CMD-628 (embed-file), CMD-629 (embed-pdf), CMD-630 (embed-page) and a Mermaid diagram from a file.\n\n## Do\nA design note in `docs/`, decisions first, its gaps listed up front and tested on example documents: the param types, the tree, the component's file value, delivery in both page modes, size and type, downloads, print and export, processing alone, editors. Reviewed with the maintainer; then the spec change, its changelog entry and conformance cases as tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/component-files.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-07T17:41:10Z",
-      "updated_at": "2026-12-07T17:42:36Z",
+      "updated_at": "2026-12-07T17:42:53Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26796,7 +26811,24 @@
       "sprint": "Packs 4: music",
       "number": 631,
       "started_at": "2026-12-07T17:41:49Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "edf9e5f04d960dc7f5c8a15e23287f9157df2e47",
+      "code_reviews": [
+        {
+          "id": "01a25199-f49d-71b4-9541-a29a5e4f70f6",
+          "ref": "CR-389"
+        }
+      ],
+      "review_requested_at": "2026-12-07T17:42:53Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T17:42:53Z",
+          "kind": "review",
+          "text": "CR-389: Design: a component's files",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }
