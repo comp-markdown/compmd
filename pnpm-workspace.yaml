@@ -25,6 +25,7 @@ packages:
   - compmd-packs/jq
   - compmd-packs/link-card
   - compmd-packs/mermaid
+  - compmd-packs/music
   - compmd-packs/qr-code
   - compmd-packs/rating
   - compmd-packs/sticky-note

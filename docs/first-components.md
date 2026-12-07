@@ -184,7 +184,10 @@ the calendar waits for the spec to give it one (the task before CMD-322).
   a strict frame refuses. The pack ships the notes instead: a sound font as an ES module (the MIDI.js format, each
   note's mp3 as a `data:` URI), decoded with Web Audio's `decodeAudioData` and put in abcjs's note cache, built from
   `abcjs/src` so the cache is reachable. One instrument trimmed to the notes music uses is about 0.5 to 1 MB
-  (FluidR3's piano is 1.8 MB gzipped for all 88 notes), and loads only when the reader presses play.
+  (FluidR3's piano is 1.8 MB gzipped for all 88 notes), and loads only when the reader presses play. Built (CMD-327):
+  the piano is one note in three across the 88 keys (0.9 MB as base64), each note between made on play by shifting its
+  neighbour a semitone, and every instrument abcjs names plays on it. A pack's module is one file, so the notes ship in
+  it (1.42 MB in all) and are decoded only on play.
 - **The reader starts it.** A browser keeps audio suspended until the reader acts, and the gesture counts in the frame
   it happens in, so the play button is the component's own, in its frame; `sandbox="allow-scripts"` is enough, and no
   `allow="autoplay"` is needed.
@@ -282,9 +285,9 @@ does both. Vimeo's, Spotify's and SoundCloud's terms on facades are to read befo
   so `chord-sheet` parses the subset posts use itself.
 - **G8. Weather's terms.** Open-Meteo's free use is non-commercial; a host that is commercial needs its paid plan, or
   another source the document names, since the document says where its data comes from.
-- **G9. Audio in a sandboxed frame.** Starting Web Audio from a click in a cross-origin frame with
-  `sandbox="allow-scripts"` works in Chrome; WebKit's behaviour is to test in the music pack's browser tests. FluidR3's
-  sound font is CC BY 3.0, which the pack credits.
+- **G9. Audio in a sandboxed frame.** Settled (CMD-327): starting Web Audio from a click in a cross-origin frame with
+  `sandbox="allow-scripts"` works in Chrome and WebKit, as the music pack's browser tests check. FluidR3's sound font is
+  CC BY 3.0, which the pack credits.
 
 - **G10. An ambient pack's code costs documents that don't use it.** The processor lists as a document's host-language
   components every one it can name, an ambient pack's included, used or not (`host_components`,
