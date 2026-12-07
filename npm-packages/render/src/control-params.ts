@@ -19,7 +19,7 @@ const valueOf = (params: readonly ExpandedParam[], key: string): unknown => para
  * its caller doesn't ask.
  *
  * @example
- * controlsOf([{ key: "controls", breakpoint: null, value: ["zoom", "expand"] }]); // { zoom: true, expand: true, start: "natural" }
+ * controlsOf([{ key: "controls", breakpoint: null, value: ["zoom", "expand"] }]); // { zoom: true, expand: true, start: "fit" }
  */
 export function controlsOf(params: readonly ExpandedParam[]): ControlParams | undefined {
   const value = valueOf(params, "controls");
@@ -27,5 +27,5 @@ export function controlsOf(params: readonly ExpandedParam[]): ControlParams | un
   const zoom = names.includes("zoom");
   const expand = names.includes("expand");
   if (!zoom && !expand) return undefined;
-  return { zoom, expand, start: valueOf(params, "zoom") === "fit" ? "fit" : "natural" };
+  return { zoom, expand, start: valueOf(params, "zoom") === "natural" ? "natural" : "fit" };
 }

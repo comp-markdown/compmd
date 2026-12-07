@@ -28,8 +28,11 @@ export const mermaid: Mount = (target) => {
   target.replaceChildren(scroller);
 };
 
-/** A Mermaid block a code renderer draws, its controls those given, `zoom` where it starts. */
-export const diagram = (controls: string[] = ["zoom", "expand"], zoom?: "fit"): ExpandedNode => ({
+/**
+ * A Mermaid block a code renderer draws, its controls those given, `zoom` where it starts: at its natural size, where
+ * the view scrolls it, unless a test says otherwise; `null` leaves `zoom` out, so it starts where the default is.
+ */
+export const diagram = (controls: string[] = ["zoom", "expand"], zoom: "fit" | "natural" | null = "natural"): ExpandedNode => ({
   type: "code",
   lang: "mermaid",
   meta: null,
@@ -39,7 +42,7 @@ export const diagram = (controls: string[] = ["zoom", "expand"], zoom?: "fit"): 
     name: "mermaid",
     params: [
       { key: "controls", breakpoint: null, value: controls },
-      ...(zoom ? [{ key: "zoom", breakpoint: null, value: zoom }] : []),
+      ...(zoom === null ? [] : [{ key: "zoom", breakpoint: null, value: zoom }]),
       { key: "code", breakpoint: null, value: "A --> B" },
       { key: "border", breakpoint: null, value: "1px solid gray" },
     ],

@@ -84,10 +84,10 @@ While the drawing has the keyboard's focus, `+`, `-` and `0` zoom in, out and to
 
 They never print: on paper the diagram is whole, fitted to the page, however a reader last zoomed it. An app without scripts, a feed or an e-mail shows the block as it would without them, and a plain Markdown viewer shows nothing of them.
 
-A block has both unless it says otherwise. `controls=false` turns them off, for a small diagram there is nothing to look closer at; `controls=zoom` keeps the zoom buttons only, `controls=expand` the expand button only. A wide diagram a reader should see whole first starts fitted to its box with `zoom=fit`, rather than at its own size and scrolling:
+A block has both unless it says otherwise. `controls=false` turns them off, for a small diagram there is nothing to look closer at; `controls=zoom` keeps the zoom buttons only, `controls=expand` the expand button only. A block starts fitted to its box: a diagram wider than the column is whole at first, scaled down to its width, and a reader zooms in to read it. One whose words should be read at their own size, wide as it is, starts there with `zoom=natural`, the block scrolling it:
 
 ````md
-```mermaid {zoom=fit alt="The year in the garden, from digging in March to the harvest supper in October"}
+```mermaid {zoom=natural alt="The year in the garden, from digging in March to the harvest supper in October"}
 graph LR; Digging --> Sowing --> Planting --> Weeding --> Harvest --> Supper
 ```
 ````

@@ -37,9 +37,9 @@ holds them.
    image's alt text.
 
 4. **Zoom scales the drawing in the box, and the box scrolls it.** Where the view starts is the document's: a second
-   common param, `zoom=natural | fit` (decided in CR-334), `natural` by default, the box as it shows without controls
-   (CMD-363: at its natural size, the box scrolling a drawing wider than it), `fit` the whole drawing scaled down to the
-   box's width. A bare value, no breakpoint; on a box without the `zoom` control it means nothing (W131, new). *Fit*
+   common param, `zoom=fit | natural` (decided in CR-334), `fit` by default (CMD-619: before, `natural`), the whole
+   drawing scaled down to the box's width, `natural` the box as it shows without controls (CMD-363: at its natural
+   size, the box scrolling a drawing wider than it). A bare value, no breakpoint; on a box without the `zoom` control it means nothing (W131, new). *Fit*
    scales it down to the box's
    width, *Zoom in* and *Zoom out* by steps of 1.25, from fitting to 4 times the natural size. The box scrolls a view
    larger than it, so a reader pans it as they scroll anything: a trackpad, a wheel, a finger, the scroll bars, or the

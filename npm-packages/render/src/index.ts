@@ -13,7 +13,7 @@ export { Keys, codePointOffset, utf16Offset, type EditRange, type KeyOf, type Bl
 export { reveal, REVEALED_MS, type Source } from "./source.ts";
 export type { Line, Rect } from "./lines.ts";
 export { BUSY_MS } from "./busy.ts";
-export { VIEW_SCALE } from "./control-rules.ts";
+export { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
 export type { Change, Diagnostic } from "./stable.ts";
 export { footnotesOf, definitionsOf, plainText, type Footnotes, type LinkDefinition } from "./document.ts";
 export type { CodeRenderer, MathRenderer } from "./render.ts";

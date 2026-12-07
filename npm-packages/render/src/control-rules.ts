@@ -17,6 +17,13 @@ export const INSIDE = "compmd-inside";
  * and WebKit narrows its viewport too.
  */
 export const VIEW_SCALE = "--compmd-view-scale";
+/**
+ * The custom properties, in CSS pixels, on an element in the inside that knows the drawing's natural size: a frame's
+ * sizer, whose frame takes the box's size. The view takes the size from them, not from what the element holds, so a
+ * frame as wide as the box once doesn't keep the box that wide.
+ */
+export const NATURAL_WIDTH = "--compmd-natural-width";
+export const NATURAL_HEIGHT = "--compmd-natural-height";
 /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
 export const COMPONENT_INSIDE = "compmd-component-inside";
 export const TOOLBAR = "compmd-toolbar";

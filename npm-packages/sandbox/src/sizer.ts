@@ -3,6 +3,7 @@
 // On paper (docs/box-controls.md, decision 9), where no script runs as the browser lays the page out, a component wider
 // than its box is scaled down to the box's width by CSS alone: the sizer is a size container, `PAPER_SCALE` is its
 // width over the natural width, never above 1, and the block takes the scaled height, so the box does.
+import { NATURAL_HEIGHT, NATURAL_WIDTH } from "@compmd/render";
 import { adoptRules } from "./adopt-rules.ts";
 
 /** On paper, the scale of a frame in a sizer: the sizer's width over the component's natural width, at most 1. */
@@ -10,8 +11,6 @@ export const PAPER_SCALE = "--compmd-paper-scale";
 
 const SIZER = "compmd-sizer";
 const NATURAL = "compmd-natural";
-const NATURAL_WIDTH = "--compmd-natural-width";
-const NATURAL_HEIGHT = "--compmd-natural-height";
 
 /**
  * The rules on paper. The sizer is a size container, its width from where it is as before: its box's, else, where the

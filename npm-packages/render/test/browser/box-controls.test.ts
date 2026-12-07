@@ -25,16 +25,16 @@ const FIT = INNER / DRAWING.width;
 const near = (value: number): unknown => expect.closeTo(value, 0);
 
 describe("zoom", () => {
-  it("starts at the natural size, the view scrolling the drawing, and is focusable so", async () => {
-    const { view, box } = open();
+  it("starts at the natural size with zoom=natural, the view scrolling the drawing, and is focusable so", async () => {
+    const { view, box } = open(["zoom", "expand"], "natural");
     await expect.poll(() => view.scrollWidth).toBe(DRAWING.width);
     expect(shownWidth(box)).toBe(DRAWING.width);
     expect(view.clientWidth).toBe(INNER);
     expect(view.tabIndex).toBe(0);
   });
 
-  it("starts fitting the box's width with zoom=fit", async () => {
-    const { box, view } = open(["zoom", "expand"], "fit");
+  it("starts fitting the box's width by default", async () => {
+    const { box, view } = open(["zoom", "expand"], null);
     await expect.poll(() => Math.round(shownWidth(box))).toBe(INNER);
     expect(view.scrollWidth).toBe(INNER);
     expect(view.hasAttribute("tabindex")).toBe(false);

@@ -4,7 +4,7 @@
 // smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height. The
 // scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
 import type { ZoomStart } from "./control-params.ts";
-import { VIEW_SCALE } from "./control-rules.ts";
+import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
 
 /** The largest scale, 4 times the natural size. */
 export const MAX_SCALE = 4;
@@ -42,9 +42,36 @@ function measuredIn(inside: Element): Element[] {
   return elements;
 }
 
+/** The size `element` declares as the drawing's natural size (`NATURAL_WIDTH`, `NATURAL_HEIGHT`), if it declares one. */
+function declaredSizeOf(element: Element): { width: number; height: number } | undefined {
+  const { style } = element as Partial<ElementCSSInlineStyle>;
+  const width = Number.parseFloat(style?.getPropertyValue(NATURAL_WIDTH) ?? "");
+  if (!Number.isFinite(width)) return undefined;
+  const height = Number.parseFloat(style?.getPropertyValue(NATURAL_HEIGHT) ?? "");
+  return { width, height: Number.isFinite(height) ? height : 0 };
+}
+
 /**
- * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down, and the inside's
- * own height, measured with `inside` at its column's width and its box's height and at scale 1, then put back as it was.
+ * The largest scroll size of `inside` and its elements down to `DEPTH` levels; an element that declares the drawing's
+ * natural size counts by it, and what it holds doesn't.
+ */
+function scrollSizeOf(inside: Element): { width: number; height: number } {
+  const size = { width: 0, height: 0 };
+  const visit = (element: Element, depth: number) => {
+    const declared = declaredSizeOf(element);
+    const { width, height } = declared ?? { width: element.scrollWidth, height: element.scrollHeight };
+    size.width = Math.max(size.width, width);
+    size.height = Math.max(size.height, height);
+    if (declared === undefined && depth < DEPTH) for (const child of element.children) visit(child, depth + 1);
+  };
+  visit(inside, 0);
+  return size;
+}
+
+/**
+ * The drawing's natural size: the largest scroll size of `inside` and its elements a few levels down (or the size an
+ * element declares), and the inside's own height, measured with `inside` at its column's width and its box's height
+ * and at scale 1, then put back as it was.
  *
  * @example
  * const { width } = naturalSizeOf(inside);
@@ -56,12 +83,7 @@ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
   inside.style.removeProperty(VIEW_SCALE);
   inside.style.inlineSize = "";
   inside.style.blockSize = "";
-  const elements = measuredIn(inside);
-  const size = {
-    width: Math.max(...elements.map((element) => element.scrollWidth)),
-    height: Math.max(...elements.map((element) => element.scrollHeight)),
-    layoutHeight: inside.getBoundingClientRect().height,
-  };
+  const size = { ...scrollSizeOf(inside), layoutHeight: inside.getBoundingClientRect().height };
   inside.style.zoom = zoom;
   if (scale !== "") inside.style.setProperty(VIEW_SCALE, scale);
   inside.style.inlineSize = inlineSize;

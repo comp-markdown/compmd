@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { VIEW_SCALE } from "./control-rules.ts";
+import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
 import { MAX_SCALE, naturalSizeOf, ZoomView } from "./zoom-view.ts";
 
 /** Gives `element` the layout sizes a browser would. */
@@ -49,6 +49,16 @@ describe("naturalSizeOf", () => {
     expect(inside.style.getPropertyValue(VIEW_SCALE)).toBe("2");
     expect(inside.style.inlineSize).toBe("900px");
     expect(inside.style.blockSize).toBe("48px");
+  });
+
+  it("takes the size an element declares, not what it holds: a frame as wide as the box once doesn't keep it so", () => {
+    const inside = document.createElement("div");
+    const sizer = inside.appendChild(document.createElement("div"));
+    sizer.style.setProperty(NATURAL_WIDTH, "640px");
+    sizer.style.setProperty(NATURAL_HEIGHT, "90px");
+    sized(sizer, { scrollWidth: 1250, scrollHeight: 400 });
+    sized(sizer.appendChild(document.createElement("iframe")), { scrollWidth: 1250, scrollHeight: 400 });
+    expect(naturalSizeOf(inside)).toMatchObject({ width: 640, height: 90 });
   });
 });
 
