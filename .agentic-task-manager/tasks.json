@@ -27091,7 +27091,7 @@
       "description": "Builds the renderer's and the sandbox's part of [a component's files](docs/component-files.md), in both page modes: the use's files gathered from the tree; each fetched as an image is (held pack files, the document folder, the host's schemes, remote files asked about) or, for `read: false`, its details only; the 25 MB read cap; a frame given only its use's files, as `File` handles; the fallback until they are there; the refused file's button; `open(param)` from a reader's click; the *file not available* warning. Tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
       ],
@@ -27100,7 +27100,7 @@
         "npm-packages/sandbox/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T19:21:42Z",
+      "updated_at": "2026-12-07T20:50:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -27113,11 +27113,15 @@
       "number": 634,
       "started_at": "2026-12-07T19:21:42Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "faaed66395174664e9a991d9aeba415bb5cbcb6c",
+      "commit": "5a362e507e5bfff66f31b2e9f6aa51fe074af7d5",
       "code_reviews": [
         {
           "id": "01a251f0-f90d-75af-a330-07f96ace8663",
           "ref": "CR-394"
+        },
+        {
+          "id": "01a25242-19d1-776f-947d-408f989e49d1",
+          "ref": "CR-395"
         }
       ],
       "notes": [
@@ -27132,6 +27136,24 @@
           "kind": "note",
           "text": "Approved: in CR-394 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T20:46:33Z",
+          "kind": "review",
+          "text": "CR-395: A use’s files in the renderer and the sandbox",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T20:50:19Z",
+          "kind": "note",
+          "text": "Approved: in CR-395 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T20:50:31Z",
+          "kind": "outcome",
+          "text": "A use’s files in both page modes (HostFiles, protocol version 7, W133, open on a click), approved in CR-395.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -27139,8 +27161,16 @@
           "from": "2026-12-07T19:17:56Z",
           "to": "2026-12-07T19:21:33Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-07T20:46:33Z",
+          "to": "2026-12-07T20:50:19Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-07T20:46:33Z",
+      "completed_at": "2026-12-07T20:50:31Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a251a6-c3e1-7510-a646-ff7e20a01804",
@@ -27153,7 +27183,7 @@
       "description": "Decision 14 of [a component's files](docs/component-files.md): the language server offers the document's files after a file param's `=`, filtered by its `accept`; the preview draws a use again when its file changes.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
       ],
@@ -27161,7 +27191,7 @@
         "crates/lsp/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T20:45:15Z",
+      "updated_at": "2026-12-07T20:46:37Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 635,
@@ -27171,7 +27201,9 @@
           "from": "2026-12-07T20:45:15Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "started_at": "2026-12-07T20:46:37Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

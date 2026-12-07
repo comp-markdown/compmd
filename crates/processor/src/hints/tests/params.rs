@@ -93,6 +93,20 @@ fn a_declared_param_has_its_declaration() {
 }
 
 #[test]
+fn a_file_param_says_what_it_accepts() {
+    let definition = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, .musicxml]\n  any: file?\n  page: url?\n---\nThe tab.\n```\n\n";
+    let param = |key: &str| {
+        hint(&format!("{definition}:: tab[] {{{key}={CARET}}}\n"))["subject"]["param"].clone()
+    };
+    assert_eq!(
+        param("src")["file"],
+        json!({ "accept": [".gp5", ".musicxml"] })
+    );
+    assert_eq!(param("any")["file"], json!({ "accept": [] }), "any file");
+    assert_eq!(param("page").get("file"), None, "a page isn't a file");
+}
+
+#[test]
 fn a_bound_input_offers_the_inputs_it_binds() {
     let text = format!(
         "---\nmd:\n  inputs:\n    since: number = 1970\n    name: string = \"\"\n---\n\n```compmd component=slider\nparams:\n  of: input<number>\n---\nS.\n```\n\n:: slider[] {{of={CARET}}}\n"

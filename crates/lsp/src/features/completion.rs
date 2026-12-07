@@ -9,12 +9,14 @@ use lsp_types::{
     MarkupKind, Range, TextEdit,
 };
 
+use super::file_param_completion::file_param_completions;
 use super::{RequestContext, import_edit, markdown};
 use crate::pack_components::PackComponent;
 
 /// The completions of `hint`, in the document `asked` is about; on a component's name, with the components the
 /// project's packs and the suggested ones export that it can't name yet, and on a code block's language, with the
-/// languages their code renderers render that none the document names does, each importing its pack.
+/// languages their code renderers render that none the document names does, each importing its pack; and in a file
+/// param's value, with the files under the document's folder it takes.
 pub(crate) fn completions(hint: &PositionalHint, asked: &RequestContext) -> Vec<CompletionItem> {
     let range = asked.encoding.range(asked.text, &hint.range);
     let mut items = hinted(hint, range);
@@ -47,6 +49,15 @@ pub(crate) fn completions(hint: &PositionalHint, asked: &RequestContext) -> Vec<
             .filter(|(label, _)| !offered(label))
             .filter_map(|(label, component)| importing(label, component, hint, asked, range)),
     );
+    if let Some(Subject::Param {
+        param,
+        value: Some(_),
+        ..
+    }) = &hint.subject
+        && let Some(file) = &param.file
+    {
+        items.extend(file_param_completions(file, range, asked));
+    }
     items
 }
 

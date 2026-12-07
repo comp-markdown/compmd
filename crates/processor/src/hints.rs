@@ -8,6 +8,7 @@
 mod defined_function;
 mod definition;
 mod expression;
+mod file_hint;
 mod frontmatter;
 mod invocation;
 mod language;
@@ -17,6 +18,7 @@ mod syntax;
 pub use definition::DefinitionSite;
 pub(crate) use definition::at as definition_at;
 pub use expression::NameHint;
+pub use file_hint::FileHint;
 pub use signature::SignatureHelp;
 pub(crate) use signature::at as signature_at;
 
@@ -198,6 +200,9 @@ pub struct ParameterHint {
     pub doc: Option<String>,
     /// Whether it may carry a breakpoint, `md:gap=l` (spec §9.3).
     pub breakpoints: bool,
+    /// What it takes when it is a `file` param; `None` for any other.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<FileHint>,
 }
 
 /// What a value may be: [`Kind`]'s fields, and how a message says it.
@@ -525,6 +530,7 @@ impl<'r> Place<'r> {
             default: None,
             doc: Some("The text alternative for screen readers.".to_string()),
             breakpoints: false,
+            file: None,
         });
         params.push(render_param("output"));
         params
@@ -557,6 +563,7 @@ fn universal_param(universal: Universal) -> ParameterHint {
         default: None,
         doc: None,
         breakpoints: universal.takes_breakpoint(),
+        file: None,
     }
 }
 
@@ -570,6 +577,7 @@ fn render_param(default: &str) -> ParameterHint {
         default: Some(default.to_string()),
         doc: Some("What shows: the drawing (`output`), the code (`source`), or the code, then the drawing (`both`).".to_string()),
         breakpoints: false,
+        file: None,
     }
 }
 
@@ -583,6 +591,7 @@ fn declared(declaration: &Declaration, component: &Component, inputs: &[Input]) 
         default: declaration.default.as_ref().map(written),
         doc: declaration.doc.clone(),
         breakpoints: component.takes_breakpoints(),
+        file: FileHint::of(declaration),
     }
 }
 

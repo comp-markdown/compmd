@@ -10,6 +10,7 @@ mod completion;
 mod component_rename;
 mod definition;
 pub(crate) mod drawing;
+mod file_param_completion;
 pub(crate) mod file_renames;
 mod folding;
 mod formatting;

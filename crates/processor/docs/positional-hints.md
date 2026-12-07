@@ -185,6 +185,8 @@ pub struct ParameterHint {
     pub default: Option<String>,
     pub doc: Option<String>,
     pub breakpoints: bool,
+    /// A `file` param's `accept` (`FileHint`), so an editor offers the files it takes after its `=`.
+    pub file: Option<FileHint>,
 }
 ```
 

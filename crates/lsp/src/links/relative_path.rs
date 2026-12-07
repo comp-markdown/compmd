@@ -1,4 +1,4 @@
-//! A project file as a link from a document writes it ([the language server], *Links and headings*, completion):
+//! A project file as a link or a file param from a document writes it ([the language server], *Links and headings*, completion):
 //! relative to the document's folder, with `/` between its parts and what a destination can't hold percent-encoded.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md#links-and-headings
@@ -7,11 +7,13 @@ use std::path::{Component, Path};
 
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
 
-/// What a link's destination writes percent-encoded: spaces and what ends or splits it.
+/// What a link's or a file param's destination writes percent-encoded: spaces and what ends or splits it.
 const IN_A_DESTINATION: &AsciiSet = &CONTROLS
     .add(b' ')
     .add(b'(')
     .add(b')')
+    .add(b'{')
+    .add(b'}')
     .add(b'<')
     .add(b'>')
     .add(b'#')
@@ -47,6 +49,11 @@ mod tests {
         assert_eq!(
             relative_path(Path::new("/site/posts/2026/high water.md"), folder),
             "2026/high%20water.md"
+        );
+        assert_eq!(
+            relative_path(Path::new("/site/posts/{draft}.pdf"), folder),
+            "%7Bdraft%7D.pdf",
+            "a brace would end a param list"
         );
     }
 }

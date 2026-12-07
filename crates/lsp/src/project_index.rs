@@ -23,6 +23,7 @@ use crate::links::document_links::{DocumentLink, document_links};
 use crate::links::headings::{Heading, headings};
 use crate::links::wiki_links::WikiLinks;
 use crate::plain_markdown_file::parse_options;
+use crate::project_walk::project_walk;
 use crate::worker::Output;
 
 /// How many files a root's index reads at most, so a root that is a home folder doesn't stall the editor.
@@ -205,14 +206,8 @@ impl ProjectIndex {
 /// The Markdown files under `root` (`.md`, `.comp.md` among them): not in `node_modules`, a hidden folder or what a
 /// `.gitignore` names, and none larger than [`LARGEST_FILE`]; at most `most`, and whether it stopped there.
 fn markdown_files(root: &Path, most: usize) -> (Vec<PathBuf>, bool) {
-    let walker = ignore::WalkBuilder::new(root)
-        .hidden(true)
-        .git_ignore(true)
-        .require_git(false)
-        .filter_entry(|entry| entry.file_name() != "node_modules")
-        .build();
     let mut paths = Vec::new();
-    for entry in walker.flatten() {
+    for entry in project_walk(root).flatten() {
         let path = entry.path();
         let markdown = path
             .extension()

@@ -481,6 +481,8 @@ export interface ParameterHint {
   doc?: string;
   /** Whether it may carry a breakpoint, `md:gap=l`. */
   breakpoints: boolean;
+  /** What it takes when it is a `file` param: the media types and extensions of its `accept`, empty for any file. */
+  file?: { accept: string[] };
 }
 
 /** What a value may be, and how a message says it. */
