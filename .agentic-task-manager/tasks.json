@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 619,
+    "next_number": 620,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7577,7 +7577,7 @@
       "description": "Item 18 of [the first list](docs/first-components.md#:~:text=Lyrics%20with%20chords%20over%20them): a code renderer for ` ```chordpro `: lyrics with chords over them (`[C]` inline chords, the main directives), transposable. Its own parser, since `chordsheetjs` is GPL-2.0 (G7, decision 8).\n\n## Do\nThe parser with unit tests over real songs' ChordPro, transposing, print, a demo, browser tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -7585,7 +7585,7 @@
         "compmd-packs/chord-sheet/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T07:40:48Z",
+      "updated_at": "2026-12-07T07:49:31Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 329,
@@ -7596,8 +7596,21 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "started_at": "2026-12-07T07:40:48Z",
-      "started_by": "claude:b9a31f8c"
+      "attempts": [
+        {
+          "from": "2026-12-07T07:40:48Z",
+          "to": "2026-12-07T07:49:31Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T07:49:31Z",
+          "kind": "handoff",
+          "text": "Set aside for CMD-619 (P1). Uncommitted in compmd-packs/chord-sheet/: package.json, .gitignore, eslint.config.js, tsconfig.json, LICENSE, src/song.ts, src/song-reader.ts, src/transposition.ts, src/sheet.ts. Left: src/chord-sheet.ts (draw with code and transpose), index.comp.md, demo, README, tests, workspace entries, versions.json and unreleased.json.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d9a242182b",
@@ -25541,12 +25554,14 @@
       "requirements": [],
       "use_cases": [],
       "status": "in_review",
-      "dependencies": [],
+      "dependencies": [
+        "01a24f7a-7fb1-7629-9457-5b9e2e1f9273"
+      ],
       "files": [
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T07:45:22Z",
+      "updated_at": "2026-12-07T07:49:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25559,7 +25574,7 @@
       "number": 616,
       "started_at": "2026-12-07T06:35:17Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "11e1bbadb545e122a54735cb320fb4b3b6e4ec5d",
+      "commit": "d07181679b66f6b1691aade6fb921fc168173e88",
       "code_reviews": [
         {
           "id": "01a24f46-c903-7113-b818-dec2fbb6bba4",
@@ -25655,6 +25670,42 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a24f7a-7fb1-7629-9457-5b9e2e1f9273",
+      "name": "A box's zoom starts fitted by default",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "render"
+      ],
+      "description": "The maintainer's go, 2026-12-07: a box with the `zoom` control starts fitted unless it says otherwise.\n\n## Spec\n- [§9.2](spec/compmd-spec-v1.md#:~:text=is%20where%20the%20view%20of%20a%20box%20with%20the) `zoom`: `fit` is the default (all of what the box holds scaled down to its width, never enlarged); `natural` only when a box says `zoom=natural`.\n- §7.7's rendered blocks follow it.\n- A changelog entry under `### Unreleased`, and conformance cases for the default and for `zoom=natural`.\n\n## Code\nThe processor, if it writes the default in, and `@compmd/render`'s box controls; the sandbox's framed drawings follow.\n\n## The bug found on the diagramming post\nAt `zoom=natural` a framed drawing's inside (`.compmd-inside`) gets the window's width as its `inline-size` (1250 px) instead of the drawing's natural width (`--compmd-natural-width`, 1000 px for the post's flowchart). Mermaid centres its SVG in it, so in a 652 px column the diagram starts far to the right. Fix it, since `natural` stays.\n\n## Tests\nUnit tests, conformance, and browser tests in Chrome and WebKit: a Mermaid block in a narrow column, fitted by default and at its natural width with `zoom=natural`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "npm-packages/render/src/",
+        "npm-packages/sandbox/src/"
+      ],
+      "created_at": "2026-12-07T07:49:17Z",
+      "updated_at": "2026-12-07T07:49:31Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T07:49:17Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 619,
+      "started_at": "2026-12-07T07:49:31Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

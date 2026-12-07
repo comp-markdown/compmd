@@ -18,8 +18,8 @@ it. Let's see how each one works, with some examples.
 
 ## Flowcharts and sequences, with Mermaid
 
-[Mermaid](https://mermaid.js.org/) is the diagram language most people have met already. Import `mermaid`, and every
-` ```mermaid ` block in the document is drawn. Here is how a rowing club's boat booking works, as the club's handbook
+[Mermaid](https://mermaid.js.org/) is a well established plain text diagramming tool as of this writing. Import
+`mermaid`, and every ` ```mermaid ` block in the document is drawn. Here is how a rowing club's boat booking works, as the club's handbook
 might explain it:
 
 ````compmd {render=both}
