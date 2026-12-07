@@ -71,15 +71,15 @@ describe("data-table", () => {
     await shown.settled();
     const rowsShown = () => Array.from(shown.target.querySelectorAll<HTMLElement>("tbody tr")).filter((row) => !row.hidden).length;
     const button = shown.target.querySelector<HTMLButtonElement>(".compmd-data-table-more");
-    const state = () => [rowsShown(), button?.textContent, button?.getAttribute("aria-label")];
+    const state = () => [rowsShown(), button?.textContent];
     expect(shown.target.querySelectorAll("tbody tr").length).toBe(12);
-    expect(state()).toEqual([5, "+ 5", "More rows"]);
+    expect(state()).toEqual([5, "Show 5 more rows (total 12)"]);
     button?.click();
-    expect(state()).toEqual([10, "+ 2", "More rows"]);
+    expect(state()).toEqual([10, "Show 2 more rows (total 12)"]);
     button?.click();
-    expect(state()).toEqual([12, "−", "Fewer rows"]);
+    expect(state()).toEqual([12, "Show fewer rows"]);
     button?.click();
-    expect(state()).toEqual([5, "+ 5", "More rows"]);
+    expect(state()).toEqual([5, "Show 5 more rows (total 12)"]);
     // As many rows as it shows, or 0: nothing folds, and no button.
     for (const visibleRows of [12, 0]) {
       shown.update(use({ rows: numbered(12), visibleRows }));

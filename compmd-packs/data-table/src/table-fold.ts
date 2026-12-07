@@ -1,7 +1,7 @@
 // A long table folded to its first rows, in the page's own flow, with a button under it that shows the next rows, as
-// many again at each click ("+ 10"), and once every row shows, folds the table back to its first rows ("−"). Every row
-// stays in the table, so the search and the sort cover them all; the rows past those shown are only hidden. Numbers
-// and signs only on the button, no words in a language the document may not be in; its name is for a screen reader.
+// many again at each click ("Show 10 more rows (total 325)"), and once every row shows, folds the table back to its
+// first rows ("Show fewer rows"). Every row stays in the table, so the search and the sort cover them all; the rows
+// past those shown are only hidden.
 
 /**
  * The fold of the table in a box: how many of its rows show, and the button that shows more and folds them back.
@@ -47,7 +47,6 @@ export class TableFold {
     });
     const rest = rows.length - this.#shown;
     this.button.hidden = rows.length <= this.#step;
-    this.button.textContent = rest > 0 ? `+ ${this.#write(Math.min(rest, this.#step))}` : "−";
-    this.button.setAttribute("aria-label", rest > 0 ? "More rows" : "Fewer rows");
+    this.button.textContent = rest > 0 ? `Show ${this.#write(Math.min(rest, this.#step))} more rows (total ${this.#write(rows.length)})` : "Show fewer rows";
   }
 }

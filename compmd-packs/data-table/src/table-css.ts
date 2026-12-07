@@ -30,7 +30,7 @@ export const TABLE_CSS = `
 .compmd-data-table tr:nth-child(even) td { background: color-mix(in srgb, currentColor 4%, transparent); }
 .compmd-data-table .gridjs-notfound td { text-align: center; opacity: 0.7; }
 .compmd-data-table-more {
-  font: inherit; font-size: 0.9em; color: inherit; background: transparent; cursor: pointer; margin-block-start: 0.4em;
+  display: block; font: inherit; font-size: 0.9em; color: inherit; background: transparent; cursor: pointer; margin-block: 0.5em 2px;
   padding: 0.1em 0.6em; font-variant-numeric: tabular-nums;
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.25em;
 }

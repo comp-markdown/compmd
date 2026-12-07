@@ -21,7 +21,7 @@ md:
 ::: /data-table
 ```
 
-`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. A table of more than ten rows shows its first ten, with a button under it that shows ten more at each click, "+ 10", and folds them back once every row shows; `visibleRows` sets how many, `visibleRows=0` shows them all. The search and the sort cover every row. On paper the whole table prints, without the search and the button.
+`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. A table of more than ten rows shows its first ten, with a button under it that shows ten more at each click, "Show 10 more rows (total 325)", and folds them back once every row shows; `visibleRows` sets how many, `visibleRows=0` shows them all. The search and the sort cover every row. On paper the whole table prints, without the search and the button.
 
 ```compmd component=data-table signature
 doc: |
@@ -46,7 +46,7 @@ params:
     type: number
     default: 10
     doc: |
-      How many rows the table shows at first, with a button under it that shows as many more at each click, "+ 10",
+      How many rows the table shows at first, with a button under it that shows as many more at each click, "Show 10 more rows (total 325)",
       and once every row shows, folds them back; every row when it is 0. The search and the sort cover every row. On
       paper every row prints.
 slots: [default]

@@ -141,11 +141,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const [, , folded] = await framesNow();
     const button = folded.locator(".compmd-data-table-more");
     expect(await shownRows(folded)).toBe(4);
-    expect([await button.innerText(), await button.getAttribute("aria-label")]).toEqual(["+ 2", "More rows"]);
+    expect(await button.innerText()).toBe("Show 2 more rows (total 6)");
+    // Its border whole, inside the frame, not cut off by the frame's bottom edge.
     await frameFitted(folded);
+    expect(await button.evaluate((element) => element.getBoundingClientRect().bottom <= document.documentElement.clientHeight)).toBe(true);
     await button.click();
     await expect.poll(() => shownRows(folded)).toBe(6);
-    expect([await button.innerText(), await button.getAttribute("aria-label")]).toEqual(["−", "Fewer rows"]);
+    expect(await button.innerText()).toBe("Show fewer rows");
     await frameFitted(folded);
     await button.click();
     await expect.poll(() => shownRows(folded)).toBe(4);
@@ -163,11 +165,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     // Sorted by title, the first four are those that come first of all six, not of the four shown.
     await folded.locator(".compmd-data-table th").first().click();
     await expect.poll(async () => (await columnOf(folded, 1)).slice(0, 2)).toEqual(["A Gentleman in Moscow", "Klara and the Sun"]);
-    expect(await button.innerText()).toBe("+ 2");
+    expect(await button.innerText()).toBe("Show 2 more rows (total 6)");
   }, 60_000);
 
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
-    const [, some] = await framesNow();
+    const [, some, folded] = await framesNow();
+    await frameFitted(folded);
     await some.locator(".compmd-data-table th").first().click();
     await expect.poll(() => columnOf(some, 1)).toEqual(["1969", "1989", "2014", "2016", "2020", "2021"]);
   }, 60_000);
