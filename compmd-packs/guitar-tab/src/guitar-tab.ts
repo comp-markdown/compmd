@@ -34,12 +34,15 @@ export function bytesOf(dataUrl: string): Uint8Array<ArrayBuffer> {
 let font: string | undefined;
 const fontUrl = () => (font ??= URL.createObjectURL(new Blob([bytesOf(bravura)], { type: "font/woff2" })));
 
-/** alphaTab's settings in `scheme`: no workers, no player, every part drawn at once, Bravura from the pack. */
+/**
+ * alphaTab's settings in `scheme`: no workers, no player, every part drawn at once, Bravura from the pack, and no
+ * logging, since what goes wrong reaches the host through `context.fail`.
+ */
 export function settingsOf(scheme: Scheme, fontSource: string): json.SettingsJson {
   const ink = inkOf(scheme);
   return {
-    core: { useWorkers: false, enableLazyLoading: false, smuflFontSources: new Map([[FontFileFormat.Woff2, fontSource]]) },
-    player: { enablePlayer: false },
+    core: { useWorkers: false, enableLazyLoading: false, logLevel: "none", smuflFontSources: new Map([[FontFileFormat.Woff2, fontSource]]) },
+    player: { playerMode: "disabled" },
     display: {
       resources: { mainGlyphColor: ink, scoreInfoColor: ink, barSeparatorColor: ink, barNumberColor: linesOf(scheme), staffLineColor: linesOf(scheme), secondaryGlyphColor: `${ink}66` },
     },

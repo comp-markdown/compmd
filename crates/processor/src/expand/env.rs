@@ -39,12 +39,20 @@ pub(super) struct Slots<'r> {
     pub(super) default: Vec<&'r [Node]>,
     /// The named slots.
     pub(super) named: &'r [Slot],
-    /// A leaf's or an inline invocation's fallback, which `md.fallback` places (spec §7.2); empty for a container.
-    pub(super) fallback: &'r [Node],
+    /// What `md.fallback` places (spec §7.2).
+    pub(super) fallback: FallbackContent<'r>,
     /// The caller's environment, which slot content is expanded in.
     pub(super) env: Env<'r>,
     /// The template slots: each one's elements and the name each is bound to (spec §7.5).
     pub(super) templates: Vec<Template>,
+}
+
+/// What `md.fallback` places in a definition's body (spec §7.2).
+pub(super) enum FallbackContent<'r> {
+    /// A leaf's or an inline invocation's fallback, expanded in the caller's environment; empty for a container.
+    Written(&'r [Node]),
+    /// A rendered code block's `alt`, its interpolations filled in, else its code (spec §7.7).
+    Text(String),
 }
 
 /// A template slot of an invocation.

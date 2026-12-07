@@ -3,7 +3,7 @@
 
 use super::Expander;
 use super::destinations::{self, Destination};
-use super::env::Env;
+use super::env::{Env, FallbackContent, Slots};
 use super::origins;
 use crate::cel::Value;
 use crate::diagnostic::{Code, Location};
@@ -104,7 +104,7 @@ impl<'r> Expander<'r> {
         let Some(slots) = env.slots.clone() else {
             return;
         };
-        let children = self.inline(slots.fallback, &slots.env);
+        let children = self.fallback_nodes(&slots);
         if block {
             let paragraph = Content::Paragraph(tree::Parent {
                 children,
@@ -114,6 +114,16 @@ impl<'r> Expander<'r> {
             out.push(made);
         } else {
             out.extend(children);
+        }
+    }
+
+    /// What `md.fallback` places, expanded: a written fallback in the caller's environment, or a text as it is.
+    fn fallback_nodes(&mut self, slots: &Slots<'r>) -> Vec<expanded::Node> {
+        match &slots.fallback {
+            FallbackContent::Written(nodes) => self.inline(nodes, &slots.env),
+            FallbackContent::Text(text) => {
+                vec![self.made(Content::Text(super::literal(text)), None)]
+            }
         }
     }
 
@@ -305,7 +315,7 @@ impl<'r> Expander<'r> {
                 {
                     places.next();
                     if let Some(slots) = env.slots.clone() {
-                        let children = self.inline(slots.fallback, &slots.env);
+                        let children = self.fallback_nodes(&slots);
                         alt.push_str(&plain_text(&children));
                     }
                 }

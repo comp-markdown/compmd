@@ -1,0 +1,59 @@
+# @comp-markdown/guitar-tab
+
+A [CompMD](https://compmd.dev/) pack that draws guitar tabs and scores in any document that imports it, with no support from the host: from a Guitar Pro file (versions 3 to 8) or a MusicXML file in the document's folder, and from ` ```alphatex ` blocks. It bundles [alphaTab](https://www.alphatab.net/) 1.9.0 and its music font, Bravura, as one module, which runs in the host's strict sandbox and fetches nothing.
+
+## Use it in a document
+
+````md
+---
+md:
+  import:
+    - from: "@comp-markdown/guitar-tab@0"
+      names: [guitar-tab, alphatex]
+---
+
+:: guitar-tab[Greensleeves, the first phrase, in A minor] {src=./songs/greensleeves.gp}
+
+```alphatex {alt="An open E minor chord, then the six open strings"}
+\title "Warm-up"
+.
+(0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
+```
+````
+
+- **A leaf** of `guitar-tab` draws its `src`, a file next to the document: `.gp` (Guitar Pro 7 and 8), `.gpx` (6), `.gp3` to `.gp5`, or MusicXML (`.musicxml`, `.xml`). Its fallback text is the score's text alternative, and what a reader without the pack sees.
+- **A block** of ` ```alphatex ` is drawn as a tab, through `guitar-tab`; its `alt` is the score's text alternative. A reader without the pack sees the alphaTex.
+- **Colours and size** follow the page: the notes, the tab and the staves in the page's text colour, in light and dark, the score as wide as its box and laid out again when the box's width changes.
+- **A file or a block alphaTab can't read** shows the use's fallback text, and the host reports what alphaTab said as W118 (an editor shows it on the use); the score draws again once it is fixed.
+- **Drawing only:** nothing plays. alphaTab's player needs a worker and an audio worklet, which a strict frame doesn't allow.
+- **The "♪ alphaTab.net" mark** alphaTab draws under each score stays: alphaTab's licence asks for it.
+
+## How it runs in a strict frame
+
+alphaTab usually draws in a worker and loads its font by URL; a strict frame allows neither. The pack turns alphaTab's workers off and draws in the frame itself, and imports alphaTab's core, which leaves out the code that starts its worker. Bravura comes in the module, and the frame gives it to alphaTab as a `blob:` URL, which a strict frame's fonts may use.
+
+## Size
+
+`dist/guitar-tab.js` is 1.67 MB minified (measured 2026-12-07): alphaTab and Bravura, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
+
+## Licences
+
+The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: alphaTab (MPL-2.0), unmodified. Bravura is under the SIL Open Font License 1.1; `THIRD-PARTY-NOTICES.md` holds its copyright and licence, and says where alphaTab's source is and where the demo's songs come from.
+
+## Try it
+
+From the repository (`pnpm install` at its root first):
+
+```sh
+pnpm --dir compmd-packs/guitar-tab dev     # the test page, demo.comp.md in host mode, each score in a strict frame, with a light and dark switch
+pnpm --dir compmd-packs/guitar-tab test    # the build, alphaTab's settings in happy-dom, and the test page in Chrome and WebKit
+pnpm --dir compmd-packs/guitar-tab lint    # the type check
+```
+
+The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/guitar-tab.ts`), its signatures, `demo.comp.md`, the demo's songs and its tests. `node scripts/songs.ts` writes `songs/greensleeves.gp` from alphaTex, with alphaTab's exporter.
+
+## Releases
+
+The pack has its own version; a new alphaTab is a new version of the pack. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
+
+- **0.1.0:** the first version.

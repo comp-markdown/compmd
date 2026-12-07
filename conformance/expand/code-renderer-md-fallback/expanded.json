@@ -1,0 +1,52 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        { "type": "inlineCode", "value": "md.fallback" },
+        { "type": "text", "value": " in a definition that renders code blocks is the block's " },
+        { "type": "inlineCode", "value": "alt" },
+        { "type": "text", "value": ", its interpolations filled in, else its code." }
+      ]
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [{ "key": "controls", "breakpoint": null, "value": ["zoom", "expand"] }],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [{ "type": "image", "alt": "Boats at the quay", "url": "sketch.png", "title": null }]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            { "type": "text", "value": "Boats at the quay: " },
+            { "type": "strong", "children": [{ "type": "text", "value": "boats" }] }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [{ "key": "controls", "breakpoint": null, "value": ["zoom", "expand"] }],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [{ "type": "image", "alt": "gulls", "url": "sketch.png", "title": null }]
+        },
+        {
+          "type": "paragraph",
+          "children": [
+            { "type": "text", "value": "gulls: " },
+            { "type": "strong", "children": [{ "type": "text", "value": "gulls" }] }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

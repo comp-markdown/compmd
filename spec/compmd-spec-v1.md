@@ -536,7 +536,7 @@ slots: [default, footer]
 
 **What a body knows of its invocation.** Besides its params and slots (section 8.1):
 
-- **`md.fallback`** is a leaf's or an inline invocation's fallback: its rendered content where it is interpolated in text, and its plain text in an image's alt text. A badge's body is `{{md.fallback}}`, and a figure's `![{{md.fallback}}]({{src}})` above `{{md.fallback}}` makes one sentence the caption and the image's alt. A container has no fallback of its own (its slots are), so `md.fallback` in the body of a definition that declares slots is F014.
+- **`md.fallback`** is a leaf's or an inline invocation's fallback: its rendered content where it is interpolated in text, and its plain text in an image's alt text. A badge's body is `{{md.fallback}}`, and a figure's `![{{md.fallback}}]({{src}})` above `{{md.fallback}}` makes one sentence the caption and the image's alt. A container has no fallback of its own (its slots are), so `md.fallback` in the body of a definition that declares slots is F014. For a code block a definition renders (section 7.7), it is the block's `alt`, else the block's code, as text.
 - **`md.slots.<name>`** is `true` when the caller gave that slot content, `false` otherwise, `md.slots.default` for the default slot, in the definition's expressions: its fence's params and the expressions in its body. `::: if {when=(md.slots.middle)}` leaves out the box of a slot not given, and a fence's `grid-template-columns=(md.slots.middle ? "1fr 1fr 1fr" : "1fr 1fr")` counts the columns. It isn't a path for interpolation.
 
 **Headings in a body are relative** by default: `#` is one level below the heading the invocation is under, `##` two levels below, and so on, up to level 6; with no heading above the invocation, `#` is level 1. So `card`'s title is an h3 under `## What changed` and an h2 under the document's `#` title, and the outline stays correct wherever `card` is used. Slot content isn't shifted: the caller wrote its levels. A definition whose headings must keep their written level (a title page) declares `headings: absolute` in its signature (section 7.3). The parse tree keeps the written levels; the expanded tree has the computed ones (section 12.3).
@@ -772,7 +772,7 @@ graph LR; Draft --> Review --> Published
 - **The block's text** is the `code` param. The block's info string gives the other params, as a param list after the language (section 3); giving `code` there too is F017. The component can't tell the two forms apart, and the host contract is the same (section 7.4). It isn't told the block's language: the names in a list are names of one language.
 - **Resolution** is by the block's language (section 6.3). A block whose language no code renderer renders stays a code block, with no diagnostic, since most code blocks are just code.
 - **A box.** A rendered block has an outer box, as a leaf does, so the common params apply (section 9.2).
-- **The text alternative** is `alt`, which every rendered block accepts, as every component accepts `class` and `id`; it is the component's `fallback.text`. A rendered block without `alt` is W101, as a leaf without fallback text is.
+- **The text alternative** is `alt`, which every rendered block accepts, as every component accepts `class` and `id`; it is the component's `fallback.text`. A rendered block without `alt` is W101, as a leaf without fallback text is. In the body of a `compmd` definition that renders the block, `md.fallback` is the `alt`, else the block's code, as text (section 7.2), so `:: score[{{md.fallback}}] {tex=(code)}` gives the leaf it calls the block's text alternative.
 - **The fallback** is the code block itself (section 4.5).
 - **What shows** is `render`, which every rendered block accepts, as it accepts `alt`: `render=output`, what the component draws (the default); `render=source`, the code block alone; `render=both`, the code block, then what the component draws, in the block's one box, to which the common params apply. A bare value only: `render=(…)` is F009, since what shows is decided as the document is written, and so is a value that isn't one of the three.
   - With `source`, the component isn't run and the block needs no `alt` (no W101); its other params are still checked against the signature, so switching it to `output` brings no new diagnostics.
@@ -864,7 +864,7 @@ A file of functions is a `.comp.md` document holding only function fences, named
 | `md.loop.<field>` | inside `each`           | iteration info (section 8.3)                 |
 | `md.slot`         | `compmd` definition bodies | the default slot's rendered content          |
 | `md.slot.<name>`  | `compmd` definition bodies | that named slot's rendered content, or empty |
-| `md.fallback`     | `compmd` definition bodies of leaves and inline components | the invocation's fallback, rendered; its plain text in an image's alt (section 7.2) |
+| `md.fallback`     | `compmd` definition bodies of leaves and inline components | the invocation's fallback, rendered; its plain text in an image's alt; a rendered code block's `alt`, else its code, as text (sections 7.2, 7.7) |
 
 In a definition's expressions, `md.slots.<name>` is whether the caller gave that slot content (section 7.2).
 

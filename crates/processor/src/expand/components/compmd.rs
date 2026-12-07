@@ -6,7 +6,7 @@ use super::{Invocation, Kind};
 use crate::breakpoint::BREAKPOINTS;
 use crate::cel::{Value, Values};
 use crate::context::key;
-use crate::expand::env::{Env, Slots, with_md};
+use crate::expand::env::{Env, FallbackContent, Slots, with_md};
 use crate::expand::params::{boxed, key_of};
 use crate::expand::{Expander, controls, origins};
 use crate::expanded::{self, Container, Content, Leaf};
@@ -263,7 +263,7 @@ impl<'r> Expander<'r> {
             slots: Some(Rc::new(Slots {
                 default: invocation.default_content(signature),
                 named: invocation.named_slots(),
-                fallback: invocation.fallback_text(),
+                fallback: self.fallback_content(invocation, env),
                 env: env.clone(),
                 templates,
             })),
@@ -272,6 +272,23 @@ impl<'r> Expander<'r> {
             origin: origins::of(invocation.node, env),
             bases: Rc::new(bases),
         })
+    }
+}
+
+impl<'r> Expander<'r> {
+    /// What `md.fallback` places for `invocation` (spec §7.2): a leaf's or an inline invocation's fallback; for a code
+    /// block, its `alt`, else its code, as text (spec §7.7).
+    fn fallback_content(
+        &mut self,
+        invocation: &Invocation<'r>,
+        env: &Env<'r>,
+    ) -> FallbackContent<'r> {
+        match invocation.kind {
+            Kind::Code(code) => {
+                FallbackContent::Text(self.alt(code, env).unwrap_or_else(|| code.value.clone()))
+            }
+            _ => FallbackContent::Written(invocation.fallback_text()),
+        }
     }
 }
 

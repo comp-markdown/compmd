@@ -23,7 +23,7 @@ Between tunes, run the A minor pentatonic scale, up and back down:
 
 :: guitar-tab[The A minor pentatonic scale, up one octave and back] {src=./songs/pentatonic.musicxml}
 
-A block with a mistake shows its alphaTex:
+A block with a mistake shows its text alternative instead:
 
 ```alphatex {alt="A tab with a mistake"}
 \title "Unfinished

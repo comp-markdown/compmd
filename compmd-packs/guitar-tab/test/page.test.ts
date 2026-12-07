@@ -88,8 +88,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     return { page, problems };
   }
 
-  /** The text alphaTab drew in the score labelled `label`. */
-  const textOf = async (page: Page, label: string) => (await frameWith(page, score(label))).locator(score(label)).first().textContent();
+  /** The text alphaTab drew in the score labelled `label`, its spaces (non-breaking ones among them) plain. */
+  const textOf = async (page: Page, label: string) => ((await (await frameWith(page, score(label))).locator(score(label)).first().textContent()) ?? "").replace(/\s+/g, " ");
 
   it("draws the alphaTex block, the Guitar Pro file and the MusicXML file, with nothing refused", async () => {
     const { page, problems } = await lightPage();
@@ -99,15 +99,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(problems).toEqual([]);
   }, 90_000);
 
-  it("shows the alphaTex of a block with a mistake, and reports what alphaTab found as W118", async () => {
+  it("shows the text alternative of a block with a mistake, and reports what alphaTab found as W118", async () => {
     const { page } = await lightPage();
-    const frame = await frameWith(page, "pre >> text=Unfinished");
-    expect(await frame.locator("pre", { hasText: "Unfinished" }).count()).toBe(1);
+    const frame = await frameWith(page, "text=A tab with a mistake");
+    expect(await frame.locator("svg").count()).toBe(0);
     await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 guitar-tab shows its fallback in frame \d+: alphaTab couldn't draw this: /)]);
   }, 60_000);
 
   it("draws in the page's colour, in dark on a dark page", async () => {
-    const fills = async (page: Page) => (await frameWith(page, score(LABELS.warmUp))).locator(`${score(LABELS.warmUp)} [fill]`).evaluateAll((elements) => elements.map((element) => element.getAttribute("fill")));
+    const fills = async (page: Page) => (await frameWith(page, score(LABELS.warmUp))).locator(`${score(LABELS.warmUp)} [fill]`).evaluateAll((elements) => elements.map((element) => element.getAttribute("fill")?.toLowerCase()));
     expect(await fills((await lightPage()).page)).toContain(INK.light);
     const dark = await open("dark");
     expect(await fills(dark.page)).toContain(INK.dark);
