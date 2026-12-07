@@ -5,7 +5,7 @@ summary: Keep the data in the document and let the page do the sums, the sorting
 tags: [packs, data]
 ---
 
-Many documents carry a little data: a club's results, a reading list, what a trip cost and who owes what. In most
+Often, documents carry some data as well: a club's results, a reading list, what a trip cost and who owes what. In most
 writing tools that data is typed into a table by hand, and every total under it is worked out somewhere else and
 copied in. When a number changes, the totals are wrong until someone notices.
 
@@ -44,8 +44,7 @@ Change an amount in the frontmatter and the list, the total and the share all fo
 
 ## A table to sort and search, with data-table
 
-Some data is there to be looked through: the results of a season, a list of books, the earthquakes of a day.
-`data-table` draws rows as a table whose columns sort when the reader clicks their header, with a search box above it.
+Sometimes all we need is a nice table to show the data in a sortable, searchable way. `data-table` provides just that.
 
 The US Geological Survey publishes every earthquake it records as JSON. I downloaded the earthquakes of 1 January 2014
 next to this post, as `earthquakes.json`, the same data as in my [jq post](https://blog.hakanserce.com/post/jq/) from
@@ -55,8 +54,8 @@ next to this post, as `earthquakes.json`, the same data as in my [jq post](https
 curl -o earthquakes.json 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2014-01-01&endtime=2014-01-02'
 ```
 
-The file holds 325 earthquakes, each a `feature` with its `properties` (the magnitude, the place, the time) and its
-`geometry` (where it was, and how deep). Here are those of magnitude 2.5 and up, the expression picking the fields:
+The file holds 325 events, each a `feature` with its `properties` (the magnitude, the place, the time) and its
+`geometry` (where it was, and how deep). Here they all are, the expression picking the fields, ten to a page:
 
 ````compmd {render=both}
 ---
@@ -67,16 +66,18 @@ md:
   data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---
 
-::: data-table {rows=(md.data.quakes.features.filter(f, f.properties.mag >= 2.5).map(f, {"place": f.properties.place, "magnitude": f.properties.mag, "depth (km)": f.geometry.coordinates[2]})) columns=["place", "magnitude", "depth (km)"]}
-| place | magnitude | depth (km) |
-| --- | --- | --- |
-| 32 km W of Sola, Vanuatu | 6.5 | 187 |
-| 76 km NNW of Davila, Philippines | 5.1 | 10.07 |
-| 55 km NW of Abra Pampa, Argentina | 4.9 | 240.69 |
+::: data-table {rows=(md.data.quakes.features.map(f, {"place": f.properties.place, "magnitude": f.properties.mag, "depth (km)": f.geometry.coordinates[2], "type": f.properties.type})) columns=["place", "magnitude", "depth (km)", "type"]}
+| place | magnitude | depth (km) | type |
+| --- | --- | --- | --- |
+| 32 km W of Sola, Vanuatu | 6.5 | 187 | earthquake |
+| 76 km NNW of Davila, Philippines | 5.1 | 10.07 | earthquake |
+| 55 km NW of Abra Pampa, Argentina | 4.9 | 240.69 | earthquake |
 ::: /data-table
 ````
 
-Click *magnitude* to see the strongest first, or type *Alaska* to see only Alaska's. The table inside the container is
+Click *magnitude* to see the strongest first, type *Alaska* to see only Alaska's, or *explosion* for the one event of
+the day that wasn't an earthquake. The numbers under the table turn its pages; `perPage` sets how many rows a page shows, and on
+paper every row prints. The table inside the container is
 what a reader without the pack sees, GitHub included: here the three strongest, but all the rows or none, as you like.
 
 ## Queries, with jq
