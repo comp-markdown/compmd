@@ -323,9 +323,9 @@ digraph booking {
 
 ## Diagrams from your data
 
-A code block is never filled in from the document: what you write is what is drawn. When a diagram should follow the
-document's data, write the component as a leaf instead, and build its code in an expression. Here the steps of a
-how-to come from the frontmatter, so the diagram changes when the list does:
+With CompMD's inputs and its expressions (CEL), you can do more than diagrams written by hand: you can take your data
+and turn it into a diagram automatically. Here is a simple example with Mermaid, where the steps of a how-to come from
+the frontmatter, so the diagram changes when the list does; beyond that, you are limited only by your imagination:
 
 ````compmd {render=both}
 ---
