@@ -7801,7 +7801,7 @@
       "description": "Item 19 of [the first list](docs/first-components.md#music): tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex, a leaf over a file or a code renderer for ` ```alphatex `, wrapping `@coderline/alphatab` (MPL-2.0, bundled unmodified; its music font in the pack), strict, drawing only: playing waits for G6.\n\n## Do\nThe pack with alphaTab's workers off, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7812,7 +7812,7 @@
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T21:15:09Z",
+      "updated_at": "2026-12-07T23:48:40Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -7845,6 +7845,12 @@
           "from": "2026-12-07T20:57:57Z",
           "to": "2026-12-07T21:07:20Z",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-07T21:15:09Z",
+          "to": "2026-12-07T23:48:25Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
         }
       ],
       "notes": [
@@ -7859,11 +7865,30 @@
           "kind": "answer",
           "text": "Spec gap (a1ce199 draws all three in Chrome and WebKit): what is md.fallback in the body of a definition that renders code blocks? alphatex is `:: guitar-tab[{{md.fallback}}] {tex=(code)}`, and md.fallback comes out empty, so the score has no accessible name. Proposed (spec §7.2 and §7.7, a conformance case): the block’s `alt`, else its code as text. Or: the block itself, `alt` as its plain text. → The block’s alt, else its code as text (2026-12-07): written into spec §7.2 and §7.7 with a conformance case, then the processor.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T23:48:40Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-07T23:48:40Z",
+          "kind": "review",
+          "text": "CR-396: guitar-tab: tabs and scores with alphaTab, and md.fallback for a rendered code block (its claim had lapsed: taken back to open this review)",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "a1ce199228ba14c4743d2141d87bf8f9afb7f064",
-      "started_at": "2026-12-07T21:15:09Z",
-      "started_by": "claude:b9a31f8c"
+      "commit": "7c1e364686cfa5b0a45ea666a4f1d33a2d949017",
+      "started_at": "2026-12-07T23:48:40Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a252e8-d639-772a-a749-b70413bc0b08",
+          "ref": "CR-396"
+        }
+      ],
+      "review_requested_at": "2026-12-07T23:48:40Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
@@ -27202,7 +27227,7 @@
       "description": "Decision 14 of [a component's files](docs/component-files.md): the language server offers the document's files after a file param's `=`, filtered by its `accept`; the preview draws a use again when its file changes.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
       ],
@@ -27210,7 +27235,7 @@
         "crates/lsp/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T21:15:03Z",
+      "updated_at": "2026-12-07T23:48:59Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 635,
@@ -27243,7 +27268,9 @@
           "text": "Completion is done (56868f2). How should the preview learn that a use’s file changed? Today the client reports only .md and data files, and the renderer asks again only when the value changes. Proposed: the preview’s server checks the files it served under files/ (modification time, once a second) and sends a files event naming the changed ones; the view asks again for the uses (and images) whose files they are. Or: watch every file through the client, or redraw the whole page. → A (2026-12-07): the preview’s server watches the files it served, waiting until a file’s size and time are still for about half a second, then tells the page, which asks again for the uses and images whose files changed.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T23:48:59Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25266-560f-7715-8309-f022bb0d8699",
