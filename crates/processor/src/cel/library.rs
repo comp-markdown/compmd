@@ -161,7 +161,7 @@ impl Returns {
                 _ => Type::Dyn,
             },
             Self::Groups(i) => Type::map(Type::Dyn, arg(i)),
-            Self::Unwrapped(i) => unwrapped(arg(i)).cel().clone(),
+            Self::Unwrapped(i) => unwrapped(arg(i)).bound().clone(),
             Self::UnwrappedOr(i) => unwrapped(arg(i)).join(arg(i + 1)),
             Self::Optional(i) => Type::optional(args.get(i).cloned().unwrap_or(Type::Unbound)),
         }

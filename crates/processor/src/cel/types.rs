@@ -151,6 +151,17 @@ impl Type {
         }
     }
 
+    /// The type a value of this one is read as: `dyn` for an unbound type (`optional.none()`'s value); every other
+    /// type, a `date` included, is its own. An optional's value is read by it, so `value()` on an `optional(date)` is a
+    /// `date`.
+    #[must_use]
+    pub fn bound(&self) -> &Self {
+        match self {
+            Self::Unbound => &Self::Dyn,
+            other => other,
+        }
+    }
+
     /// The type that values of all these types have: see [`Type::join`]. `dyn` when there are none.
     pub(crate) fn joined(types: impl IntoIterator<Item = Self>) -> Self {
         types.into_iter().reduce(Self::join).unwrap_or(Self::Dyn)

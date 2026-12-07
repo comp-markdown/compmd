@@ -7441,7 +7441,7 @@
       "description": "Item 16 of [the first list](docs/first-components.md#music): a code renderer for ` ```abc `, wrapping `abcjs` (MIT, 148 KB), strict, played offline: a trimmed sound font ships in the pack and loads when the reader presses play ([Music](docs/first-components.md#music)). FluidR3 is CC BY 3.0, credited.\n\n## Do\nThe pack, the play button in its own frame, Web Audio started from the click in Chrome and WebKit (G9), print, a demo, tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7450,7 +7450,7 @@
         "compmd-packs/music/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T06:03:05Z",
+      "updated_at": "2026-12-07T06:16:06Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 327,
@@ -7462,7 +7462,24 @@
       ],
       "sprint": "Packs 4: music",
       "started_at": "2026-12-07T06:03:05Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d2fa350058e6f68756bfdbff94827215af5d9f0e",
+      "code_reviews": [
+        {
+          "id": "01a24f25-2d51-7662-b091-47c5cac41d42",
+          "ref": "CR-366"
+        }
+      ],
+      "review_requested_at": "2026-12-07T06:16:06Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T06:16:06Z",
+          "kind": "review",
+          "text": "CR-366: The music pack: sheet music from ABC, played offline",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -25071,13 +25088,13 @@
       "description": "Found by the maintainer 2026-12-07: graphviz shows its documentation and completes in VS Code, but its preview draws nothing. The extension 0.1.1 ships `compmd-lsp` 0.16.1 (`compmdLsp` in `editors/vscode/package.json`), whose sandbox frames have no `'wasm-unsafe-eval'`: it came back with graphviz (8f93b064, CMD-324), in 0.17.0. So graphviz and jq, the packs that are WebAssembly, can't draw in the extension's preview.\n\n## Steps ([the extension's README](editors/vscode/README.md#publishing))\n1. `editors/vscode/package.json`: version 0.1.2, `compmdLsp` 0.17.0; the extension's changelog says why.\n2. Committed; pushed with the maintainer's go.\n3. With the maintainer's go: the tag `vscode-v0.1.2`, pushed, which runs `release-vscode.yml`.\n4. The maintainer approves the environments `vscode-marketplace` and `open-vsx`.\n\nDone when the Marketplace and Open VSX have 0.1.2, and its shipped server says `compmd-lsp 0.17.0`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-07T05:43:01Z",
-      "updated_at": "2026-12-07T06:00:04Z",
+      "updated_at": "2026-12-07T06:18:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25136,8 +25153,44 @@
           "kind": "handoff",
           "text": "Published to both stores (run 47759830312, the jobs’ logs list the six packages); neither lists 0.1.2 yet, still scanning. Left: check both list it, and its darwin-arm64 server says compmd-lsp 0.17.0.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T06:17:01Z",
+          "kind": "review",
+          "text": "CR-367: The VS Code extension 0.1.2 on compmd-lsp 0.17.0, released",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T06:17:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-367 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T06:18:02Z",
+          "kind": "outcome",
+          "text": "Both stores list 0.1.2; its server is compmd-lsp 0.17.0. Review CR-367 approved.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T06:16:11Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a24f26-03cc-7731-a41b-983bccad4161",
+          "ref": "CR-367"
+        }
+      ],
+      "review_requested_at": "2026-12-07T06:17:01Z",
+      "reviews": [
+        {
+          "from": "2026-12-07T06:17:01Z",
+          "to": "2026-12-07T06:17:51Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T06:18:02Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f06-e533-749c-8ac4-8a467e9c48af",
@@ -25221,13 +25274,13 @@
       "description": "The checker types `value()` on `optional(date)` as `string`, not `date`, while `orValue()` keeps `date`. Where it unwraps an optional it takes the value's CEL base (`value.cel()`, [check.rs](crates/processor/src/cel/check.rs#L533-L541) and the optional entry at line 289), which turns a grammar type such as `date` into `string`. A host's optional `date` field (spec §8.6) then can't be read as a date through `value()`.\n\n## Change\n`value()` on `optional(T)` gives `T` for every `T`, grammar types included, as CEL's optional types define it and as `orValue()` does. Check every place the checker unwraps an optional (selects and indexes on an optional, optional entries) for the same loss.\n\n## Tests\nGiven `d: optional(date)` and `ods: list(optional(date))`:\n\n| Expression | Checks as |\n|---|---|\n| `d.value()` | `date` |\n| `ods.map(x, x.value())` | `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | `date` |\n| `d.value() < md.today()` | `bool` |\n\nIf the spec says nothing on what `value()` gives, its CEL profile section says it, with a changelog entry (a spec change: the maintainer's go).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/processor/src/cel/check.rs"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T06:08:59Z",
+      "updated_at": "2026-12-07T06:17:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25240,7 +25293,9 @@
       "number": 613,
       "from": [
         "IN-17"
-      ]
+      ],
+      "started_at": "2026-12-07T06:17:07Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e83f45d5330",

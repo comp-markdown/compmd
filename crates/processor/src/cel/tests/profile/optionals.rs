@@ -2,7 +2,41 @@
 //! macros, and the errors that are left.
 
 use super::{Failed, Refused, V, check};
+use crate::cel::{Program, Scope, Type};
+use crate::md::Signatures;
+use crate::tree::DeclaredType;
 use serde_json::{Value as Json, json};
+
+/// The type `source` checks as, with `d` an optional `date`, as a host's optional date field is, and `ods` a list of
+/// them.
+fn type_of(source: &str) -> String {
+    let date = Type::declared(&DeclaredType::named("date"));
+    let scope = Scope::default()
+        .with("md", Type::of_json(&json!({})))
+        .with("d", Type::optional(date.clone()))
+        .with("ods", Type::list(Type::optional(date)));
+    match Program::parse(source).and_then(|program| program.check(&scope, &Signatures)) {
+        Ok(ty) => ty.to_string(),
+        Err(error) => panic!("{source}: {error}"),
+    }
+}
+
+#[test]
+fn an_optional_s_value_has_its_own_type_a_date_included() {
+    for (source, expected) in [
+        ("d.value()", "date"),
+        ("d.orValue(md.today())", "date"),
+        ("ods.map(x, x.value())", "list(date)"),
+        ("ods.map(x, x.value()).sort()[0]", "date"),
+        ("d.value() < md.today()", "bool"),
+        ("md.date(d.value(), 'long')", "string"),
+        ("[?d][0]", "date"),
+        // `optional.none()`'s value, of no type yet, is `dyn`.
+        ("optional.none().value()", "dyn"),
+    ] {
+        assert_eq!(type_of(source), expected, "{source}");
+    }
+}
 
 #[test]
 fn an_optional_is_made_and_read() {

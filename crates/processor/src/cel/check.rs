@@ -286,7 +286,7 @@ impl<'a> Checker<'a> {
             return Ok(ty);
         }
         match ty {
-            Type::Optional(value) => Ok(value.cel().clone()),
+            Type::Optional(value) => Ok(value.bound().clone()),
             Type::Dyn => Ok(Type::Dyn),
             other => Err(Error::type_error(
                 expr.at(),
