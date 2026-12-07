@@ -1778,6 +1778,9 @@ importers:
       '@comp-markdown/graphviz':
         specifier: workspace:*
         version: link:../../compmd-packs/graphviz
+      '@comp-markdown/jq':
+        specifier: workspace:*
+        version: link:../../compmd-packs/jq
       '@comp-markdown/link-card':
         specifier: workspace:*
         version: link:../../compmd-packs/link-card

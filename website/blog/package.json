@@ -15,6 +15,7 @@
     "@comp-markdown/figure": "workspace:*",
     "@comp-markdown/gallery": "workspace:*",
     "@comp-markdown/graphviz": "workspace:*",
+    "@comp-markdown/jq": "workspace:*",
     "@comp-markdown/link-card": "workspace:*",
     "@comp-markdown/mermaid": "workspace:*",
     "@comp-markdown/qr-code": "workspace:*",
