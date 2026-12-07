@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 613,
+    "next_number": 616,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -894,6 +894,11 @@
         "state": "planned",
         "goal": "From 2026-12-22. State a component keeps, and an Excalidraw pack; a post on using CompMD for developer documentation.",
         "due": "2026-12-24"
+      },
+      {
+        "id": "Performance",
+        "state": "planned",
+        "goal": "KPIs for size, first and repeat loads and memory, measured, then improved: lazy-loaded parts, packs loaded and cached once, no duplicated work."
       },
       {
         "id": "Audit - Nov19",
@@ -7436,7 +7441,7 @@
       "description": "Item 16 of [the first list](docs/first-components.md#music): a code renderer for ` ```abc `, wrapping `abcjs` (MIT, 148 KB), strict, played offline: a trimmed sound font ships in the pack and loads when the reader presses play ([Music](docs/first-components.md#music)). FluidR3 is CC BY 3.0, credited.\n\n## Do\nThe pack, the play button in its own frame, Web Audio started from the click in Chrome and WebKit (G9), print, a demo, tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7445,9 +7450,9 @@
         "compmd-packs/music/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:00Z",
+      "updated_at": "2026-12-07T06:03:05Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "number": 327,
       "sprint_history": [
         {
@@ -7455,7 +7460,9 @@
           "from": "2026-11-20T10:26:03Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "started_at": "2026-12-07T06:03:05Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -22904,11 +22911,11 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 14. RustWeek 2027 (Utrecht, 24–29 May) takes proposals until **10 January 2027**.\n\n- [ ] the call's rules read\n- [ ] the abstract and outline drafted, then rewritten by the maintainer\n- [ ] submitted by the maintainer",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T06:01:24Z",
+      "updated_at": "2026-12-07T06:02:36Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -22921,7 +22928,24 @@
       ],
       "sprint": "Packs 4: music",
       "started_at": "2026-12-07T06:01:24Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "ca1ef9c3823a2fa273ff81445dc15119d3b08057",
+      "code_reviews": [
+        {
+          "id": "01a24f18-d32e-71b5-97f2-f393ec2d8542",
+          "ref": "CR-365"
+        }
+      ],
+      "review_requested_at": "2026-12-07T06:02:36Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T06:02:36Z",
+          "kind": "review",
+          "text": "CR-365: RustWeek 2027's talk proposal, a draft to rewrite",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
@@ -25185,6 +25209,105 @@
       ],
       "completed_at": "2026-12-07T05:59:42Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24f1e-a931-755d-8832-3e823914512f",
+      "name": "Processor: value() on an optional gives its value's type, grammar types included",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "processor"
+      ],
+      "description": "The checker types `value()` on `optional(date)` as `string`, not `date`, while `orValue()` keeps `date`. Where it unwraps an optional it takes the value's CEL base (`value.cel()`, [check.rs](crates/processor/src/cel/check.rs#L533-L541) and the optional entry at line 289), which turns a grammar type such as `date` into `string`. A host's optional `date` field (spec §8.6) then can't be read as a date through `value()`.\n\n## Change\n`value()` on `optional(T)` gives `T` for every `T`, grammar types included, as CEL's optional types define it and as `orValue()` does. Check every place the checker unwraps an optional (selects and indexes on an optional, optional entries) for the same loss.\n\n## Tests\nGiven `d: optional(date)` and `ods: list(optional(date))`:\n\n| Expression | Checks as |\n|---|---|\n| `d.value()` | `date` |\n| `ods.map(x, x.value())` | `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | `date` |\n| `d.value() < md.today()` | `bool` |\n\nIf the spec says nothing on what `value()` gives, its CEL profile section says it, with a changelog entry (a spec change: the maintainer's go).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/cel/check.rs"
+      ],
+      "created_at": "2026-12-07T06:08:59Z",
+      "updated_at": "2026-12-07T06:08:59Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T06:08:59Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 613,
+      "from": [
+        "IN-17"
+      ]
+    },
+    {
+      "id": "01a24f1e-a931-755d-8832-3e83f45d5330",
+      "name": "Sandbox: open() takes a per-view resolver for relative destinations",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "sandbox",
+        "render"
+      ],
+      "description": "`@compmd/render` has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts ([destination.ts](npm-packages/render/src/destination.ts)), but `@compmd/sandbox`'s `open()` can't pass one, so a host that renders through the sandbox can't use it. A host that serves a document's folder from its own route, at a revision, or as `blob:` URLs needs it, and rewrites relative images itself until then.\n\n## Change\n`open()` takes an optional `resolve(destination, kind)`, per view, and the sandbox passes it to the renderer in page mode and uses it for what frame mode draws, so relative images, links and fonts resolve the same way in both. Remote destinations still go through the image gate.\n\n## Tests\nUnit tests of the option, and browser tests in Chrome and WebKit: a relative image, a link and a font resolved through the resolver in both page modes. The sandbox's README and its release notes say it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src",
+        "npm-packages/sandbox/README.md"
+      ],
+      "created_at": "2026-12-07T06:08:59Z",
+      "updated_at": "2026-12-07T06:08:59Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T06:08:59Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 614,
+      "from": [
+        "IN-18"
+      ]
+    },
+    {
+      "id": "01a24f1e-a931-755d-8832-3e8451986e02",
+      "name": "Performance: profile and plan",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "performance"
+      ],
+      "description": "The Performance sprint's plan: code analysis and first profiles, written as a design, `docs/performance.md`, decisions first, ending with a task list with checklists. The sprint's other tasks are made from it once the maintainer agrees it.\n\n## Measure\n- Sizes: each package's bundle, the WebAssembly processor, what a page loads for a plain document and for one with packs.\n- Loads: a document's first load and every later one, packs included, those loaded as a document asks for them too.\n- Memory, in the page and in the frames.\n\n## Look for\n- Parts loaded but unused: icu4x data, Mermaid's and Shiki's parts, loaded lazily.\n- Packs fetched and compiled once and cached, so only the first load is slow and every other is instant.\n- Work done twice that can be done once; other inefficiencies the profiles show.\n\n## The design\nThe KPIs to set or improve, each with how it is measured and its target (targets check a design, they don't trim an approved one), the candidates ranked by what they gain, and the tasks.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/performance.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-07T06:08:59Z",
+      "updated_at": "2026-12-07T06:08:59Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-07T06:08:59Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 615,
+      "from": [
+        "IN-16"
+      ]
     }
   ]
 }

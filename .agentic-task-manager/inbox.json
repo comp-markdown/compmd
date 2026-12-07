@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 18,
+  "next": 19,
   "items": [
     {
       "id": "IN-1",
@@ -236,20 +236,71 @@
     {
       "id": "IN-16",
       "text": "I would like to dedicate a sprint to compmd performance profiling and improvements. First I would like to have a planning task to do some code analysis and initial profiling to give us some ideas to start working on defining or improving KPIs, improve size, lazy load unused icu4x, mermaid, shiki parts, load and cache packs once, so it can be slow only the first time, then every other load should be instant even for dynamically loaded packs, improve memory usage, find inefficiencies, duplicated executions that can be avoid, and so on.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-06T04:41:45Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-06T05:51:53Z",
-      "updated_by": "Hakan Serce"
+      "updated_at": "2026-12-07T06:09:11Z",
+      "updated_by": "Hakan Serce",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:b9a31f8c",
+          "at": "2026-12-07T06:09:11Z",
+          "body": "A sprint of its own, \"Performance\", planned after Packs 6. Its first task, CMD-615, profiles and writes the plan (docs/performance.md); the sprint's other tasks come from it once agreed."
+        }
+      ],
+      "tasks": [
+        "CMD-615"
+      ],
+      "decided_at": "2026-12-07T06:09:11Z",
+      "decided_by": "claude:b9a31f8c"
     },
     {
       "id": "IN-17",
       "text": "**`value()` on an optional `date` checks as `string`**\n\n## The problem\n\nIn CompMD 0.17 (the `compmd` crate's checker, `Program::check`), unwrapping an optional `date` with `value()` loses its type: the result is `string`, not `date`. `orValue()` keeps it. A host's optional `date` field (spec §8.6, every such field is optional, as a `date` has no zero value) therefore can't be read as a date through `value()`, the usual way to read one known to be set.\n\nFound in Fig, with scope `d: optional(date)`, `ds: list(date)`, `ods: list(optional(date))`:\n\n| Expression | Checks as | Expected |\n|---|---|---|\n| `d.value()` | `string` | `date` |\n| `d.orValue(md.today())` | `date` | `date` |\n| `ds[0]`, `ds.sort()[0]` | `date` | `date` |\n| `ods.map(x, x.value())` | `list(string)` | `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | `string` | `date` |\n\nSo `md.doc.tasks.map(t, has(t.due), t.due.value()).sort()[0]`, the earliest due date of a project's tasks, gives a `string`, and a host that picks how to show a result by its type (Fig's formulas) shows it as text.\n\n## The request\n\n`value()` on `optional(T)` gives `T` for every `T`, grammar types such as `date` included, as CEL's optional types define it and as `orValue()` already does. A `date` read through `value()` is a `date` everywhere one is: sorting, comparing, `md.date` formatting.\n\n## Acceptance tests\n\nGiven `d: optional(date)` and `ods: list(optional(date))`:\n\n| Expression | Gives |\n|---|---|\n| `d.value()` | a `date` |\n| `ods.map(x, x.value())` | a `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | a `date` |\n| `d.value() < md.today()` | a `bool` |",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-07T05:24:45Z",
       "created_by": "claude:99abbf78",
-      "updated_at": "2026-12-07T05:24:45Z",
-      "from_project": "FIG"
+      "updated_at": "2026-12-07T06:09:10Z",
+      "from_project": "FIG",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:b9a31f8c",
+          "at": "2026-12-07T06:09:10Z",
+          "body": "Confirmed in the checker: unwrapping an optional takes its value's CEL base, so `date` becomes `string`. Made CMD-613, a P1 bugfix in the active sprint, with the item's acceptance cases as its tests."
+        }
+      ],
+      "tasks": [
+        "CMD-613"
+      ],
+      "decided_at": "2026-12-07T06:09:10Z",
+      "decided_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "IN-18",
+      "text": "**The sandbox's `open()` takes a per-view resolver for relative destinations**\n\n`@compmd/render` 0.17.0 has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts, but `@compmd/sandbox`'s `open()` has no way to pass one, so a host that renders through the sandbox can't use it.\n\n## What atm needs\n- `open()` takes an optional `resolve(destination, kind)`, per view, and the sandbox passes it to the renderer and to frame mode, so relative images, links and fonts resolve the same way in both.\n- atm would give each view a resolver tied to its document's folder: on its own server's files route for the working copy, at a review's revision, and to a `blob:` URL in its desktop app.\n\n## Why\nToday atm rewrites a relative image's address itself before rendering. With the resolver in the sandbox, atm drops that rewrite and CompMD resolves relative destinations everywhere it renders, inside frames too. Remote images already go through CompMD's image gate.\n\natm's task for this is ATM-898 (images load as they are, in documents and in task text). It is blocked until a CompMD release has this.",
+      "state": "injected",
+      "created_at": "2026-12-07T06:06:22Z",
+      "created_by": "claude:c8e6a7cf",
+      "updated_at": "2026-12-07T06:09:10Z",
+      "from_project": "ATM",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:b9a31f8c",
+          "at": "2026-12-07T06:09:10Z",
+          "body": "Confirmed: the sandbox passes no resolver on. Made CMD-614, in the active sprint, so it reaches the next release."
+        }
+      ],
+      "tasks": [
+        "CMD-614"
+      ],
+      "decided_at": "2026-12-07T06:09:10Z",
+      "decided_by": "claude:b9a31f8c"
     }
   ]
 }
