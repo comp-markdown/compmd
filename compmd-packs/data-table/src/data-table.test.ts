@@ -83,11 +83,22 @@ describe("data-table", () => {
     expect(grid?.querySelectorAll("tbody tr").length).toBe(5);
     expect(Array.from(paper?.querySelectorAll("tbody td") ?? [], (td) => td.textContent)).toEqual(numbered(12).map(({ n }) => String(n)));
     expect(paper?.querySelector("td")?.className).toBe("compmd-number");
+    // The reader chooses another size: every row, here, on one page, which paper then prints as shown.
+    const menu = shown.target.querySelector<HTMLSelectElement>(".compmd-data-table-per-page");
+    expect(Array.from(menu?.options ?? [], (option) => option.value)).toEqual(["5", "10", "12"]);
+    if (menu === null) throw new Error("no menu");
+    menu.value = "12";
+    menu.dispatchEvent(new Event("change"));
+    await shown.settled();
+    expect(shown.target.querySelectorAll(".compmd-data-table:first-child tbody tr").length).toBe(12);
+    expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
+    expect(shown.target.querySelector<HTMLSelectElement>(".compmd-data-table-per-page")?.value).toBe("12");
     // All rows on one page: nothing to page, and nothing apart for paper.
     shown.update(use({ rows: numbered(12), perPage: 0 }));
     await shown.settled();
     expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
     expect(shown.target.querySelector(".compmd-data-table-paper")?.childElementCount).toBe(0);
+    expect(shown.target.querySelector(".compmd-data-table-per-page")).toBeNull();
     shown.destroy();
   });
 

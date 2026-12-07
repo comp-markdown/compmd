@@ -44,9 +44,13 @@ export const TABLE_CSS = `
 .compmd-data-table .gridjs-pages button.gridjs-currentPage { font-weight: 700; background: color-mix(in srgb, currentColor 10%, transparent); }
 .compmd-data-table .gridjs-pages button:disabled { opacity: 0.4; cursor: default; }
 .compmd-data-table .gridjs-pages button.gridjs-spread { border-color: transparent; cursor: default; }
+.compmd-data-table-per-page {
+  font: inherit; color: inherit; background: transparent; margin-block-start: 0.4em; padding: 0.15em 0.3em;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.25em;
+}
 .${PAPER} { display: none; }
 @media print {
-  .compmd-data-table .gridjs-search, .compmd-data-table .gridjs-pagination, .${PAGED} { display: none; }
+  .compmd-data-table .gridjs-search, .compmd-data-table .gridjs-pagination, .compmd-data-table-per-page, .${PAGED} { display: none; }
   .${PAPER} { display: block; }
 }
 `;

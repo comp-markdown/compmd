@@ -56,7 +56,7 @@ md:
 
 # A page at a time
 
-A table shows ten rows a page, with page numbers under it to turn them; `perPage` sets how many, here four. On paper every row prints.
+A table shows ten rows a page, with page numbers under it to turn them; `perPage` sets how many, here four, and the reader chooses another number in the menu under them: the last shows every row. On paper every row prints.
 
 ````compmd {render=both}
 ---

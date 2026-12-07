@@ -25722,7 +25722,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T08:43:06Z",
+      "updated_at": "2026-12-07T09:13:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25735,7 +25735,7 @@
       "number": 618,
       "started_at": "2026-12-07T07:36:19Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c2cf0ea7de585c0401ee1df73da23d480894194e",
+      "commit": "2f1819514012b1d34183dc02da2f89aaae9baafa",
       "code_reviews": [
         {
           "id": "01a24f72-b504-7550-a24d-2ec46eb8301c",
@@ -25848,7 +25848,7 @@
         "compmd-packs/unreleased.json"
       ],
       "created_at": "2026-12-07T08:43:02Z",
-      "updated_at": "2026-12-07T09:12:49Z",
+      "updated_at": "2026-12-07T09:13:29Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25875,6 +25875,12 @@
           "at": "2026-12-07T08:46:07Z",
           "kind": "review",
           "text": "CR-376: data-table 0.2.0: column rules, the table as wide as its content, every column in sight",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T09:13:29Z",
+          "kind": "note",
+          "text": "Pagination added on request (CR-373 c11): `perPage`, 10 by default, 0 for every row; page numbers and arrows only; every row on paper. 11cb7d7, round 2 of CR-376.",
           "by": "claude:b9a31f8c"
         }
       ]

@@ -129,6 +129,17 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await expect.poll(shownRows).toBe(4);
   }, 60_000);
 
+  it("lets the reader choose how many rows a page shows, every row the last choice", async () => {
+    const [, , paged] = await framesNow();
+    const menu = paged.getByRole("combobox", { name: "Rows a page" });
+    expect(await menu.locator("option").allTextContents()).toEqual(["4", "6"]);
+    await menu.selectOption("6");
+    await expect.poll(() => paged.locator(".compmd-data-table:first-child tbody tr").count()).toBe(6);
+    expect(await paged.locator(".gridjs-pages").count()).toBe(0);
+    await menu.selectOption("4");
+    await expect.poll(() => paged.locator(".compmd-data-table-paged tbody tr").count()).toBe(4);
+  }, 60_000);
+
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
     const [, some] = await framesNow();
     await some.locator(".compmd-data-table th").first().click();

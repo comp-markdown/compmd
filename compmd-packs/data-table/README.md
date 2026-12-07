@@ -27,7 +27,7 @@ md:
 - **It is a container:** its body is the table as Markdown shows it, which a reader without the component sees, and GitHub too. The component draws from `rows`, and doesn't show the body: write in it what a reader without the component should have, all the rows or the first few.
 - **`rows`** are the records; **`columns`** names the fields to show, in order, every field of the rows otherwise.
 - **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
-- **`perPage`** (10 unless a use says otherwise) is how many rows a page shows when there are more, with page numbers and ‹ › under the table to turn them; `perPage=0` shows every row. The pages are numbered only, with no words, which Grid.js has in English alone.
+- **`perPage`** (10 unless a use says otherwise) is how many rows a page shows when there are more, with page numbers and ‹ › under the table to turn them; `perPage=0` shows every row. The reader chooses another size in a menu under the pages: the author's, 10, 25, 50 or 100 when the rows are more, and the number of rows, which shows them all. The pages and the menu are numbers only, with no words, which Grid.js has in English alone.
 - **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
 - **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, every row, without the search and the pages; it follows the page's colours and type.
 - A change of the rows draws the table again, as it starts: unsorted, with an empty search.
@@ -50,5 +50,5 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
-- **0.2.0:** pages: ten rows a page by default (`perPage`), every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
+- **0.2.0:** pages: ten rows a page by default (`perPage`), the reader choosing another size, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
 - **0.1.0:** the first version.

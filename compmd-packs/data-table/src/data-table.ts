@@ -5,6 +5,7 @@ import { Grid } from "gridjs";
 import { component, DrawingSheet, type Context } from "@compmd/pack/component";
 import { cellOf, columnsOf, type Row } from "./columns.ts";
 import { paperTable } from "./paper-table.ts";
+import { pageSizes, perPageMenu } from "./per-page-menu.ts";
 import { PAGED, PAPER, TABLE_CSS } from "./table-css.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
@@ -68,15 +69,29 @@ export default component<Params>((target, context: Context<Params>) => {
   // A table, which reads as one: a container has no label, and its fallback's text is the whole Markdown table.
   const box = target.ownerDocument.createElement("div");
   box.className = "compmd-data-table";
+  const sizes = target.ownerDocument.createElement("div");
+  sizes.className = "compmd-data-table";
   const paper = target.ownerDocument.createElement("div");
   paper.className = `compmd-data-table ${PAPER}`;
-  target.append(box, paper);
+  target.append(box, sizes, paper);
   const sheet = new DrawingSheet(target);
   sheet.replace(TABLE_CSS, box);
   let grid: Grid | undefined;
-  const draw = (params: Params) => {
+  /** Draws `params` with `perPage` rows a page: the author's, or the reader's choice from the menu. */
+  const draw = (params: Params, perPage = params.perPage) => {
     try {
-      const config = gridConfig(params, context.lang);
+      const config = gridConfig({ ...params, perPage }, context.lang);
+      // The reader may choose other page sizes when the author's pages the rows.
+      const author = Math.trunc(params.perPage);
+      sizes.replaceChildren(
+        ...(author > 0 && params.rows.length > author
+          ? [
+              perPageMenu(target.ownerDocument, pageSizes(author, params.rows.length), Math.trunc(perPage), (size) => {
+                draw(params, size);
+              }),
+            ]
+          : []),
+      );
       // Drawn again from nothing, so the rows looked for are the new ones.
       box.replaceChildren();
       grid?.destroy();
@@ -104,7 +119,9 @@ export default component<Params>((target, context: Context<Params>) => {
   };
   draw(context.params);
   return {
-    update: draw,
+    update: (params) => {
+      draw(params);
+    },
     destroy: () => {
       grid?.destroy();
       sheet.drop();
