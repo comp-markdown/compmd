@@ -23130,13 +23130,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 1.\n\n- [ ] the README's top: one sentence, the picture, how to try it\n- [ ] the picture: a document beside its page\n- [ ] the social preview image, in the social cards' design\n- [ ] the description and topics, set by the maintainer on GitHub",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "done",
       "dependencies": [],
       "files": [
         "README.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T06:01:10Z",
+      "updated_at": "2026-12-07T18:15:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 572,
@@ -23152,6 +23152,11 @@
           "from": "2026-12-07T05:36:35Z",
           "to": "2026-12-07T05:42:46Z",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-07T06:00:05Z",
+          "to": "2026-12-07T06:01:10Z",
+          "by": "claude:b9a31f8c"
         }
       ],
       "notes": [
@@ -23160,16 +23165,58 @@
           "kind": "handoff",
           "text": "Stopped for the VS Code extension fix. Its work is in the stash “CMD-572: README top, hero pictures and social preview, set aside”: README top, `website/scripts/repository-images.ts`, the card at GitHub’s size. Left: Makefile task, branding/README.md, Zed out of the editors line.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T18:14:37Z",
+          "kind": "answer",
+          "text": "Committed 3a23906, not pushed: the README top, its picture, branding/social-preview.png. Yours on GitHub: upload branding/social-preview.png (Settings → Social preview); add topics tree-sitter, language-server, static-site-generator, documentation; optionally the description “Markdown with components: readable as text, rendered as a page.” Then go to push; I open the review. → Done on GitHub by the maintainer (2026-12-07): the social preview uploaded and the topics added; the description kept as it was.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T18:14:50Z",
+          "kind": "review",
+          "text": "CR-391: The repository as a landing page",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T18:14:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-391 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T18:15:08Z",
+          "kind": "outcome",
+          "text": "README top, its pictures and the social preview (3a23906), approved in CR-391; the preview and topics set on GitHub by the maintainer. The README pictures show once 3a23906 is pushed.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-07T06:00:05Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "3a239063a440ec894b3d13415e7d253d158ef8e2",
-      "waiting_on": "user",
-      "questions": [
-        "Committed 3a23906, not pushed: the README top, its picture, branding/social-preview.png. Yours on GitHub: upload branding/social-preview.png (Settings → Social preview); add topics tree-sitter, language-server, static-site-generator, documentation; optionally the description “Markdown with components: readable as text, rendered as a page.” Then go to push; I open the review."
+      "blocks": [
+        {
+          "from": "2026-12-07T06:01:10Z",
+          "to": "2026-12-07T18:14:37Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-07T06:01:10Z"
+      "started_at": "2026-12-07T18:14:50Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a251b7-33f3-7466-ab9b-859bfc3ee8cb",
+          "ref": "CR-391"
+        }
+      ],
+      "review_requested_at": "2026-12-07T18:14:50Z",
+      "reviews": [
+        {
+          "from": "2026-12-07T18:14:50Z",
+          "to": "2026-12-07T18:14:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T18:15:08Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917baf7970a0",
@@ -25897,7 +25944,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-09**, the second of the four.\n\nQR codes for paper: `qr-code` for a link, sharp in print with its fallback the link, and its kinds that write the text a phone acts on from plain params: `qr-wifi`, `qr-contact`, `qr-phone`, `qr-sms`, `qr-email`, `qr-event`, `qr-place`; values from the document's data; `caption` and `level`. Examples a poster, a newsletter or an event flyer would hold.\n\nWaits for qr-code 0.2.0 (`qr-email`, CMD-589) on npm. Drafted and reviewed with the user; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a247e2-766f-729a-8381-852114fba138"
       ],
@@ -25905,7 +25952,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T09:51:30Z",
+      "updated_at": "2026-12-07T18:07:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25923,7 +25970,9 @@
           "text": "Needs a social image like the earlier posts: social.png in the post folder (1200x630, the CompMD card with the title, a line and a screenshot of a drawn example on the right) and socialImage in the frontmatter.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T18:07:46Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-2203909f97ce",
@@ -26866,7 +26915,7 @@
       "description": "The spec change of [a component's files](docs/component-files.md), approved in CR-389.\n\n## Change\n- §7.3: the `file` and `url` types, optional with `?`, no default; `input<file>` is F037; the long form's `accept` and `read`.\n- §7.4: the file value (a `File`, or a file's details for `read: false`), the use shown as its fallback until its files are there, and `open(param)`.\n- §12.3: the tree's `destination` and `pack`; static output copying the use's files.\n- §15: a frame gets its use's files only; a remote file asked about as images are; the 25 MB read cap by default.\n- Two warnings: *file not available* (rendering) and *no such file* (a processor with the project's files).\n\nThe changelog entry under Unreleased, and conformance cases for resolution, the tree, the types and both warnings. Reviewed with the maintainer before it lands.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -26874,7 +26923,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T18:01:17Z",
+      "updated_at": "2026-12-07T18:08:35Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26886,7 +26935,44 @@
       "sprint": "Packs 4: music",
       "number": 632,
       "started_at": "2026-12-07T18:01:17Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "8da97dac031161f80b057a2af223ea8f639fc331",
+      "code_reviews": [
+        {
+          "id": "01a251b0-7601-744a-a87c-dfe3066cf73a",
+          "ref": "CR-390"
+        }
+      ],
+      "review_requested_at": "2026-12-07T18:07:28Z",
+      "notes": [
+        {
+          "at": "2026-12-07T18:07:28Z",
+          "kind": "review",
+          "text": "CR-390: Spec: file and url params",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T18:08:19Z",
+          "kind": "note",
+          "text": "Approved: in CR-390 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T18:08:35Z",
+          "kind": "outcome",
+          "text": "Spec, changelog and two conformance cases, approved in CR-390. The cases pass once CMD-633 lands, so the two are pushed together, after cutting draft.30.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T18:07:28Z",
+          "to": "2026-12-07T18:08:19Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T18:08:35Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a251a6-c3e1-7510-a646-ff7c1e0c39a0",
