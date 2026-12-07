@@ -25722,7 +25722,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T09:13:15Z",
+      "updated_at": "2026-12-07T09:17:51Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25735,7 +25735,7 @@
       "number": 618,
       "started_at": "2026-12-07T07:36:19Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "2f1819514012b1d34183dc02da2f89aaae9baafa",
+      "commit": "46b462ec7ef7d53cea4c766f4200a17149a0fe2b",
       "code_reviews": [
         {
           "id": "01a24f72-b504-7550-a24d-2ec46eb8301c",

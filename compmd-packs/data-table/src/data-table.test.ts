@@ -8,7 +8,7 @@ const BOOKS = [
   { title: "Station Eleven", year: 2014, pages: 1333, note: { shelf: 2 } },
 ];
 
-const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, perPage: 10, ...params });
+const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, visibleRows: 10, ...params });
 
 /** `count` numbered rows. */
 const numbered = (count: number) => Array.from({ length: count }, (_, index) => ({ n: index + 1 }));
@@ -33,7 +33,7 @@ describe("columnsOf and cellOf", () => {
 
 describe("gridConfig", () => {
   it("gives a column per field and writes numbers in the box's language", () => {
-    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true, perPage: 10 }, "de");
+    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true, visibleRows: 10 }, "de");
     expect(config.columns.map(({ id }) => id)).toEqual(["title", "pages"]);
     expect(config.data).toEqual([
       ["Piranesi", 272],
@@ -46,16 +46,7 @@ describe("gridConfig", () => {
   });
 
   it("leaves the columns' widths to the browser, so the table fits the box", () => {
-    expect(gridConfig({ rows: BOOKS, search: true, sort: true, perPage: 10 }, "en").autoWidth).toBe(false);
-  });
-
-  it("pages the rows when there are more than a page holds, with page numbers and arrows only", () => {
-    const config = (rows: number, perPage: number) => gridConfig({ rows: numbered(rows), search: true, sort: true, perPage }, "en");
-    expect(config(11, 10).pagination).toEqual({ limit: 10, summary: false });
-    expect(config(10, 10).pagination).toBe(false);
-    expect(config(30, 0).pagination).toBe(false);
-    expect(config(30, 2.7).pagination).toEqual({ limit: 2, summary: false });
-    expect(config(11, 10).language.pagination).toEqual({ previous: "‹", next: "›" });
+    expect(gridConfig({ rows: BOOKS, search: true, sort: true, visibleRows: 10 }, "en").autoWidth).toBe(false);
   });
 });
 
@@ -75,30 +66,27 @@ describe("data-table", () => {
     expect(shown.target.childElementCount).toBe(0);
   });
 
-  it("shows a page of the rows, and puts every row in the table paper prints", async () => {
-    const shown = mountForTest(mount, { params: use({ rows: numbered(12), perPage: 5 }) });
+  it("folds a long table to its first rows, every row in it, the button under it showing as many more at each click", async () => {
+    const shown = mountForTest(mount, { params: use({ rows: numbered(12), visibleRows: 5 }) });
     await shown.settled();
-    const grid = shown.target.querySelector(".compmd-data-table-paged");
-    const paper = shown.target.querySelector(".compmd-data-table-paper");
-    expect(grid?.querySelectorAll("tbody tr").length).toBe(5);
-    expect(Array.from(paper?.querySelectorAll("tbody td") ?? [], (td) => td.textContent)).toEqual(numbered(12).map(({ n }) => String(n)));
-    expect(paper?.querySelector("td")?.className).toBe("compmd-number");
-    // The reader chooses another size: every row, here, on one page, which paper then prints as shown.
-    const menu = shown.target.querySelector<HTMLSelectElement>(".compmd-data-table-per-page");
-    expect(Array.from(menu?.options ?? [], (option) => option.value)).toEqual(["5", "10", "12"]);
-    if (menu === null) throw new Error("no menu");
-    menu.value = "12";
-    menu.dispatchEvent(new Event("change"));
-    await shown.settled();
-    expect(shown.target.querySelectorAll(".compmd-data-table:first-child tbody tr").length).toBe(12);
-    expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
-    expect(shown.target.querySelector<HTMLSelectElement>(".compmd-data-table-per-page")?.value).toBe("12");
-    // All rows on one page: nothing to page, and nothing apart for paper.
-    shown.update(use({ rows: numbered(12), perPage: 0 }));
-    await shown.settled();
-    expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
-    expect(shown.target.querySelector(".compmd-data-table-paper")?.childElementCount).toBe(0);
-    expect(shown.target.querySelector(".compmd-data-table-per-page")).toBeNull();
+    const rowsShown = () => Array.from(shown.target.querySelectorAll<HTMLElement>("tbody tr")).filter((row) => !row.hidden).length;
+    const button = shown.target.querySelector<HTMLButtonElement>(".compmd-data-table-more");
+    const state = () => [rowsShown(), button?.textContent, button?.getAttribute("aria-label")];
+    expect(shown.target.querySelectorAll("tbody tr").length).toBe(12);
+    expect(state()).toEqual([5, "+ 5", "More rows"]);
+    button?.click();
+    expect(state()).toEqual([10, "+ 2", "More rows"]);
+    button?.click();
+    expect(state()).toEqual([12, "−", "Fewer rows"]);
+    button?.click();
+    expect(state()).toEqual([5, "+ 5", "More rows"]);
+    // As many rows as it shows, or 0: nothing folds, and no button.
+    for (const visibleRows of [12, 0]) {
+      shown.update(use({ rows: numbered(12), visibleRows }));
+      await shown.settled();
+      expect(rowsShown()).toBe(12);
+      expect(shown.target.querySelector(".compmd-data-table-more")).toBeNull();
+    }
     shown.destroy();
   });
 

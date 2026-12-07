@@ -1,9 +1,9 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each table in a strict
 // frame of its own with the pack's built module loaded by URL, its rows from the demo's data file, in Chrome and
-// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match, the page
-// numbers turn the pages; numbers are in the document's language; the table fits its box, with rules between its
-// columns; the search and the pages are left off paper, which prints every row; and the browser says nothing went
-// wrong, the strict policy refusing nothing.
+// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match; a long table
+// shows its first rows and a button under it for the rest; numbers are in the document's language; the table fits its
+// box, with rules between its columns; the search and the button are left off paper, which prints every row; and the browser says nothing went wrong, the strict policy
+// refusing nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -52,6 +52,25 @@ const widthsOf = (frame: Frame) =>
     const table = document.querySelector(".compmd-data-table table") as HTMLElement;
     return { table: table.getBoundingClientRect().width, box: wrapper.clientWidth, content: wrapper.scrollWidth };
   });
+
+/** How many of the table's rows the reader sees. */
+const shownRows = (frame: Frame) => frame.locator(".compmd-data-table tbody tr:visible").count();
+
+/**
+ * Waits until the host has sized `frame` to its content again: a click aimed while the frame grows or shrinks lands
+ * where its target was.
+ */
+const frameFitted = async (frame: Frame) => {
+  await expect
+    .poll(async () => {
+      const outer = await (await frame.frameElement()).boundingBox();
+      const content = await frame.evaluate(() => document.documentElement.scrollHeight);
+      return Math.abs((outer?.height ?? 0) - content) <= 1;
+    })
+    .toBe(true);
+  // Chrome aims at a frame by the page's last painted layout: two frames on, it has the new one.
+  await frame.page().evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
+};
 
 const headOf = (frame: Frame) => frame.locator(".compmd-data-table th").allInnerTexts();
 const columnOf = (frame: Frame, n: number) => frame.locator(`.compmd-data-table tbody tr td:nth-child(${String(n)})`).allInnerTexts();
@@ -118,26 +137,33 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     }
   }, 60_000);
 
-  it("shows a page of rows at a time, turned by the page numbers under the table", async () => {
-    const [, , paged] = await framesNow();
-    const shownRows = () => paged.locator(".compmd-data-table-paged tbody tr").count();
-    expect(await shownRows()).toBe(4);
-    expect(await paged.locator(".compmd-data-table-paper").isVisible()).toBe(false);
-    await paged.locator(".gridjs-pages button", { hasText: "2" }).click();
-    await expect.poll(shownRows).toBe(2);
-    await paged.locator(".gridjs-pages button", { hasText: "‹" }).click();
-    await expect.poll(shownRows).toBe(4);
+  it("shows the first four rows of six, and the rest with the button under the table, then folds them back", async () => {
+    const [, , folded] = await framesNow();
+    const button = folded.locator(".compmd-data-table-more");
+    expect(await shownRows(folded)).toBe(4);
+    expect([await button.innerText(), await button.getAttribute("aria-label")]).toEqual(["+ 2", "More rows"]);
+    await frameFitted(folded);
+    await button.click();
+    await expect.poll(() => shownRows(folded)).toBe(6);
+    expect([await button.innerText(), await button.getAttribute("aria-label")]).toEqual(["−", "Fewer rows"]);
+    await frameFitted(folded);
+    await button.click();
+    await expect.poll(() => shownRows(folded)).toBe(4);
   }, 60_000);
 
-  it("lets the reader choose how many rows a page shows, every row the last choice", async () => {
-    const [, , paged] = await framesNow();
-    const menu = paged.getByRole("combobox", { name: "Rows a page" });
-    expect(await menu.locator("option").allTextContents()).toEqual(["4", "6"]);
-    await menu.selectOption("6");
-    await expect.poll(() => paged.locator(".compmd-data-table:first-child tbody tr").count()).toBe(6);
-    expect(await paged.locator(".gridjs-pages").count()).toBe(0);
-    await menu.selectOption("4");
-    await expect.poll(() => paged.locator(".compmd-data-table-paged tbody tr").count()).toBe(4);
+  it("searches and sorts every row, a fold or not, the button counting what's left", async () => {
+    const [, , folded] = await framesNow();
+    const button = folded.locator(".compmd-data-table-more");
+    await folded.locator(".compmd-data-table input").fill("Ishiguro");
+    await expect.poll(() => shownRows(folded)).toBe(2);
+    expect(await button.isVisible()).toBe(false);
+    await folded.locator(".compmd-data-table input").fill("");
+    await expect.poll(() => shownRows(folded)).toBe(4);
+    await frameFitted(folded);
+    // Sorted by title, the first four are those that come first of all six, not of the four shown.
+    await folded.locator(".compmd-data-table th").first().click();
+    await expect.poll(async () => (await columnOf(folded, 1)).slice(0, 2)).toEqual(["A Gentleman in Moscow", "Klara and the Sun"]);
+    expect(await button.innerText()).toBe("+ 2");
   }, 60_000);
 
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
@@ -161,13 +187,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("prints the table without its search", async () => {
     await page.emulateMedia({ media: "print" });
     try {
-      const [, , paged, german] = await framesNow();
+      const [, , folded, german] = await framesNow();
       await expect.poll(() => german.locator(".compmd-data-table input").isVisible()).toBe(false);
-      expect(await german.locator(".compmd-data-table table").first().isVisible()).toBe(true);
-      // A paged table prints every row, without its page numbers.
-      await expect.poll(() => paged.locator(".compmd-data-table-paged").isVisible()).toBe(false);
-      expect(await paged.locator(".compmd-data-table-paper tbody tr").count()).toBe(6);
-      expect(await paged.locator(".compmd-data-table-paper table").isVisible()).toBe(true);
+      expect(await german.locator(".compmd-data-table table").isVisible()).toBe(true);
+      // A folded table prints every row, without its button.
+      await expect.poll(() => shownRows(folded)).toBe(6);
+      expect(await folded.locator(".compmd-data-table-more").isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
     }

@@ -27,9 +27,9 @@ md:
 - **It is a container:** its body is the table as Markdown shows it, which a reader without the component sees, and GitHub too. The component draws from `rows`, and doesn't show the body: write in it what a reader without the component should have, all the rows or the first few.
 - **`rows`** are the records; **`columns`** names the fields to show, in order, every field of the rows otherwise.
 - **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
-- **`perPage`** (10 unless a use says otherwise) is how many rows a page shows when there are more, with page numbers and ‹ › under the table to turn them; `perPage=0` shows every row. The reader chooses another size in a menu under the pages: the author's, 10, 25, 50 or 100 when the rows are more, and the number of rows, which shows them all. The pages and the menu are numbers only, with no words, which Grid.js has in English alone.
+- **`visibleRows`** (10 unless a use says otherwise) is how many rows the table shows when there are more, in the page's own flow, with no scroll box of its own; `visibleRows=0` shows every row. A button under the table shows as many rows more at each click, saying how many ("+ 10"), and once every row shows, folds them back ("−"); a screen reader hears it as "More rows" or "Fewer rows". Search and sort cover every row: a search shows its first matches, and the button the next ones. Numbers and signs only on the button, with no words, as the search box's ⌕.
 - **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
-- **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, every row, without the search and the pages; it follows the page's colours and type.
+- **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, every row, without the search and the button; it follows the page's colours and type.
 - A change of the rows draws the table again, as it starts: unsorted, with an empty search.
 
 ## Try it
@@ -50,5 +50,5 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
-- **0.2.0:** pages: ten rows a page by default (`perPage`), the reader choosing another size, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
+- **0.2.0:** a long table shows its first ten rows (`visibleRows`) and a button for ten more at a time, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
 - **0.1.0:** the first version.

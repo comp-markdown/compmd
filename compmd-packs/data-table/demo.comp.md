@@ -54,9 +54,9 @@ md:
 ::: /data-table
 ````
 
-# A page at a time
+# The first rows, and more
 
-A table shows ten rows a page, with page numbers under it to turn them; `perPage` sets how many, here four, and the reader chooses another number in the menu under them: the last shows every row. On paper every row prints.
+A table of more than ten rows shows its first ten, with a button under it that shows as many more at each click; `visibleRows` sets how many, here four. The search and the sort cover every row. On paper every row prints.
 
 ````compmd {render=both}
 ---
@@ -70,7 +70,7 @@ md:
       schema: {title: string, author: string, year: number, pages: number}
 ---
 
-::: data-table {rows=(md.data.books) columns=["title", "author"] perPage=4}
+::: data-table {rows=(md.data.books) columns=["title", "author"] visibleRows=4}
 | title | author |
 | --- | --- |
 | Klara and the Sun | Kazuo Ishiguro |
