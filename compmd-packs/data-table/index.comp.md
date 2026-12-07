@@ -21,7 +21,7 @@ md:
 ::: /data-table
 ```
 
-`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. On paper the whole table prints, without the search.
+`columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. The rows show ten a page, with page numbers under the table; `perPage` sets how many, `perPage=0` shows them all. On paper the whole table prints, without the search and the pages.
 
 ```compmd component=data-table signature
 doc: |
@@ -42,6 +42,12 @@ params:
     type: boolean
     default: true
     doc: A column's header sorts the rows by it.
+  perPage:
+    type: number
+    default: 10
+    doc: |
+      The rows a page shows, with page numbers under the table to turn them; every row on one page when it is 0. On
+      paper every row prints.
 slots: [default]
 examples:
   - |

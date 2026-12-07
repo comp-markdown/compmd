@@ -1,8 +1,9 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each table in a strict
 // frame of its own with the pack's built module loaded by URL, its rows from the demo's data file, in Chrome and
-// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match; numbers are in
-// the document's language; the search is left off paper; and the browser says nothing went wrong, the strict policy
-// refusing nothing.
+// WebKit. Every example draws its rows; a header's click sorts them, the search keeps those that match, the page
+// numbers turn the pages; numbers are in the document's language; the table fits its box, with rules between its
+// columns; the search and the pages are left off paper, which prints every row; and the browser says nothing went
+// wrong, the strict policy refusing nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -28,7 +29,7 @@ afterAll(async () => {
   await server.close();
 });
 
-/** The frames that draw a table, in the demo's order, once all four have. */
+/** The frames that draw a table, in the demo's order, once all five have. */
 async function tables(page: Page): Promise<Frame[]> {
   let found: Frame[] = [];
   await expect
@@ -40,7 +41,7 @@ async function tables(page: Page): Promise<Frame[]> {
       },
       { timeout: 30_000 },
     )
-    .toBe(4);
+    .toBe(5);
   return found;
 }
 
@@ -59,8 +60,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
   let found: Frame[] | undefined;
-  /** The four tables' frames, looked for once, in a test: `expect.poll` runs only there. */
-  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame, Frame];
+  /** The five tables' frames, looked for once, in a test: `expect.poll` runs only there. */
+  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame, Frame, Frame];
   let problems: string[];
 
   beforeAll(async () => {
@@ -75,7 +76,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("draws every example's rows and columns, with nothing refused or reported", async () => {
-    const [all, some, german, picked] = await framesNow();
+    const [all, some, , german, picked] = await framesNow();
     expect((await headOf(all)).map((text) => text.trim())).toEqual(["title", "author", "year", "pages"]);
     expect(await all.locator(".compmd-data-table tbody tr").count()).toBe(6);
     expect((await headOf(some)).map((text) => text.trim())).toEqual(["year", "title"]);
@@ -101,7 +102,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const size = page.viewportSize();
     await page.setViewportSize({ width: 600, height: 900 });
     try {
-      const [all, , , picked] = await framesNow();
+      const [all, , , , picked] = await framesNow();
       // The frames follow the window's width after a layout or two.
       for (const frame of [all, picked]) {
         await expect
@@ -117,6 +118,17 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     }
   }, 60_000);
 
+  it("shows a page of rows at a time, turned by the page numbers under the table", async () => {
+    const [, , paged] = await framesNow();
+    const shownRows = () => paged.locator(".compmd-data-table-paged tbody tr").count();
+    expect(await shownRows()).toBe(4);
+    expect(await paged.locator(".compmd-data-table-paper").isVisible()).toBe(false);
+    await paged.locator(".gridjs-pages button", { hasText: "2" }).click();
+    await expect.poll(shownRows).toBe(2);
+    await paged.locator(".gridjs-pages button", { hasText: "‹" }).click();
+    await expect.poll(shownRows).toBe(4);
+  }, 60_000);
+
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
     const [, some] = await framesNow();
     await some.locator(".compmd-data-table th").first().click();
@@ -130,7 +142,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   }, 60_000);
 
   it("writes numbers in the document's language, grouped from five digits", async () => {
-    const [, , german] = await framesNow();
+    const [, , , german] = await framesNow();
     expect(await columnOf(german, 2)).toContain("1333");
     expect(await german.evaluate(() => new Intl.NumberFormat(document.documentElement.lang, { useGrouping: "min2" }).format(12500.5))).toBe("12.500,5");
   }, 60_000);
@@ -138,9 +150,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("prints the table without its search", async () => {
     await page.emulateMedia({ media: "print" });
     try {
-      const [, , german] = await framesNow();
+      const [, , paged, german] = await framesNow();
       await expect.poll(() => german.locator(".compmd-data-table input").isVisible()).toBe(false);
-      expect(await german.locator(".compmd-data-table table").isVisible()).toBe(true);
+      expect(await german.locator(".compmd-data-table table").first().isVisible()).toBe(true);
+      // A paged table prints every row, without its page numbers.
+      await expect.poll(() => paged.locator(".compmd-data-table-paged").isVisible()).toBe(false);
+      expect(await paged.locator(".compmd-data-table-paper tbody tr").count()).toBe(6);
+      expect(await paged.locator(".compmd-data-table-paper table").isVisible()).toBe(true);
     } finally {
       await page.emulateMedia({ media: "screen" });
     }

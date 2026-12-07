@@ -8,7 +8,10 @@ const BOOKS = [
   { title: "Station Eleven", year: 2014, pages: 1333, note: { shelf: 2 } },
 ];
 
-const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, ...params });
+const use = (params: Partial<Params>): Record<string, unknown> => ({ rows: BOOKS, search: true, sort: true, perPage: 10, ...params });
+
+/** `count` numbered rows. */
+const numbered = (count: number) => Array.from({ length: count }, (_, index) => ({ n: index + 1 }));
 
 /** The table's header and cells, as they read. */
 const tableOf = (target: Element) => ({
@@ -30,7 +33,7 @@ describe("columnsOf and cellOf", () => {
 
 describe("gridConfig", () => {
   it("gives a column per field and writes numbers in the box's language", () => {
-    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true }, "de");
+    const config = gridConfig({ rows: BOOKS, columns: ["title", "pages"], search: false, sort: true, perPage: 10 }, "de");
     expect(config.columns.map(({ id }) => id)).toEqual(["title", "pages"]);
     expect(config.data).toEqual([
       ["Piranesi", 272],
@@ -43,7 +46,16 @@ describe("gridConfig", () => {
   });
 
   it("leaves the columns' widths to the browser, so the table fits the box", () => {
-    expect(gridConfig({ rows: BOOKS, search: true, sort: true }, "en").autoWidth).toBe(false);
+    expect(gridConfig({ rows: BOOKS, search: true, sort: true, perPage: 10 }, "en").autoWidth).toBe(false);
+  });
+
+  it("pages the rows when there are more than a page holds, with page numbers and arrows only", () => {
+    const config = (rows: number, perPage: number) => gridConfig({ rows: numbered(rows), search: true, sort: true, perPage }, "en");
+    expect(config(11, 10).pagination).toEqual({ limit: 10, summary: false });
+    expect(config(10, 10).pagination).toBe(false);
+    expect(config(30, 0).pagination).toBe(false);
+    expect(config(30, 2.7).pagination).toEqual({ limit: 2, summary: false });
+    expect(config(11, 10).language.pagination).toEqual({ previous: "‹", next: "›" });
   });
 });
 
@@ -61,6 +73,22 @@ describe("data-table", () => {
     expect(shown.target.querySelector("input")).not.toBeNull();
     shown.destroy();
     expect(shown.target.childElementCount).toBe(0);
+  });
+
+  it("shows a page of the rows, and puts every row in the table paper prints", async () => {
+    const shown = mountForTest(mount, { params: use({ rows: numbered(12), perPage: 5 }) });
+    await shown.settled();
+    const grid = shown.target.querySelector(".compmd-data-table-paged");
+    const paper = shown.target.querySelector(".compmd-data-table-paper");
+    expect(grid?.querySelectorAll("tbody tr").length).toBe(5);
+    expect(Array.from(paper?.querySelectorAll("tbody td") ?? [], (td) => td.textContent)).toEqual(numbered(12).map(({ n }) => String(n)));
+    expect(paper?.querySelector("td")?.className).toBe("compmd-number");
+    // All rows on one page: nothing to page, and nothing apart for paper.
+    shown.update(use({ rows: numbered(12), perPage: 0 }));
+    await shown.settled();
+    expect(shown.target.querySelector(".compmd-data-table-paged")).toBeNull();
+    expect(shown.target.querySelector(".compmd-data-table-paper")?.childElementCount).toBe(0);
+    shown.destroy();
   });
 
   it("follows new params: other columns, and no search box", async () => {

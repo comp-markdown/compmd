@@ -1,6 +1,14 @@
 // The table's styles, the pack's own in place of Grid.js's theme, which is light only: borders and shading from the
 // text's colour, so it follows the page's scheme and type; rules between rows and between columns, none around; the
-// table as wide as its content, at most the box, its text wrapping; the search hidden on paper, the whole table printed.
+// table as wide as its content, at most the box, its text wrapping; page numbers under a paged table; the search and
+// the pages hidden on paper, where every row prints.
+
+/** The class of a table shown a page at a time, which paper leaves out for its every row. */
+export const PAGED = "compmd-data-table-paged";
+
+/** The class of the holder of the table paper prints: hidden on screen. */
+export const PAPER = "compmd-data-table-paper";
+
 export const TABLE_CSS = `
 .compmd-data-table .gridjs-search { margin-block-end: 0.5em; }
 .compmd-data-table .gridjs-search-input {
@@ -27,5 +35,18 @@ export const TABLE_CSS = `
 .compmd-data-table td.compmd-number { text-align: end; }
 .compmd-data-table tr:nth-child(even) td { background: color-mix(in srgb, currentColor 4%, transparent); }
 .compmd-data-table .gridjs-notfound td { text-align: center; opacity: 0.7; }
-@media print { .compmd-data-table .gridjs-search { display: none; } }
+.compmd-data-table .gridjs-pagination { margin-block-start: 0.5em; }
+.compmd-data-table .gridjs-pages { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.compmd-data-table .gridjs-pages button {
+  font: inherit; color: inherit; background: transparent; cursor: pointer; min-width: 2em; padding: 0.15em 0.5em;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 0.25em;
+}
+.compmd-data-table .gridjs-pages button.gridjs-currentPage { font-weight: 700; background: color-mix(in srgb, currentColor 10%, transparent); }
+.compmd-data-table .gridjs-pages button:disabled { opacity: 0.4; cursor: default; }
+.compmd-data-table .gridjs-pages button.gridjs-spread { border-color: transparent; cursor: default; }
+.${PAPER} { display: none; }
+@media print {
+  .compmd-data-table .gridjs-search, .compmd-data-table .gridjs-pagination, .${PAGED} { display: none; }
+  .${PAPER} { display: block; }
+}
 `;

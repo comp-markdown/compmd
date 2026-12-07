@@ -54,6 +54,29 @@ md:
 ::: /data-table
 ````
 
+# A page at a time
+
+A table shows ten rows a page, with page numbers under it to turn them; `perPage` sets how many, here four. On paper every row prints.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/data-table@0"
+      names: [data-table]
+  data:
+    - from: ./data/books.csv
+      as: books
+      schema: {title: string, author: string, year: number, pages: number}
+---
+
+::: data-table {rows=(md.data.books) columns=["title", "author"] perPage=4}
+| title | author |
+| --- | --- |
+| Klara and the Sun | Kazuo Ishiguro |
+::: /data-table
+````
+
 # In the document's language
 
 Numbers are written as the document's language writes them.

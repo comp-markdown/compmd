@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 621,
+    "next_number": 622,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7577,7 +7577,7 @@
       "description": "Item 18 of [the first list](docs/first-components.md#:~:text=Lyrics%20with%20chords%20over%20them): a code renderer for ` ```chordpro `: lyrics with chords over them (`[C]` inline chords, the main directives), transposable. Its own parser, since `chordsheetjs` is GPL-2.0 (G7, decision 8).\n\n## Do\nThe parser with unit tests over real songs' ChordPro, transposing, print, a demo, browser tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -7585,7 +7585,7 @@
         "compmd-packs/chord-sheet/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T08:28:13Z",
+      "updated_at": "2026-12-07T08:59:43Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 329,
@@ -7615,19 +7615,35 @@
           "kind": "review",
           "text": "CR-375: chord-sheet: ChordPro chord sheets, transposable",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T08:59:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-375 (round 2)",
+          "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-12-07T08:23:23Z",
+      "started_at": "2026-12-07T08:59:43Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "85a91de4fda702443cd0a04694545d75457092f7",
+      "commit": "da1317b01cd8e18be8d8671054f71353e05ac494",
       "code_reviews": [
         {
           "id": "01a24f9e-2280-7141-a78c-556c9eb1ab52",
           "ref": "CR-375"
         }
       ],
-      "review_requested_at": "2026-12-07T08:28:13Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-07T08:28:13Z",
+          "to": "2026-12-07T08:59:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "chord-sheet 0.1.0 is approved (CR-375): release it with `cargo make release-packs` (RELEASING.md, *A new pack*), then add it to the pack index. Done once 0.1.0 is on npm and the index lists it."
+      ],
+      "blocked_at": "2026-12-07T08:59:43Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d9a242182b",
@@ -25862,6 +25878,34 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a24fb9-8559-752b-b8a9-acf2b80fd86b",
+      "name": "chord-sheet: play the chords",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Asked in CR-375 (c3, c6, c10): a play button in `chord-sheet`'s frame, as `music-abc` has, that plays the song's chords strummed on a synthesized guitar. Not the lyrics: nothing sings them.\n\n## How\n- A plucked-string synth (Karplus-Strong) in the Web Audio API, a few KB of code and no sound font, so the pack stays small. A frame allows Web Audio, as music-abc's player shows.\n- The tempo from `{tempo}`, the bar from `{time}` (4/4 when there is none), and the strokes from `{x_strum}` (one strum a beat when there is none).\n- The voicings: each chord's notes in an open or barre shape, following `transpose` and the reader's capo choice.\n- **Timing:** ChordPro places a chord on a syllable, not a beat, so a chord lasts a bar unless a `{start_of_grid}` part counts its bars. Say so in the README: it is for practising the changes, not a recording.\n- The reader starts it: browsers keep audio suspended until the reader acts. The button is left off paper.\n\n## Tests\nThe schedule (chords, strokes and their times) as unit tests. On the test page in Chrome and WebKit: the button plays and stops, and the strict policy refuses nothing.\n\n## Release\nA new version of the pack (0.2.0, or later if another comes first). Done once it is on npm and in the pack index.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57d8f585a478"
+      ],
+      "files": [
+        "compmd-packs/chord-sheet/src/",
+        "compmd-packs/chord-sheet/test/page.test.ts",
+        "compmd-packs/chord-sheet/README.md",
+        "compmd-packs/versions.json"
+      ],
+      "created_at": "2026-12-07T08:58:08Z",
+      "updated_at": "2026-12-07T08:58:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 621
     }
   ]
 }

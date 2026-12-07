@@ -4,7 +4,8 @@
 import { Grid } from "gridjs";
 import { component, DrawingSheet, type Context } from "@compmd/pack/component";
 import { cellOf, columnsOf, type Row } from "./columns.ts";
-import { TABLE_CSS } from "./table-css.ts";
+import { paperTable } from "./paper-table.ts";
+import { PAGED, PAPER, TABLE_CSS } from "./table-css.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
 export interface Params {
@@ -12,27 +13,40 @@ export interface Params {
   columns?: string[];
   search: boolean;
   sort: boolean;
+  perPage: number;
 }
 
-/** Grid.js's settings for `params`, in `lang`: a column per field, a row per record, numbers written as `lang` does. */
+/** A cell as `lang` writes it: a number grouped from five digits only, so a year reads as written (2021, but 12,500). */
+export function cellWriter(lang: string): (cell: unknown) => string {
+  const number = new Intl.NumberFormat(lang, { useGrouping: "min2" });
+  return (cell) => (typeof cell === "number" ? number.format(cell) : String(cell));
+}
+
+/**
+ * Grid.js's settings for `params`, in `lang`: a column per field, a row per record, numbers written as `lang` does,
+ * `perPage` rows a page when there are more (every row on one when it is 0).
+ */
 export function gridConfig(params: Params, lang: string) {
   const fields = columnsOf(params.rows, params.columns);
-  // Grouped from five digits only, so a year or a page count reads as written: 2021, 1333, but 12,500.
-  const number = new Intl.NumberFormat(lang, { useGrouping: "min2" });
+  const write = cellWriter(lang);
+  const perPage = Math.trunc(params.perPage);
   return {
     columns: fields.map((field) => ({
       id: field,
       name: field,
-      formatter: (cell: unknown) => (typeof cell === "number" ? number.format(cell) : String(cell)),
+      formatter: write,
       attributes: (cell: unknown) => (typeof cell === "number" ? { className: "compmd-number" } : {}),
     })),
     data: params.rows.map((row) => fields.map((field) => cellOf(row[field]))),
     search: params.search,
     sort: params.sort,
+    // Page numbers and arrows only: Grid.js's summary and its buttons' words are English, whatever the document's
+    // language is.
+    pagination: perPage > 0 && params.rows.length > perPage ? { limit: perPage, summary: false } : false,
     // Grid.js's own widths are each column's content as a minimum, which adds up wider than a narrow box: the table
     // then scrolls, its last columns out of sight. The browser's table layout wraps the text to fit instead.
     autoWidth: false,
-    language: { search: { placeholder: "⌕" } },
+    language: { search: { placeholder: "⌕" }, pagination: { previous: "‹", next: "›" } },
   };
 }
 
@@ -54,7 +68,9 @@ export default component<Params>((target, context: Context<Params>) => {
   // A table, which reads as one: a container has no label, and its fallback's text is the whole Markdown table.
   const box = target.ownerDocument.createElement("div");
   box.className = "compmd-data-table";
-  target.append(box);
+  const paper = target.ownerDocument.createElement("div");
+  paper.className = `compmd-data-table ${PAPER}`;
+  target.append(box, paper);
   const sheet = new DrawingSheet(target);
   sheet.replace(TABLE_CSS, box);
   let grid: Grid | undefined;
@@ -66,6 +82,21 @@ export default component<Params>((target, context: Context<Params>) => {
       grid?.destroy();
       grid = new Grid(config);
       grid.render(box);
+      // Paper has no pages to turn: it prints every row, in their place.
+      const paged = config.pagination !== false;
+      box.classList.toggle(PAGED, paged);
+      paper.replaceChildren(
+        ...(paged
+          ? [
+              paperTable(
+                target.ownerDocument,
+                config.columns.map(({ name }) => name),
+                config.data,
+                cellWriter(context.lang),
+              ),
+            ]
+          : []),
+      );
       context.busy(tableShown(box));
     } catch (error) {
       context.fail(error instanceof Error ? error.message : String(error));
