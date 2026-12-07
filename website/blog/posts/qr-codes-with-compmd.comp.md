@@ -166,11 +166,8 @@ link or the text it holds.
 
 ## Conclusion
 
-Feel free to copy the examples and try them in the [playground](https://compmd.dev/playground/), or in your editor:
-[VS Code](https://compmd.dev/blog/compmd-in-vs-code/) and the
-[other editors](https://compmd.dev/blog/compmd-is-coming-to-your-editor/) have posts of their own. The pack's
-[README](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/qr-code/README.md) lists every param. And
-please let me know if you see any issues or have any feedback, in the comments below or in
+Feel free to copy and try the examples in the [playground](https://compmd.dev/playground/) or in your favorite editor
+([the Author's Guide](https://compmd.dev/guides/authors/)). And please let me know if you see any issues or have any feedback, in the comments below or in
 [an issue on GitHub](https://github.com/comp-markdown/compmd/issues).
 
 Tomorrow: data processing with CompMD, with expressions, sortable tables and jq.
