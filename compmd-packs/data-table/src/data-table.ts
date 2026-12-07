@@ -29,6 +29,9 @@ export function gridConfig(params: Params, lang: string) {
     data: params.rows.map((row) => fields.map((field) => cellOf(row[field]))),
     search: params.search,
     sort: params.sort,
+    // Grid.js's own widths are each column's content as a minimum, which adds up wider than a narrow box: the table
+    // then scrolls, its last columns out of sight. The browser's table layout wraps the text to fit instead.
+    autoWidth: false,
     language: { search: { placeholder: "⌕" } },
   };
 }

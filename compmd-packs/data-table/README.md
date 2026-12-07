@@ -28,7 +28,7 @@ md:
 - **`rows`** are the records; **`columns`** names the fields to show, in order, every field of the rows otherwise.
 - **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
 - **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
-- **On paper** the whole table prints, without the search; it follows the page's colours and type.
+- **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, without the search; it follows the page's colours and type.
 - A change of the rows draws the table again, as it starts: unsorted, with an empty search.
 
 ## Try it
@@ -49,4 +49,5 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **0.2.0:** the table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
 - **0.1.0:** the first version.

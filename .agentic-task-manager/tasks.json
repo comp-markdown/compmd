@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 620,
+    "next_number": 621,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25699,12 +25699,14 @@
       "requirements": [],
       "use_cases": [],
       "status": "in_review",
-      "dependencies": [],
+      "dependencies": [
+        "01a24fab-b300-76b3-a703-8c3af5fdab87"
+      ],
       "files": [
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T07:40:47Z",
+      "updated_at": "2026-12-07T08:43:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25717,7 +25719,7 @@
       "number": 618,
       "started_at": "2026-12-07T07:36:19Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "a4bbd5421eb2b4a3d9475c203259a41ea92ca026",
+      "commit": "c2cf0ea7de585c0401ee1df73da23d480894194e",
       "code_reviews": [
         {
           "id": "01a24f72-b504-7550-a24d-2ec46eb8301c",
@@ -25807,6 +25809,42 @@
       ],
       "completed_at": "2026-12-07T08:23:40Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24fab-b300-76b3-a703-8c3af5fdab87",
+      "name": "data-table 0.2.0: column rules, and the table as wide as its content",
+      "type": "polish",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Agreed in CR-373 (c1 to c5): a number column's header sits at the start of the column and its values at the end, and with no column rules the header floats away from its numbers. Options 3 and 4 together.\n\n## Change\nIn `compmd-packs/data-table/src/table-css.ts`:\n- light rules between columns, from the text colour as the row rules are (`color-mix(in srgb, currentColor 18%, transparent)`), none on the table's outer edges;\n- the table `width: auto` with `max-width: 100%`, so it is as wide as its content and never wider than the column; the wrapper (`.gridjs-wrapper`, `overflow-x: auto`) scrolls sideways for wide data.\n\n## Also\nIn the data processing post's earthquake table (`website/blog/posts/data-processing-with-compmd.comp.md`, rows from a JSON file mapped to objects), a fourth column, `type`, didn't show with `columns=[\"place\", \"magnitude\", \"depth (km)\", \"type\"]`: find why and fix it, with a test. Once fixed, the post may show the column again.\n\n## Release\nVersion 0.2.0 in `compmd-packs/versions.json`, the README's releases, and `compmd-packs/unreleased.json`. Done once 0.2.0 is on npm and in the pack index.\n\n## Tests\nThe test page in Chrome and WebKit: the column rules are drawn, the table's width follows its content, and a wide table scrolls inside the column.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/data-table/src/table-css.ts",
+        "compmd-packs/data-table/README.md",
+        "compmd-packs/data-table/test/page.test.ts",
+        "compmd-packs/versions.json",
+        "compmd-packs/unreleased.json"
+      ],
+      "created_at": "2026-12-07T08:43:02Z",
+      "updated_at": "2026-12-07T08:43:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T08:43:02Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 620,
+      "started_at": "2026-12-07T08:43:10Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

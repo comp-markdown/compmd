@@ -28,7 +28,7 @@ afterAll(async () => {
   await server.close();
 });
 
-/** The frames that draw a table, in the demo's order, once all three have. */
+/** The frames that draw a table, in the demo's order, once all four have. */
 async function tables(page: Page): Promise<Frame[]> {
   let found: Frame[] = [];
   await expect
@@ -40,9 +40,17 @@ async function tables(page: Page): Promise<Frame[]> {
       },
       { timeout: 30_000 },
     )
-    .toBe(3);
+    .toBe(4);
   return found;
 }
+
+/** The table's width and its box's, and how far its content scrolls: wider than the box, it hides columns. */
+const widthsOf = (frame: Frame) =>
+  frame.evaluate(() => {
+    const wrapper = document.querySelector(".compmd-data-table .gridjs-wrapper") as HTMLElement;
+    const table = document.querySelector(".compmd-data-table table") as HTMLElement;
+    return { table: table.getBoundingClientRect().width, box: wrapper.clientWidth, content: wrapper.scrollWidth };
+  });
 
 const headOf = (frame: Frame) => frame.locator(".compmd-data-table th").allInnerTexts();
 const columnOf = (frame: Frame, n: number) => frame.locator(`.compmd-data-table tbody tr td:nth-child(${String(n)})`).allInnerTexts();
@@ -51,8 +59,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
   let found: Frame[] | undefined;
-  /** The three tables' frames, looked for once, in a test: `expect.poll` runs only there. */
-  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame];
+  /** The four tables' frames, looked for once, in a test: `expect.poll` runs only there. */
+  const framesNow = async () => (found ??= await tables(page)) as [Frame, Frame, Frame, Frame];
   let problems: string[];
 
   beforeAll(async () => {
@@ -67,14 +75,46 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("draws every example's rows and columns, with nothing refused or reported", async () => {
-    const [all, some, german] = await framesNow();
+    const [all, some, german, picked] = await framesNow();
     expect((await headOf(all)).map((text) => text.trim())).toEqual(["title", "author", "year", "pages"]);
     expect(await all.locator(".compmd-data-table tbody tr").count()).toBe(6);
     expect((await headOf(some)).map((text) => text.trim())).toEqual(["year", "title"]);
     expect(await some.locator(".compmd-data-table input").count()).toBe(0);
     expect(await german.locator(".compmd-data-table input").count()).toBe(1);
+    expect((await headOf(picked)).map((text) => text.trim())).toEqual(["place", "magnitude", "depth (km)", "type"]);
+    expect(await columnOf(picked, 4)).toEqual(["earthquake", "earthquake", "earthquake", "earthquake", "quarry blast"]);
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
+  }, 60_000);
+
+  it("is as wide as its content, with rules between its columns and none around them", async () => {
+    const [, some] = await framesNow();
+    const { table, box } = await widthsOf(some);
+    expect(table).toBeLessThan(box / 2);
+    const rule = (selector: string) => some.locator(selector).first().evaluate((cell) => getComputedStyle(cell).borderInlineStartWidth);
+    expect(await rule(".compmd-data-table tbody td:nth-child(2)")).toBe("1px");
+    expect(await rule(".compmd-data-table th:nth-child(2)")).toBe("1px");
+    expect(await rule(".compmd-data-table tbody td:first-child")).toBe("0px");
+  }, 60_000);
+
+  it("fits a narrow box, every column in sight, its text wrapping", async () => {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 600, height: 900 });
+    try {
+      const [all, , , picked] = await framesNow();
+      // The frames follow the window's width after a layout or two.
+      for (const frame of [all, picked]) {
+        await expect
+          .poll(async () => {
+            const { table, box, content } = await widthsOf(frame);
+            return { fits: content <= box && table <= box + 0.5, box: box < 600 };
+          })
+          .toEqual({ fits: true, box: true });
+      }
+      expect(await picked.locator(".compmd-data-table th").last().isVisible()).toBe(true);
+    } finally {
+      if (size !== null) await page.setViewportSize(size);
+    }
   }, 60_000);
 
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {

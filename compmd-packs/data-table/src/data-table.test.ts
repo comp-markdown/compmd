@@ -41,6 +41,10 @@ describe("gridConfig", () => {
     expect(config.columns[1]?.attributes(1333)).toEqual({ className: "compmd-number" });
     expect([config.search, config.sort]).toEqual([false, true]);
   });
+
+  it("leaves the columns' widths to the browser, so the table fits the box", () => {
+    expect(gridConfig({ rows: BOOKS, search: true, sort: true }, "en").autoWidth).toBe(false);
+  });
 });
 
 describe("data-table", () => {

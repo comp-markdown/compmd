@@ -1,0 +1,10 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    { "type": "Feature", "properties": { "mag": 6.5, "place": "32 km W of Sola, Vanuatu", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [167.25, -13.86, 187] } },
+    { "type": "Feature", "properties": { "mag": 5.1, "place": "76 km NNW of Davila, Philippines", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [120.31, 19.07, 10.07] } },
+    { "type": "Feature", "properties": { "mag": 4.9, "place": "55 km NW of Abra Pampa, Argentina", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [-66.13, -22.38, 240.69] } },
+    { "type": "Feature", "properties": { "mag": 2.6, "place": "62 km S of King Cove, Alaska", "type": "earthquake" }, "geometry": { "type": "Point", "coordinates": [-162.2, 54.5, 39] } },
+    { "type": "Feature", "properties": { "mag": 1.8, "place": "8 km SE of Cowlitz Falls, Washington", "type": "quarry blast" }, "geometry": { "type": "Point", "coordinates": [-122.04, 46.41, 0.2] } }
+  ]
+}

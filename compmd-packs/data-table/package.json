@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/data-table",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: data-table, a table of data rows the reader sorts and searches, with Grid.js bundled in, in the host's strict sandbox; its fallback is the author's Markdown table.",
   "keywords": ["compmd", "compmd-pack", "table", "data-table", "gridjs"],
   "homepage": "https://compmd.dev/",

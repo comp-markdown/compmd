@@ -77,3 +77,24 @@ md:
 | Station Eleven | 1333 |
 ::: /data-table
 ````
+
+# Records picked from JSON
+
+An expression makes the rows: here a field from each earthquake's `properties` and its depth from its `geometry`, in
+a GeoJSON file as the US Geological Survey publishes them.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/data-table@0"
+      names: [data-table]
+  data: [{from: ./data/quakes.json, as: quakes}]
+---
+
+::: data-table {rows=(md.data.quakes.features.map(f, {"place": f.properties.place, "magnitude": f.properties.mag, "depth (km)": f.geometry.coordinates[2], "type": f.properties.type})) columns=["place", "magnitude", "depth (km)", "type"]}
+| place | magnitude | depth (km) | type |
+| --- | --- | --- | --- |
+| 32 km W of Sola, Vanuatu | 6.5 | 187 | earthquake |
+::: /data-table
+````
