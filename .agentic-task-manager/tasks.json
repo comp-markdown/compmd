@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 632,
+    "next_number": 636,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7805,13 +7805,14 @@
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
-        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+        "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T17:43:00Z",
+      "updated_at": "2026-12-07T17:57:05Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -26698,11 +26699,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+        "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-07T17:42:42Z",
+      "updated_at": "2026-12-07T17:57:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26728,11 +26730,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+        "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-07T17:42:43Z",
+      "updated_at": "2026-12-07T17:57:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26759,11 +26762,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a25198-6033-71b1-b6f2-3444a3fd50dd"
+        "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+        "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-07T17:42:43Z",
+      "updated_at": "2026-12-07T17:57:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26794,9 +26798,9 @@
         "docs/README.md"
       ],
       "created_at": "2026-12-07T17:41:10Z",
-      "updated_at": "2026-12-07T17:53:42Z",
+      "updated_at": "2026-12-07T17:56:28Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -26812,7 +26816,7 @@
       "number": 631,
       "started_at": "2026-12-07T17:41:49Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "5def7d84aa98e187914d6668883ad4fe3c72940e",
+      "commit": "f26441a36995f5f731b7518ffa48bcd378d5c93f",
       "code_reviews": [
         {
           "id": "01a25199-f49d-71b4-9541-a29a5e4f70f6",
@@ -26820,15 +26824,142 @@
         }
       ],
       "review_requested_at": "2026-12-07T17:42:53Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T17:42:53Z",
           "kind": "review",
           "text": "CR-389: Design: a component's files",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T17:56:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-389 (round 8)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-07T17:56:28Z"
+    },
+    {
+      "id": "01a251a6-c3e1-7510-a646-ff7b31bd7d28",
+      "name": "Spec: file and url params, resolved as destinations and delivered as images are",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "security"
+      ],
+      "description": "The spec change of [a component's files](docs/component-files.md), approved in CR-389.\n\n## Change\n- §7.3: the `file` and `url` types, optional with `?`, no default; `input<file>` is F037; the long form's `accept` and `read`.\n- §7.4: the file value (a `File`, or a file's details for `read: false`), the use shown as its fallback until its files are there, and `open(param)`.\n- §12.3: the tree's `destination` and `pack`; static output copying the use's files.\n- §15: a frame gets its use's files only; a remote file asked about as images are; the 25 MB read cap by default.\n- Two warnings: *file not available* (rendering) and *no such file* (a processor with the project's files).\n\nThe changelog entry under Unreleased, and conformance cases for resolution, the tree, the types and both warnings. Reviewed with the maintainer before it lands.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/"
+      ],
+      "created_at": "2026-12-07T17:56:53Z",
+      "updated_at": "2026-12-07T17:56:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T17:56:53Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 632
+    },
+    {
+      "id": "01a251a6-c3e1-7510-a646-ff7c1e0c39a0",
+      "name": "Processor: file and url params resolved, marked in the tree, and a missing local file warned about",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "Builds the processor's part of [a component's files](docs/component-files.md) once the spec has it: the `file` and `url` types and their long form (`accept`, `read`), each value resolved as a destination (decision 2), the tree's `destination` and `pack` (decision 3), and the *no such file* warning in the CLI and the language server (decision 12). The conformance cases pass.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a251a6-c3e1-7510-a646-ff7b31bd7d28"
+      ],
+      "files": [
+        "crates/processor/"
+      ],
+      "created_at": "2026-12-07T17:56:53Z",
+      "updated_at": "2026-12-07T17:56:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T17:56:53Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 633
+    },
+    {
+      "id": "01a251a6-c3e1-7510-a646-ff7d0929479c",
+      "name": "Render and sandbox: a use's files fetched under the image rules and given to its frame",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "security"
+      ],
+      "description": "Builds the renderer's and the sandbox's part of [a component's files](docs/component-files.md), in both page modes: the use's files gathered from the tree; each fetched as an image is (held pack files, the document folder, the host's schemes, remote files asked about) or, for `read: false`, its details only; the 25 MB read cap; a frame given only its use's files, as `File` handles; the fallback until they are there; the refused file's button; `open(param)` from a reader's click; the *file not available* warning. Tests in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
+      ],
+      "files": [
+        "npm-packages/render/",
+        "npm-packages/sandbox/"
+      ],
+      "created_at": "2026-12-07T17:56:53Z",
+      "updated_at": "2026-12-07T17:56:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T17:56:53Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 634
+    },
+    {
+      "id": "01a251a6-c3e1-7510-a646-ff7e20a01804",
+      "name": "Editors: completion offers paths for file params",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "packs"
+      ],
+      "description": "Decision 14 of [a component's files](docs/component-files.md): the language server offers the document's files after a file param's `=`, filtered by its `accept`; the preview draws a use again when its file changes.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
+      ],
+      "files": [
+        "crates/lsp/"
+      ],
+      "created_at": "2026-12-07T17:56:53Z",
+      "updated_at": "2026-12-07T17:56:53Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 635
     }
   ]
 }

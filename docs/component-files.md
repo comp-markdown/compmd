@@ -1,7 +1,7 @@
 # A component's files
 
-- **Status:** Proposed (2026-12-07, CMD-631), for review. Option B of the maintainer's choice: a param that names a
-  file, resolved as a destination and delivered as images are. Not built; the spec change waits for this note.
+- **Status:** Approved (2026-12-07, CMD-631, CR-389). Option B of the maintainer's choice: a param that names a
+  file, resolved as a destination and delivered as images are. Not built yet: the spec change comes first.
 
 A component sometimes draws from a file that the document links: a Guitar Pro tab, a PDF, a spreadsheet to attach, a
 web page. A strict frame fetches nothing (spec §15), and data imports read only YAML,
