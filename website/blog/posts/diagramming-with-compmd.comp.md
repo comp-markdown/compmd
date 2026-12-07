@@ -216,9 +216,9 @@ lists them all.
 
 ## Graphs, with Graphviz
 
-Some diagrams are about how things connect, and the layout is the hard part: where each box goes so that the lines
-don't cross. That is what [Graphviz](https://graphviz.org/) has done for over thirty years. `graphviz` runs it in the
-page, compiled to WebAssembly, and draws every ` ```dot ` block. Here are the harbour's ferry routes:
+[Graphviz](https://graphviz.org/) is another great diagramming tool. It is the more mature technology, and although it
+doesn't have the special kinds of diagram Mermaid has, Graphviz is highly customizable, for simple and very complex
+diagrams alike. Import `graphviz`, and every ` ```dot ` block is drawn. A simple one first, the harbour's ferry routes:
 
 ````compmd {render=both}
 ---
@@ -242,6 +242,85 @@ graph ferries {
 
 You write what connects to what, and Graphviz works out where everything goes.
 
+Graphviz's records draw a node in parts, and an edge can start at any part. That is all a B-tree needs: each node holds
+its keys, with a pointer between each two of them to the child whose keys lie between:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/graphviz@0"
+      names: [graphviz]
+---
+
+```dot {alt="A B-tree of order 3: the root holds 17 and 35, its three children hold 5 and 11, 22 and 29, 41 and 53, and nine leaves below them hold the other keys in order"}
+digraph btree {
+  node [shape=record height=0.35 fontsize=12]
+  edge [arrowsize=0.6]
+  root [label="<p0>|17|<p1>|35|<p2>"]
+  a [label="<p0>|5|<p1>|11|<p2>"]
+  b [label="<p0>|22|<p1>|29|<p2>"]
+  c [label="<p0>|41|<p1>|53|<p2>"]
+  a0 [label="1|3"]; a1 [label="7|9"]; a2 [label="13|15"]
+  b0 [label="19|21"]; b1 [label="24|27"]; b2 [label="31|33"]
+  c0 [label="37|39"]; c1 [label="44|50"]; c2 [label="60|72"]
+  root:p0:s -> a:n; root:p1:s -> b:n; root:p2:s -> c:n
+  a:p0:s -> a0:n; a:p1:s -> a1:n; a:p2:s -> a2:n
+  b:p0:s -> b0:n; b:p1:s -> b1:n; b:p2:s -> b2:n
+  c:p0:s -> c0:n; c:p1:s -> c1:n; c:p2:s -> c2:n
+}
+```
+````
+
+And the architecture diagrams software teams draw every day: clusters group the parts of a system, shapes say what
+each part is, and Graphviz still lays it all out. Here is how the club's booking system might be built:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/graphviz@0"
+      names: [graphviz]
+---
+
+```dot {alt="The booking system: the web site and the phone app call the booking API, which checks sign-in, stores bookings in a database and queues messages, from which the notifier sends e-mails and push messages"}
+digraph booking {
+  rankdir=LR
+  node [shape=box style=rounded fontsize=12]
+  edge [fontsize=10]
+  subgraph cluster_clients {
+    label="Clients"
+    web [label="Web site"]
+    phone [label="Phone app"]
+  }
+  subgraph cluster_services {
+    label="Services"
+    api [label="Booking API"]
+    signin [label="Sign-in"]
+  }
+  subgraph cluster_storage {
+    label="Storage"
+    bookings [label="Bookings" shape=cylinder]
+    queue [label="Queue" shape=box3d]
+  }
+  subgraph cluster_messages {
+    label="Messages"
+    notifier [label="Notifier"]
+    email [label="E-mail" shape=note]
+    push [label="Push message" shape=note]
+  }
+  web -> api [label="HTTPS"]
+  phone -> api [label="HTTPS"]
+  api -> signin [label="checks"]
+  api -> bookings [label="reads, writes"]
+  api -> queue [label="booked, cancelled"]
+  queue -> notifier
+  notifier -> email
+  notifier -> push
+}
+```
+````
+
 ## Diagrams from your data
 
 A code block is never filled in from the document: what you write is what is drawn. When a diagram should follow the
@@ -257,7 +336,7 @@ md:
 steps: ["Carry the boat down", "Fit the oars", "Push off", "Row out of the harbour"]
 ---
 
-:: mermaid[Launching: carry the boat down, fit the oars, push off, row out] {code=("graph LR; " + md.doc.steps.map(s, '"' + s + '"').join(" --> "))}
+:: mermaid[Launching: carry the boat down, fit the oars, push off, row out] {controls code=("graph LR; " + lists.range(size(md.doc.steps)).map(i, "s" + string(i) + '["' + md.doc.steps[i] + '"]').join(" --> "))}
 ````
 
 The same works for `wireframe` and `graphviz`, whose `code` param takes the text of a block.
