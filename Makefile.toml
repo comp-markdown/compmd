@@ -252,8 +252,14 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
 clear = true
 script = [
   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts",
+  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts",
 ]
+
+[tasks.editor-versions]
+description = "Fail when the VS Code extension's compmdLsp isn't crates/lsp's version (docs/releases.md, decision 11), so a release of the implementation can't leave the extension on an older language server"
+clear = true
+command = "node"
+args = ["tools/editor-versions/vscode-server.ts"]
 
 [tasks.pack-versions]
 description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there; or when a pack is neither in the pack index's listing.json nor named in compmd-packs/unreleased.json, or in both"
@@ -318,4 +324,4 @@ args = ["tools/spec-revision/spec-revision.ts", "check"]
 [tasks.ci]
 description = "Every check CI runs; coverage runs the tests, the conformance set's among them, so `test` isn't run again"
 clear = true
-dependencies = ["fmt", "clippy", "coverage", "doctest", "docs", "wasm", "deny", "packages", "scripts", "pack-versions"]
+dependencies = ["fmt", "clippy", "coverage", "doctest", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]

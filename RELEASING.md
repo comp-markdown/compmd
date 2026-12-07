@@ -2,13 +2,14 @@
 
 How to release, step by step. What is released and why it is done this way is decided in [docs/releases.md](docs/releases.md).
 
-Four things are released, each on its own:
+Five things are released, each on its own:
 
 | What | Where | How |
 |---|---|---|
 | The implementation: `@compmd/render`, `@compmd/processor`, `@compmd/sandbox`, `@compmd/registry`, `@compmd/devtools`, `@compmd/host`, `@compmd/vite`, `@compmd/pack`, `@compmd/create-pack`, `@compmd/blog`, `@compmd/create-blog`, `@compmd/lsp` and its six `@compmd/lsp-<os>-<cpu>` (first published by hand, below) | npm | a tag `v<version>`; `.github/workflows/release.yml` publishes |
 | The implementation: the crates `compmd-markdown`, `compmd-pack`, `compmd-macros`, `compmd`, `compmd-host`, `compmd-project`, `compmd-components`, `compmd-lsp`, `tauri-plugin-compmd` | crates.io | the same tag `v<version>`; the workflow publishes once the author approves its `crates` job |
 | The language server's binaries, `compmd-lsp-<version>-<target>`, with `SHA256SUMS` | the GitHub release `v<version>` | the same tag; the workflow's last job, `github-release` |
+| The VS Code extension, `comp-markdown.compmd`, with the language server it ships | the VS Code Marketplace and Open VSX | a tag `vscode-v<version>` after each implementation release; `.github/workflows/release-vscode.yml` publishes ([below](#the-vs-code-extension)) |
 | The packs, `@comp-markdown/<pack>` (Mermaid, wireframe, …) | npm | each its version in `compmd-packs/versions.json`; `cargo make release-packs` tags `<pack>-v<version>` and runs `.github/workflows/release-packs.yml`, which stages them |
 | The spec | the website, `/spec/<version>/` | a tag `spec-v<version>`, pushed with its commit on `main`; that push's Pages run deploys it |
 
@@ -29,7 +30,7 @@ A release publishes only packages that npm and this repository's workflow alread
 - No pack waits: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have. The tag doesn't publish the packs, which have versions of their own; release any it lists first ([The packs](#the-packs)). Seven packs waited so through 0.17.0, the index and the website without them.
 - Each package's README says what changed, until the implementation has a changelog of its own.
 - The code implements the spec as it is on `main`, and `SPEC_VERSION` in `crates/processor/src/lib.rs` is the spec header's revision (`**Version 1.0-draft.N.**`), with `npm-packages/wasm/src/index.ts` and the READMEs the same (their tests say so). The workflow refuses a release otherwise.
-- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`).
+- The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`); and in `editors/vscode/package.json`, `compmdLsp` the new version and the extension's own version its next (`cargo make editor-versions`, in `ci`, fails otherwise), for [its release](#the-vs-code-extension) after this one.
 - If the fork changed since its last release: its version in `crates/markdown-rs/Cargo.toml` (on its `compmd` branch), and the same version in the `compmd-markdown` dependency of `crates/processor/Cargo.toml` and `crates/markdown-rs/mdast_util_to_markdown/Cargo.toml`.
 - On Linux, once the version is committed: `cargo make linux` and `cargo make linux site` pass, so neither the release's checks nor its site deploy fail on the runner alone ([CI](docs/ci.md), decision 12).
 - Push: the fork first, then this repository.
@@ -109,6 +110,14 @@ Run them from this repository's root, where its tags are. Git won't remove a wor
 `compmd` 0.3.0 was published so, on 2026-11-03, after its npm release, and 0.4.0 the same day: from the tag, so the crate is the same code as the packages.
 
 **A placeholder first**, for a crate whose first version needs the release's packages, as `tauri-plugin-compmd` needs the sandbox's frames of the same version: a `0.0.0` with no code, published by hand from outside the repository (a `Cargo.toml` that says so, an empty `lib.rs`, a README pointing to the real versions, and the code's `LICENSE`, Apache 2.0; `cargo publish --allow-dirty` outside git). That creates the crate, so its trusted publisher can be set up, and the release workflow publishes its first real version. `tauri-plugin-compmd` 0.0.0 was published so on 2026-11-09, before 0.6.0. Yank the placeholder once the real version is out: `cargo yank --version 0.0.0 tauri-plugin-compmd`.
+
+## The VS Code extension
+
+The extension ships the language server (its `package.json`'s `compmdLsp` names the release), so it is released after each implementation release, or its readers keep the old server: 0.1.1 shipped 0.16.1 through 0.17.0, whose frames graphviz and jq need. Its steps are in [the extension's README](editors/vscode/README.md#publishing):
+
+1. Once the implementation's GitHub release has the language server's binaries, push the tag `vscode-v<version>`, the extension's version that the release's version commit set.
+2. `release-vscode.yml` builds the six packages with those binaries; approve its environments `vscode-marketplace` and `open-vsx`.
+3. Check the Marketplace and Open VSX list the version.
 
 ## A new pack
 

@@ -25043,7 +25043,7 @@
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-07T05:43:01Z",
-      "updated_at": "2026-12-07T05:43:28Z",
+      "updated_at": "2026-12-07T05:55:27Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25054,7 +25054,30 @@
       ],
       "sprint": "Packs 4: music",
       "number": 611,
-      "started_at": "2026-12-07T05:43:06Z",
+      "commit": "9d3083ca7945576902f5c97d82c200193c453042",
+      "blocks": [
+        {
+          "from": "2026-12-07T05:43:52Z",
+          "to": "2026-12-07T05:55:23Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-07T05:43:06Z",
+          "to": "2026-12-07T05:43:52Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T05:55:23Z",
+          "kind": "answer",
+          "text": "Committed 9d3083c: the extension 0.1.2, `compmdLsp` 0.17.0. Go to push `main`, then the tag `vscode-v0.1.2`, which runs `release-vscode.yml`? You then approve the `vscode-marketplace` and `open-vsx` environments. → Go given 2026-12-07: main pushed (9d3083c) and the tag vscode-v0.1.2 pushed.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-07T05:55:27Z",
       "started_by": "claude:b9a31f8c"
     },
     {
@@ -25069,17 +25092,15 @@
       "description": "So the extension can't be left behind again: 0.17.0 was released while the extension still shipped 0.16.1, as seven packs had waited (CMD-607).\n\n## Change\n- A check in `cargo make ci`: `editors/vscode/package.json`'s `compmdLsp` is the version of `crates/lsp`. The commit that changes the language server's version moves the pin too; its message names the pack-like rule: the extension is released after the implementation.\n- RELEASING.md: after an implementation release, the VS Code extension's release (a new version on the new `compmd-lsp`), with the extension's README's steps.\n- docs/releases.md, decision 11: the pin follows the implementation's version.\n\n## Tests\nThe check's tests: the same version passes; another fails, naming both and what to do.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
-      "dependencies": [
-        "01a24f06-e533-749c-8ac4-8a4595af2de8"
-      ],
+      "status": "in_progress",
+      "dependencies": [],
       "files": [
         "RELEASING.md",
         "docs/releases.md",
         "Makefile.toml"
       ],
       "created_at": "2026-12-07T05:43:01Z",
-      "updated_at": "2026-12-07T05:43:01Z",
+      "updated_at": "2026-12-07T05:43:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25089,7 +25110,9 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 612
+      "number": 612,
+      "started_at": "2026-12-07T05:43:52Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }
