@@ -25,7 +25,9 @@ md:
 
 ## Size
 
-`dist/chord.js` is 683 KB minified (measured 2026-12-07): chords-db's guitar and ukulele voicings (450 KB of JSON), svguitar with svg.js and Rough.js, and chord-symbol with the lodash functions it uses, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it.
+`dist/chord.js` is 498 KB minified (measured 2026-12-07): chords-db's guitar and ukulele voicings, svguitar with svg.js and Rough.js, and chord-symbol with the lodash functions it uses, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it.
+
+Each use draws in a strict frame of its own, so each frame runs the module. The voicings are filed by chord at build time (`node scripts/voicings.ts` writes `src/voicings.ts`), with only what a diagram draws, so a frame reads only the chord it draws: on the test page, its 12 diagrams draw in 0.7 s in Chrome, where reading chords-db's 4,000 names in every frame took 1.2 s.
 
 ## Licences
 
@@ -41,7 +43,7 @@ pnpm --dir compmd-packs/chord test    # the build, the component in happy-dom, a
 pnpm --dir compmd-packs/chord lint    # the type check
 ```
 
-The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord.ts`, on `draw`), the lookup of a name in chords-db (`src/chord-book.ts`), the fingering's reader (`src/fingering.ts`), the voicing as svguitar draws it (`src/diagram.ts`), its signature, `demo.comp.md` and its tests.
+The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord.ts`, on `draw`), the lookup of a name (`src/chord-book.ts`) among the voicings filed by chord (`src/chord-shape.ts`, `src/voicings.ts`), the fingering's reader (`src/fingering.ts`), the voicing as svguitar draws it (`src/diagram.ts`), its signature, `demo.comp.md` and its tests.
 
 ## Releases
 

@@ -193,7 +193,8 @@ the calendar waits for the spec to give it one (the task before CMD-322).
   `allow="autoplay"` is needed.
 - **Chords by name.** chord-symbol reads a name by its notes, so `chord` finds chords-db's voicings by the chord's
   intervals and bass rather than its spelling (`Am7`, `Amin7` and `A-7` are one chord), and transposes it before the
-  lookup. Built (CMD-328): 683 KB, most of it chords-db's two books of voicings.
+  lookup. Built (CMD-328): the voicings are filed by chord at build time, since every use's frame runs the module
+  and reading chords-db's 4,000 names in each cost about 45 ms; 498 KB, its 12-diagram test page drawn in 0.7 s.
 - **Guitar Pro files** are drawn by alphaTab with its workers off and its music font from the pack. Its player runs
   its synthesizer in a web worker, which frames don't allow (`worker-src 'none'`), so playing them waits for G6.
 

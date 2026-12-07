@@ -7441,7 +7441,7 @@
       "description": "Item 16 of [the first list](docs/first-components.md#music): a code renderer for ` ```abc `, wrapping `abcjs` (MIT, 148 KB), strict, played offline: a trimmed sound font ships in the pack and loads when the reader presses play ([Music](docs/first-components.md#music)). FluidR3 is CC BY 3.0, credited.\n\n## Do\nThe pack, the play button in its own frame, Web Audio started from the click in Chrome and WebKit (G9), print, a demo, tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "blocked",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7"
@@ -7450,9 +7450,9 @@
         "compmd-packs/music/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T06:46:02Z",
+      "updated_at": "2026-12-07T06:52:55Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "number": 327,
       "sprint_history": [
         {
@@ -7461,7 +7461,7 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "started_at": "2026-12-07T06:03:05Z",
+      "started_at": "2026-12-07T06:52:50Z",
       "started_by": "claude:b9a31f8c",
       "commit": "f889ef4097d12fe5f5546fd7dd64489334af453a",
       "code_reviews": [
@@ -7470,8 +7470,6 @@
           "ref": "CR-366"
         }
       ],
-      "review_requested_at": "2026-12-07T06:16:06Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T06:16:06Z",
@@ -7486,7 +7484,18 @@
           "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-07T06:46:02Z"
+      "reviews": [
+        {
+          "from": "2026-12-07T06:16:06Z",
+          "to": "2026-12-07T06:46:02Z",
+          "outcome": "approved"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "Approved (CR-366). `@comp-markdown/music-abc` 0.1.0 waits for its first release: an npm placeholder for the new name, `cargo make release-packs` (dry run first) to tag `music-abc-v0.1.0`, CI publishes it, then the index lists it. Go to release, with the pushes waiting?"
+      ],
+      "blocked_at": "2026-12-07T06:52:55Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -25480,13 +25489,13 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-08** (a scheduled post: `cblo build` leaves it out until a build on its day), the first of four a day apart.\n\nDiagrams in CompMD: ` ```mermaid ` (flowcharts, sequences), ` ```wireframe ` (screen sketches) and ` ```graphviz `'s `dot`, each a code block a plain renderer shows as its source, drawn in the host's strict sandbox, following the page's colours and printing sharp. Its examples are in the post, drawn live (`render=both` where the source helps), written as people write: notes, a how-to, a newsletter.\n\nDrafted and reviewed with the user before it goes out; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T06:35:17Z",
+      "updated_at": "2026-12-07T06:52:48Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25498,7 +25507,24 @@
       "sprint": "Packs 4: music",
       "number": 616,
       "started_at": "2026-12-07T06:35:17Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "21b7b74a18745d6434dc1c1aa7c315d7cf6233a0",
+      "code_reviews": [
+        {
+          "id": "01a24f46-c903-7113-b818-dec2fbb6bba4",
+          "ref": "CR-371"
+        }
+      ],
+      "review_requested_at": "2026-12-07T06:52:48Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T06:52:48Z",
+          "kind": "review",
+          "text": "CR-371: Blog: diagramming with CompMD (8 December)",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-220206eff4f8",
