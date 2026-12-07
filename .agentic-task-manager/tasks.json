@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 636,
+    "next_number": 638,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -7812,7 +7812,7 @@
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T20:57:57Z",
+      "updated_at": "2026-12-07T21:15:09Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -7828,12 +7828,22 @@
           "from": "2026-12-07T08:29:43Z",
           "to": "2026-12-07T17:43:00Z",
           "on": "user"
+        },
+        {
+          "from": "2026-12-07T21:07:20Z",
+          "to": "2026-12-07T21:15:04Z",
+          "on": "user"
         }
       ],
       "attempts": [
         {
           "from": "2026-12-07T08:29:17Z",
           "to": "2026-12-07T08:29:43Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-07T20:57:57Z",
+          "to": "2026-12-07T21:07:20Z",
           "by": "claude:b9a31f8c"
         }
       ],
@@ -7843,9 +7853,16 @@
           "kind": "answer",
           "text": "How should a leaf get a Guitar Pro file (binary)? The spec has no way to give a component a file’s bytes: data imports are text formats, and a strict frame fetches nothing. (a) A new param kind, a file resolved as a destination, whose bytes the renderer fetches as it does images (the sandbox’s files hook, CMD-614) and hands to the component: a spec change. (b) Ship alphaTex and MusicXML as text code blocks now, Guitar Pro once (a) is settled. (c) Something else. → Option B (2026-12-07): a file param, resolved as a destination and delivered as images are; designed in CMD-631, which this task waits on. alphaTex and MusicXML need no file param.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T21:15:04Z",
+          "kind": "answer",
+          "text": "Spec gap (a1ce199 draws all three in Chrome and WebKit): what is md.fallback in the body of a definition that renders code blocks? alphatex is `:: guitar-tab[{{md.fallback}}] {tex=(code)}`, and md.fallback comes out empty, so the score has no accessible name. Proposed (spec §7.2 and §7.7, a conformance case): the block’s `alt`, else its code as text. Or: the block itself, `alt` as its plain text. → The block’s alt, else its code as text (2026-12-07): written into spec §7.2 and §7.7 with a conformance case, then the processor.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "started_at": "2026-12-07T20:57:57Z",
+      "commit": "a1ce199228ba14c4743d2141d87bf8f9afb7f064",
+      "started_at": "2026-12-07T21:15:09Z",
       "started_by": "claude:b9a31f8c"
     },
     {
@@ -27185,7 +27202,7 @@
       "description": "Decision 14 of [a component's files](docs/component-files.md): the language server offers the document's files after a file param's `=`, filtered by its `accept`; the preview draws a use again when its file changes.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a251a6-c3e1-7510-a646-ff7c1e0c39a0"
       ],
@@ -27193,7 +27210,7 @@
         "crates/lsp/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T20:57:49Z",
+      "updated_at": "2026-12-07T21:15:03Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 635,
@@ -27204,14 +27221,87 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "started_at": "2026-12-07T20:46:37Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "56868f2dd841fe415b433cf7b34f25fd7627f62b",
-      "waiting_on": "user",
-      "questions": [
-        "Completion is done (56868f2). How should the preview learn that a use’s file changed? Today the client reports only .md and data files, and the renderer asks again only when the value changes. Proposed: the preview’s server checks the files it served under files/ (modification time, once a second) and sends a files event naming the changed ones; the view asks again for the uses (and images) whose files they are. Or: watch every file through the client, or redraw the whole page."
+      "blocks": [
+        {
+          "from": "2026-12-07T20:57:49Z",
+          "to": "2026-12-07T21:15:03Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-07T20:57:49Z"
+      "attempts": [
+        {
+          "from": "2026-12-07T20:46:37Z",
+          "to": "2026-12-07T20:57:49Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T21:15:03Z",
+          "kind": "answer",
+          "text": "Completion is done (56868f2). How should the preview learn that a use’s file changed? Today the client reports only .md and data files, and the renderer asks again only when the value changes. Proposed: the preview’s server checks the files it served under files/ (modification time, once a second) and sends a files event naming the changed ones; the view asks again for the uses (and images) whose files they are. Or: watch every file through the client, or redraw the whole page. → A (2026-12-07): the preview’s server watches the files it served, waiting until a file’s size and time are still for about half a second, then tells the page, which asks again for the uses and images whose files changed.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
+    },
+    {
+      "id": "01a25266-560f-7715-8309-f022bb0d8699",
+      "name": "Release: guitar-tab 0.1.0",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "release"
+      ],
+      "description": "The waiting packs' versions on npm, as [RELEASING.md](RELEASING.md) says (*The release task*). A later pack task with a new version adds its pack to this name and itself to the dependencies.\n\n- [ ] placeholders for the new packs: `cargo make pack-placeholders` (guitar-tab)\n- [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs`\n- [ ] `cargo make approve-packs`\n- [ ] the new packs in the index's `listing.json`, the index pushed, the submodule moved here and their names taken out of `compmd-packs/unreleased.json`\n- [ ] `cargo make deprecate-placeholders`\n\nDone once npm has every version and the index lists the new packs.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57d9a242182b"
+      ],
+      "files": [
+        "compmd-packs/unreleased.json",
+        "compmd-index"
+      ],
+      "created_at": "2026-12-07T21:26:08Z",
+      "updated_at": "2026-12-07T21:26:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T21:26:08Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "with": "user",
+      "number": 636
+    },
+    {
+      "id": "01a25266-58d8-7010-b690-f74d56e110d9",
+      "name": "Design: a note-taking app over a folder of CompMD files",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "A design for a lightweight note-taking app whose notes are the CompMD files in a folder: searchable, linked to each other, with completion, standard, Vim and Emacs editing modes, and a note or a folder published as a static website.\n\n## Why\nCompMD has its editors' support (the language server, the grammars, drawing in place) and its hosts (the renderer, the sandbox, the Tauri plugin), but no app of its own where someone writes and keeps notes in it. A plugin for an existing notes app can't carry CompMD whole: the app parses the file as its own Markdown first, its live preview fights CompMD's drawing, and the sandbox's frames have no origin of their own there.\n\n## What exists to build on\n- [The Tauri plugin](docs/tauri-plugin.md) and [hosting](docs/hosting.md): the frames' origin and the pack store in an app.\n- [The language server](docs/language-server.md) and [drawing in the editor](docs/editor-rendering.md): completion, diagnostics and drawing plans.\n- `@compmd/lezer`: the CodeMirror 6 grammar.\n- [The blog tool](docs/blog-tool.md): a folder of documents built into a static site.\n- `crates/project`: a folder of documents and its packs.\n\n## Research (light)\nWhat comparable apps do for a folder of notes, links, search, editing modes and publishing; what CodeMirror 6 offers for Vim and Emacs modes; full-text search libraries that run in Rust or in the page.\n\n## Decide, with the user\n- **The shell:** Tauri with the CompMD plugin, a web app, or both; desktop only or mobile too.\n- **The editor:** CodeMirror 6 with `@compmd/lezer`, the language server in a worker or in Rust; how drawing plans become decorations; the Vim and Emacs modes and how a user picks one.\n- **Links between notes:** what a link to another note is in CompMD (a relative link, or a syntax of its own, which is a spec question); backlinks; renames that update links.\n- **Search:** full text, by title, by frontmatter; where the index lives and how it follows the folder's changes.\n- **Completion:** paths and note titles in links, beside what the language server already offers.\n- **Publishing:** a note or a folder as a static site, through the blog tool or a build of its own; what a link to an unpublished note becomes.\n- **Scope of the first version:** what is left out (sync, graph view, plugins).\n\nEach decision tested on example notes (a daily journal, a reading list with linked notes, a project folder published as a site), with the gaps listed up front.\n\n## Output\n`docs/note-app.md`, decisions first, listed in `docs/README.md`; any spec change drafted with its changelog entry and conformance cases, for the user's go; then the implementation tasks, split as the decisions fall.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/note-app.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-07T21:26:08Z",
+      "updated_at": "2026-12-07T21:26:08Z",
+      "created_by": "claude:b59ec5da",
+      "updated_by": "claude:b59ec5da",
+      "with": "user",
+      "number": 637
     }
   ]
 }
