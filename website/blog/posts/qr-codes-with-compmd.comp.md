@@ -15,8 +15,7 @@ SVG, and a plain Markdown viewer shows the link instead.
 
 ## A link on paper, with qr-code
 
-Import `qr-code`, give it the address in `value`, and write the link itself as its fallback, in `[…]`. The fallback is
-what a Markdown viewer without the pack shows, and what a screen reader reads:
+The address goes in `value`, and the link in `[…]` is the fallback, which a Markdown viewer without the pack shows:
 
 ````compmd {render=both}
 ---
