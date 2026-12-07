@@ -107,6 +107,10 @@ What the renderer and the sandbox do for decision 2, tried in
   width, with `target` laid out anew as a block (WebKit otherwise gives the frame's own height or width as a
   drawing's natural width, which never settles). The natural size doesn't depend on the frame's, so the two can't
   feed each other: a row that stretched a box lets it shrink again (the prototype's grid rows, 20rem then 5rem).
+  Chrome still lays content out a 64th of a pixel wider or narrower depending on the layout before, so content that
+  wraps right at that edge measures two sizes in turn, each one's frame prompting the other (a wireframe's row of
+  controls, flickering without end). A measurement that only the frame's own layout prompted, back to the size reported
+  before the last, is such a flip: the frame keeps the larger of the two until its content or its box's width changes.
 - **It reports when it has mounted, when its content changes size, and when the page says its box did.** Never from
   an animation frame, and never from its own observers alone: a browser pauses both in a frame that is off screen
   (Chrome), and its box would have no size until it is scrolled to. The page's observer of the sizer is never paused,

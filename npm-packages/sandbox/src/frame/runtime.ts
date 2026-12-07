@@ -22,6 +22,7 @@ import { load } from "./load.ts";
 import { temmlMath } from "../math.ts";
 import { narrowed, networkPolicy } from "./narrow.ts";
 import { withSource } from "./source.ts";
+import { SizeReports } from "./size-reports.ts";
 import { reportUncaught } from "./uncaught.ts";
 import { naturalSize, USE_FRAME } from "./use-layout.ts";
 
@@ -118,27 +119,33 @@ function reportSize(parent: FrameEnd): (inside?: number) => void {
   const root = document.documentElement;
   const body = document.body;
   const part = document.getElementById("part");
-  let reported = "";
+  const reports = new SizeReports();
   /** The width of the use's box's inside, as the page last said (`box`). */
   let given: number | undefined;
-  const report = (inside?: number) => {
-    given = inside ?? given;
-    const { width, height } = part && root.classList.contains(USE_FRAME) ? naturalSize(root, part, given) : contentSize(body);
-    if (`${String(width)}x${String(height)}` === reported) return;
-    reported = `${String(width)}x${String(height)}`;
-    parent.size(width, height);
+  const report = (changed: boolean) => {
+    const measured = part && root.classList.contains(USE_FRAME) ? naturalSize(root, part, given) : contentSize(body);
+    const size = reports.next(measured, changed);
+    if (size) parent.size(size.width, size.height);
   };
   const sizes = new ResizeObserver(() => {
-    report();
+    report(false);
   });
   sizes.observe(body);
   // What the component drew, whose size may change with nothing added or removed (an image that loads).
   const watch = () => {
     for (const drawn of part?.firstElementChild?.children ?? []) sizes.observe(drawn);
-    report();
+    report(true);
   };
   new MutationObserver(watch).observe(body, { subtree: true, childList: true, attributes: true, characterData: true });
-  return report;
+  // The page says its box's width each time the box changes, the frame's own resizes too, and the frame measures again
+  // each time it settles: only a new width is a change (content changes are the observer's), to the 64th of a pixel CSS
+  // lays out in (a scaled page's width wobbles below it).
+  return (inside?: number) => {
+    const width = inside === undefined ? undefined : Math.round(inside * 64) / 64;
+    const changed = width !== undefined && width !== given;
+    given = width ?? given;
+    report(changed);
+  };
 }
 
 /**

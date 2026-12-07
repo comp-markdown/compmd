@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 622,
+    "next_number": 623,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25629,7 +25629,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T09:51:23Z",
+      "updated_at": "2026-12-07T09:56:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25642,7 +25642,7 @@
       "number": 616,
       "started_at": "2026-12-07T06:35:17Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "f814b9e5cd43140a12bf8365455fd873eb5bf3b4",
+      "commit": "44036b69a04a7ebdd50a020c830207f02cd9c9d8",
       "code_reviews": [
         {
           "id": "01a24f46-c903-7113-b818-dec2fbb6bba4",
@@ -25970,6 +25970,40 @@
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 621
+    },
+    {
+      "id": "01a24ffa-8fbd-7305-a768-0b11b41d2e53",
+      "name": "A use frame whose content wraps at a 64th of a pixel flickers without end in Chrome",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "sandbox"
+      ],
+      "description": "In the diagramming post (8 December), the image editor wireframe's frame flips between two heights every frame in Chrome while it is on screen.\n\n## Cause\nChrome lays the wireframe's grid out a 64th of a pixel wider or narrower depending on the layout before, and its row of controls wraps right at that edge. Measured at frame height 451 its natural height is 491, at 491 it is 451: each report resizes the frame, which prompts the next. WebKit is steady.\n\n## Fix\n`SizeReports` (`npm-packages/sandbox/src/frame/size-reports.ts`): a measurement that only the frame's own layout prompted, back to the size reported before the last, is a flip; the frame keeps the larger until its content or its box's width changes. The page's `box` width counts as changed only to the 64th of a pixel, and the settle step's report is not a change. The rule is in [docs/sizing-components.md](docs/sizing-components.md).\n\n## Tests\nUnit tests in `size-reports.test.ts`; the sandbox's browser tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/frame/size-reports.ts",
+        "npm-packages/sandbox/src/frame/size-reports.test.ts",
+        "npm-packages/sandbox/src/frame/runtime.ts",
+        "docs/sizing-components.md"
+      ],
+      "created_at": "2026-12-07T10:09:10Z",
+      "updated_at": "2026-12-07T10:09:13Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T10:09:10Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 622,
+      "started_at": "2026-12-07T10:09:13Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }
