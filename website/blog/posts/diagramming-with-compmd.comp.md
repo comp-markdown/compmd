@@ -161,6 +161,56 @@ annotation "Sends the request to the captain" target="book" position=bottom
 ```
 ````
 
+A desktop application works the same way. Here is an image editor, with its menus, the options of the tool in use, the
+tools down one side, the image in the middle, and its layers on the other side:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/wireframe@0"
+      names: [wireframe]
+---
+
+```wireframe {alt="An image editor: a menu bar, a bar of the brush's options, the tools on the left, the photo in the middle, and the layers and colours on the right"}
+window "harbour.jpg - Image editor":
+  menubar:
+    menu "File"
+    menu "Edit"
+    menu "Image"
+    menu "Layer"
+    menu "Filters"
+  row:
+    combo "Brush" value="Round, 12 px"
+    combo "Opacity" value="80%"
+    checkbox "Smooth" checked
+    spacer
+    button "Undo"
+    button "Redo"
+  row:
+    col 56:
+      button "" icon="move"
+      button "" icon="brush" primary id=brush
+      button "" icon="eraser"
+      button "" icon="crop"
+      button "" icon="text"
+    col fill:
+      image label="harbour.jpg, 1600 × 1200" height=260
+    col 230:
+      section "Layers":
+        list:
+          item "Boats"
+          item "Sky"
+          item "Background"
+      section "Colour":
+        combo "Foreground" value="#1f6f8b"
+        combo "Background" value="#ffffff"
+  footer:
+    text "100% · 1600 × 1200 px" muted
+annotation "The brush in use: its options show in the bar above" target="brush" position=left
+```
+````
+
 Sketches have tabs, toggles, menus, trees, grids and notes on any part; [the language](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/wireframe/LANGUAGE.md)
 lists them all.
 
