@@ -1,8 +1,8 @@
 // Reads the part of ChordPro songs use: `[C]` chords in a line of lyrics, the heading's directives (title, subtitle,
-// artist, key, capo, tempo), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid, and
-// `{chorus}`. Any other directive is skipped, as ChordPro's own readers skip what they don't know; a line ChordPro
+// artist, key, capo, tempo), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid,
+// `{chorus}`, and a strumming pattern in the pack's own `{x_strum}`. Any other directive is skipped, as ChordPro's own readers skip what they don't know; a line ChordPro
 // can't be (an unclosed `[` or `{`, a part ended that isn't open) is an error, with its line number.
-import type { LyricRun, PartKind, Song, SongLine, SongPart } from "./song.ts";
+import type { LyricRun, PartKind, Song, SongLine, SongPart, Stroke } from "./song.ts";
 
 /** Each directive's long name, by its short one. */
 const SHORT_NAMES: Readonly<Record<string, string>> = {
@@ -33,6 +33,22 @@ type Fact = (typeof FACTS)[number];
 
 const isPart = (name: string): name is PartKind => (PARTS as readonly string[]).includes(name);
 const isFact = (name: string): name is Fact => (FACTS as readonly string[]).includes(name);
+
+/** The strokes `{x_strum: …}` writes: `D` and `U` (or `d`, `u`) a strum down and up, `-` or `.` a rest, `>` accenting the next. */
+function strokesOf(pattern: string, number: number): Stroke[] {
+  const strokes: Stroke[] = [];
+  let accent = false;
+  for (const sign of pattern.replace(/\s/g, "")) {
+    if (sign === ">") accent = true;
+    else {
+      const direction = /^[Dd]$/.test(sign) ? "down" : /^[Uu]$/.test(sign) ? "up" : sign === "-" || sign === "." ? "rest" : undefined;
+      if (direction === undefined) throw new Error(`line ${String(number)}: a strum's ${sign} isn't D, U, - or >`);
+      strokes.push({ direction, accent });
+      accent = false;
+    }
+  }
+  return strokes;
+}
 
 /** A line's runs: the words before its first chord, then each chord with the words after it. */
 function runsOf(line: string, number: number): LyricRun[] {
@@ -89,6 +105,7 @@ export function songOf(text: string): Song {
       const value = colon === -1 ? "" : inside.slice(colon + 1).trim();
       if (isFact(name)) facts[name] = value;
       else if (name.startsWith("comment")) open.lines.push({ type: "comment", text: value });
+      else if (name === "x_strum") open.lines.push({ type: "strum", strokes: strokesOf(value, number) });
       else if (name === "chorus") open.lines.push({ type: "chorus-again", label: value === "" ? (lastChorus ?? "Chorus") : value });
       else if (name.startsWith("start_of_") && isPart(name.slice(9))) {
         close();

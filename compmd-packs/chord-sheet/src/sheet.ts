@@ -1,7 +1,7 @@
 // A song drawn as a chord sheet, in HTML: its heading, then each part, every chord over the word it is played on. The
 // text is the page's, in its colours and type; a chorus is set off by a rule beside it, comments are in italics, tabs
-// and grids in a monospaced font. On paper it prints as shown, a line never split across pages.
-import type { LyricRun, Song, SongLine, SongPart } from "./song.ts";
+// and grids in a monospaced font, a strumming pattern as arrows. On paper it prints as shown, a line never split across pages.
+import type { LyricRun, Song, SongLine, SongPart, Stroke } from "./song.ts";
 
 /** The class every element of the sheet has a name under. */
 export const SHEET = "chord-sheet";
@@ -21,6 +21,11 @@ export const CSS = `
 .${SHEET}-gap { height: 0.8em; }
 .${SHEET}-comment { font-style: italic; opacity: 0.85; margin: 0.2em 0; }
 .${SHEET}-again { font-weight: 600; margin: 0.2em 0; }
+.${SHEET}-strum { display: flex; align-items: baseline; gap: 0.15em; margin: 0.3em 0; }
+.${SHEET}-strum .${SHEET}-label { margin: 0 0.5em 0 0; }
+.${SHEET}-stroke { display: inline-block; min-width: 1.1em; text-align: center; font-size: 1.15em; }
+.${SHEET}-accent { font-weight: 800; }
+.${SHEET}-accent::before { content: ">"; font-size: 0.6em; vertical-align: super; }
 .${SHEET}-verbatim { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; white-space: pre; margin: 0; }
 `;
 
@@ -39,6 +44,23 @@ function runElement(document: Document, { chord, text }: LyricRun): HTMLElement 
   return run;
 }
 
+/** Each stroke's sign, and the word a screen reader says for it. */
+const STROKE_SIGNS = { down: ["↓", "down"], up: ["↑", "up"], rest: ["·", "rest"] } as const;
+
+/** A strumming pattern: an arrow per strum, a dot per rest, an accented one bold; read out as words. */
+function strumElement(document: Document, strokes: readonly Stroke[]): HTMLElement {
+  const shown = element(document, "p", "strum");
+  shown.setAttribute("aria-label", `Strum: ${strokes.map(({ direction, accent }) => (accent ? `accented ${STROKE_SIGNS[direction][1]}` : STROKE_SIGNS[direction][1])).join(", ")}`);
+  shown.append(element(document, "span", "label", "Strum"));
+  for (const { direction, accent } of strokes) {
+    const stroke = element(document, "span", "stroke", STROKE_SIGNS[direction][0]);
+    stroke.setAttribute("aria-hidden", "true");
+    if (accent) stroke.classList.add(`${SHEET}-accent`);
+    shown.append(stroke);
+  }
+  return shown;
+}
+
 /** A line of a part. */
 function lineElement(document: Document, line: SongLine): HTMLElement {
   switch (line.type) {
@@ -50,6 +72,8 @@ function lineElement(document: Document, line: SongLine): HTMLElement {
     }
     case "comment":
       return element(document, "p", "comment", line.text);
+    case "strum":
+      return strumElement(document, line.strokes);
     case "verbatim":
       return element(document, "pre", "verbatim", line.text === "" ? " " : line.text);
     case "gap":

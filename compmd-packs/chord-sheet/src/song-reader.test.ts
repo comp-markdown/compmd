@@ -65,6 +65,17 @@ describe("songOf", () => {
     expect(songOf("{start_of_grid}\n| G . | C . |\n{end_of_grid}").parts[0]?.kind).toBe("grid");
   });
 
+  it("reads a strumming pattern where it is written, spaced or not, with its accents and rests", () => {
+    const [heading, verse] = songOf("{t: A}\n{x_strum: D - >D U}\n{sov}\n{x_strum: dudu.}\n[G]La\n{eov}").parts;
+    const down = { direction: "down", accent: false };
+    expect(heading?.lines).toEqual([{ type: "strum", strokes: [down, { direction: "rest", accent: false }, { direction: "down", accent: true }, { direction: "up", accent: false }] }]);
+    expect(verse?.lines[0]).toEqual({ type: "strum", strokes: [down, { direction: "up", accent: false }, down, { direction: "up", accent: false }, { direction: "rest", accent: false }] });
+  });
+
+  it("refuses a strum with a sign that isn't a stroke, naming the line", () => {
+    expect(() => songOf("{x_strum: D X U}")).toThrow("line 1: a strum's X isn't D, U, - or >");
+  });
+
   it("skips a directive it doesn't know, and reads Windows line ends", () => {
     expect(songOf("{new_song}\r\n{x_custom: 1}\r\n[G]La").parts).toEqual([{ kind: "none", lines: [{ type: "lyrics", runs: [{ chord: "G", text: "La" }] }] }]);
   });

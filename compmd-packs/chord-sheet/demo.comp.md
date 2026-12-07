@@ -9,7 +9,7 @@ Each example of `chord-sheet` shows its source, then what it draws. The songs ar
 
 # A verse
 
-A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet.
+A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet. `{x_strum: …}` is the strumming pattern, drawn as arrows: `D` down, `U` up, `-` a beat with no strum, `>` an accent. The menu above the sheet chooses the chords to play: with a capo, or the easy ones.
 
 ````compmd {render=both}
 ---
@@ -24,6 +24,7 @@ md:
 {subtitle: John Newton, 1779}
 {key: G}
 {tempo: 3/4}
+{x_strum: >D - D U D U}
 
 A[G]mazing [G7]grace, how [C]sweet the [G]sound
 That saved a wretch like [D]me;
@@ -89,6 +90,32 @@ md:
 [C]Parsley, [Em]sage, rose[A]mary and [Em]thyme;
 Re[Em]member [G]me to one who lives [D]there,
 [Em]She once [D]was a true love of [Em]mine.
+```
+````
+
+# With a capo
+
+A song in a key whose chords are hard on a guitar: B♭ needs barre chords. Choose *Easy* in the menu for the capo whose chords are open ones, here the capo on fret 1 with A, D and E7, or any capo from 1 to 7; the song sounds the same.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {alt="Silent Night, its first verse in B flat, with its chords"}
+{title: Silent Night}
+{subtitle: Joseph Mohr and Franz Xaver Gruber, 1818}
+{key: Bb}
+
+[Bb]Silent night, holy night,
+[F7]All is calm, [Bb]all is bright
+[Eb]Round yon virgin [Bb]mother and child,
+[Eb]Holy infant so [Bb]tender and mild,
+[F7]Sleep in heavenly [Bb]peace,
+[Bb]Sleep in [F7]heavenly [Bb]peace.
 ```
 ````
 

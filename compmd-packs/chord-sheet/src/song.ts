@@ -6,13 +6,21 @@ export interface LyricRun {
   readonly text: string;
 }
 
+/** A beat of a strumming pattern: a strum down or up, accented or not, or a beat with no strum. */
+export interface Stroke {
+  readonly direction: "down" | "up" | "rest";
+  readonly accent: boolean;
+}
+
 /**
- * A line of a part: lyrics with their chords; a comment the song's writer adds (`{comment: …}`); a line of a tab or
- * a grid, kept as written; a gap where a blank line was; or the chorus again (`{chorus}`).
+ * A line of a part: lyrics with their chords; a comment the song's writer adds (`{comment: …}`); a strumming pattern
+ * (`{x_strum: D - D U}`); a line of a tab or a grid, kept as written; a gap where a blank line was; or the chorus
+ * again (`{chorus}`).
  */
 export type SongLine =
   | { readonly type: "lyrics"; readonly runs: readonly LyricRun[] }
   | { readonly type: "comment"; readonly text: string }
+  | { readonly type: "strum"; readonly strokes: readonly Stroke[] }
   | { readonly type: "verbatim"; readonly text: string }
   | { readonly type: "gap" }
   | { readonly type: "chorus-again"; readonly label: string };

@@ -198,7 +198,10 @@ the calendar waits for the spec to give it one (the task before CMD-322).
 - **Chord sheets read the ChordPro songs use** (G7). Built (CMD-329): `[C]` chords, the heading's directives, comments,
   verses, choruses, bridges, tabs and grids, and `{chorus}`; any other directive skipped, as ChordPro's readers skip
   what they don't know; an unclosed `[` or `{`, or a part ended that isn't open, a mistake with its line. Transposing
-  moves the root and the bass, spelled by the new key (flats in a flat key), or as written without one. 9 KB.
+  moves the root and the bass, spelled by the new key (flats in a flat key), or as written without one. The reader
+  chooses the chords in a menu: as written, easy (the capo whose shapes are the most open chords), or a capo from 1
+  to 7, `{key}` and `{capo}` read as ChordPro does (the key written, sounding raised by the capo). A strumming
+  pattern is the pack's own `{x_strum}`, since ChordPro has none. Playing the chords is a backlog task.
 - **Guitar Pro files** are drawn by alphaTab with its workers off and its music font from the pack. Its player runs
   its synthesizer in a web worker, which frames don't allow (`worker-src 'none'`), so playing them waits for G6.
 

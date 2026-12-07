@@ -1,7 +1,8 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each song in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every song draws, its chords over
-// their words; the transposed one in D minor's flats; the song with a mistake shows its ChordPro and is reported as
-// W118; and paper prints the sheet as it shows.
+// their words; the transposed one in D minor's flats; the menu plays a song with the easy capo; a strumming pattern
+// draws as arrows; the song with a mistake shows its ChordPro and is reported as W118; and paper prints the sheet as
+// it shows, without the menu.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -22,6 +23,7 @@ const SONGS = [
   ["Amazing Grace, its first verse in G, with its chords", "G7"],
   ["Oh! Susanna, a verse and its chorus in C, with its chords", "F"],
   ["Scarborough Fair, its first verse, two semitones down in D minor, with its chords", "Bb"],
+  ["Silent Night, its first verse in B flat, with its chords", "F7"],
   ["Row, Row, Row Your Boat, in D, with its chords", "A"],
 ] as const;
 
@@ -96,17 +98,41 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: Dm · Capo: 2");
   }, 60_000);
 
+  it("plays Silent Night with the easy capo when the reader chooses it, and back as written", async () => {
+    const [label] = SONGS[3];
+    const frame = await frameWith(page, sheet(label));
+    const chords = async () => (await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents()).filter((chord) => chord.trim() !== "");
+    const menu = frame.getByRole("combobox", { name: "Chords", exact: true });
+    await menu.selectOption({ label: "Easy (capo 1)" });
+    expect(new Set(await chords())).toEqual(new Set(["A", "E7", "D"]));
+    expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: A · Capo: 1");
+    await menu.selectOption({ label: "Original" });
+    expect(new Set(await chords())).toEqual(new Set(["Bb", "F7", "Eb"]));
+  }, 60_000);
+
+  it("draws Amazing Grace's strumming pattern, read out as words", async () => {
+    const [label] = SONGS[0];
+    const frame = await frameWith(page, sheet(label));
+    const strum = frame.locator(`${sheet(label)} .chord-sheet-strum`);
+    expect(await strum.locator(".chord-sheet-stroke").allTextContents()).toEqual(["↓", "·", "↓", "↑", "↓", "↑"]);
+    expect(await strum.getAttribute("aria-label")).toBe("Strum: accented down, rest, down, up, down, up");
+  }, 60_000);
+
   it("shows the ChordPro of a song with a mistake, and reports its line as W118", async () => {
     await frameWith(page, "pre >> text=[G Amazing grace");
     await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
   }, 60_000);
 
-  it("prints the sheet as it shows", async () => {
+  it("prints the sheet as it shows, without its menu", async () => {
     const [label] = SONGS[0];
     const frame = await frameWith(page, sheet(label));
     await page.emulateMedia({ media: "print" });
-    expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
-    expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
-    await page.emulateMedia({ media: "screen" });
+    try {
+      expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
+      expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
+      await expect.poll(() => frame.locator(`${sheet(label)} .chord-sheet-menu`).isVisible()).toBe(false);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+    }
   }, 60_000);
 });

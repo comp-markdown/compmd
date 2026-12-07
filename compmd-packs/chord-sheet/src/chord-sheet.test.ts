@@ -2,8 +2,7 @@
 // how it fails on a song with a mistake.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
-import component, { type Params, transposed } from "./chord-sheet.ts";
-import { songOf } from "./song-reader.ts";
+import component, { type Params } from "./chord-sheet.ts";
 
 const SONG = `{title: Amazing Grace}
 {subtitle: John Newton, 1779}
@@ -66,19 +65,48 @@ describe("chord-sheet", () => {
     shown.destroy();
   });
 
+  it("offers the song as written, the easy capo, no capo and capos 1 to 7, and redraws the chords for the choice", async () => {
+    const shown = drawing({ code: "{key: Bb}\n{x_strum: D DU}\n[Bb]La [Eb]la [F]la" });
+    await shown.settled();
+    const select = shown.target.querySelector<HTMLSelectElement>(".chord-sheet-menu select");
+    expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual(["Original", "Easy (capo 1)", "No capo", ...[1, 2, 3, 4, 5, 6, 7].map((capo) => `Capo ${String(capo)}`)]);
+    if (select === null) throw new Error("no menu");
+    select.value = "1";
+    select.dispatchEvent(new Event("change"));
+    expect(chordsIn(shown.target)).toEqual(["A", "D", "E"]);
+    expect(shown.target.querySelector(".chord-sheet-facts")?.textContent).toBe("Key: A · Capo: 1");
+    // The menu stays, with the reader's choice, and so does the rest of the sheet.
+    expect(shown.target.querySelector(".chord-sheet-menu select")).toBe(select);
+    expect(shown.target.querySelector(".chord-sheet-strum")?.getAttribute("aria-label")).toBe("Strum: down, down, up");
+    shown.destroy();
+  });
+
+  it("names the song's own capo in its first choice, and offers no menu for a song without chords", async () => {
+    const shown = drawing({});
+    await shown.settled();
+    expect(shown.target.querySelector(".chord-sheet-menu option")?.textContent).toBe("Original (capo 2)");
+    shown.destroy();
+    const words = drawing({ code: "{title: A poem}\nNo chords here" });
+    await words.settled();
+    expect(words.target.querySelector(".chord-sheet-menu")).toBeNull();
+    words.destroy();
+  });
+
+  it("draws a strumming pattern as arrows and dots, an accent marked", async () => {
+    const shown = drawing({ code: "{x_strum: >D - U}\n[G]La" });
+    await shown.settled();
+    const strokes = [...shown.target.querySelectorAll(".chord-sheet-stroke")];
+    expect(strokes.map((stroke) => stroke.textContent)).toEqual(["↓", "·", "↑"]);
+    expect(strokes.map((stroke) => stroke.classList.contains("chord-sheet-accent"))).toEqual([true, false, false]);
+    expect(shown.target.querySelector(".chord-sheet-strum")?.getAttribute("aria-label")).toBe("Strum: accented down, rest, up");
+    shown.destroy();
+  });
+
   it("fails on a song with a mistake, showing the fallback", async () => {
     const shown = drawing({ code: "{title: A}\n[G Amazing" });
     await shown.settled();
     expect(shown.failures).toEqual(["line 2: a chord's [ isn't closed by ]"]);
     expect(shown.target.textContent).toBe("Amazing Grace");
     shown.destroy();
-  });
-});
-
-describe("transposed", () => {
-  it("keeps a song at 0, and spells as written without a key", () => {
-    const song = songOf("[Eb]La [F#]la");
-    expect(transposed(song, 0)).toBe(song);
-    expect(transposed(song, 1).parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "E", text: "La " }, { chord: "G", text: "la" }] });
   });
 });
