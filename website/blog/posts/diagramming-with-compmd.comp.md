@@ -40,7 +40,8 @@ flowchart LR
 ````
 
 `alt` is what a screen reader reads, and what shows where the diagram can't be drawn. Mermaid draws sequence diagrams,
-timelines, Gantt charts and more in the same way; this is the same booking from the members' side:
+timelines, Gantt charts and more in the same way. Here is how one mail server hands an e-mail to another, as SMTP
+has done since 1982:
 
 ````compmd {render=both}
 ---
@@ -50,15 +51,23 @@ md:
       names: [mermaid]
 ---
 
-```mermaid {alt="A member asks the captain for a boat, the captain checks the book, and confirms with the key's number"}
+```mermaid {alt="An SMTP exchange: the receiving server greets, the sender says HELO, names the sender and the recipient, sends the message after DATA, and quits; the receiver answers each step with a code"}
 sequenceDiagram
-  participant M as Member
-  participant C as Captain
-  participant B as Booking book
-  M->>C: A double for Saturday, 9:00?
-  C->>B: Is one free?
-  B-->>C: The blue double is
-  C-->>M: Booked. Key 4.
+  participant S as Sending server
+  participant R as Receiving server
+  R->>S: 220 mail.example.org ready
+  S->>R: HELO harbour.example.com
+  R->>S: 250 Hello
+  S->>R: MAIL FROM:#lt;ana@harbour.example.com#gt;
+  R->>S: 250 OK
+  S->>R: RCPT TO:#lt;bo@example.org#gt;
+  R->>S: 250 OK
+  S->>R: DATA
+  R->>S: 354 End data with a line holding only "."
+  S->>R: The message, then a line with a single "."
+  R->>S: 250 OK, queued
+  S->>R: QUIT
+  R->>S: 221 Bye
 ```
 ````
 
