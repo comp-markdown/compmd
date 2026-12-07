@@ -24662,7 +24662,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T01:19:02Z",
+      "updated_at": "2026-12-07T01:19:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24674,7 +24674,8 @@
       "sprint": "Packs 3: diagrams and code",
       "number": 609,
       "started_at": "2026-12-07T01:19:02Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "da8e46ce4aab8462506c63a0ebcf50055dbbf1c8"
     },
     {
       "id": "01a24e15-23ff-7055-ab32-95f01be7b4df",
@@ -24688,11 +24689,11 @@
       "description": "In [AGENTS.md](AGENTS.md), *Tasks and reviews*: a task that adds a pack or changes one's version is done only once that version is on npm and the pack index lists it. Until then it is blocked on the release, with the release's steps as its question. graphviz, jq and qr-code were marked done with their code and never published.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-07T01:18:58Z",
-      "updated_at": "2026-12-07T01:18:58Z",
+      "updated_at": "2026-12-07T01:19:22Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24702,7 +24703,9 @@
         }
       ],
       "sprint": "Packs 3: diagrams and code",
-      "number": 610
+      "number": 610,
+      "started_at": "2026-12-07T01:19:22Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }
