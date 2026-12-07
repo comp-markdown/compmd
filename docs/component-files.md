@@ -4,7 +4,7 @@
   file, resolved as a destination and delivered as images are. Not built; the spec change waits for this note.
 
 A component sometimes draws from a file that the document links: a Guitar Pro tab, a PDF, a spreadsheet to attach, a
-Mermaid diagram kept in its own file. A strict frame fetches nothing (spec §15), and data imports read only YAML,
+web page. A strict frame fetches nothing (spec §15), and data imports read only YAML,
 JSON, CSV and CompMD files (§8.6), so today no component can. Images already have the model this needs: the processor
 resolves the address relative to whoever wrote it, the tree names every image, and the host fetches each one and hands
 the frame its file, under the reader's consent for a remote site. This note gives components the same.
@@ -77,6 +77,9 @@ the frame its file, under the reader's consent for a remote site. This note give
     (CMD-332), which `embed-page` follows.
 16. **Data imports stay as they are.** A data import gives values to expressions; a file param gives a component
     something to draw. A CSV a table shows stays a data import.
+17. **A code block's text from a file is not this note's.** A code renderer (Mermaid, alphaTex) takes its text from
+    the block. Reading any code fence's text from a file would be a change for every code block, not a file param of
+    one component; it is left for later, if it is needed.
 
 ## What it gives the components waiting for it
 
@@ -95,7 +98,6 @@ the frame its file, under the reader's consent for a remote site. This note give
 | `guitar-tab` (CMD-330) | `src: file?`, `accept: [.gp, .gp3, .gp4, .gp5, .gpx, .musicxml, .xml]`, and `renders: alphatex` for text | `arrayBuffer()` into alphaTab |
 | `embed-pdf` (CMD-629) | `src: file`, `accept: [application/pdf]` | `arrayBuffer()` into pdf.js, drawn in its strict frame |
 | `embed-file` (CMD-628) | `src: file` | `name`, `type`, `size`; `open("src")` from its button |
-| `mermaid` from a file | `src: file?`, `accept: [.mmd, .mermaid]`, beside its `code` | `text()` |
 | `embed-page` (CMD-630) | `src: url` | the address, in CMD-332's frame |
 
 ## Gaps, listed up front
@@ -115,12 +117,10 @@ the frame its file, under the reader's consent for a remote site. This note give
 
 ## Open questions for the review
 
-1. **Mermaid:** is "Mermaid diagrams" a diagram kept in its own file (`src=./booking.mmd`), as this note reads it, or
-   something else?
-2. **The cap:** 25 MB by default, the host's to change?
-3. **`url` in this spec change, or with CMD-332?** Decision 15 declares the type now and leaves its frame to CMD-332.
+1. **The cap:** 25 MB by default, the host's to change?
+2. **`url` in this spec change, or with CMD-332?** Decision 15 declares the type now and leaves its frame to CMD-332.
    Declaring it later would be a second spec change for one model.
-4. **Decision 12's warning:** a processor checking that a local file exists is new (images aren't checked). Worth it
+3. **Decision 12's warning:** a processor checking that a local file exists is new (images aren't checked). Worth it
    for typos, or one more difference between processors with and without the project's files?
 
 ## Changes, once approved
