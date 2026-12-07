@@ -130,8 +130,6 @@ the frame its file, under the reader's consent for a remote site. This note give
 
 1. **`url` in this spec change, or with CMD-332?** Decision 15 declares the type now and leaves its frame to CMD-332.
    Declaring it later would be a second spec change for one model.
-2. **Decision 12's warning:** a processor checking that a local file exists is new (images aren't checked). Worth it
-   for typos, or one more difference between processors with and without the project's files?
 
 ## Changes, once approved
 
