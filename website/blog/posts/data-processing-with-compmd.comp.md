@@ -3,6 +3,7 @@ title: "Data processing with CompMD: expressions, data-table and jq"
 date: 2026-12-10
 summary: Keep the data in the document and let the page do the sums, the sorting and the queries, while the file stays readable in any Markdown viewer.
 tags: [packs, data]
+socialImage: { url: "data-processing-with-compmd/social.png", alt: "Data processing with CompMD: a day of earthquakes in a sortable, searchable table, its first ten rows and a button for more." }
 ---
 
 Often, documents carry some data as well: a club's results, a reading list, what a trip cost and who owes what. In most
