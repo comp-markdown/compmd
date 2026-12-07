@@ -4,7 +4,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
-### Unreleased
+### 1.0-draft.29, 2026-12-07
 
 - **A box's view starts fitted (§9.2).** `zoom`'s default is `fit`: a box with the `zoom` control first shows all of what it holds, scaled down to its width and never enlarged; `zoom=natural` starts it at its natural size, the box scrolling a drawing wider than it, as without controls. Before, a diagram wider than its column started cut off at its edge, and a reader had to scroll or press *Fit* to see it whole. Not breaking for any document's validity; a box that says neither starts fitted where it started at its natural size, and one that wants the old start says `zoom=natural`. Conformance: the renderer's, as for `sized` (`npm-packages/render`, `control-params.test.ts`); the processor's tree is unchanged, since it never writes `zoom`'s default.
 

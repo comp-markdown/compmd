@@ -7,7 +7,7 @@
 
 CompMD (Component Markdown) is a Markdown flavor that adds components, containers, slots and CSS-like layout to CommonMark + GFM, while staying readable in any plain Markdown renderer.
 
-**Version 1.0-draft.28. Last changed 2026-12-06.** Every change is listed in the [changelog](CHANGELOG.md).
+**Version 1.0-draft.29. Last changed 2026-12-07.** Every change is listed in the [changelog](CHANGELOG.md).
 
 **Author:** Hakan Serce.
 
