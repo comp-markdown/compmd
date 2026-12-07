@@ -320,7 +320,9 @@
             }
           ]
         },
-        "doc": { "type": ["string", "null"] }
+        "doc": { "type": ["string", "null"] },
+        "accept": { "description": "A `file` param's media types and extensions (§7.3).", "type": "array", "items": { "type": "string" } },
+        "read": { "description": "Whether the component reads a `file` param's contents (§7.3).", "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -457,7 +459,7 @@
       ]
     },
     "expandedParam": {
-      "description": "An evaluated param (§12.3): an input-bound param also names its input.",
+      "description": "An evaluated param (§12.3): an input-bound param also names its input; a `file` or `url` param says so, with a pack's file marked and a file's `accept` and `read: false`.",
       "type": "object",
       "required": ["key", "breakpoint", "value"],
       "properties": {
@@ -465,6 +467,10 @@
         "breakpoint": { "type": ["string", "null"] },
         "value": true,
         "input": { "type": "string" },
+        "destination": { "enum": ["file", "url"] },
+        "pack": { "const": true },
+        "accept": { "type": "array", "items": { "type": "string" } },
+        "read": { "const": false },
         "position": { "$ref": "#/$defs/position" }
       },
       "additionalProperties": false

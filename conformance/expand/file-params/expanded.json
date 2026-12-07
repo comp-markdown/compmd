@@ -1,0 +1,135 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentLeaf",
+      "name": "guitar-tab",
+      "params": [
+        {
+          "key": "src",
+          "breakpoint": null,
+          "value": "./songs/intro.gp5",
+          "destination": "file",
+          "accept": [".gp5", ".musicxml"]
+        }
+      ],
+      "fallback": [
+        {
+          "type": "text",
+          "value": "The intro"
+        }
+      ]
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [],
+      "children": [
+        {
+          "type": "componentLeaf",
+          "name": "guitar-tab",
+          "params": [
+            {
+              "key": "src",
+              "breakpoint": null,
+              "value": "./songs/chorus.gp5",
+              "destination": "file",
+              "accept": [".gp5", ".musicxml"]
+            }
+          ],
+          "fallback": [
+            {
+              "type": "text",
+              "value": "The tab"
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [],
+      "children": [
+        {
+          "type": "componentLeaf",
+          "name": "guitar-tab",
+          "params": [
+            {
+              "key": "src",
+              "breakpoint": null,
+              "value": "@acme/music@1.0.0/samples/scale.gp5",
+              "destination": "file",
+              "pack": true,
+              "accept": [".gp5", ".musicxml"]
+            }
+          ],
+          "fallback": [
+            {
+              "type": "text",
+              "value": "A scale"
+            }
+          ]
+        }
+      ],
+      "slots": []
+    },
+    {
+      "type": "componentLeaf",
+      "name": "attachment",
+      "params": [
+        {
+          "key": "src",
+          "breakpoint": null,
+          "value": "./budget.xlsx",
+          "destination": "file",
+          "read": false
+        }
+      ],
+      "fallback": [
+        {
+          "type": "text",
+          "value": "The budget"
+        }
+      ]
+    },
+    {
+      "type": "componentLeaf",
+      "name": "attachment",
+      "params": [
+        {
+          "key": "src",
+          "breakpoint": null,
+          "value": "./budget-2025.xlsx",
+          "destination": "file",
+          "read": false
+        }
+      ],
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Last year's budget"
+        }
+      ]
+    },
+    {
+      "type": "componentLeaf",
+      "name": "page",
+      "params": [
+        {
+          "key": "src",
+          "breakpoint": null,
+          "value": "https://example.org/timetable",
+          "destination": "url"
+        }
+      ],
+      "fallback": [
+        {
+          "type": "text",
+          "value": "The ferry timetable"
+        }
+      ]
+    }
+  ]
+}

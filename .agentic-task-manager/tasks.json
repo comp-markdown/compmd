@@ -26791,16 +26791,16 @@
       "description": "Chosen by the maintainer on 2026-12-07 (option B): a param that names a file or an address, resolved by the processor as a destination is (§8.6), marked in the tree, and delivered at render time under the images' rules (document folder, pack files, host schemes, the reader's consent for remote sites). A `file` param reaches a strict frame as bytes; a `url` param opens in a frame of its own.\n\nIt unblocks CMD-330 (Guitar Pro files), CMD-628 (embed-file), CMD-629 (embed-pdf), CMD-630 (embed-page) and a Mermaid diagram from a file.\n\n## Do\nA design note in `docs/`, decisions first, its gaps listed up front and tested on example documents: the param types, the tree, the component's file value, delivery in both page modes, size and type, downloads, print and export, processing alone, editors. Reviewed with the maintainer; then the spec change, its changelog entry and conformance cases as tasks of their own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/component-files.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-07T17:41:10Z",
-      "updated_at": "2026-12-07T17:56:28Z",
+      "updated_at": "2026-12-07T17:57:13Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -26816,7 +26816,7 @@
       "number": 631,
       "started_at": "2026-12-07T17:41:49Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "f26441a36995f5f731b7518ffa48bcd378d5c93f",
+      "commit": "b61329e3e12a955fd07495252ba9084e0c3501b3",
       "code_reviews": [
         {
           "id": "01a25199-f49d-71b4-9541-a29a5e4f70f6",
@@ -26824,7 +26824,6 @@
         }
       ],
       "review_requested_at": "2026-12-07T17:42:53Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T17:42:53Z",
@@ -26837,9 +26836,23 @@
           "kind": "note",
           "text": "Approved: in CR-389 (round 8)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T17:57:13Z",
+          "kind": "outcome",
+          "text": "docs/component-files.md approved in CR-389. Follow-ups: CMD-632 (spec), CMD-633 (processor), CMD-634 (render and sandbox), CMD-635 (editor completion); CMD-330 and CMD-628 to 630 wait on CMD-634.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "reviewed_at": "2026-12-07T17:56:28Z"
+      "reviews": [
+        {
+          "from": "2026-12-07T17:42:53Z",
+          "to": "2026-12-07T17:56:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T17:57:13Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a251a6-c3e1-7510-a646-ff7b31bd7d28",
@@ -26853,7 +26866,7 @@
       "description": "The spec change of [a component's files](docs/component-files.md), approved in CR-389.\n\n## Change\n- §7.3: the `file` and `url` types, optional with `?`, no default; `input<file>` is F037; the long form's `accept` and `read`.\n- §7.4: the file value (a `File`, or a file's details for `read: false`), the use shown as its fallback until its files are there, and `open(param)`.\n- §12.3: the tree's `destination` and `pack`; static output copying the use's files.\n- §15: a frame gets its use's files only; a remote file asked about as images are; the 25 MB read cap by default.\n- Two warnings: *file not available* (rendering) and *no such file* (a processor with the project's files).\n\nThe changelog entry under Unreleased, and conformance cases for resolution, the tree, the types and both warnings. Reviewed with the maintainer before it lands.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -26861,7 +26874,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-07T17:56:53Z",
-      "updated_at": "2026-12-07T17:56:53Z",
+      "updated_at": "2026-12-07T18:01:17Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26871,7 +26884,9 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 632
+      "number": 632,
+      "started_at": "2026-12-07T18:01:17Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a251a6-c3e1-7510-a646-ff7c1e0c39a0",
