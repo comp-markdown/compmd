@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 611,
+    "next_number": 613,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -878,9 +878,10 @@
       },
       {
         "id": "Packs 4: music",
-        "state": "planned",
+        "state": "active",
         "goal": "From 2026-12-14. Sheet music played offline, chord diagrams, chord sheets and guitar tabs; a post on music notes and songbooks with CompMD and @compmd/blog.",
-        "due": "2026-12-16"
+        "due": "2026-12-16",
+        "start": "2026-12-07T05:36:21Z"
       },
       {
         "id": "Packs 5: embeds",
@@ -22836,7 +22837,7 @@
         "README.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T05:25:35Z",
+      "updated_at": "2026-12-07T05:42:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 572,
@@ -22846,7 +22847,22 @@
           "from": "2026-12-07T05:25:35Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "attempts": [
+        {
+          "from": "2026-12-07T05:36:35Z",
+          "to": "2026-12-07T05:42:46Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T05:42:46Z",
+          "kind": "handoff",
+          "text": "Stopped for the VS Code extension fix. Its work is in the stash “CMD-572: README top, hero pictures and social preview, set aside”: README top, `website/scripts/repository-images.ts`, the card at GitHub’s size. Left: Makefile task, branding/README.md, Zed out of the editors line.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-917baf7970a0",
@@ -25008,6 +25024,72 @@
       ],
       "completed_at": "2026-12-07T04:53:45Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24f06-e533-749c-8ac4-8a4595af2de8",
+      "name": "Release the VS Code extension 0.1.2 on compmd-lsp 0.17.0",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "Found by the maintainer 2026-12-07: graphviz shows its documentation and completes in VS Code, but its preview draws nothing. The extension 0.1.1 ships `compmd-lsp` 0.16.1 (`compmdLsp` in `editors/vscode/package.json`), whose sandbox frames have no `'wasm-unsafe-eval'`: it came back with graphviz (8f93b064, CMD-324), in 0.17.0. So graphviz and jq, the packs that are WebAssembly, can't draw in the extension's preview.\n\n## Steps ([the extension's README](editors/vscode/README.md#publishing))\n1. `editors/vscode/package.json`: version 0.1.2, `compmdLsp` 0.17.0; the extension's changelog says why.\n2. Committed; pushed with the maintainer's go.\n3. With the maintainer's go: the tag `vscode-v0.1.2`, pushed, which runs `release-vscode.yml`.\n4. The maintainer approves the environments `vscode-marketplace` and `open-vsx`.\n\nDone when the Marketplace and Open VSX have 0.1.2, and its shipped server says `compmd-lsp 0.17.0`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "editors/vscode/package.json"
+      ],
+      "created_at": "2026-12-07T05:43:01Z",
+      "updated_at": "2026-12-07T05:43:28Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T05:43:01Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 611,
+      "started_at": "2026-12-07T05:43:06Z",
+      "started_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24f06-e533-749c-8ac4-8a467e9c48af",
+      "name": "CI fails when the VS Code extension's language server isn't the current one",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "So the extension can't be left behind again: 0.17.0 was released while the extension still shipped 0.16.1, as seven packs had waited (CMD-607).\n\n## Change\n- A check in `cargo make ci`: `editors/vscode/package.json`'s `compmdLsp` is the version of `crates/lsp`. The commit that changes the language server's version moves the pin too; its message names the pack-like rule: the extension is released after the implementation.\n- RELEASING.md: after an implementation release, the VS Code extension's release (a new version on the new `compmd-lsp`), with the extension's README's steps.\n- docs/releases.md, decision 11: the pin follows the implementation's version.\n\n## Tests\nThe check's tests: the same version passes; another fails, naming both and what to do.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24f06-e533-749c-8ac4-8a4595af2de8"
+      ],
+      "files": [
+        "RELEASING.md",
+        "docs/releases.md",
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-07T05:43:01Z",
+      "updated_at": "2026-12-07T05:43:01Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-07T05:43:01Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 612
     }
   ]
 }

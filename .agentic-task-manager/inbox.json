@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 17,
+  "next": 18,
   "items": [
     {
       "id": "IN-1",
@@ -241,6 +241,15 @@
       "created_by": "Hakan Serce",
       "updated_at": "2026-12-06T05:51:53Z",
       "updated_by": "Hakan Serce"
+    },
+    {
+      "id": "IN-17",
+      "text": "**`value()` on an optional `date` checks as `string`**\n\n## The problem\n\nIn CompMD 0.17 (the `compmd` crate's checker, `Program::check`), unwrapping an optional `date` with `value()` loses its type: the result is `string`, not `date`. `orValue()` keeps it. A host's optional `date` field (spec §8.6, every such field is optional, as a `date` has no zero value) therefore can't be read as a date through `value()`, the usual way to read one known to be set.\n\nFound in Fig, with scope `d: optional(date)`, `ds: list(date)`, `ods: list(optional(date))`:\n\n| Expression | Checks as | Expected |\n|---|---|---|\n| `d.value()` | `string` | `date` |\n| `d.orValue(md.today())` | `date` | `date` |\n| `ds[0]`, `ds.sort()[0]` | `date` | `date` |\n| `ods.map(x, x.value())` | `list(string)` | `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | `string` | `date` |\n\nSo `md.doc.tasks.map(t, has(t.due), t.due.value()).sort()[0]`, the earliest due date of a project's tasks, gives a `string`, and a host that picks how to show a result by its type (Fig's formulas) shows it as text.\n\n## The request\n\n`value()` on `optional(T)` gives `T` for every `T`, grammar types such as `date` included, as CEL's optional types define it and as `orValue()` already does. A `date` read through `value()` is a `date` everywhere one is: sorting, comparing, `md.date` formatting.\n\n## Acceptance tests\n\nGiven `d: optional(date)` and `ods: list(optional(date))`:\n\n| Expression | Gives |\n|---|---|\n| `d.value()` | a `date` |\n| `ods.map(x, x.value())` | a `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | a `date` |\n| `d.value() < md.today()` | a `bool` |",
+      "state": "created",
+      "created_at": "2026-12-07T05:24:45Z",
+      "created_by": "claude:99abbf78",
+      "updated_at": "2026-12-07T05:24:45Z",
+      "from_project": "FIG"
     }
   ]
 }
