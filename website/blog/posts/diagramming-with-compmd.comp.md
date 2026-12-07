@@ -343,9 +343,13 @@ The same works for `wireframe` and `graphviz`, whose `code` param takes the text
 
 ## Conclusion
 
-Copy any of the examples above into the [playground](https://compmd.dev/playground/) and change them: the diagram
-follows as you type. If a kind of diagram you draw is missing, tell me in the comments below, or in
-[an issue on GitHub](https://github.com/comp-markdown/compmd/issues).
+Feel free to copy the examples and try them in the [playground](https://compmd.dev/playground/), or in your editor:
+[VS Code](https://compmd.dev/blog/compmd-in-vs-code/) and the
+[other editors](https://compmd.dev/blog/compmd-is-coming-to-your-editor/) have posts of their own, and the Author's
+Guide has a chapter for each, [VS Code](https://compmd.dev/guides/authors/writing-in-vs-code/),
+[Neovim](https://compmd.dev/guides/authors/writing-in-neovim/), [Emacs](https://compmd.dev/guides/authors/writing-in-emacs/)
+and [Helix](https://compmd.dev/guides/authors/writing-in-helix/). And please let me know if you see any issues or have
+any feedback, in the comments below or in [an issue on GitHub](https://github.com/comp-markdown/compmd/issues).
 
 Tomorrow: QR codes, for the pages that end up on paper.
 
