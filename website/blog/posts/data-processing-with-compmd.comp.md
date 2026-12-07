@@ -139,8 +139,12 @@ A query jq can't run shows the query, and the host reports what jq said.
 
 ## Conclusion
 
-As always, feel free to copy the examples and try them in the [playground](https://compmd.dev/playground/) or your
-favorite editor, and let us know what you think: if there's a kind of data you'd like to show that these don't cover,
+As always, feel free to copy the examples and try them in the [playground](https://compmd.dev/playground/) or in your
+favorite editor using CompMD's editor integrations (see the Author's Guide for
+[VS Code](https://compmd.dev/guides/authors/writing-in-vs-code/),
+[Neovim](https://compmd.dev/guides/authors/writing-in-neovim/),
+[Emacs](https://compmd.dev/guides/authors/writing-in-emacs/) and
+[Helix](https://compmd.dev/guides/authors/writing-in-helix/)), and let us know what you think: if there's a kind of data you'd like to show that these don't cover,
 tell us in the comments below, or in [an issue on GitHub](https://github.com/comp-markdown/compmd/issues).
 
 Tomorrow: CompMD for musicians, with sheet music, chord diagrams and more.

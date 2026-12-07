@@ -25848,7 +25848,7 @@
         "compmd-packs/unreleased.json"
       ],
       "created_at": "2026-12-07T08:43:02Z",
-      "updated_at": "2026-12-07T09:34:46Z",
+      "updated_at": "2026-12-07T09:39:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25861,7 +25861,7 @@
       "number": 620,
       "started_at": "2026-12-07T08:43:10Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "80ad755b0dbe84ce348230c255bb2110618acc5f",
+      "commit": "b78a42339d363743b61166feedeab0209fe5e118",
       "code_reviews": [
         {
           "id": "01a24fae-851b-754c-8483-cba4bfdcc69a",
