@@ -5,6 +5,7 @@
 // The files of the document's own fonts (spec §9.4) come the same way, from the host's page's origin only.
 
 import { imageSources, urlScheme, type ExpandedRoot, type FontSource, type ImageSource, type RefusedImage, type Splice } from "@compmd/render";
+import { DocumentFolder } from "./document-folder.ts";
 import { packFileOf } from "./found.ts";
 import { ImageGate } from "./image-gate.ts";
 import { remoteOrigin } from "./remote-origin.ts";
@@ -54,6 +55,7 @@ export class PageImages {
   readonly #own: OwnImages;
   readonly #gate: ImageGate;
   readonly #packs: PackFiles | undefined;
+  readonly #folder: DocumentFolder;
   /** The images' `src`, as the frame asks for them. */
   readonly #sources: SentNodes<string>;
   /** The files of the fonts of the document's own, which the frame asks for as it asks for images (spec §9.4). */
@@ -64,15 +66,17 @@ export class PageImages {
   /**
    * Fetches with `fetch`, a relative `src` against `base`, as an image in the host's page would load, once `gate` lets
    * it (spec §15); an image of one of the host's own schemes comes from `own.file`, never fetched; a pack's image, by
-   * its URL under `packs.at`, from `packs.files` when the host holds it (a registry pack's), else fetched.
+   * its URL under `packs.at`, from `packs.files` when the host holds it (a registry pack's), else fetched. A relative
+   * `src` of the document's own is resolved by `folder` first, and its file is the one `folder` gives, when it does.
    */
-  constructor(fetcher: typeof fetch, base: string, own: OwnImages = { schemes: [] }, gate: ImageGate = new ImageGate({ base }), packs?: PackFiles) {
+  constructor(fetcher: typeof fetch, base: string, own: OwnImages = { schemes: [] }, gate: ImageGate = new ImageGate({ base }), packs?: PackFiles, folder: DocumentFolder = new DocumentFolder()) {
     // Called on its own: the page's `fetch` throws when called on another object.
     this.#fetch = (input, init) => fetcher(input, init);
     this.#base = base;
     this.#own = own;
     this.#gate = gate;
     this.#packs = packs;
+    this.#folder = folder;
     // A pack's image by the URL the frame asks for, which the frame makes from `packs.at` too (spec §12.3).
     const packFile = packs && packFileOf(packs.at);
     this.#sources = new SentNodes((nodes) => imageSources(nodes, own.schemes, packFile));
@@ -103,8 +107,11 @@ export class PageImages {
       if (isOwn(src, this.#own.schemes)) return imageOnly(await this.#own.file?.(src));
       const held = heldFile(src, this.#packs);
       if (held) return imageOnly(held);
+      const address = this.#folder.address(src, "image");
+      const given = await this.#folder.file(address, "image");
+      if (given) return imageOnly(given);
       // The URL fetched is the one decided on.
-      const url = new URL(src, this.#base);
+      const url = new URL(address, this.#base);
       const decision = await this.#gate.decide(url.href);
       if ("refused" in decision) return decision;
       return imageOnly(await this.#fetched(url));
@@ -120,22 +127,26 @@ export class PageImages {
    * stands until they give a new one (`ImageGate.askAgain`).
    */
   async allowOrigin(origin: string, now: () => number = Date.now): Promise<void> {
-    if (!this.#sources.some((src) => remoteOrigin(src, this.#base) === origin)) return;
+    if (!this.#sources.some((src) => remoteOrigin(this.#folder.address(src, "image"), this.#base) === origin)) return;
     const refused = this.#refusedAt.get(origin);
     if (refused !== undefined && now() - refused < ASK_AGAIN_MS) return;
     if (!(await this.#gate.askAgain(origin))) this.#refusedAt.set(origin, now());
   }
 
   /**
-   * A font's file: a registry pack's the host holds, or fetched, never from another origin than the host's page, since
-   * a font is never remote (spec §9.4).
+   * A font's file: a registry pack's the host holds, the one the host gives of a relative one's address, or fetched,
+   * never from another origin than the host's page, since a font is never remote (spec §9.4).
    */
   async #fontFile(src: string): Promise<Blob | undefined> {
     const held = heldFile(src, this.#packs);
     if (held) return held;
-    if (new URL(src, this.#base).origin !== new URL(this.#base).origin) return undefined;
+    const address = this.#folder.address(src, "font");
+    const given = await this.#folder.file(address, "font");
+    if (given) return given;
+    const url = new URL(address, this.#base);
+    if (url.origin !== new URL(this.#base).origin) return undefined;
     try {
-      return await this.#fetched(new URL(src, this.#base));
+      return await this.#fetched(url);
     } catch {
       return undefined;
     }
@@ -151,32 +162,36 @@ export class PageImages {
 const imageOnly = (file: Blob | undefined): Blob | undefined => (file?.type.startsWith("image/") ? file : undefined);
 
 /**
- * Host mode's fonts of the document's own: a registry pack's file the host holds (`packs.files`) from a `blob:` URL of
- * it, made once; any other from its `src`, as the host's page loads it.
+ * Host mode's fonts of the document's own: a registry pack's file the host holds (`packs.files`), or the file the host
+ * gives of a relative one's address (`folder`), from a `blob:` URL of it, made once; any other from its `src`, as the
+ * host's page loads it.
  *
  * @example
  * createPage(container, { fonts: hostFonts({ at: "/packs/", files: (place) => held.get(place) }) });
  */
-export function hostFonts(packs: PackFiles | undefined): FontSource {
+export function hostFonts(packs: PackFiles | undefined, folder: DocumentFolder = new DocumentFolder()): FontSource {
   const shown = new Map<string, string>();
-  return (src) => {
-    const held = heldFile(src, packs);
-    if (!held) return Promise.resolve(src);
-    let url = shown.get(src);
-    if (url === undefined) shown.set(src, (url = URL.createObjectURL(held)));
-    return Promise.resolve(url);
+  return async (src) => {
+    const known = shown.get(src);
+    if (known !== undefined) return known;
+    const file = heldFile(src, packs) ?? (await folder.file(src, "font"));
+    if (!file) return src;
+    const url = URL.createObjectURL(file);
+    shown.set(src, url);
+    return url;
   };
 }
 
 /**
  * Host mode's images: one of the host's own schemes from a `blob:` URL of the file `file` gives, asked for once while
  * it has one, or from its `src` without `file`; a registry pack's image the host holds (`packs.files`) from a `blob:`
- * URL of it; any other from its `src`, as the host's page loads it, once `gate` lets it (spec §15).
+ * URL of it; the file the host gives of a relative one's address (`folder`) from a `blob:` URL of it; any other from
+ * its `src`, as the host's page loads it, once `gate` lets it (spec §15).
  *
  * @example
  * createPage(container, { ownSchemes: ["app"], images: hostImages(["app"], (src) => attachment(src), gate) });
  */
-export function hostImages(schemes: readonly string[], file: ((src: string) => Promise<Blob | undefined>) | undefined, gate: ImageGate, packs?: PackFiles): ImageSource {
+export function hostImages(schemes: readonly string[], file: ((src: string) => Promise<Blob | undefined>) | undefined, gate: ImageGate, packs?: PackFiles, folder: DocumentFolder = new DocumentFolder()): ImageSource {
   const shown = new Map<string, Promise<string | undefined>>();
   /** `src` from a `blob:` URL of the file `get` gives, asked for once while it has one. */
   const fromBlob = (src: string, get: () => Promise<Blob | undefined>): Promise<string | undefined> => {
@@ -200,6 +215,8 @@ export function hostImages(schemes: readonly string[], file: ((src: string) => P
   return async (src) => {
     const held = imageOnly(heldFile(src, packs));
     if (held) return fromBlob(src, () => Promise.resolve(held));
+    const given = await fromBlob(src, async () => imageOnly(await folder.file(src, "image")));
+    if (given) return given;
     if (!isOwn(src, schemes)) {
       const decision = await gate.decide(src);
       return "refused" in decision ? decision : src;

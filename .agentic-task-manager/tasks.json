@@ -7518,9 +7518,9 @@
         "compmd-packs/chord/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T06:35:06Z",
+      "updated_at": "2026-12-07T07:21:58Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "number": 328,
       "sprint_history": [
         {
@@ -7531,7 +7531,7 @@
       "sprint": "Packs 4: music",
       "started_at": "2026-12-07T06:22:29Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "d7e316bb12587d088ddf0c3665ef14682e94e4ef",
+      "commit": "8008ddbc9512f2e0172cf91eb46fb90ddca99ffe",
       "code_reviews": [
         {
           "id": "01a24f36-93c2-712e-abef-6492d68029f3",
@@ -7539,15 +7539,22 @@
         }
       ],
       "review_requested_at": "2026-12-07T06:35:06Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-07T06:35:06Z",
           "kind": "review",
           "text": "CR-370: chord: guitar and ukulele chord diagrams",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T07:21:58Z",
+          "kind": "note",
+          "text": "Approved: in CR-370 (round 2)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-07T07:21:58Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d8f585a478",
@@ -25413,17 +25420,17 @@
         "sandbox",
         "render"
       ],
-      "description": "`@compmd/render` has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts ([destination.ts](npm-packages/render/src/destination.ts)), but `@compmd/sandbox`'s `open()` can't pass one, so a host that renders through the sandbox can't use it. A host that serves a document's folder from its own route, at a revision, or as `blob:` URLs needs it, and rewrites relative images itself until then.\n\n## Change\n`open()` takes an optional `resolve(destination, kind)`, per view, and the sandbox passes it to the renderer in page mode and uses it for what frame mode draws, so relative images, links and fonts resolve the same way in both. Remote destinations still go through the image gate.\n\n## Tests\nUnit tests of the option, and browser tests in Chrome and WebKit: a relative image, a link and a font resolved through the resolver in both page modes. The sandbox's README and its release notes say it.",
+      "description": "`@compmd/render` has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts ([destination.ts](npm-packages/render/src/destination.ts)), but `@compmd/sandbox`'s `open()` can't pass one, so a host that renders through the sandbox can't use it. A host that serves a document's folder from its own route, at a revision, or from its own storage needs it; atm (IN-18, IN-19) rewrites relative images and links itself until then, and shows them as alt text in its desktop app and at past revisions.\n\n## Change\n`open()` takes, per view, both optional:\n\n- `resolve(destination, kind)`: synchronous, an address for each relative link, image and font (`kind`: `link`, `image`, `font`), as `@compmd/render`'s. A link the reader follows comes to the host as the view's `link` event, resolved.\n- a file hook, asynchronous: the bytes of a relative image or font file the page can't load by address (a desktop app with no server, a document at a past revision), shown from a `blob:` URL, as `packFiles` serves a pack's files. A file it doesn't give falls back to the resolved address, then to the alt text.\n\nBoth modes:\n\n- **Host mode:** both go to `createPage` (the hook through the page's `images` and `fonts`).\n- **Frame mode:** the frame has no network and a function can't be posted to it, so the parent calls `resolve` for each relative destination in a render or a splice and sends the frame the resolved addresses; the parent fetches images and fonts from them, or takes them from the file hook, and sends the frame the files, as it does now. Remote addresses still go through the image gate.\n\n## Tests\nUnit tests of both options, and browser tests in Chrome and WebKit: a relative image, a link and a font, by address and from the file hook, in both page modes. The sandbox's README and its release notes say it. Then tell atm (IN-19's thread) which release has it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src",
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T06:22:24Z",
+      "updated_at": "2026-12-07T07:08:23Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25435,15 +25442,33 @@
       "sprint": "Packs 4: music",
       "number": 614,
       "from": [
-        "IN-18"
+        "IN-18",
+        "IN-19"
       ],
-      "started_at": "2026-12-07T06:21:12Z",
-      "started_by": "claude:b9a31f8c",
-      "waiting_on": "user",
-      "questions": [
-        "Frame mode can’t take a function: the frame has no network and a resolver can’t be posted (page mode just passes it to createPage). I propose: with each render or splice the parent sends the resolved URL of each relative link, image and font in it (frame protocol 6); the frame resolves from that map, and the parent fetches images by the resolved URL through the gate. Or the parent rewrites the tree before posting. OK with the map?"
+      "blocks": [
+        {
+          "from": "2026-12-07T06:22:24Z",
+          "to": "2026-12-07T07:00:28Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-07T06:22:24Z"
+      "attempts": [
+        {
+          "from": "2026-12-07T06:21:12Z",
+          "to": "2026-12-07T06:22:24Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-07T07:00:28Z",
+          "kind": "answer",
+          "text": "Frame mode can’t take a function: the frame has no network and a resolver can’t be posted (page mode just passes it to createPage). I propose: with each render or splice the parent sends the resolved URL of each relative link, image and font in it (frame protocol 6); the frame resolves from that map, and the parent fetches images by the resolved URL through the gate. Or the parent rewrites the tree before posting. OK with the map? → Both modes, now (maintainer, 2026-12-07). atm (IN-19) renders in host mode only, and wants links through the same resolver, plus an async file hook for its desktop app and past revisions: both are in the description.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-07T07:08:23Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e8451986e02",

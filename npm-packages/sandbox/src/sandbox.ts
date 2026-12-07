@@ -6,6 +6,7 @@
 import type { HostComponent } from "@compmd/processor";
 import { schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
 import type { SpliceOptions } from "@compmd/render/frame";
+import { DocumentFolder, type DocumentFolderOptions } from "./document-folder.ts";
 import { found, type Where } from "./found.ts";
 import { HostRuntime, type HostRuntimeOptions, type ModuleSource } from "./host/runtime.ts";
 import { Log, reportedBy, type Observation, type ObservedEvent } from "./observation.ts";
@@ -215,9 +216,29 @@ export interface View {
   destroy(): void;
 }
 
+/**
+ * A view's document: its components, and where its relative links, images and fonts' files are, in both page modes.
+ * Without `resolve`, they stay as written and the page's URL is their base.
+ */
+export interface ViewOptions extends DocumentFolderOptions {
+  components: readonly HostComponent[];
+}
+
 export interface Sandbox {
-  /** Opens a document in `container`, which the page fills, with its components. */
-  open(container: HTMLElement, options: { components: readonly HostComponent[] }): View;
+  /**
+   * Opens a document in `container`, which the page fills, with its components. `resolve` gives the address each of
+   * its relative destinations stands for (`@compmd/render`'s `resolve`), so a link the reader follows comes as `link`
+   * resolved; `files` gives the file of a relative image or font by that address, where the page can't load it, such as
+   * an app with no server.
+   *
+   * @example
+   * const view = sandbox.open(container, {
+   *   components: processed.hostComponents,
+   *   resolve: (to) => new URL(to, `https://example.com/rev/${revision}/docs/notes.comp.md`).href,
+   *   files: (url) => app.readFile(url),
+   * });
+   */
+  open(container: HTMLElement, options: ViewOptions): View;
 }
 
 type Listeners = { [T in keyof ViewEvents]: ((event: ViewEvents[T]) => void)[] };
@@ -239,7 +260,8 @@ const shapeOf = (components: readonly HostComponent[]): string =>
 export function createSandbox(given: SandboxOptions): Sandbox {
   const options: FoundOptions = found(given);
   return {
-    open(container, { components }) {
+    open(container, { components, resolve, files }) {
+      const folder = new DocumentFolder({ resolve, files }, options.packs);
       const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
       /** What the page shows changed or moved: it isn't settled until it settles again. */
       let changed: () => void = () => undefined;
@@ -265,7 +287,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
             emit("exampleSet", { example, input, value });
           },
           link: (url) => {
-            emit("link", { url });
+            emit("link", { url: folder.address(url, "link") });
           },
           error: (component, reason, message, use) => {
             emit("error", errorEvent(component, reason, message, use));
@@ -281,7 +303,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           },
         },
       );
-      const page = options.page === "host" ? hostPage(container, runtime, options, observer, emit) : framePage(container, runtime, options, observer, emit);
+      const page = options.page === "host" ? hostPage(container, runtime, options, folder, observer, emit) : framePage(container, runtime, options, folder, observer, emit);
       // The frames take the page's colour scheme: when the view opens, when the reader's preference changes, when
       // printing starts and ends, at each render, and when the host says it switched its own. A page in the host's
       // page reads its own for its components, so a view with no frame reads nothing here: reading it makes the

@@ -3,6 +3,7 @@
 
 import { applySplices, createPage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
 import { connectFrame, type FrameConnection } from "@compmd/render/frame";
+import type { DocumentFolder } from "./document-folder.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { frameUrl } from "./frame-url.ts";
 import { packFileOf } from "./found.ts";
@@ -56,7 +57,9 @@ export interface PageEnd {
 export type Emit = <T extends keyof ViewEvents>(type: T, event: ViewEvents[T]) => void;
 
 /** Host mode: the page in the host's page, with the runtime's components. */
-export function hostPage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, observer: Observer, emit: Emit): PageEnd {
+export function hostPage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, folder: DocumentFolder, observer: Observer, emit: Emit): PageEnd {
+  const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
+  const resolve = folder.resolver;
   const page: Page = createPage(container, {
     components: runtime.mounts,
     examples: runtime.examples,
@@ -68,10 +71,12 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     // A pack's own files, which its definitions link to and show (spec §12.3), where the bundle serves the pack.
     ...(options.packs === undefined ? {} : { packFile: packFileOf(options.packs) }),
     printsFallback: (name) => runtime.printsFallback(name),
+    // The document's relative destinations as the host resolves them, for this view's document.
+    ...(resolve === undefined ? {} : { resolve }),
     // Images of the host's own schemes from the host's files; remote ones once the reader allows their origin (spec §15).
-    images: hostImages(runtime.schemes, options.ownImages, runtime.gate, options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles }),
+    images: hostImages(runtime.schemes, options.ownImages, runtime.gate, packs, folder),
     // The document's own fonts as the page loads them, a registry pack's the host holds from its file (spec §9.4).
-    fonts: hostFonts(options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles }),
+    fonts: hostFonts(packs, folder),
     allowOrigin: (origin) => void runtime.gate.allow(origin),
     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
     ...(runtime.host ? { host: runtime.host } : {}),
@@ -166,14 +171,15 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
 }
 
 /** Frame mode: the page in one strict frame, which renders it through `@compmd/render`'s frame protocol. */
-export function framePage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, observer: Observer, emit: Emit): PageEnd {
+export function framePage(container: HTMLElement, runtime: HostRuntime, options: FoundOptions, folder: DocumentFolder, observer: Observer, emit: Emit): PageEnd {
   const iframe = sandboxedFrame(document, "The rendered page");
   iframe.className = "compmd-page-frame";
   iframe.style.cssText = "border: 0; width: 100%; height: 100%; display: block;";
   /** The inputs the page may set. */
   const inputs = new PageInputs();
   const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
-  const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs);
+  // The frame names a relative image, font or link as the document has it: the host's page resolves it.
+  const images = new PageImages(fetch, document.baseURI, { schemes: runtime.schemes, file: options.ownImages }, runtime.gate, packs, folder);
   /** The code blocks of the trees and splices sent, which alone the frame gets tokens for. */
   const blocks = sentBlocks();
   const { port1, port2 } = new MessageChannel();
@@ -201,8 +207,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   child.on("set", (event) => {
     emit("set", event);
   });
-  child.on("link", (event) => {
-    emit("link", event);
+  child.on("link", ({ url }) => {
+    emit("link", { url: folder.address(url, "link") });
   });
   child.on("error", ({ reason, component, message, use }) => {
     emit("error", errorEvent(component ?? "", reason, message, use));
