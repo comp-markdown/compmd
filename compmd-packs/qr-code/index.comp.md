@@ -5,8 +5,8 @@ md:
       names: [qr-code]
   export:
     pack: "@comp-markdown/qr-code"
-    version: "0.1.0"
-    names: [qr-code, qr-wifi, qr-contact, qr-phone, qr-sms, qr-event, qr-place]
+    version: "0.2.0"
+    names: [qr-code, qr-wifi, qr-contact, qr-phone, qr-sms, qr-email, qr-event, qr-place]
 ---
 
 # @comp-markdown/qr-code
@@ -42,7 +42,7 @@ examples:
 
 ## A code for each kind of content
 
-A phone does more with some text than show it: it joins a Wi-Fi network, saves a contact, starts a call or a message, adds an event, opens a map. Each needs its text in an exact form, which these components write from plain params, escaping what needs it, so a writer never joins strings by hand. Each is `qr-code` underneath: the same size, `level` and `caption`. Their fallback should say what the code holds, for a reader who can't scan it.
+A phone does more with some text than show it: it joins a Wi-Fi network, saves a contact, starts a call, a message or an e-mail, adds an event, opens a map. Each needs its text in an exact form, which these components write from plain params, escaping what needs it, so a writer never joins strings by hand. Each is `qr-code` underneath: the same size, `level` and `caption`. Their fallback should say what the code holds, for a reader who can't scan it.
 
 ```compmd component=qr-wifi {width=12rem max-width=100%}
 doc: A QR code that joins a Wi-Fi network. Its fallback should name the network and its password, for a reader who can't scan it.
@@ -161,6 +161,33 @@ examples:
     :: qr-sms[Text JOIN to 60123] {number="60123" message="JOIN"}
 ---
 :: qr-code[{{md.fallback}}] {value=("SMSTO:" + number.replace(" ", "") + ":" + (message != null ? message : "")) level=(level) caption=(caption) readable=(number + (message != null ? " · " + message : "")) width=100% height=100%}
+```
+
+```compmd component=qr-email {width=12rem max-width=100%}
+doc: A QR code that starts an e-mail, its subject and text written in. Its fallback should give the address.
+keywords: [qr, email, mail, mailto]
+params:
+  to:
+    type: string
+    doc: The address to write to.
+  subject:
+    type: string?
+  body:
+    type: string?
+    doc: The e-mail's text, which the reader can still change before sending.
+  level:
+    type: L | M | Q | H
+    default: M
+    doc: How much of the code may be damaged and still read, as `qr-code`'s.
+  caption:
+    type: none | label | value
+    default: none
+    doc: Fine print under the code; `value` shows the address and the subject.
+examples:
+  - |
+    :: qr-email[Write to the club: crew@example.org] {to="crew@example.org" subject="Joining the club"}
+---
+:: qr-code[{{md.fallback}}] {value=("mailto:" + to + (subject != null || body != null ? "?" : "") + (subject != null ? "subject=" + md.encodeUriComponent(subject) : "") + (subject != null && body != null ? "&" : "") + (body != null ? "body=" + md.encodeUriComponent(body) : "")) level=(level) caption=(caption) readable=(to + (subject != null ? " · " + subject : "")) width=100% height=100%}
 ```
 
 ```compmd component=qr-event {width=12rem max-width=100%}

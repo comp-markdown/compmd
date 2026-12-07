@@ -23390,7 +23390,7 @@
       "description": "Split from CMD-331 by the maintainer in CR-333 (2026-12-05): `qr-email`, a QR code that starts an e-mail, in `@comp-markdown/qr-code`, as a `compmd` definition over `qr-code` like the pack's other kinds.\n\n- Params: `to`, `subject?`, `body?`, `level`, `caption`; its text `mailto:<to>?subject=…&body=…`, subject and body percent-encoded with `md.encodeUriComponent` once the design task and its implementation land.\n- A test of its text (spaces, `&`, `?`, `#`, letters beyond ASCII), the demo, the README's table.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a247e2-766f-729a-8381-852030648c32",
         "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
@@ -23400,7 +23400,7 @@
         "compmd-packs/qr-code/index.comp.md"
       ],
       "created_at": "2026-12-05T20:25:53Z",
-      "updated_at": "2026-12-07T05:25:35Z",
+      "updated_at": "2026-12-07T06:19:36Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "number": 589,
@@ -23410,7 +23410,9 @@
           "from": "2026-12-07T05:25:35Z"
         }
       ],
-      "sprint": "Packs 4: music"
+      "sprint": "Packs 4: music",
+      "started_at": "2026-12-07T06:19:36Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a247f3-db14-72ed-a21d-cf167b1a6981",
@@ -25274,13 +25276,13 @@
       "description": "The checker types `value()` on `optional(date)` as `string`, not `date`, while `orValue()` keeps `date`. Where it unwraps an optional it takes the value's CEL base (`value.cel()`, [check.rs](crates/processor/src/cel/check.rs#L533-L541) and the optional entry at line 289), which turns a grammar type such as `date` into `string`. A host's optional `date` field (spec §8.6) then can't be read as a date through `value()`.\n\n## Change\n`value()` on `optional(T)` gives `T` for every `T`, grammar types included, as CEL's optional types define it and as `orValue()` does. Check every place the checker unwraps an optional (selects and indexes on an optional, optional entries) for the same loss.\n\n## Tests\nGiven `d: optional(date)` and `ods: list(optional(date))`:\n\n| Expression | Checks as |\n|---|---|\n| `d.value()` | `date` |\n| `ods.map(x, x.value())` | `list(date)` |\n| `ods.map(x, x.value()).sort()[0]` | `date` |\n| `d.value() < md.today()` | `bool` |\n\nIf the spec says nothing on what `value()` gives, its CEL profile section says it, with a changelog entry (a spec change: the maintainer's go).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/processor/src/cel/check.rs"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T06:17:07Z",
+      "updated_at": "2026-12-07T06:19:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25295,7 +25297,24 @@
         "IN-17"
       ],
       "started_at": "2026-12-07T06:17:07Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "046236f90d6f28cb7846e5d856e641800d337d76",
+      "code_reviews": [
+        {
+          "id": "01a24f28-4f80-71e4-9696-05a3bcd541cc",
+          "ref": "CR-368"
+        }
+      ],
+      "review_requested_at": "2026-12-07T06:19:31Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-07T06:19:31Z",
+          "kind": "review",
+          "text": "CR-368: value() on an optional date checks as a date",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e83f45d5330",

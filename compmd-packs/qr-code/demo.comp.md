@@ -2,7 +2,7 @@
 md:
   import:
     - from: "@comp-markdown/qr-code@0"
-      names: [qr-code, qr-wifi, qr-contact, qr-event]
+      names: [qr-code, qr-wifi, qr-contact, qr-email, qr-event]
 ---
 
 Each example of `qr-code` shows its source, then what it draws.
@@ -71,6 +71,21 @@ md:
 ---
 
 :: qr-wifi[Wi-Fi: Harbour Guests, password tides2026] {network="Harbour Guests" password="tides2026" caption=value}
+````
+
+# An e-mail
+
+`qr-email` starts an e-mail to the club, its subject written in.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/qr-code@0"
+      names: [qr-email]
+---
+
+:: qr-email[Write to the club: crew@example.org] {to="crew@example.org" subject="Joining the club" caption=value}
 ````
 
 # An event

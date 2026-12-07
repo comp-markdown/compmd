@@ -67,6 +67,14 @@ describe("a code for each kind", () => {
     expect(codeOf(':: qr-sms[Text us] {number="60123"}').value).toBe("SMSTO:60123:");
   });
 
+  it("starts an e-mail, its subject and text percent-encoded", () => {
+    const code = codeOf(':: qr-email[Write to the club] {to="crew@example.org" subject="Rowing & sailing? #2" body=("Hello,\\nI\'d like to join: Zoë")}');
+    expect(code.value).toBe("mailto:crew@example.org?subject=Rowing%20%26%20sailing%3F%20%232&body=Hello%2C%0AI'd%20like%20to%20join%3A%20Zo%C3%AB");
+    expect(code.readable).toBe("crew@example.org · Rowing & sailing? #2");
+    expect(codeOf(':: qr-email[Write to us] {to="crew@example.org"}').value).toBe("mailto:crew@example.org");
+    expect(codeOf(':: qr-email[Write to us] {to="crew@example.org" body="Hi"}').value).toBe("mailto:crew@example.org?body=Hi");
+  });
+
   it("adds an event, timed or of whole days, its text escaped", () => {
     const timed = codeOf(':: qr-event[The regatta] {title="The regatta, day one" start="2027-06-14T10:00" end="2027-06-14T16:00" location="North quay"}');
     expect(timed.value).toBe("BEGIN:VEVENT\nSUMMARY:The regatta\\, day one\nDTSTART:20270614T100000\nDTEND:20270614T160000\nLOCATION:North quay\nEND:VEVENT");

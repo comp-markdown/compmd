@@ -34,6 +34,7 @@ A phone does more with some text than show it. Each of these components writes i
 | `qr-contact` | offers to save the contact (vCard 3.0) | `name`, and `organization`, `title`, `phone`, `email`, `url`, `address`, `note` |
 | `qr-phone` | calls the number | `number` |
 | `qr-sms` | starts a text message, its text written in | `number`, `message` |
+| `qr-email` | starts an e-mail, its subject and text written in | `to`, `subject`, `body` |
 | `qr-event` | offers to add the event to its calendar | `title`, `start`, `end` (a day, or a day and a time), `location`, `description` |
 | `qr-place` | opens the place in its maps (not every phone's camera does: a maps address in `qr-code` reaches every one) | `latitude`, `longitude` |
 
@@ -68,4 +69,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params and forms. `cargo make release-packs` tags it `qr-code-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **0.2.0:** `qr-email`, a code that starts an e-mail, its subject and text percent-encoded with `md.encodeUriComponent`.
 - **0.1.0:** the first version.

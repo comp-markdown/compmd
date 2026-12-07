@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/qr-code",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A CompMD pack: qr-code, a link on paper. A QR code of any text or address, drawn as SVG by qrcode, sharp in print, in the host's strict sandbox; its fallback is the link.",
   "keywords": ["compmd", "compmd-pack", "qr-code", "qrcode", "print"],
   "homepage": "https://compmd.dev/",
