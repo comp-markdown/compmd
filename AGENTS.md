@@ -44,7 +44,8 @@ Tasks and code reviews go through atm, the agentic task manager (`atm docs` list
 
 - A task is committed, then reviewed as an atm code review (`atm review create --task <key> --range <base>..HEAD`), and done once the review is approved.
 - A task whose scope isn't finished (only a design, follow-ups missing) is blocked, not in review.
-- A task that adds a pack or changes a pack's version is done once that version is on npm and the pack index lists it ([RELEASING.md](RELEASING.md), *A new pack* and *The packs*). Until then it is blocked on the release, its steps the question.
+- A task that adds a pack or changes a pack's version is done once its review is approved. Its release to npm is a task of its own, one for each batch of versions: the first pack task with a new version creates it, or adds itself to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*). Nothing waits blocked on a release.
+- Blocked is for a decision only: a question the maintainer must answer before the work can go on.
 - Task text, notes and review comments are public: write them as the rest of the repository is written.
 
 ## Code quality
