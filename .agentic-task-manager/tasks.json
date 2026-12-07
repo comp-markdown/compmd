@@ -25714,7 +25714,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-10**, the third of the four.\n\nWorking with data in a document: data from the frontmatter and data files, `data-table` (a table the reader sorts and searches) and `jq` (a query over JSON shown with its output), with CompMD's own expressions where they do the job. Examples from what people keep: a club's results, a reading list, a trip's costs.\n\nDrafted and reviewed with the user; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a24fab-b300-76b3-a703-8c3af5fdab87"
       ],
@@ -25722,7 +25722,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T09:34:59Z",
+      "updated_at": "2026-12-07T09:40:40Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25735,7 +25735,7 @@
       "number": 618,
       "started_at": "2026-12-07T07:36:19Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "9c927f438e425afd59bf768074d618c6279d0016",
+      "commit": "ef81a714199e4e861b9a33f65dd30bc7371b376e",
       "code_reviews": [
         {
           "id": "01a24f72-b504-7550-a24d-2ec46eb8301c",
@@ -25743,15 +25743,35 @@
         }
       ],
       "review_requested_at": "2026-12-07T07:40:47Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-07T07:40:47Z",
           "kind": "review",
           "text": "CR-373: Blog: data processing with CompMD (10 December)",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T09:40:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-373 (round 6)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T09:40:40Z",
+          "kind": "outcome",
+          "text": "Approved in CR-373. The post shows its table folded to ten rows only once data-table 0.2.0 (CMD-620) is on npm and in the index, before 10 December.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T07:40:47Z",
+          "to": "2026-12-07T09:40:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T09:40:40Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f7a-7fb1-7629-9457-5b9e2e1f9273",

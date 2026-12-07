@@ -56,7 +56,7 @@ md:
 
 # The first rows, and more
 
-A table of more than ten rows shows its first ten, with a button under it that shows as many more at each click; `visibleRows` sets how many, here four. The search and the sort cover every row. On paper every row prints.
+A table of more than ten rows shows its first ten, with a button under it that shows as many more at each click; `visibleRows` sets how many. The search and the sort cover every row. On paper every row prints. Here, a day of earthquakes as the US Geological Survey recorded them: 325 events.
 
 ````compmd {render=both}
 ---
@@ -65,15 +65,16 @@ md:
     - from: "@comp-markdown/data-table@0"
       names: [data-table]
   data:
-    - from: ./data/books.csv
-      as: books
-      schema: {title: string, author: string, year: number, pages: number}
+    - from: ./data/earthquakes.csv
+      as: quakes
+      schema: {place: string, magnitude: number, depth: number, type: string}
 ---
 
-::: data-table {rows=(md.data.books) columns=["title", "author"] visibleRows=4}
-| title | author |
-| --- | --- |
-| Klara and the Sun | Kazuo Ishiguro |
+::: data-table {rows=(md.data.quakes)}
+| place | magnitude | depth | type |
+| --- | --- | --- | --- |
+| 10km SSW of Idyllwild, CA | 1.29 | 11.008 | earthquake |
+| Central Alaska | 1.1 | 14.1 | earthquake |
 ::: /data-table
 ````
 

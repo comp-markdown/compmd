@@ -137,35 +137,40 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     }
   }, 60_000);
 
-  it("shows the first four rows of six, and the rest with the button under the table, then folds them back", async () => {
+  it("shows the first ten of 325 rows, and ten more at each click of the button under the table", async () => {
     const [, , folded] = await framesNow();
     const button = folded.locator(".compmd-data-table-more");
-    expect(await shownRows(folded)).toBe(4);
-    expect(await button.innerText()).toBe("Show 2 more rows (total 6)");
+    expect(await shownRows(folded)).toBe(10);
+    expect(await button.innerText()).toBe("Show 10 more rows (total 325)");
     // Its border whole, inside the frame, not cut off by the frame's bottom edge.
     await frameFitted(folded);
     expect(await button.evaluate((element) => element.getBoundingClientRect().bottom <= document.documentElement.clientHeight)).toBe(true);
     await button.click();
-    await expect.poll(() => shownRows(folded)).toBe(6);
-    expect(await button.innerText()).toBe("Show fewer rows");
+    await expect.poll(() => shownRows(folded)).toBe(20);
     await frameFitted(folded);
     await button.click();
-    await expect.poll(() => shownRows(folded)).toBe(4);
+    await expect.poll(() => shownRows(folded)).toBe(30);
   }, 60_000);
 
-  it("searches and sorts every row, a fold or not, the button counting what's left", async () => {
+  it("searches and sorts every row, the button counting the rows the search keeps", async () => {
     const [, , folded] = await framesNow();
     const button = folded.locator(".compmd-data-table-more");
-    await folded.locator(".compmd-data-table input").fill("Ishiguro");
-    await expect.poll(() => shownRows(folded)).toBe(2);
+    const search = folded.locator(".compmd-data-table input");
+    await search.fill("Alaska");
+    await expect.poll(() => button.innerText()).toBe("Show 10 more rows (total 58)");
+    await search.fill("explosion");
+    await expect.poll(() => shownRows(folded)).toBe(1);
     expect(await button.isVisible()).toBe(false);
-    await folded.locator(".compmd-data-table input").fill("");
-    await expect.poll(() => shownRows(folded)).toBe(4);
+    await search.fill("");
+    await expect.poll(() => button.isVisible()).toBe(true);
     await frameFitted(folded);
-    // Sorted by title, the first four are those that come first of all six, not of the four shown.
-    await folded.locator(".compmd-data-table th").first().click();
-    await expect.poll(async () => (await columnOf(folded, 1)).slice(0, 2)).toEqual(["A Gentleman in Moscow", "Klara and the Sun"]);
-    expect(await button.innerText()).toBe("Show 2 more rows (total 6)");
+    // Sorted strongest first, the first rows are the strongest of all 325, not of those shown.
+    const magnitude = folded.locator(".compmd-data-table th").nth(1);
+    await magnitude.click();
+    await expect.poll(async () => (await columnOf(folded, 2))[0]).toBe("-0.9");
+    await frameFitted(folded);
+    await magnitude.click();
+    await expect.poll(async () => (await columnOf(folded, 2)).slice(0, 3)).toEqual(["6.5", "5.1", "4.9"]);
   }, 60_000);
 
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
@@ -194,7 +199,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await expect.poll(() => german.locator(".compmd-data-table input").isVisible()).toBe(false);
       expect(await german.locator(".compmd-data-table table").isVisible()).toBe(true);
       // A folded table prints every row, without its button.
-      await expect.poll(() => shownRows(folded)).toBe(6);
+      await expect.poll(() => shownRows(folded)).toBe(325);
       expect(await folded.locator(".compmd-data-table-more").isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
