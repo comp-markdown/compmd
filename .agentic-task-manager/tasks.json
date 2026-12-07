@@ -7577,7 +7577,7 @@
       "description": "Item 18 of [the first list](docs/first-components.md#:~:text=Lyrics%20with%20chords%20over%20them): a code renderer for ` ```chordpro `: lyrics with chords over them (`[C]` inline chords, the main directives), transposable. Its own parser, since `chordsheetjs` is GPL-2.0 (G7, decision 8).\n\n## Do\nThe parser with unit tests over real songs' ChordPro, transposing, print, a demo, browser tests.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -7585,7 +7585,7 @@
         "compmd-packs/chord-sheet/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T07:49:31Z",
+      "updated_at": "2026-12-07T08:23:23Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 329,
@@ -7610,7 +7610,9 @@
           "text": "Set aside for CMD-619 (P1). Uncommitted in compmd-packs/chord-sheet/: package.json, .gitignore, eslint.config.js, tsconfig.json, LICENSE, src/song.ts, src/song-reader.ts, src/transposition.ts, src/sheet.ts. Left: src/chord-sheet.ts (draw with code and transpose), index.comp.md, demo, README, tests, workspace entries, versions.json and unreleased.json.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-07T08:23:23Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57d9a242182b",
@@ -25447,14 +25449,14 @@
       "description": "`@compmd/render` has a per-view `resolve(destination, kind)` for a document's relative images, links and fonts ([destination.ts](npm-packages/render/src/destination.ts)), but `@compmd/sandbox`'s `open()` can't pass one, so a host that renders through the sandbox can't use it. A host that serves a document's folder from its own route, at a revision, or from its own storage needs it; atm (IN-18, IN-19) rewrites relative images and links itself until then, and shows them as alt text in its desktop app and at past revisions.\n\n## Change\n`open()` takes, per view, both optional:\n\n- `resolve(destination, kind)`: synchronous, an address for each relative link, image and font (`kind`: `link`, `image`, `font`), as `@compmd/render`'s. A link the reader follows comes to the host as the view's `link` event, resolved.\n- a file hook, asynchronous: the bytes of a relative image or font file the page can't load by address (a desktop app with no server, a document at a past revision), shown from a `blob:` URL, as `packFiles` serves a pack's files. A file it doesn't give falls back to the resolved address, then to the alt text.\n\nBoth modes:\n\n- **Host mode:** both go to `createPage` (the hook through the page's `images` and `fonts`).\n- **Frame mode:** the frame has no network and a function can't be posted to it, so the parent calls `resolve` for each relative destination in a render or a splice and sends the frame the resolved addresses; the parent fetches images and fonts from them, or takes them from the file hook, and sends the frame the files, as it does now. Remote addresses still go through the image gate.\n\n## Tests\nUnit tests of both options, and browser tests in Chrome and WebKit: a relative image, a link and a font, by address and from the file hook, in both page modes. The sandbox's README and its release notes say it. Then tell atm (IN-19's thread) which release has it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src",
         "npm-packages/sandbox/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-07T07:36:09Z",
+      "updated_at": "2026-12-07T08:24:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25495,6 +25497,18 @@
           "kind": "review",
           "text": "CR-372: Sandbox: open() takes resolve and files, per view, in both modes",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T08:23:50Z",
+          "kind": "note",
+          "text": "Approved: in CR-372 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T08:24:02Z",
+          "kind": "outcome",
+          "text": "Approved in CR-372. open() takes resolve and files per view, in both page modes; ships in @compmd/sandbox 0.18.0. Once released, IN-19 is told which version has it.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-07T07:08:23Z",
@@ -25507,7 +25521,15 @@
         }
       ],
       "review_requested_at": "2026-12-07T07:36:09Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-07T07:36:09Z",
+          "to": "2026-12-07T08:23:50Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T08:24:02Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f1e-a931-755d-8832-3e8451986e02",
@@ -25553,7 +25575,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-08** (a scheduled post: `cblo build` leaves it out until a build on its day), the first of four a day apart.\n\nDiagrams in CompMD: ` ```mermaid ` (flowcharts, sequences), ` ```wireframe ` (screen sketches) and ` ```graphviz `'s `dot`, each a code block a plain renderer shows as its source, drawn in the host's strict sandbox, following the page's colours and printing sharp. Its examples are in the post, drawn live (`render=both` where the source helps), written as people write: notes, a how-to, a newsletter.\n\nDrafted and reviewed with the user before it goes out; publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a24f7a-7fb1-7629-9457-5b9e2e1f9273"
       ],
@@ -25561,7 +25583,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-07T06:30:56Z",
-      "updated_at": "2026-12-07T08:19:02Z",
+      "updated_at": "2026-12-07T08:23:19Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25574,7 +25596,7 @@
       "number": 616,
       "started_at": "2026-12-07T06:35:17Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "89edf09397be2a3205adbf0d9df88b2c7666a10b",
+      "commit": "f230fb833f41199126f1811500b6ba04fa80c48b",
       "code_reviews": [
         {
           "id": "01a24f46-c903-7113-b818-dec2fbb6bba4",
@@ -25582,15 +25604,35 @@
         }
       ],
       "review_requested_at": "2026-12-07T06:52:48Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-07T06:52:48Z",
           "kind": "review",
           "text": "CR-371: Blog: diagramming with CompMD (8 December)",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T08:23:07Z",
+          "kind": "note",
+          "text": "Approved: in CR-371 (round 11)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T08:23:19Z",
+          "kind": "outcome",
+          "text": "Approved in CR-371 (11 rounds). Scheduled for 2026-12-08; its diagrams fit their column once @compmd/render and @compmd/sandbox 0.18.0 (CMD-619) are released.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T06:52:48Z",
+          "to": "2026-12-07T08:23:07Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T08:23:19Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-220206eff4f8",
@@ -25683,7 +25725,7 @@
       "description": "The maintainer's go, 2026-12-07: a box with the `zoom` control starts fitted unless it says otherwise.\n\n## Spec\n- [§9.2](spec/compmd-spec-v1.md#:~:text=is%20where%20the%20view%20of%20a%20box%20with%20the) `zoom`: `fit` is the default (all of what the box holds scaled down to its width, never enlarged); `natural` only when a box says `zoom=natural`.\n- §7.7's rendered blocks follow it.\n- A changelog entry under `### Unreleased`, and conformance cases for the default and for `zoom=natural`.\n\n## Code\nThe processor, if it writes the default in, and `@compmd/render`'s box controls; the sandbox's framed drawings follow.\n\n## The bug found on the diagramming post\nAt `zoom=natural` a framed drawing's inside (`.compmd-inside`) gets the window's width as its `inline-size` (1250 px) instead of the drawing's natural width (`--compmd-natural-width`, 1000 px for the post's flowchart). Mermaid centres its SVG in it, so in a 652 px column the diagram starts far to the right. Fix it, since `natural` stays.\n\n## Tests\nUnit tests, conformance, and browser tests in Chrome and WebKit: a Mermaid block in a narrow column, fitted by default and at its natural width with `zoom=natural`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -25693,7 +25735,7 @@
         "npm-packages/sandbox/src/"
       ],
       "created_at": "2026-12-07T07:49:17Z",
-      "updated_at": "2026-12-07T07:58:24Z",
+      "updated_at": "2026-12-07T08:23:40Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -25714,15 +25756,35 @@
         }
       ],
       "review_requested_at": "2026-12-07T07:58:24Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-07T07:58:24Z",
           "kind": "review",
           "text": "CR-374: A box's zoom starts fitted; a framed drawing keeps its own width",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T08:23:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-374 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T08:23:40Z",
+          "kind": "outcome",
+          "text": "Approved in CR-374. zoom defaults to fit (spec Unreleased); a framed drawing keeps its own width. Ships in @compmd/render and @compmd/sandbox 0.18.0, which the diagramming post (2026-12-08) needs; a spec revision is cut with the release.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-07T07:58:24Z",
+          "to": "2026-12-07T08:23:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T08:23:40Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }

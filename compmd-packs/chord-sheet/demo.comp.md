@@ -1,0 +1,130 @@
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+Each example of `chord-sheet` shows its source, then what it draws. The songs are in the public domain.
+
+# A verse
+
+A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {alt="Amazing Grace, its first verse in G, with its chords"}
+{title: Amazing Grace}
+{subtitle: John Newton, 1779}
+{key: G}
+{tempo: 3/4}
+
+A[G]mazing [G7]grace, how [C]sweet the [G]sound
+That saved a wretch like [D]me;
+I [G]once was [G7]lost, but [C]now am [G]found,
+Was [Em]blind, but [D]now I [G]see.
+```
+````
+
+# A verse and its chorus
+
+`{start_of_chorus}` and `{end_of_chorus}` (or `{soc}` and `{eoc}`) set off the chorus; `{chorus}` sings it again. A line starting with `#` is a note for the writer, not drawn, and `{comment: …}` one for the singer.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {alt="Oh! Susanna, a verse and its chorus in C, with its chords"}
+{title: Oh! Susanna}
+{artist: Stephen Foster, 1848}
+{key: C}
+# The second verse is left out.
+
+{start_of_verse: Verse 1}
+I [C]come from Alabama with my [G7]banjo on my knee,
+I'm [C]going to Louisi[G7]ana, my true love for to [C]see.
+It [C]rained all night the day I left, the [G7]weather it was dry,
+The [C]sun so hot I froze to death; Su[G7]sanna, don't you [C]cry.
+{end_of_verse}
+
+{start_of_chorus}
+[F]Oh! Su[C]sanna, oh [G7]don't you cry for me,
+For I [C]come from Alabama with my [G7]banjo on my [C]knee.
+{end_of_chorus}
+
+{comment: Twice, the second time slower}
+{chorus}
+```
+````
+
+# Transposed
+
+`transpose` moves every chord and the key by semitones: here two down, from E minor to D minor, for a lower voice. A flat key's notes are spelled with flats.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {transpose=-2 alt="Scarborough Fair, its first verse, two semitones down in D minor, with its chords"}
+{title: Scarborough Fair}
+{subtitle: Traditional}
+{key: Em}
+{capo: 2}
+
+[Em]Are you going to [D]Scarborough [Em]Fair?
+[C]Parsley, [Em]sage, rose[A]mary and [Em]thyme;
+Re[Em]member [G]me to one who lives [D]there,
+[Em]She once [D]was a true love of [Em]mine.
+```
+````
+
+# A song from the document's data
+
+As a leaf, its `code` computed: here a round from the frontmatter.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+round:
+  title: Row, Row, Row Your Boat
+  key: D
+  lines: ["[D]Row, row, row your boat", "Gently down the stream;", "[D]Merrily, merrily, [A]merrily, merrily,", "[D]Life is but a [A]dream."]
+---
+
+:: chord-sheet[Row, Row, Row Your Boat, in D, with its chords] {code=("{title: " + md.doc.round.title + "}\n{key: " + md.doc.round.key + "}\n" + md.doc.round.lines.join("\n"))}
+````
+
+# A song with a mistake
+
+A chord's `[` not closed: its ChordPro shows instead, and the host reports the line.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {alt="A song with a chord left open"}
+{title: Unfinished}
+[G Amazing grace
+```
+````

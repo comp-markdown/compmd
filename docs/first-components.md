@@ -195,6 +195,10 @@ the calendar waits for the spec to give it one (the task before CMD-322).
   intervals and bass rather than its spelling (`Am7`, `Amin7` and `A-7` are one chord), and transposes it before the
   lookup. Built (CMD-328): the voicings are filed by chord at build time, since every use's frame runs the module
   and reading chords-db's 4,000 names in each cost about 45 ms; 498 KB, its 12-diagram test page drawn in 0.7 s.
+- **Chord sheets read the ChordPro songs use** (G7). Built (CMD-329): `[C]` chords, the heading's directives, comments,
+  verses, choruses, bridges, tabs and grids, and `{chorus}`; any other directive skipped, as ChordPro's readers skip
+  what they don't know; an unclosed `[` or `{`, or a part ended that isn't open, a mistake with its line. Transposing
+  moves the root and the bass, spelled by the new key (flats in a flat key), or as written without one. 9 KB.
 - **Guitar Pro files** are drawn by alphaTab with its workers off and its music font from the pack. Its player runs
   its synthesizer in a web worker, which frames don't allow (`worker-src 'none'`), so playing them waits for G6.
 

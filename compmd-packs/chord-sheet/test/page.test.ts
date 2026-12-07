@@ -1,0 +1,112 @@
+// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each song in a strict
+// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every song draws, its chords over
+// their words; the transposed one in D minor's flats; the song with a mistake shows its ChordPro and is reported as
+// W118; and paper prints the sheet as it shows.
+import { join } from "node:path";
+import { readPack, servePack } from "@compmd/pack";
+import { problemsOn, reported } from "@compmd/pack/test-page";
+import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+import type { ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = join(import.meta.dirname, "..");
+const PORT = 4257;
+
+const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+  ["Chrome", chromium, { channel: "chrome" }],
+  ["WebKit", webkit, {}],
+];
+
+/** Each song's label, and a chord its sheet shows. */
+const SONGS = [
+  ["Amazing Grace, its first verse in G, with its chords", "G7"],
+  ["Oh! Susanna, a verse and its chorus in C, with its chords", "F"],
+  ["Scarborough Fair, its first verse, two semitones down in D minor, with its chords", "Bb"],
+  ["Row, Row, Row Your Boat, in D, with its chords", "A"],
+] as const;
+
+let server: ViteDevServer;
+
+beforeAll(async () => {
+  server = await servePack(await readPack(ROOT), { port: PORT });
+}, 120_000);
+
+afterAll(async () => {
+  await server.close();
+});
+
+/** The sheet labelled `label`. */
+const sheet = (label: string) => `.chord-sheet[aria-label="${label}"]`;
+
+/** The frame whose content matches `selector`, once there is one; on a timeout the error names the page's diagnostics. */
+async function frameWith(page: Page, selector: string): Promise<Frame> {
+  let found: Frame | undefined;
+  try {
+    await expect
+      .poll(
+        async () => {
+          // The frames alone: the page shows each example's source too.
+          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
+          return found !== undefined;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+  } catch (error) {
+    const diagnostics = await page.evaluate(reported).catch(() => []);
+    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`, { cause: error });
+  }
+  return found as Frame;
+}
+
+describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+  let browser: Browser;
+  let page: Page;
+  let problems: string[];
+
+  beforeAll(async () => {
+    browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage();
+    problems = problemsOn(page);
+    await page.goto(`http://localhost:${String(PORT)}/`);
+  });
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it("draws every song, as a block and as a leaf, each chord over its words, with nothing refused", async () => {
+    for (const [label, chord] of SONGS) {
+      const frame = await frameWith(page, sheet(label));
+      const chords = await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents();
+      expect(chords).toContain(chord);
+      // A chord stands over its words: its box's bottom is their box's top.
+      const run = frame.locator(`${sheet(label)} .chord-sheet-run`).nth(1);
+      const [above, below] = await Promise.all([run.locator(".chord-sheet-chord").boundingBox(), run.locator(".chord-sheet-lyric").boundingBox()]);
+      expect(Math.round((above?.y ?? 0) + (above?.height ?? 0))).toBeLessThanOrEqual(Math.round(below?.y ?? 0) + 1);
+    }
+    expect(problems).toEqual([]);
+  }, 90_000);
+
+  it("transposes Scarborough Fair to D minor, its chords in flats", async () => {
+    const [label] = SONGS[2];
+    const frame = await frameWith(page, sheet(label));
+    const chords = await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents();
+    expect(chords.filter((chord) => chord.trim() !== "")).toEqual(["Dm", "C", "Dm", "Bb", "Dm", "G", "Dm", "Dm", "F", "C", "Dm", "C", "Dm"]);
+    expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: Dm · Capo: 2");
+  }, 60_000);
+
+  it("shows the ChordPro of a song with a mistake, and reports its line as W118", async () => {
+    await frameWith(page, "pre >> text=[G Amazing grace");
+    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
+  }, 60_000);
+
+  it("prints the sheet as it shows", async () => {
+    const [label] = SONGS[0];
+    const frame = await frameWith(page, sheet(label));
+    await page.emulateMedia({ media: "print" });
+    expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
+    expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
+    await page.emulateMedia({ media: "screen" });
+  }, 60_000);
+});
