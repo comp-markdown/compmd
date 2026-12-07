@@ -98,9 +98,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("draws the hours from the hour now, each with its chance of rain", async () => {
     const frame = await frameWith(page, HOURS, "li");
-    const hours = await firstLines(frame, HOURS);
-    expect(hours).toHaveLength(8);
-    expect(hours[0]).toMatch(/^1\s?PM$/);
+    // WebKit may give a list item's text before it is laid out as empty: the hours are read once they show.
+    await expect.poll(async () => (await firstLines(frame, HOURS))[0] ?? "").toMatch(/^1\s?PM$/);
+    expect(await firstLines(frame, HOURS)).toHaveLength(8);
     expect(await frame.locator(`${drawn(HOURS)} li`).nth(4).innerText()).toContain("70%");
   }, 60_000);
 
