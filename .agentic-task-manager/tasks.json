@@ -24009,7 +24009,7 @@
       "description": "File and url params (spec 1.0-draft.30, the processor, the renderer and the sandbox, the language server's path completion), the blog's params rebased, the pack tool's picture warning, the sandbox's settling (a frame off screen settles; `cargo make pack-settle-times`), and the smaller changes since 0.17.0 (`cargo make release-status`). guitar-tab needs it: CompMD 0.17.0 reports F037 on its `src`. Before the music post on 2026-12-11. RELEASING.md, *The implementation*:\n\n- [ ] the version commit, 0.18.0, in every package and crate, and the VS Code extension's `compmdLsp`\n- [ ] push (the maintainer's go); the Linux checks run on CI, not locally\n- [ ] tag `v0.18.0` and push it (the maintainer's go)\n- [ ] `cargo make approve-release` (the maintainer)\n- [ ] the crates approved (the maintainer)\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a253c1-7841-7793-8403-457c86ec8788",
         "01a1f87e-62f3-721c-a878-aef71a97a56a",
@@ -24018,7 +24018,7 @@
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T19:57:32Z",
+      "updated_at": "2026-12-08T20:51:54Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24045,7 +24045,9 @@
           "kind": "failure",
           "text": "lease expired (claude:b9a31f8c)"
         }
-      ]
+      ],
+      "started_at": "2026-12-08T20:51:54Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2540c-3000-770e-bd84-57406272f9e9",
@@ -24307,14 +24309,14 @@
       "description": "Most packs' test pages never settled by themselves: `data-compmd-settled` came only after two 10 s caps ran out, about 20 s after loading (measured 2026-12-08: calendar, chart, chord, chord-sheet, data-table and others; columns and gallery, with no frames, settled in under 300 ms).\n\n## Cause\nA window's settling waited for an animation frame last ([settling.ts](npm-packages/sandbox/src/settling.ts)). Chrome runs none in a cross-origin frame off screen (and browsers run none in a background tab), so a frame below the fold never said it settled, and its parent waited out `BUSY_MS` twice.\n\n## Change\nSettling forces the layout it waited for instead of waiting for an animation frame, so a window settles whether or not the browser draws it. Then measure every pack's test page, a first load and a reload, and fix whatever else keeps one over 300 ms.\n\n## Tests\nA unit test: a window whose animation frames never come settles. Every pack's test page settles under 300 ms once its code is loaded (the measuring script's numbers in the task's note).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/settling.ts",
         "npm-packages/sandbox/src/settling.test.ts"
       ],
       "created_at": "2026-12-08T18:43:16Z",
-      "updated_at": "2026-12-08T19:53:13Z",
+      "updated_at": "2026-12-08T20:51:53Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24327,7 +24329,43 @@
       "number": 647,
       "started_at": "2026-12-08T18:43:23Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "aff14b9484823f2dc10984ddec843a8f5b288586"
+      "commit": "f2ae1621dd3d2daa361d6578347b47da860db567",
+      "code_reviews": [
+        {
+          "id": "01a25745-f306-72ec-8d29-fbc534129406",
+          "ref": "CR-405"
+        }
+      ],
+      "review_requested_at": "2026-12-08T20:08:51Z",
+      "notes": [
+        {
+          "at": "2026-12-08T20:08:51Z",
+          "kind": "review",
+          "text": "CR-405: Sandbox: a frame off screen settles; every pack’s test page settles within 500 ms",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T20:51:41Z",
+          "kind": "note",
+          "text": "Approved: in CR-405 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T20:51:53Z",
+          "kind": "outcome",
+          "text": "Every pack’s test page settles within 500 ms in Chrome and WebKit (cargo make pack-settle-times); mermaid’s and chart’s demos are stress pages, CMD-648. CR-405 approved.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-08T20:08:51Z",
+          "to": "2026-12-08T20:51:41Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T20:51:53Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2572a-28a2-7721-8d92-459d9a666adb",
