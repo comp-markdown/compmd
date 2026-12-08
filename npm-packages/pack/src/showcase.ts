@@ -68,6 +68,12 @@ export function showcaseProblems(dir: string, manifest: Manifest, published: Rea
   return problems;
 }
 
+/** The warning for a pack whose `manifest` names no picture, which the pack index won't list; or none. */
+export function missingPreview(manifest: Manifest): string | undefined {
+  if (showcaseOf(manifest).preview !== undefined) return undefined;
+  return "package.json's `compmd` names no `preview`: the pack index lists no pack without a picture of it (a PNG, WebP or JPEG of its components, drawn)";
+}
+
 /** The demo's path in the pack, when it names a CompMD document. */
 export function demoOf(manifest: Manifest): string | undefined {
   const { demo } = showcaseOf(manifest);

@@ -10,7 +10,7 @@ import { documentFindings } from "./document-check.ts";
 import { languageProblems, renderedLanguages } from "./languages.ts";
 import type { Pack } from "./pack.ts";
 import { sharedCardProblems } from "./shared-cards.ts";
-import { demoOf, showcaseProblems } from "./showcase.ts";
+import { demoOf, missingPreview, showcaseProblems } from "./showcase.ts";
 
 /** Every file under `dir`, by its path from it, as npm publishes a package without `files`: not its dependencies or hidden files. */
 async function everyFile(dir: string): Promise<string[]> {
@@ -60,8 +60,9 @@ const LICENCE = /^(licen[cs]e|ofl|copying)([-._].*)?$/i;
  * await packWarnings(pack); // ["fonts/harbour.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/"]
  */
 export async function packWarnings(pack: Pack): Promise<string[]> {
-  if (pack.kind !== "components") return [];
-  const warnings: string[] = (await documentFindings(pack)).warnings;
+  const preview = missingPreview(pack.manifest);
+  if (pack.kind !== "components") return preview === undefined ? [] : [preview];
+  const warnings: string[] = [...(preview === undefined ? [] : [preview]), ...(await documentFindings(pack)).warnings];
   for (const path of (await reachFrom(pack.dir, pack.document)).fonts) {
     const folder = posix.dirname(path);
     const at = join(pack.dir, ...folder.split("/"));

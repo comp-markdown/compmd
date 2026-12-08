@@ -97,11 +97,11 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
         its tarball matches its integrity and is within the size cap, and its document processes without an F
         diagnostic. The comment shows what the entry would say: its components, their params, its category;
       - its licence is an SPDX licence;
-      - its picture, when named, is an image within the limits (decision 11), and its demo, when named, processes
-        without an F diagnostic with the pack;
+      - it names a picture, an image within the limits (decision 11), and its demo, when named, processes without an F
+        diagnostic with the pack;
       - its name isn't close to a listed pack's, by spelling (an edit distance of one or two) or by scope (`@comp-markdown`
         and `@compmd` are CompMD's): such a name is flagged for the maintainer, not refused.
-    - **The maintainer then checks** what a workflow can't: that the README and the picture describe the pack truthfully
+    - **The maintainer then checks** what a workflow can't: that the picture is appropriate, that the README and the picture describe the pack truthfully
       and don't pass it off as another's, and that nothing in it is plainly malicious; and merges, or asks for changes.
 
 11. **A pack names its demo** in the registry companion's `compmd` object, `"demo": "demo.comp.md"`. A demo is a
@@ -110,12 +110,23 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
     pack has one or where it is, so the builder couldn't find another author's; the field names it, as `compmd.document`
     names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it.
 
-    **A pack may name a picture of itself too**, `"preview": "preview.png"` (decided by the user, 2026-12-01, as VS
+    **A pack names a picture of itself too**, `"preview": "preview.png"` (decided by the user, 2026-12-01, as VS
     Code's `icon`, Grafana's `screenshots` and Raycast's `metadata/` ship theirs in the package): an image file of the
     pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9. It is versioned with the pack, so it shows the version it
     describes and changes when the author publishes, without coming back to the index; the reviewer sees it at listing,
-    with the rest. The builder copies it into the entry (an image, not code), checking its type and size: a picture that
-    fails is left out, with a line in the report. A pack of several components may name one for each too,
+    with the rest. The builder copies it into the entry (an image, not code), checking its type and size.
+
+    **Without an appropriate picture a pack isn't eligible for this index** (decided by the user, 2026-12-08, after five
+    of CompMD's own packs were listed with none): every listed pack, CompMD's and anyone else's. The registry companion
+    keeps `compmd.preview` optional, as it is for npm and for any other index; the requirement is this index's.
+    - `compmd-pack build` (and so `test` and `dev`) warns when a pack names no picture, saying the index won't list it,
+      and still builds.
+    - The gate is the index's repository: a listing pull request fails its check when the pack's newest version names
+      no picture or names one outside the limits (decision 10), and the build on `main` fails while a listed pack has
+      none. A later version that names none, or one that fails, gets no entry, with a line in the report: the index
+      goes on showing the version before it.
+    - *Appropriate* is the maintainer's to judge at listing: a picture of the pack's own components, drawn, as
+      `take-previews.ts` takes CompMD's. A pack of several components may name one for each too,
     `"previews": {"timeline": "previews/timeline.png"}` (decided in CR-284), which a list of components shows on that
     component's card, under the same rules. A pack whose components are kinds of one may share that one's card,
     `"cards": {"qr-code": ["qr-wifi", "qr-event"]}` (decided by the user, 2026-12-07, CMD-624): a list of components

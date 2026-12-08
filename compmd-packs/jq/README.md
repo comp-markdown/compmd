@@ -48,4 +48,5 @@ pnpm --dir compmd-packs/jq lint    # the type check
 
 The pack has its own version, for its component's params; a new jq is a new version of the pack.
 
+- **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

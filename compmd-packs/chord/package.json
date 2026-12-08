@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/chord",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A CompMD pack: chord, a guitar or ukulele chord diagram from a chord's name (Am7) or a fingering, drawn by svguitar from chords-db's voicings, transposable, in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "chord", "guitar", "ukulele", "music"],
   "homepage": "https://compmd.dev/",
@@ -16,9 +16,11 @@
   "compmd": {
     "document": "./index.comp.md",
     "category": "music",
-    "demo": "./demo.comp.md"
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png"
   },
-  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md"],  "scripts": {
+  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+  "scripts": {
     "build": "compmd-pack build",
     "dev": "compmd-pack dev",
     "test": "compmd-pack build && compmd-pack test && vitest run --dir test",

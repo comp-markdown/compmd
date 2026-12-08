@@ -110,15 +110,15 @@ describe("a pack's fonts", () => {
   it("warns of a font file with no licence beside it, once for its folder's files", async () => {
     await write(dir, { "index.comp.md": withFont(), "fonts/serif.woff2": "wOF2", "fonts/serif-bold.woff2": "wOF2", "package.json": { ...PACK["package.json"], files: [...PACK["package.json"].files, "fonts"] } });
     expect(await problems()).toEqual([]);
-    // The component has no signature fence: the document's own warning comes first.
-    const unchecked = "index.comp.md:5:14: W105 `line` has no signature fence, so its params go through unchecked";
+    // The pack names no picture, and its component has no signature fence: those warnings come first.
+    const unchecked = ["package.json's `compmd` names no `preview`: the pack index lists no pack without a picture of it (a PNG, WebP or JPEG of its components, drawn)", "index.comp.md:5:14: W105 `line` has no signature fence, so its params go through unchecked"];
     expect(await packWarnings(await readPack(dir))).toEqual([
-      unchecked,
+      ...unchecked,
       "fonts/serif.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
       "fonts/serif-bold.woff2 has no licence beside it: put the font's licence (OFL.txt, say) in fonts/",
     ]);
     await write(dir, { "fonts/OFL.txt": "SIL Open Font License" });
-    expect(await packWarnings(await readPack(dir))).toEqual([unchecked]);
+    expect(await packWarnings(await readPack(dir))).toEqual(unchecked);
   });
 });
 

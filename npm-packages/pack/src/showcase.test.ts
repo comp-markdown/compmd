@@ -2,7 +2,7 @@
 import { rm } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { folder, write } from "../test/folders.ts";
-import { demoOf, MAX_PREVIEW_SIZE, showcaseProblems } from "./showcase.ts";
+import { demoOf, MAX_PREVIEW_SIZE, missingPreview, showcaseProblems } from "./showcase.ts";
 
 let dir: string;
 
@@ -45,6 +45,14 @@ describe("showcaseProblems", () => {
     expect(showcaseProblems(dir, manifest({ previews: { chart: "preview.png" } }), ALL, EXPORTED)).toEqual(["package.json's `compmd.previews` names chart, which the document doesn't export: tools show none"]);
     expect(showcaseProblems(dir, manifest({ previews: { chart: "preview.png" } }), ALL, "*")).toEqual([]);
     expect(showcaseProblems(dir, manifest({ previews: ["preview.png"] }), ALL, EXPORTED)).toEqual(["package.json's `compmd.previews` is [\"preview.png\"]: give each component's name to its picture's path"]);
+  });
+});
+
+describe("missingPreview", () => {
+  it("warns about a pack that names no picture, which the pack index won't list", () => {
+    expect(missingPreview(manifest({ preview: "./preview.png" }))).toBeUndefined();
+    expect(missingPreview(manifest({ demo: "./demo.comp.md" }))).toMatch(/names no `preview`: the pack index lists no pack without a picture/);
+    expect(missingPreview({ name: "@kit/charts", version: "0.1.0", compmd: "index.comp.md" })).toBeDefined();
   });
 });
 

@@ -53,4 +53,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version. `cargo make release-packs` tags it `chord-sheet-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

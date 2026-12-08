@@ -57,4 +57,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

@@ -5,7 +5,7 @@ md:
       names: [chord-sheet]
   export:
     pack: "@comp-markdown/chord-sheet"
-    version: "0.1.0"
+    version: "0.1.1"
     names: [chord-sheet]
 ---
 

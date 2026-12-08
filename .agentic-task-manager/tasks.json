@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 639,
+    "next_number": 640,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -8433,7 +8433,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-11**, the last of four a day apart (diagramming 8 December, QR codes 9, data processing 10): CompMD for Musicians, an overview of the music components.\n\nSheet music from ABC notation that plays in the page (`music-abc`), chord diagrams for guitar and ukulele (`chord`), lyrics with chords that transpose (`chord-sheet`), guitar tabs (`guitar-tab`), and a songbook as a blog made with `@compmd/blog`, one song a post. Its examples live in the post, and a plain renderer still shows their text.\n\nWaits for the music packs on npm. Drafted and reviewed with the user before it goes out; publishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
         "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -8445,7 +8445,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-08T03:06:07Z",
+      "updated_at": "2026-12-08T03:15:49Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -8462,10 +8462,25 @@
           "kind": "note",
           "text": "Needs a social image like the earlier posts: social.png in the post folder (1200x630, the CompMD card with the title, a line and a screenshot of a drawn example on the right) and socialImage in the frontmatter.",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T03:15:49Z",
+          "kind": "review",
+          "text": "CR-399: Blog: CompMD for musicians, the draft",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-08T03:06:07Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "6e714d9f39aba2b87624f9e850b64a9827db0aa4",
+      "code_reviews": [
+        {
+          "id": "01a253a6-7c06-7483-9463-64195c0ad1e1",
+          "ref": "CR-399"
+        }
+      ],
+      "review_requested_at": "2026-12-08T03:15:49Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef8351ab5e4",
@@ -26498,6 +26513,41 @@
       "sprint": "Release 1.0.0",
       "with": "user",
       "number": 638
+    },
+    {
+      "id": "01a253c1-7841-7793-8403-457c86ec8788",
+      "name": "Every pack has a picture: the five missing ones, the build's warning and the index's gate",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "index"
+      ],
+      "description": "jq, chord, chord-sheet, music-abc and guitar-tab were listed with no picture. A pack without an appropriate picture isn't eligible for the index ([decision 11](docs/pack-index.md#:~:text=Without%20an%20appropriate%20picture)).\n\n- The five packs' pictures (`take-previews.ts`), `compmd.preview` and `files`, 0.1.1, and their release.\n- `compmd-pack build` warns when a pack names no picture.\n- The index: a listing pull request fails without a picture, the build on `main` fails while a listed pack has none, and a version without one gets no entry.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/pack-index.md",
+        "compmd-packs/",
+        "npm-packages/pack/",
+        "compmd-index/"
+      ],
+      "created_at": "2026-12-08T03:45:17Z",
+      "updated_at": "2026-12-08T03:45:21Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-08T03:45:17Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 639,
+      "started_at": "2026-12-08T03:45:21Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }
