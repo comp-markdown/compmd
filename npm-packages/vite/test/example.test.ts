@@ -237,7 +237,15 @@ describe.each(BROWSERS)("the example's inspector in %s, in development", (_name,
     dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], optimizeDeps: { exclude: ["@compmd/devtools"] }, server: { port, strictPort: true } });
     await dev.listen();
     browser = await type.launch({ headless: true, ...options });
-  });
+    // The dev server compiles the example on its first load of each mode: done here, so a test's 4 s are the page's
+    // settling, not the compiling, which takes longer on a slow runner.
+    const warm = await browser.newPage();
+    for (const mode of ["host", "frame"]) {
+      await warm.goto(`http://localhost:${String(port)}/?page=${mode}`);
+      await warm.locator("#page[data-compmd-settled]").waitFor({ timeout: 50_000 });
+    }
+    await warm.close();
+  }, 120_000);
 
   afterAll(async () => {
     await browser.close();
