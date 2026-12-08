@@ -8445,7 +8445,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-08T04:41:15Z",
+      "updated_at": "2026-12-08T05:07:44Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -8496,7 +8496,7 @@
       ],
       "started_at": "2026-12-08T03:06:07Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "95a4139fde0378d907106865284f9d58fc05d35c",
+      "commit": "8be53bef67b803f79953564a71aad6635b7a011c",
       "code_reviews": [
         {
           "id": "01a253a6-7c06-7483-9463-64195c0ad1e1",
@@ -26563,7 +26563,7 @@
       "description": "jq, chord, chord-sheet, music-abc and guitar-tab were listed with no picture. A pack without an appropriate picture isn't eligible for the index ([decision 11](docs/pack-index.md#:~:text=Without%20an%20appropriate%20picture)).\n\n- The five packs' pictures (`take-previews.ts`), `compmd.preview` and `files`, 0.1.1, and their release.\n- `compmd-pack build` warns when a pack names no picture.\n- The index: a listing pull request fails without a picture, the build on `main` fails while a listed pack has none, and a version without one gets no entry.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/pack-index.md",
@@ -26572,9 +26572,9 @@
         "compmd-index/"
       ],
       "created_at": "2026-12-08T03:45:17Z",
-      "updated_at": "2026-12-08T04:54:24Z",
+      "updated_at": "2026-12-08T05:10:32Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -26583,8 +26583,6 @@
       ],
       "sprint": "Packs 4: music",
       "number": 639,
-      "started_at": "2026-12-08T04:54:24Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "d6f01e2af94147a34092c0d44e784d6ea0a63417",
       "code_reviews": [
         {
@@ -26604,6 +26602,18 @@
           "kind": "note",
           "text": "Approved: in CR-400 (round 4)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T05:09:37Z",
+          "kind": "handoff",
+          "text": "Approved in CR-400; back to to do only to release the claim, for the maintainer to mark it done (ATM-IN-45).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T05:10:32Z",
+          "kind": "outcome",
+          "text": "Approved in CR-400; its release is CMD-641.",
+          "by": "Hakan Serce"
         }
       ],
       "reviews": [
@@ -26612,7 +26622,18 @@
           "to": "2026-12-08T04:54:11Z",
           "outcome": "approved"
         }
-      ]
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-08T04:54:24Z",
+          "to": "2026-12-08T05:09:37Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-08T05:10:25Z",
+      "started_by": "Hakan Serce",
+      "completed_at": "2026-12-08T05:10:32Z",
+      "completed_by": "Hakan Serce"
     },
     {
       "id": "01a25407-7223-7428-985a-87c9b20a731f",
@@ -26625,7 +26646,7 @@
       "description": "CompMD 0.18.0 was nearly forgotten: guitar-tab 0.1.0 went to npm needing file params that no released CompMD had, and nothing showed that the implementation, the grammars or the VS Code extension had unreleased changes. Decided with the maintainer on 2026-12-08:\n\n1. **A release task for every artifact**, as the packs have one: a task that changes a released artifact's code (CompMD's packages and crates, the grammars, the VS Code extension) creates that artifact's release task, or adds itself to the open one as a dependency. In AGENTS.md and RELEASING.md's *The release task*.\n2. **`cargo make release-status`**: for each artifact, the commits since its last tag that touch its files; the packs, the versions npm doesn't have. Run when a sprint closes.\n3. **`release-packs`' gate**: each pack to release has its demo processed by the latest CompMD on npm; a pack that version can't process (an F diagnostic, or a warning HEAD doesn't give) is refused, naming the CompMD release it waits for.\n\nTests for the script and the gate; RELEASING.md and docs/releases.md say how.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "AGENTS.md",
@@ -26635,9 +26656,9 @@
         "Makefile.toml"
       ],
       "created_at": "2026-12-08T05:01:43Z",
-      "updated_at": "2026-12-08T05:07:39Z",
+      "updated_at": "2026-12-08T05:08:00Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -26656,7 +26677,6 @@
         }
       ],
       "review_requested_at": "2026-12-08T05:07:10Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-08T05:07:10Z",
@@ -26669,9 +26689,23 @@
           "kind": "note",
           "text": "Approved: in CR-401 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T05:08:00Z",
+          "kind": "outcome",
+          "text": "Approved in CR-401: release tasks for every artifact, cargo make release-status, and release-packs refusing a pack the latest CompMD on npm cannot process.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "reviewed_at": "2026-12-08T05:07:39Z"
+      "reviews": [
+        {
+          "from": "2026-12-08T05:07:10Z",
+          "to": "2026-12-08T05:07:39Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T05:08:00Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25408-0503-73f5-bcc4-73531b511d87",
@@ -26716,14 +26750,14 @@
       "description": "File and url params (spec 1.0-draft.30, the processor, the renderer and the sandbox, the language server's path completion), the blog's params rebased, the pack tool's picture warning, and the smaller changes since 0.17.0 (`cargo make release-status`). guitar-tab needs it: CompMD 0.17.0 reports F037 on its `src`. Before the music post on 2026-12-11. RELEASING.md, *The implementation*:\n\n- [ ] the version commit, 0.18.0, in every package and crate, and the VS Code extension's `compmdLsp`\n- [ ] `cargo make linux` and `cargo make linux site`\n- [ ] push (the maintainer's go)\n- [ ] tag `v0.18.0` and push it (the maintainer's go)\n- [ ] `cargo make approve-release` (the maintainer)\n- [ ] the crates approved (the maintainer)",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a253c1-7841-7793-8403-457c86ec8788",
         "01a1f87e-62f3-721c-a878-aef71a97a56a"
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T05:06:54Z",
+      "updated_at": "2026-12-08T05:11:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26734,7 +26768,9 @@
       ],
       "sprint": "Packs 4: music",
       "with": "user",
-      "number": 642
+      "number": 642,
+      "started_at": "2026-12-08T05:11:08Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2540c-3000-770e-bd84-57406272f9e9",

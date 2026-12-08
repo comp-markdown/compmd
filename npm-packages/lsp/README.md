@@ -14,6 +14,7 @@ npm installs the binary for your platform beside it, from one of its optional de
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.18.0:** `compmd-lsp` 0.18.0: completion of a `file` param's paths, W134, and the preview reading a saved file again; the spec's draft `1.0-draft.30` ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.17.0:** `compmd-lsp` 0.17.0: completion, hover, signature help and go to definition for functions in expressions, a document's own and an import's; the box params `controls` and `zoom`; a component with a `parent` offered only inside it; the spec's draft `1.0-draft.28` ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.16.1:** `compmd-lsp` 0.16.1: a heading that says nothing yet no longer breaks VS Code's outline ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.16.0:** `compmd-lsp` 0.16.0: templates, refactorings and a formatter; hover and completion on an expression's operators and literals; a rendered block's grammar in `compmd/blocks`, for an editor that colours it; the spec's draft `1.0-draft.27` ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).

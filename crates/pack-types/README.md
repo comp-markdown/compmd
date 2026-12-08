@@ -15,6 +15,7 @@ The processor (`compmd`, which re-exports it as `compmd::pack`) and `compmd-host
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.18.0:** the release's version; nothing else changed.
 - **0.17.0:** Breaking: `Invalid` is `InvalidInput`, named for what its data is.
 - **0.16.0:** the release's version; nothing else changed.
 - **0.15.0:** the release's version; nothing else changed.

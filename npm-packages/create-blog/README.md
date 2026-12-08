@@ -17,6 +17,7 @@ Options, after `--`: `--title "My notes"` (the folder's name by default), `--aut
 this package's version, as the two are released together.
 
 **Versions:**
+- **0.18.0:** writing a blog on `@compmd/blog` 0.18.0, whose posts' components read the files next to them; nothing else changed.
 - **0.17.0:** writing a blog on `@compmd/blog` 0.17.0, which schedules a post dated after the build's day; nothing else changed.
 - **0.16.0:** writing a blog on `@compmd/blog` 0.16.0; nothing else changed.
 - **0.15.0:** under the Apache License 2.0 from this version (MIT before); writing a blog on `@compmd/blog` 0.15.0, with a blog's own code under Apache 2.0 too; nothing else changed.

@@ -28,6 +28,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.18.0:** on the processor's 0.18.0; nothing else changed.
 - **0.17.0:** on the processor's 0.17.0. Breaking: types are named for what their data is: `registry::Resolved` is `registry::ResolvedPacks`, `registry::Needed` `registry::MissingPack`, `registry::Denied` `registry::DeniedPack`.
 - **0.16.0:** the release's version; nothing else changed.
 - **0.15.0:** the release's version, under the Apache License 2.0 from this version (MIT before); nothing else changed.
