@@ -24006,7 +24006,7 @@
       "labels": [
         "release"
       ],
-      "description": "File and url params (spec 1.0-draft.30, the processor, the renderer and the sandbox, the language server's path completion), the blog's params rebased, the pack tool's picture warning, and the smaller changes since 0.17.0 (`cargo make release-status`). guitar-tab needs it: CompMD 0.17.0 reports F037 on its `src`. Before the music post on 2026-12-11. RELEASING.md, *The implementation*:\n\n- [ ] the version commit, 0.18.0, in every package and crate, and the VS Code extension's `compmdLsp`\n- [ ] `cargo make linux` and `cargo make linux site`\n- [ ] push (the maintainer's go)\n- [ ] tag `v0.18.0` and push it (the maintainer's go)\n- [ ] `cargo make approve-release` (the maintainer)\n- [ ] the crates approved (the maintainer)",
+      "description": "File and url params (spec 1.0-draft.30, the processor, the renderer and the sandbox, the language server's path completion), the blog's params rebased, the pack tool's picture warning, the sandbox's settling (a frame off screen settles; `cargo make pack-settle-times`), and the smaller changes since 0.17.0 (`cargo make release-status`). guitar-tab needs it: CompMD 0.17.0 reports F037 on its `src`. Before the music post on 2026-12-11. RELEASING.md, *The implementation*:\n\n- [ ] the version commit, 0.18.0, in every package and crate, and the VS Code extension's `compmdLsp`\n- [ ] push (the maintainer's go); the Linux checks run on CI, not locally\n- [ ] tag `v0.18.0` and push it (the maintainer's go)\n- [ ] `cargo make approve-release` (the maintainer)\n- [ ] the crates approved (the maintainer)\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -24018,7 +24018,7 @@
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T19:26:42Z",
+      "updated_at": "2026-12-08T19:57:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24314,7 +24314,7 @@
         "npm-packages/sandbox/src/settling.test.ts"
       ],
       "created_at": "2026-12-08T18:43:16Z",
-      "updated_at": "2026-12-08T19:52:02Z",
+      "updated_at": "2026-12-08T19:53:13Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24327,7 +24327,7 @@
       "number": 647,
       "started_at": "2026-12-08T18:43:23Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "3db0b6b19833fbedfdaf74c66722f784e9c4644b"
+      "commit": "aff14b9484823f2dc10984ddec843a8f5b288586"
     },
     {
       "id": "01a2572a-28a2-7721-8d92-459d9a666adb",

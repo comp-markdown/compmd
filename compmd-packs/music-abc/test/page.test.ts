@@ -6,7 +6,7 @@
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
-import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -88,12 +88,43 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(problems).toEqual([]);
   });
 
+  /**
+   * Where the play button of `frame` is and what it shows, and what is under its middle, in the page and in its frame:
+   * what a click on it hit, for a test that finds it didn't take.
+   */
+  async function buttonState(frame: Frame): Promise<string> {
+    const element = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+    const iframe = await element.boundingBox();
+    const inFrame = await frame
+      .locator(".music-abc-play")
+      .first()
+      .evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return { box: [box.x, box.y, box.width, box.height].map(Math.round), text: button.textContent, disabled: (button as HTMLButtonElement).disabled, hit: hit?.className ?? hit?.tagName ?? null, window: [innerWidth, innerHeight] };
+      })
+      .catch((error: unknown) => String(error));
+    const settled = await page.locator("[data-compmd-settled]").count();
+    const frames = page.frames().length - 1;
+    return JSON.stringify({ iframe, inFrame, settled, frames, url: frame.url(), detached: frame.isDetached() });
+  }
+
+  // The scale, the shortest tune: Play decodes the piano, then renders the whole tune before it starts, on the thread
+  // every frame shares, so the wait for Stop is mostly the piano's.
   it("plays a tune from its button, offline, and stops it", async () => {
-    const frame = await frameWith(page, score(LABELS[1] ?? ""));
+    const frame = await frameWith(page, score(LABELS[2] ?? ""));
     const button = frame.locator(".music-abc-play").first();
     try {
+      const before = await buttonState(frame);
       await button.click();
-      await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 4_000 }).toBe("true");
+      // The click took: the button leaves Play at once, for Loading… while the piano loads.
+      expect(await button.textContent(), `the click didn't reach the button. Before it: ${before}. After: ${await buttonState(frame)}`).not.toContain("Play");
+      await expect
+        .poll(() => button.getAttribute("aria-pressed"), { timeout: 4_000, message: `the button didn't play. Before the click: ${before}` })
+        .toBe("true")
+        .catch(async (error: unknown) => {
+          throw new Error(`${String(error)}\nAfter: ${await buttonState(frame)}`, { cause: error });
+        });
       await button.click();
       await expect.poll(() => button.textContent()).toContain("Play");
       expect(problems).toEqual([]);
@@ -113,7 +144,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("prints the score without its button", async () => {
     const frame = await frameWith(page, score(LABELS[0] ?? ""));
     const button = frame.locator(".music-abc-play").first();
-    expect(await button.isVisible()).toBe(true);
+    expect(await button.isVisible(), `the button isn't showing: ${await buttonState(frame)}`).toBe(true);
     try {
       await page.emulateMedia({ media: "print" });
       await expect.poll(() => button.isVisible()).toBe(false);
