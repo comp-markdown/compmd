@@ -8433,7 +8433,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-11**, the last of four a day apart (diagramming 8 December, QR codes 9, data processing 10): CompMD for Musicians, an overview of the music components.\n\nSheet music from ABC notation that plays in the page (`music-abc`), chord diagrams for guitar and ukulele (`chord`), lyrics with chords that transpose (`chord-sheet`), guitar tabs (`guitar-tab`), and a songbook as a blog made with `@compmd/blog`, one song a post. Its examples live in the post, and a plain renderer still shows their text.\n\nWaits for the music packs on npm. Drafted and reviewed with the user before it goes out; publishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
         "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -8445,9 +8445,9 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-08T04:37:08Z",
+      "updated_at": "2026-12-08T04:41:15Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -8474,20 +8474,50 @@
           "kind": "rejection",
           "text": "CR-399 round 3: 5 open comments",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T04:38:16Z",
+          "kind": "review",
+          "text": "CR-399: round 4",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T04:41:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-399 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T04:41:15Z",
+          "kind": "outcome",
+          "text": "The music post, compmd-for-music, dated 2026-12-11, approved in CR-399; the blog rebases file params, and the footer reads Follow our blog feed with an RSS icon.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-08T03:06:07Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "55b50638b1d0c8e9dd000e25d791ca6ded53e971",
+      "commit": "95a4139fde0378d907106865284f9d58fc05d35c",
       "code_reviews": [
         {
           "id": "01a253a6-7c06-7483-9463-64195c0ad1e1",
           "ref": "CR-399"
         }
       ],
-      "review_requested_at": "2026-12-08T03:15:49Z",
-      "review_state": "changes_requested",
-      "reviewed_at": "2026-12-08T04:37:08Z"
+      "review_requested_at": "2026-12-08T04:38:16Z",
+      "reviews": [
+        {
+          "from": "2026-12-08T03:15:49Z",
+          "to": "2026-12-08T04:37:08Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-12-08T04:38:16Z",
+          "to": "2026-12-08T04:41:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T04:41:15Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef8351ab5e4",
@@ -26533,7 +26563,7 @@
       "description": "jq, chord, chord-sheet, music-abc and guitar-tab were listed with no picture. A pack without an appropriate picture isn't eligible for the index ([decision 11](docs/pack-index.md#:~:text=Without%20an%20appropriate%20picture)).\n\n- The five packs' pictures (`take-previews.ts`), `compmd.preview` and `files`, 0.1.1, and their release.\n- `compmd-pack build` warns when a pack names no picture.\n- The index: a listing pull request fails without a picture, the build on `main` fails while a listed pack has none, and a version without one gets no entry.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/pack-index.md",
@@ -26542,7 +26572,7 @@
         "compmd-index/"
       ],
       "created_at": "2026-12-08T03:45:17Z",
-      "updated_at": "2026-12-08T03:50:41Z",
+      "updated_at": "2026-12-08T04:41:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26555,7 +26585,23 @@
       "number": 639,
       "started_at": "2026-12-08T03:45:21Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "671e630229ce5b18069e790ff7a2b6d0e8fef9a2"
+      "commit": "671e630229ce5b18069e790ff7a2b6d0e8fef9a2",
+      "code_reviews": [
+        {
+          "id": "01a253f5-18cf-7331-912d-af79091e7000",
+          "ref": "CR-400"
+        }
+      ],
+      "review_requested_at": "2026-12-08T04:41:41Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-08T04:41:41Z",
+          "kind": "review",
+          "text": "CR-400: Every pack has a picture: the five pictures, the build warning, the index gate",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }
