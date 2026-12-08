@@ -225,8 +225,15 @@ BA^GA|.c2 z2 dcBc|.e2 z2 fe^de|ba^ga ba^ga|c'4 .a2.c'2|
 
 ## Exercise: build your own songbook on CompMD
 
-A songbook is a set of songs, and a blog made with [`@compmd/blog`](https://www.npmjs.com/package/@compmd/blog), whose
-command is `cblo`, can be one, a song a post. Make the blog and install the music packs:
+As a fun and useful exercise, follow along and create a songbook with CompMD in this section. A nice bonus is, when you
+are done, you can even publish the songbook as an online blog. We won't go into the details of how to publish a
+website here, and instead we will focus on the first part: creating the songbook itself. (If you are interested in
+publishing on GitHub Pages for instance,
+[this](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) should be
+helpful.)
+
+The songbook is a blog made with [`@compmd/blog`](https://www.npmjs.com/package/@compmd/blog), whose command is
+`cblo`, a song a post. Make the blog and install the music packs:
 
 ```sh
 npm create @compmd/blog songbook
@@ -270,8 +277,8 @@ md:
 songs, and each tag has its page, so the carols are on one page and the folk songs on another. A song's Guitar Pro
 files go in its own folder, `posts/silent-night/`, next to it.
 
-`npm run build` writes the songbook as a static website, in `dist/`. You can even publish it online: any web host
-serves it, GitHub Pages among them. And each song still opens in any Markdown viewer as its words and chords.
+When you want to publish it, `npm run build` writes the songbook as a static website, in `dist/`. And each song
+still opens in any Markdown viewer as its words and chords.
 
 ## Conclusion
 
