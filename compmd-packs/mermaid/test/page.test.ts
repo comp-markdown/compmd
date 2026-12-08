@@ -134,6 +134,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const { page } = await open("light");
     const label = LABELS[5] ?? "";
     const frame = await frameWith(page, drawing(label));
+    // Settled: every frame has its last size, so a resize from here on is the zoom's, not the page's first layout.
+    await page.locator("[data-compmd-settled]").first().waitFor({ timeout: 30_000 });
     const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
     const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
     const button = (name: string) => box.getByRole("button", { name, exact: true });

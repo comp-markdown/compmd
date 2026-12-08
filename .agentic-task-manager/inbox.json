@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 20,
+  "next": 22,
   "items": [
     {
       "id": "IN-1",
@@ -331,6 +331,23 @@
       ],
       "decided_at": "2026-12-07T07:00:35Z",
       "decided_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "IN-20",
+      "text": "We can support lini diagrams as well: https://crates.io/crates/mdbook-lini\n\nSeems like a new one, but also has some nice properties like being rust, being small in size, having fence renderer implementations, having tree-sitter grammar are all great.",
+      "state": "created",
+      "created_at": "2026-12-08T00:51:32Z",
+      "created_by": "Hakan Serce",
+      "updated_at": "2026-12-08T00:52:30Z",
+      "updated_by": "Hakan Serce"
+    },
+    {
+      "id": "IN-21",
+      "text": "We can use the chart library https://github.com/wangjiawen2013/charton, this one is a new library but has a lot of different chart types supported. Let's see if we can turn chart component to use this one with all the flavors.",
+      "state": "created",
+      "created_at": "2026-12-08T00:55:44Z",
+      "created_by": "Hakan Serce",
+      "updated_at": "2026-12-08T00:55:44Z"
     }
   ]
 }

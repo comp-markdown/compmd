@@ -26382,7 +26382,7 @@
       "description": "The waiting packs' versions on npm, as [RELEASING.md](RELEASING.md) says (*The release task*). A later pack task with a new version adds its pack to this name and itself to the dependencies.\n\n- [ ] placeholders for the new packs: `cargo make pack-placeholders` (guitar-tab)\n- [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs`\n- [ ] `cargo make approve-packs`\n- [ ] the new packs in the index's `listing.json`, the index pushed, the submodule moved here and their names taken out of `compmd-packs/unreleased.json`\n- [ ] `cargo make deprecate-placeholders`\n\nDone once npm has every version and the index lists the new packs.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d9a242182b"
       ],
@@ -26391,7 +26391,7 @@
         "compmd-index"
       ],
       "created_at": "2026-12-07T21:26:08Z",
-      "updated_at": "2026-12-07T21:26:08Z",
+      "updated_at": "2026-12-08T00:18:13Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26402,7 +26402,9 @@
       ],
       "sprint": "Packs 4: music",
       "with": "user",
-      "number": 636
+      "number": 636,
+      "started_at": "2026-12-08T00:18:13Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25266-58d8-7010-b690-f74d56e110d9",
