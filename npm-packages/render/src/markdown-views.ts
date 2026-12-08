@@ -4,6 +4,7 @@ import { CodeFrame } from "./code-frame.ts";
 import { drawCodeLines } from "./code-lines.ts";
 import { dropHighlight, highlightCode } from "./highlight-queue.ts";
 import { resolveDestination, type DestinationKind } from "./destination.ts";
+import type { FileChanges, FileReader } from "./file-readers.ts";
 import type { ImageSource } from "./images.ts";
 import { safeUrl } from "./html.ts";
 import { lookup } from "./lookup.ts";
@@ -309,9 +310,10 @@ export function isImage(node: MarkdownNode): boolean {
 /**
  * An image whose file the caller gives (`SurfaceOptions.images`): its alt text shows until the file comes, and stays
  * when it can't be had. One the reader hasn't allowed the origin of shows its alt text with a button that asks to
- * (spec §15), and asks for its file again once the origin is allowed.
+ * (spec §15), and asks for its file again once the origin is allowed. One whose file the host says changed asks for it
+ * again, fresh, and keeps showing the image it has until the new one is there.
  */
-export class ImageView implements View {
+export class ImageView implements View, FileReader {
   readonly shape: string;
   readonly key: string | undefined;
   readonly #surface: Surface;
@@ -352,6 +354,17 @@ export class ImageView implements View {
   destroy(): void {
     this.#destroyed = true;
     this.#surface.refused.remove(this);
+    this.#surface.readers.remove(this);
+  }
+
+  reads(changes: FileChanges): boolean {
+    return this.#src !== undefined && changes.image(this.#src);
+  }
+
+  /** Its file changed: asks for it again, fresh, showing the image it has meanwhile. */
+  reread(): void {
+    if (this.#destroyed || this.#src === undefined) return;
+    this.#load(this.#src, true);
   }
 
   /** Its origin was allowed: asks for its file again. */
@@ -370,8 +383,8 @@ export class ImageView implements View {
     return span;
   }
 
-  #load(src: string): void {
-    this.#images(src).then(
+  #load(src: string, fresh = false): void {
+    this.#images(src, fresh).then(
       (shown) => {
         if (this.#destroyed || this.#src !== src || shown === undefined) return;
         if (typeof shown !== "string") {
@@ -382,6 +395,7 @@ export class ImageView implements View {
         image.src = shown;
         this.#show(image);
         this.#describe();
+        this.#surface.readers.add(this);
       },
       () => undefined,
     );

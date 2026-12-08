@@ -148,6 +148,9 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      (2026-11-26):* the page's `files/` serves the project's files, as a site serves what is beside its documents
      (images, fonts, data files, components' files, pack folders), never a file outside the project's folder; the
      page's base is the document's folder under it, so the document's relative addresses load as they would on a site.
+     *Settled with the user (2026-12-07, CMD-635):* the server watches the files it served under `files/`, and once a
+     file's size and time have been still for half a second it sends `files` with their paths, so the page shows an
+     image or a component's file as the writer saved it ([a component's files](component-files.md), decision 14).
    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).

@@ -9,6 +9,8 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 mod events;
+mod file_stamp;
+mod file_watch;
 mod files;
 mod page_request;
 mod page_route;
@@ -20,8 +22,9 @@ mod token;
 
 use std::io::{self, Cursor};
 use std::path::Path;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use compmd_host::registry::Proxy;
 use compmd_host::{Store, content_type, respond};
@@ -36,6 +39,9 @@ pub(crate) use project_store::ProjectStore;
 use events::Events;
 use page_route::{PageRoute, page_route, with_origin};
 use token::token;
+
+/// How often the files the page was served are looked at for a change.
+const FILES_LOOKED_AT_EVERY: Duration = Duration::from_millis(250);
 
 /// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
 /// origin, as a host's stylesheets are.
@@ -266,6 +272,8 @@ impl Preview {
                 frames_served.frames(request);
             }
         });
+        let watched = Arc::downgrade(&served);
+        thread::spawn(move || tell_changed_files(&watched));
         Ok(Self {
             served,
             page,
@@ -300,6 +308,20 @@ impl Preview {
         drop(held);
         if changed {
             self.served.events.reload();
+        }
+    }
+}
+
+/// Tells the pages of the project files they were served that changed, until the preview is gone.
+fn tell_changed_files(watched: &Weak<PreviewContent>) {
+    loop {
+        thread::sleep(FILES_LOOKED_AT_EVERY);
+        let Some(served) = watched.upgrade() else {
+            return;
+        };
+        let changed = served.project.changed(Instant::now());
+        if !changed.is_empty() {
+            served.events.files(&changed);
         }
     }
 }

@@ -17,6 +17,7 @@ import type { Observer } from "./observer.ts";
 import { diagnosticOf, fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
 import { connectChild, failureText, type ChildEnd, type ChildFailure } from "./protocol/parent-end.ts";
 import { sentFiles } from "./sent-files.ts";
+import { urlIn } from "./url-in.ts";
 import type { FoundOptions, ViewEvents, ViewSpliceOptions } from "./sandbox.ts";
 
 /** The `error` event for `component`, with its diagnostic, and its use when it has one. */
@@ -108,6 +109,9 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
     page.imagesAllowed(origin);
   });
+  const unfollowChanged = runtime.files.onChanged((urls) => {
+    page.filesChanged({ file: (param) => runtime.files.isAt(param, urls), image: (src) => urls.has(urlIn(folder.address(src, "image"), document.baseURI) ?? "") });
+  });
   // Captured, so a component that stops a click's propagation still has it reported, as in a page's frame.
   const pointed = (event: Event) => {
     const source = page.sourceOf(event.target as Node);
@@ -170,6 +174,7 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     frames: () => runtime.frames(),
     destroy: () => {
       unfollowAllowed();
+      unfollowChanged();
       container.removeEventListener("click", pointed, { capture: true });
       page.destroy();
     },
@@ -210,6 +215,11 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   });
   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
     child.imagesAllowed(origin);
+  });
+  const unfollowChanged = runtime.files.onChanged((urls) => {
+    const changed = files.filter((key) => runtime.files.isAt(fileParamOfKey(key), urls));
+    const shown = images.changed(urls);
+    if (changed.length > 0 || shown.length > 0) child.filesChanged(changed, shown);
   });
   observer.connected(id, child);
   child.on("refused", ({ input }) => {
@@ -330,6 +340,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
     frames: () => [child],
     destroy: () => {
       unfollowAllowed();
+      unfollowChanged();
       loads.stop();
       frame.close();
       child.close();

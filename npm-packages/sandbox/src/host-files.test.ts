@@ -89,6 +89,24 @@ describe("HostFiles", () => {
     expect(await files("", {}, 404).files.offered(param("./gone.gp5"))).toBeUndefined();
   });
 
+  it("fetches a file again once it changed, and keeps the answers for the others", async () => {
+    const { files: host, requests } = files();
+    const tune = param("./songs/tune.gp");
+    await host.answer(tune);
+    await host.answer(param("./songs/other.gp"));
+    expect(host.urlOf(tune)).toBe("https://docs.example.com/notes/songs/tune.gp");
+    expect(host.urlOf(param("app:file/7"))).toBeUndefined();
+    const told: string[][] = [];
+    const stop = host.onChanged((urls) => told.push([...urls]));
+    host.changed(new Set(["https://docs.example.com/notes/songs/tune.gp"]));
+    stop();
+    host.changed(new Set());
+    expect(told).toEqual([["https://docs.example.com/notes/songs/tune.gp"]]);
+    await host.answer(tune);
+    await host.answer(param("./songs/other.gp"));
+    expect(requests.map((request) => request.url)).toEqual(["https://docs.example.com/notes/songs/tune.gp", "https://docs.example.com/notes/songs/other.gp", "https://docs.example.com/notes/songs/tune.gp"]);
+  });
+
   it("names the origin a file asks about, none for the host's own scheme", () => {
     const { files: host } = files();
     expect(host.originOf(param("https://tabs.example.org/a.gp5"))).toBe("https://tabs.example.org");

@@ -174,11 +174,18 @@ function recordingFallbacks(port: MessagePort, observer: Observer): RenderPort {
 /**
  * A page frame's images: it has no network, so its parent gives each image's file, and the page shows it from a
  * `blob:` URL, which the frame's policy allows. One the parent gave is asked for once; one it didn't, again when the
- * page shows it again, since it may have been fixed.
+ * page shows it again, since it may have been fixed; one whose file changed (`fresh`), again.
  */
 function imagesFrom(parent: FrameEnd): ImageSource {
   const shown = new Map<string, ReturnType<ImageSource>>();
-  return (src) => {
+  return (src, fresh = false) => {
+    if (fresh) {
+      const kept = shown.get(src);
+      shown.delete(src);
+      void kept?.then((url) => {
+        if (typeof url === "string") URL.revokeObjectURL(url);
+      });
+    }
     let url = shown.get(src);
     if (!url) {
       url = parent.image(src).then((file) => {
@@ -472,6 +479,11 @@ function start(port: MessagePort): void {
     imagesAllowed: (origin) => {
       page?.imagesAllowed(origin);
       region?.imagesAllowed(origin);
+    },
+    filesChanged: (files, images) => {
+      const changes = { file: (param: FileParam) => files.has(fileKeyOf(param)), image: (src: string) => images.has(src) };
+      page?.filesChanged(changes);
+      region?.filesChanged(changes);
     },
     box: (width) => {
       sizeNow(width);

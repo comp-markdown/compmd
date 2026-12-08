@@ -65,6 +65,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "observe", on: true },
   { type: "fetched", url: "./logo.png", image: new Blob([], { type: "image/png" }) },
   { type: "images-allowed", origin: "https://photos.example.com" },
+  { type: "files-changed", files: ["src\u0000./tune.gp\u0000file\u0000false\u0000\u0000true"], images: ["./photo.png"] },
   { type: "file-given", id: 4, answer: { unavailable: "too-large" } },
   { type: "highlighted", id: 3, lines: [[{ text: "let ", color: { light: "#d73a49", dark: "#f97583" } }, { text: "a", italic: true }]] },
   { type: "box", width: 464 },

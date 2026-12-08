@@ -1,10 +1,10 @@
 // The language server's preview page (docs/editor-support.md, decision 8): `@compmd/devtools`'s preview, full window,
 // on the routes the server serves beside it, under the page's path with its token: `events`, the changes in the
-// writer's editor; `request.json`, the document's request but its text, with the files and packs it reads;
+// writer's editor and in the files the page was served; `request.json`, the document's request but its text, with the files and packs it reads;
 // `registry/`, the proxy of the registries its configuration names; `files/`, the project's files, which the
 // document's relative addresses (its images, its fonts) are read against, as on a site.
 
-import { mountPreview } from "@compmd/devtools";
+import { mountPreview, projectFileUrl } from "@compmd/devtools";
 import type { Request } from "@compmd/processor";
 import { sandbox } from "virtual:compmd";
 
@@ -24,9 +24,8 @@ async function request(): Promise<Request> {
  * a site. The page's own routes are read against its address, not its base, so they stay where they are.
  */
 function baseAtFolderOf(path: string): void {
-  const folders = path.split("/").slice(0, -1);
   const base = document.createElement("base");
-  base.href = route(`files/${folders.map((folder) => `${encodeURIComponent(folder)}/`).join("")}`);
+  base.href = projectFileUrl(path.slice(0, path.lastIndexOf("/") + 1), route("files/"));
   document.head.prepend(base);
 }
 
@@ -46,6 +45,7 @@ mountPreview(element, {
   // The host styles the writer tries, from the frames' origin, as a frame loads a host's stylesheet.
   hostStyles: `${frames}/host-styles/`,
   events: route("events"),
+  files: route("files/"),
   request,
   // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.
   registries: { registries: { "*": route("registry/") }, fetch: "host" },

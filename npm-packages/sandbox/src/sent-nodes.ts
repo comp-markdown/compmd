@@ -49,6 +49,12 @@ export class SentNodes<K> {
     return [...this.#keys].some(matches);
   }
 
+  /** The keys of what was sent that `matches` takes. */
+  filter(matches: (key: K) => boolean): K[] {
+    this.#readSplices();
+    return [...this.#keys].filter(matches);
+  }
+
   #readSplices(): void {
     for (const splice of this.#unread) this.#add((JSON.parse(splice) as Splice).nodes);
     this.#unread = [];

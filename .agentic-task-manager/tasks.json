@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 638,
+    "next_number": 639,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -967,6 +967,11 @@
             "01a21022-abb8-7674-bdd0-7ad84e852470"
           ]
         }
+      },
+      {
+        "id": "Release 1.0.0",
+        "state": "planned",
+        "goal": "Release version 1.0.0 of the spec and of the packages"
       }
     ],
     "archived": 273
@@ -7801,7 +7806,7 @@
       "description": "Item 19 of [the first list](docs/first-components.md#music): tabs and scores from Guitar Pro 3 to 8, MusicXML or alphaTex, a leaf over a file or a code renderer for ` ```alphatex `, wrapping `@coderline/alphatab` (MPL-2.0, bundled unmodified; its music font in the pack), strict, drawing only: playing waits for G6.\n\n## Do\nThe pack with alphaTab's workers off, a demo, tests in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10",
         "01a1ebb5-4120-7007-85a3-68e63c5137a7",
@@ -7812,7 +7817,7 @@
         "compmd-packs/guitar-tab/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-07T23:48:40Z",
+      "updated_at": "2026-12-07T23:56:03Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "number": 330,
@@ -7876,9 +7881,21 @@
           "kind": "review",
           "text": "CR-396: guitar-tab: tabs and scores with alphaTab, and md.fallback for a rendered code block (its claim had lapsed: taken back to open this review)",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-07T23:55:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-396 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-07T23:56:03Z",
+          "kind": "outcome",
+          "text": "guitar-tab 0.1.0: Guitar Pro and MusicXML leaves and ```alphatex blocks with alphaTab in the strict frame; md.fallback for a rendered code block in the spec. Approved in CR-396; its npm release is CMD-636.",
+          "by": "claude:b9a31f8c"
         }
       ],
-      "commit": "7c1e364686cfa5b0a45ea666a4f1d33a2d949017",
+      "commit": "9b716645ee487b32d579e9c5fd294632293bf54f",
       "started_at": "2026-12-07T23:48:40Z",
       "started_by": "claude:b9a31f8c",
       "code_reviews": [
@@ -7888,7 +7905,15 @@
         }
       ],
       "review_requested_at": "2026-12-07T23:48:40Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-07T23:48:40Z",
+          "to": "2026-12-07T23:55:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-07T23:56:03Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
@@ -8413,13 +8438,14 @@
         "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
         "01a1f870-9ad9-761a-afe5-57d77c0c0013",
         "01a1f870-9ad9-761a-afe5-57d8f585a478",
-        "01a1f870-9ad9-761a-afe5-57d9a242182b"
+        "01a1f870-9ad9-761a-afe5-57d9a242182b",
+        "01a25266-560f-7715-8309-f022bb0d8699"
       ],
       "files": [
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-07T09:51:30Z",
+      "updated_at": "2026-12-08T00:05:40Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -27329,6 +27355,36 @@
       "updated_by": "claude:b59ec5da",
       "with": "user",
       "number": 637
+    },
+    {
+      "id": "01a252fe-750b-71ab-8410-6d7ee58ebd91",
+      "name": "Plan CompMD Release 1.0.0",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Plan the release of version 1.0.0 of the spec and of the packages, with the maintainer.\n\n## What the plan settles\n- **The spec:** what is left between the current draft and 1.0.0 (open points, gaps, the changelog's Unreleased entries), and how the revision is cut (`cargo make spec-revision`, [releases](docs/releases.md)).\n- **The packages:** which npm packages and crates go to 1.0.0, what their public APIs keep stable from then on, and what breaking changes go in before.\n- **The packs:** whether CompMD's own packs follow, and at which versions.\n- **What 1.0.0 promises:** compatibility from then on, for documents, packs and hosts.\n- **The checks before it goes out:** conformance, the guides, the website, the editors.\n\n## How\nA plan document in `docs/`, decisions first, new terms defined concretely, each step detailed, ending with a task list with checklists. Open points are settled with the maintainer in conversation first. The sprint's tasks are created only once the plan is agreed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-12-08T00:12:17Z",
+      "updated_at": "2026-12-08T00:12:17Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-08T00:12:17Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 638
     }
   ]
 }

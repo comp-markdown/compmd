@@ -21,6 +21,7 @@
         { "$ref": "#/$defs/observe" },
         { "$ref": "#/$defs/fetched" },
         { "$ref": "#/$defs/imagesAllowed" },
+        { "$ref": "#/$defs/filesChanged" },
         { "$ref": "#/$defs/fileGiven" },
         { "$ref": "#/$defs/highlighted" },
         { "$ref": "#/$defs/box" }
@@ -406,6 +407,17 @@
       "type": "object",
       "properties": { "type": { "const": "images-allowed" }, "origin": { "type": "string" } },
       "required": ["type", "origin"],
+      "additionalProperties": false
+    },
+    "filesChanged": {
+      "description": "Files the frame shows changed, as the host learned: its uses with a file param among `files` (by its file key) and its images with a `src` among `images` ask for them again.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "files-changed" },
+        "files": { "type": "array", "items": { "type": "string" } },
+        "images": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["type", "files", "images"],
       "additionalProperties": false
     },
     "fileParam": {

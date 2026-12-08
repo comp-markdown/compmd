@@ -5,6 +5,7 @@
 import { scrollToLine } from "./block-lines.ts";
 import { Blocks } from "./blocks.ts";
 import { LineHeights } from "./code-lines.ts";
+import type { FileChanges } from "./file-readers.ts";
 import { FontFaces } from "./fonts.ts";
 import { diff, editOf, type Edit } from "./keys.ts";
 import { setLanguage } from "./language.ts";
@@ -138,6 +139,15 @@ export interface Page {
    * gate.onAllowed((origin) => page.imagesAllowed(origin));
    */
   imagesAllowed(origin: string): void;
+  /**
+   * Files the page shows changed, as the host learned (an editor's preview, docs/component-files.md, decision 14): each
+   * image whose `src` and each use with a file param `changes` names reads it again from its source, showing what it
+   * shows until the new file is there. The host forgets what it kept of them first.
+   *
+   * @example
+   * events.addEventListener("files", () => page.filesChanged({ file: (param) => param.url === "./tune.gp", image: () => false }));
+   */
+  filesChanged(changes: FileChanges): void;
 }
 
 /**
@@ -225,6 +235,9 @@ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
     print: () => printLight(root, schemes, () => surface.busy.idle().then(() => fonts.loaded())),
     imagesAllowed: (origin) => {
       surface.refused.allowed(origin);
+    },
+    filesChanged: (changes) => {
+      surface.readers.changed(changes);
     },
     destroy() {
       layout?.destroy();

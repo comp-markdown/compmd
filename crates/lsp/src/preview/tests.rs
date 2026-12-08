@@ -214,6 +214,24 @@ fn the_projects_files_are_served_under_files() {
 }
 
 #[test]
+fn a_page_is_told_when_a_file_it_was_served_changes() {
+    let project =
+        std::env::temp_dir().join(format!("compmd-lsp-preview-watch-{}", std::process::id()));
+    fs::create_dir_all(project.join("songs")).expect("a folder");
+    fs::write(project.join("songs/tune.gp"), b"one").expect("written");
+    let preview = preview_of(None, &project);
+    let (port, token) = page_of(&preview);
+    let mut page = listen(port, &token);
+    assert_eq!(get(port, &format!("{token}files/songs/tune.gp")).0, 200);
+    fs::write(project.join("songs/tune.gp"), b"three").expect("written");
+    assert_eq!(
+        next_event(&mut page),
+        ("files".to_owned(), json!({ "paths": ["songs/tune.gp"] }))
+    );
+    fs::remove_dir_all(project).expect("removed");
+}
+
+#[test]
 fn the_registries_are_passed_on_under_registry() {
     let without = preview(None);
     let (port, token) = page_of(&without);

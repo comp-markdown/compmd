@@ -8,6 +8,7 @@ import type { FileParam, FileSource } from "./file-params.ts";
 import type { FontSource } from "./fonts.ts";
 import type { CodeHighlighter } from "./highlight.ts";
 import { ownSchemes } from "./html.ts";
+import { FileReaders, type FileChanges } from "./file-readers.ts";
 import { RefusedImages } from "./refused-images.ts";
 import type { ImageSource } from "./images.ts";
 import type { KeyOf } from "./keys.ts";
@@ -154,6 +155,8 @@ export interface Region {
   drawn(): Promise<void>;
   /** The reader allowed `origin`: the region's images and uses refused for it ask again, as a page's `imagesAllowed`. */
   imagesAllowed(origin: string): void;
+  /** Files the region shows changed: its images and uses that read them read them again, as a page's `filesChanged`. */
+  filesChanged(changes: FileChanges): void;
   destroy(): void;
   readonly stylesheet: Stylesheet;
 }
@@ -186,6 +189,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
     files: options.files,
     openFile: options.openFile?.bind(options),
     refused: new RefusedImages(),
+    readers: new FileReaders(),
     drawn: new Drawn(),
     busy: new Busy(),
   };
@@ -265,6 +269,9 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}): 
     drawn: () => surface.busy.idle(),
     imagesAllowed: (origin) => {
       surface.refused.allowed(origin);
+    },
+    filesChanged: (changes) => {
+      surface.readers.changed(changes);
     },
     destroy() {
       layout?.destroy();

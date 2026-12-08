@@ -12,7 +12,7 @@ import { networkPolicy } from "./frame/narrow.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
 import type { Observer } from "./observer.ts";
 import { boundInputs } from "./protocol/inputs.ts";
-import { fileKeyOf, HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
+import { fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
 import { connectChild, type ChildEnd, type ChildEvents } from "./protocol/parent-end.ts";
 import { sentFiles } from "./sent-files.ts";
 import { sizerIn } from "./sizer.ts";
@@ -76,6 +76,11 @@ export interface UseFrame {
    * answered anew, and the frame asks them again (`images-allowed`).
    */
   allowed(origin: string): void;
+  /**
+   * Files changed, those whose params `changed` takes: when the use or its slots' uses have one, the part goes again
+   * with its files answered anew, and the frame's uses that read them ask again (`files-changed`).
+   */
+  filesChanged(changed: (param: FileParam) => boolean): void;
   destroy(): void;
 }
 
@@ -327,6 +332,15 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       // After the part, whose files the frame's uses then ask again.
       void partSent.then(() => {
         end.imagesAllowed(origin);
+      });
+    },
+    filesChanged: (changed) => {
+      const end = child;
+      const keys = files.filter((key) => changed(fileParamOfKey(key)));
+      if (!end || keys.length === 0) return;
+      sendPart(end);
+      void partSent.then(() => {
+        end.filesChanged(keys, []);
       });
     },
     destroy: () => {

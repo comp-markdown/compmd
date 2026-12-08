@@ -10,6 +10,7 @@ import { COMPONENT_INSIDE } from "./control-rules.ts";
 import { DrawingViewer } from "./drawing-viewer.ts";
 import { fileParamsOf, type FileParam, type FileSource } from "./file-params.ts";
 import { filesRefusedButton } from "./files-refused.ts";
+import type { FileReader, FileReaders } from "./file-readers.ts";
 import type { RefusedImages } from "./refused-images.ts";
 import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
 import { filesKey, useFiles, type UseFiles } from "./use-files.ts";
@@ -59,6 +60,8 @@ export interface ComponentOptions {
   allowOrigin?: ((origin: string) => void) | undefined;
   /** The page's refused images and uses, by origin: a use whose file was refused asks again once it is allowed. */
   refused?: RefusedImages | undefined;
+  /** The page's views that read files: the use asks for its files again when the host says one of them changed. */
+  readers?: FileReaders | undefined;
   /** Offers the reader the file of a `file` param of the use (`context.open`); without it, `open` does nothing. */
   open?: ((param: FileParam) => void) | undefined;
 }
@@ -262,6 +265,14 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       if (askFiles() && placed) draw();
     },
   };
+  /** What asks for the use's files again when one changed; what the component drew stays until they come. */
+  const reader: FileReader = {
+    reads: (changes) => fileParamsOf(current.params).some((param) => changes.file(param)),
+    reread: () => {
+      retry.retry();
+    },
+  };
+  options.readers?.add(reader);
   /** The component draws with its files as they are now: it mounts, or updates. */
   const draw = () => {
     if (failed) return;
@@ -362,6 +373,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     destroy() {
       destroyed = true;
       options.refused?.remove(retry);
+      options.readers?.remove(reader);
       try {
         mounted?.destroy?.();
       } catch (error) {

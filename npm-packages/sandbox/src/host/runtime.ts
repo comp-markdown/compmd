@@ -582,12 +582,16 @@ export class HostRuntime {
     const unfollowAllowed = this.gate.onAllowed((origin) => {
       frame.allowed(origin);
     });
+    const unfollowChanged = this.files.onChanged((urls) => {
+      frame.filesChanged((param) => this.files.isAt(param, urls));
+    });
     return {
       update: (next: ExpandedUse, nextInputs: Readonly<Record<string, ExpandedInput>>) => {
         frame.update(next, nextInputs);
       },
       destroy: () => {
         unfollowAllowed();
+        unfollowChanged();
         unserve();
         frame.destroy();
       },

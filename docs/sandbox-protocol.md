@@ -52,6 +52,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
 | `observe {on}` | record what passes in you and report it, asking your own frames too; or stop ([observing](#observing)) | P, U |
 | `fetched {url, image?, refused?}` | the answer to `image` for the same `url`: the image's file as a `Blob`, or none when H can't or won't give it, or `refused` with its origin when the reader hasn't allowed that origin (spec §15) | P, from H |
 | `images-allowed {origin}` | the reader allowed `origin`: the frame's images and uses refused for it ask again; a U gets it after a `part` with its files answered anew | P, U, from H |
+| `files-changed {files, images}` | files the frame shows changed, as H learned ([a component's files](component-files.md), decision 14): its uses with a file param among `files` (by its file key) and its images whose `src` is among `images` ask for them again; a U gets it after a `part` with its files answered anew | P, U, from H |
 | `file-given {id, answer}` | the answer to `file` with the same `id`: a `File`, a file's details, a page's address, `{refused}` with its origin, or `{unavailable}` with why (W133) | P, from H |
 | `highlighted {id, lines?}` | the answer to `highlight` with the same `id`: each line's tokens, or none for a language the host's highlighter doesn't cover, a block the parent didn't send, or a failure ([the host's code highlighter](host-highlighter.md)) | P, U |
 | `box {width}` | the width of the use's box's inside, when the frame loads and when the box changes size: the frame measures its component's natural size again and reports it (`size`) | U |
@@ -223,7 +224,7 @@ sequenceDiagram
 The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
 
 - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
-- **Version 7** (2026-12-07, CMD-634) adds a use's files ([files in the sandbox](files-in-the-sandbox.md)): `file` and `file-given` for P, `part`'s `files` for U, `open` from both, `allow-origin` and `images-allowed` for U too, and the error reason `file` (W133).
+- **Version 7** (2026-12-07, CMD-634) adds a use's files ([files in the sandbox](files-in-the-sandbox.md)): `file` and `file-given` for P, `part`'s `files` for U, `open` from both, `allow-origin` and `images-allowed` for U too, `files-changed` (CMD-635), and the error reason `file` (W133).
 - **Version 6** (2026-12-02, CMD-535) adds `uncaught {message}`: a use frame says its component threw after it drew, which was W118 nowhere before but the browser's console (spec §7.4).
 - **Version 5** (2026-11-30, CMD-488) adds `lang {lang}`: the parent says the use's box's language when the frame loads and when it changes, as it says its type, so a component writes dates and numbers in the document's language (spec §7.4).
 - **Version 4** (2026-11-24, decisions 6 and 7) gives `compile`, `compiled` and `failed` an `id`, and `code`'s components their `pack`.

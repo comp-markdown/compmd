@@ -176,6 +176,16 @@ export interface View {
    */
   lineHeights(heights: ReadonlyMap<number, number>): void;
   /**
+   * The files at `urls` changed, as the host learned (an editor's preview watching them, docs/component-files.md,
+   * decision 14): what the view kept of them goes, and each image and each use with a file param that loads from one
+   * of them asks for it again, in both modes, its frames' uses too, showing what it shows until the new file comes.
+   * A URL is absolute, as a relative destination resolves (`resolve`) against the page.
+   *
+   * @example
+   * events.addEventListener("files", ({ data }) => view.filesChanged(JSON.parse(data).paths.map((path) => new URL(path, base).href)));
+   */
+  filesChanged(urls: readonly string[]): void;
+  /**
    * Resolves the next time the page has settled, at once when it has: after the latest render or splice, every use in
    * the host's page and in every frame at any depth mounted or showing its fallback, every drawing a component gave
    * `busy` settled (spec §7.4), every frame settled with its last size applied, the page's images loaded or failed and
@@ -415,6 +425,9 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           void ready.then(() => {
             page.lineHeights(kept);
           });
+        },
+        filesChanged: (urls) => {
+          runtime.files.changed(new Set(urls));
         },
         settled: () => settling.whenSettled(),
         print: () =>

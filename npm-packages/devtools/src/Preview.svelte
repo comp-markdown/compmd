@@ -11,18 +11,20 @@
   import { chosenHostStyle, keepHostStyle } from "./host-style-choice.ts";
   import { HOST_STYLES, hostStyleUrl, type HostStyle } from "./host-styles.ts";
   import Inspector from "./Inspector.svelte";
+  import { projectFileUrl } from "./project-file-url.ts";
   import type { Registries, RegistryConfig } from "./protocol.ts";
 
   interface Props {
     sandbox: SandboxOptions;
     events: string;
+    files?: string;
     request: () => Promise<Request>;
     registries?: Registries;
     stylesheets?: readonly string[];
     hostStyles?: string;
   }
 
-  let { sandbox: sandboxOptions, events, request, registries, stylesheets = [], hostStyles }: Props = $props();
+  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles }: Props = $props();
 
   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
   const hostMode = untrack(() => sandboxOptions.page === "host");
@@ -87,6 +89,12 @@
     });
     source.addEventListener("reload", () => {
       follower.reload();
+    });
+    // Files the page was served changed on disk: its images and uses that read them ask for them again.
+    source.addEventListener("files", ({ data }: MessageEvent<string>) => {
+      if (files === undefined) return;
+      const { paths } = JSON.parse(data) as { paths: string[] };
+      view.filesChanged(paths.map((path) => projectFileUrl(path, files)));
     });
     return () => {
       source.close();

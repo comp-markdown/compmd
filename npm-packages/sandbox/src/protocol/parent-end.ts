@@ -145,6 +145,8 @@ export interface ChildEnd {
   observe(on: boolean): void;
   /** Tells the frame the reader allowed `origin`: its images refused for it ask again. */
   imagesAllowed(origin: string): void;
+  /** Tells the frame files it shows changed: its uses with a file param keyed in `files`, and its images in `images`. */
+  filesChanged(files: readonly string[], images: readonly string[]): void;
   /** Tells a use frame its box changed size, with its inside's `width`: it reports its component's natural size again (`size`). */
   box(width: number): void;
   /**
@@ -432,6 +434,9 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
     },
     imagesAllowed: (origin) => {
       post({ type: "images-allowed", origin } satisfies ToFrame);
+    },
+    filesChanged: (files, images) => {
+      post({ type: "files-changed", files: [...files], images: [...images] } satisfies ToFrame);
     },
     box: (width) => {
       post({ type: "box", width } satisfies ToFrame);

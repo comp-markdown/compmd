@@ -10,6 +10,8 @@ import { frameFontsIn, typeStyleIn } from "./type-style.ts";
 /** A BCP 47 tag's characters, as the protocol's schema has them. */
 const LANG_TAG = /^[A-Za-z0-9-]{1,35}$/;
 
+const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((entry) => typeof entry === "string");
+
 /** What the frame does with each message; the frame runtime implements it. */
 export interface FrameHandlers {
   /**
@@ -36,6 +38,8 @@ export interface FrameHandlers {
   observe?(on: boolean): void;
   /** The reader allowed `origin`: the page's images refused for it ask again (spec §15). */
   imagesAllowed?(origin: string): void;
+  /** Files the frame shows changed: its uses with a file param keyed in `files`, and its images in `images`, ask again. */
+  filesChanged?(files: ReadonlySet<string>, images: ReadonlySet<string>): void;
   /**
    * The use's box changed size, or the frame loaded: a use frame reports its component's natural size again, its
    * height at `width`, the box's inside.
@@ -185,6 +189,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
       }
       case "images-allowed":
         if (typeof data.origin === "string") handlers.imagesAllowed?.(data.origin);
+        break;
+      case "files-changed":
+        if (isStrings(data.files) && isStrings(data.images)) handlers.filesChanged?.(new Set(data.files), new Set(data.images));
         break;
       case "file-given": {
         const answered = files.get(data.id);

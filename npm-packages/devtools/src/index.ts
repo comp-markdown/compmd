@@ -21,6 +21,7 @@ export type { EditorState } from "./editor.ts";
 export type { WriterChange } from "./follow.ts";
 export { HOST_STYLES, hostStyleOf, hostStyleUrl, type HostStyle } from "./host-styles.ts";
 export type { PackIndex } from "./pack-index.ts";
+export { projectFileUrl } from "./project-file-url.ts";
 export type { Registries } from "./protocol.ts";
 export type { Timings } from "./timings.ts";
 
@@ -88,10 +89,16 @@ export interface PreviewOptions {
   sandbox: SandboxOptions;
   /**
    * The URL of the server's events (`EventSource`): `change`, whose data is the JSON `{ "text", "line" }`, the
-   * document's text and the line being edited (from 1), for each change in the writer's editor; and `reload`, when
-   * what the document reads changed.
+   * document's text and the line being edited (from 1), for each change in the writer's editor; `reload`, when what
+   * the document reads changed; and `files`, whose data is the JSON `{ "paths" }`, the project's files the page was
+   * served that changed on disk, by their path in the project (`/` between folders), which the page asks for again.
    */
   events: string;
+  /**
+   * The URL of the folder the server serves the project's files at (`files/`, ending in `/`), which a `files` event's
+   * paths are read against ({@link projectFileUrl}); without it, `files` events are ignored.
+   */
+  files?: string;
   /**
    * The document's request but its text, from the server: its path, the files it reads, its policy and allowed
    * origins. Asked when the first change comes, and again at each `reload`.
@@ -126,6 +133,7 @@ export interface PreviewHandle {
  * const preview = mountPreview(document.getElementById("preview"), {
  *   sandbox,
  *   events: new URL("events", base).href,
+ *   files: new URL("files/", base).href,
  *   request: async () => (await fetch(new URL("request.json", base))).json(),
  *   hostStyles: new URL("host-styles/", base).href,
  * });

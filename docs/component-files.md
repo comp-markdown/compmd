@@ -82,6 +82,11 @@ the frame its file, under the reader's consent for a remote site. This note give
     files as it copies images (§12.3), so the page reads them from its own folder.
 14. **Editors resolve them as images.** The preview gets a file param's file from the document folder it uses for
     images; a change to the file draws the use again. Completion offers paths after `src=` for a file param.
+    *Built (2026-12-07, CMD-635):* the preview's server watches the files it served the page. Once a file's size and
+    time have been still for half a second, it sends the page a `files` event with the file's path. The page passes it
+    to `View.filesChanged`, and the images and uses that read the file ask for it again, in both page modes, keeping
+    what they show until the new file is there. A file that changes without the page having asked for it isn't
+    watched: nothing shows it.
 15. **A page param shares 2, 3 and 5, not 4.** A `url` param is resolved, marked and consented to as a file param,
     but never fetched into the component: the component shows the address in a frame of its own, after the reader
     allowed its site. The type comes with this spec change, so the model is one change; how that frame is made and

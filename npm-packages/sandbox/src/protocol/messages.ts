@@ -157,6 +157,12 @@ export type ToFrame =
   | { type: "fetched"; url: string; image?: Blob; refused?: string }
   /** The reader allowed the origin `origin`: the frame's images, and its uses' files, refused for it ask again (spec §15). */
   | { type: "images-allowed"; origin: string }
+  /**
+   * Files the frame shows changed, as the host learned (docs/component-files.md, decision 14): its uses with a file
+   * param among `files` (by `fileKeyOf`) and its images with a `src` among `images` ask for them again. A use frame
+   * gets it after a `part` with its files answered anew.
+   */
+  | { type: "files-changed"; files: string[]; images: string[] }
   /** The answer to the page frame's `file` with the same `id` (spec §7.4). */
   | { type: "file-given"; id: number; answer: FileAnswer }
   /**
@@ -252,7 +258,7 @@ export type FromFrame =
   | { type: "settled"; seen: number };
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "file-given", "highlighted", "box"];
+export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box"];
 export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "settled"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */

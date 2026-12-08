@@ -25,6 +25,7 @@ describe("SentNodes", () => {
     expect(sent.has("c")).toBe(true);
     expect(sent.some((key) => key.startsWith("c"))).toBe(true);
     expect(sent.some((key) => key === "d")).toBe(false);
+    expect(sent.filter((key) => key !== "a").sort()).toEqual(["b", "c"]);
   });
 
   it("drops splices not yet read when a new tree comes", () => {

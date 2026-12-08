@@ -1,6 +1,7 @@
 // A use's files (spec §7.4, docs/files-in-the-sandbox.md), in both page modes, in Chrome and WebKit: the host's page
 // gets each one and gives it to the use's frame; one it can't have shows the fallback with W133; a remote one is asked
-// about, refused shows a button, allowed draws; and `open` offers the file after a reader's click.
+// about, refused shows a button, allowed draws; one that changed is given again; and `open` offers the file after a
+// reader's click.
 
 import type { HostComponent } from "@compmd/processor";
 import type { ExpandedComponent, ExpandedParam, ExpandedRoot } from "@compmd/render";
@@ -26,8 +27,14 @@ const MODES = ["frame", "host"] as const;
 const FOLDER = new URL("/test/fixtures/", location.href).href;
 const resolve = (destination: string) => new URL(destination, FOLDER).href;
 
+/** The text of the host's tab as it is now, which a test changes as a writer saving it would. */
+let storedTab = "tab";
+afterEach(() => {
+  storedTab = "tab";
+});
+
 /** The host's own files, under `stored/`: a tab of three bytes, which nothing serves. */
-const stored: DocumentFileSource = (url) => Promise.resolve(url === resolve("stored/tab.gp5") ? new Blob(["tab"]) : undefined);
+const stored: DocumentFileSource = (url) => Promise.resolve(url === resolve("stored/tab.gp5") ? new Blob([storedTab]) : undefined);
 
 /**
  * `reader`, a strict component that sets its result to what its `src` is (a `File` by its name, type and text, or the
@@ -127,6 +134,19 @@ describe("a use's files", () => {
       expect(asked).toEqual([new URL(allowed).origin, new URL(allowed).origin]);
       // Refused isn't a diagnostic.
       expect(errors).toEqual([]);
+    });
+  }
+
+  for (const mode of MODES) {
+    it(`gives a use its file again once the host says it changed, and leaves a use of another file as it is (${mode} mode)`, async () => {
+      const { view, values } = open(mode);
+      view.render(doc(reading("stored/tab.gp5"), reading("square.svg", { accept: ["image/*"] })));
+      await expect.poll(() => values.length, { timeout: 10_000 }).toBe(2);
+      storedTab = "tab, saved again";
+      view.filesChanged([resolve("stored/tab.gp5")]);
+      await expect.poll(() => values.at(-1), { timeout: 10_000 }).toEqual({ name: "tab.gp5", type: "application/x-guitar-pro", text: "tab, saved again" });
+      // In host mode the use's box in the host's page asks again too, and updates its frame: the same file, reported again.
+      expect(values.filter((value) => (value as { name: string }).name === "square.svg")).toHaveLength(1);
     });
   }
 

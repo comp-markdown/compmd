@@ -12,6 +12,7 @@ import { OriginRequests } from "./origin-requests.ts";
 import { remoteOrigin } from "./remote-origin.ts";
 import { SentFonts } from "./sent-fonts.ts";
 import { SentNodes } from "./sent-nodes.ts";
+import { urlIn } from "./url-in.ts";
 
 /** The host's own URL schemes, checked, and the file of an image of one of them (`ownImages`), when it gives them. */
 export interface OwnImages {
@@ -62,6 +63,8 @@ export class PageImages {
   readonly #requests: OriginRequests;
   /** Whether the frame was sent something else of an origin, which it may ask about too: a use's file. */
   #alsoSent: (origin: string) => boolean = () => false;
+  /** The images' `src` whose files changed, fetched past the browser's cache the next time the frame asks. */
+  readonly #changed = new Set<string>();
 
   /**
    * Fetches with `fetch`, a relative `src` against `base`, as an image in the host's page would load, once `gate` lets
@@ -104,6 +107,7 @@ export class PageImages {
   async file(src: string): Promise<Blob | RefusedImage | undefined> {
     if (this.#fonts.has(src)) return this.#fontFile(src);
     if (!this.#sources.has(src)) return undefined;
+    const fresh = this.#changed.delete(src);
     try {
       if (isOwn(src, this.#own.schemes)) return imageOnly(await this.#own.file?.(src));
       const held = heldFile(src, this.#packs);
@@ -115,10 +119,20 @@ export class PageImages {
       const url = new URL(address, this.#base);
       const decision = await this.#gate.decide(url.href);
       if ("refused" in decision) return decision;
-      return imageOnly(await this.#fetched(url));
+      return imageOnly(await this.#fetched(url, fresh));
     } catch {
       return undefined;
     }
+  }
+
+  /**
+   * The files at `urls` changed (`HostFiles.changed`): the `src` of the frame's images that load from them, which the
+   * frame asks for again (`files-changed`), and which are fetched past the browser's cache then.
+   */
+  changed(urls: ReadonlySet<string>): string[] {
+    const sources = this.#sources.filter((src) => urls.has(urlIn(this.#folder.address(src, "image"), this.#base) ?? ""));
+    for (const src of sources) this.#changed.add(src);
+    return sources;
   }
 
   /**
@@ -159,8 +173,8 @@ export class PageImages {
     }
   }
 
-  async #fetched(url: URL): Promise<Blob | undefined> {
-    const response = await this.#fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" });
+  async #fetched(url: URL, fresh = false): Promise<Blob | undefined> {
+    const response = await this.#fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", ...(fresh ? { cache: "reload" as const } : {}) });
     return response.ok ? response.blob() : undefined;
   }
 }
@@ -219,16 +233,38 @@ export function hostImages(schemes: readonly string[], file: ((src: string) => P
     }
     return url;
   };
-  return async (src) => {
+  return async (src, fresh = false) => {
+    if (fresh) forget(shown, src);
     const held = imageOnly(heldFile(src, packs));
     if (held) return fromBlob(src, () => Promise.resolve(held));
     const given = await fromBlob(src, async () => imageOnly(await folder.file(src, "image")));
     if (given) return given;
     if (!isOwn(src, schemes)) {
       const decision = await gate.decide(src);
-      return "refused" in decision ? decision : src;
+      if ("refused" in decision) return decision;
+      // The browser shows the image it loaded from a URL again for that URL: the file as it is now comes as a Blob.
+      return fresh ? ((await fromBlob(src, () => freshImage(src))) ?? src) : src;
     }
     if (!file) return src;
     return fromBlob(src, () => file(src));
   };
+}
+
+/** Lets go of what `shown` kept for `src`, a `blob:` URL once it has come. */
+function forget(shown: Map<string, Promise<string | undefined>>, src: string): void {
+  const kept = shown.get(src);
+  shown.delete(src);
+  void kept?.then((url) => {
+    if (url !== undefined) URL.revokeObjectURL(url);
+  });
+}
+
+/** The image at `src` as it is now, past the browser's cache; `undefined` when it can't be fetched or isn't an image. */
+async function freshImage(src: string): Promise<Blob | undefined> {
+  try {
+    const response = await fetch(src, { cache: "reload" });
+    return response.ok ? imageOnly(await response.blob()) : undefined;
+  } catch {
+    return undefined;
+  }
 }

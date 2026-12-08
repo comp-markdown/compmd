@@ -8,8 +8,9 @@ import { DocumentFolder } from "./document-folder.ts";
 import { accepts, fileNameOf, fileTypeOf } from "./file-types.ts";
 import { ImageGate } from "./image-gate.ts";
 import { heldFile, isOwn, type OwnImages, type PackFiles } from "./images.ts";
-import { fileKeyOf } from "./protocol/messages.ts";
+import { fileKeyOf, fileParamOfKey } from "./protocol/messages.ts";
 import { remoteOrigin } from "./remote-origin.ts";
+import { urlIn } from "./url-in.ts";
 
 /** How a remote file is asked for: never with the reader's credentials, never telling the server which page asked. */
 const PRIVATE: RequestInit = { credentials: "omit", referrerPolicy: "no-referrer" };
@@ -32,6 +33,7 @@ export class HostFiles {
   readonly #cap: number;
   /** The answers given, by what was asked: a file asked for again, by another use or a frame, is fetched once. */
   readonly #answers = new Map<string, Promise<FileAnswer>>();
+  readonly #listeners = new Set<(urls: ReadonlySet<string>) => void>();
 
   /**
    * Fetches with `fetcher`, a relative address against `base`, once `gate` lets it; one of the host's own schemes comes
@@ -70,6 +72,32 @@ export class HostFiles {
   address(param: FileParam): string {
     if (param.pack) return `${this.#packs?.at ?? ""}${param.url}`;
     return this.#folder.address(param.url, param.destination === "url" ? "link" : "file");
+  }
+
+  /** The URL `param`'s file loads from, `address` read against the base; `undefined` for one of the host's own schemes. */
+  urlOf(param: FileParam): string | undefined {
+    return isOwn(param.url, this.#own.schemes) ? undefined : urlIn(this.address(param), this.#base);
+  }
+
+  /**
+   * The files at `urls` changed (`View.filesChanged`): the answers kept for them go, so the next ask gets each file as
+   * it is now, and the pages and frames listening (`onChanged`) ask again for what they show of them.
+   */
+  changed(urls: ReadonlySet<string>): void {
+    for (const key of [...this.#answers.keys()]) if (this.isAt(fileParamOfKey(key), urls)) this.#answers.delete(key);
+    for (const listener of [...this.#listeners]) listener(urls);
+  }
+
+  /** Whether `param`'s file loads from one of `urls`. */
+  isAt(param: FileParam, urls: ReadonlySet<string>): boolean {
+    const url = this.urlOf(param);
+    return url !== undefined && urls.has(url);
+  }
+
+  /** Calls `listener` with the URLs of each change of files (`changed`); the function it returns stops it. */
+  onChanged(listener: (urls: ReadonlySet<string>) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
   }
 
   /** The origin the reader is asked about for `param`, as for an image's; `undefined` for none, such as the page's own. */

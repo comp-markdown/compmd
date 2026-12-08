@@ -1,5 +1,6 @@
 //! The preview's server-sent events (docs/editor-support.md, decision 8): `change`, the document's text and the line
-//! being edited, and `reload`, when what it reads changed. Every page listening gets each one; a page that starts
+//! being edited; `reload`, when what it reads changed; and `files`, the project files it was served that changed
+//! (docs/component-files.md, decision 14). Every page listening gets each one; a page that starts
 //! listening gets the last change first, so it shows the document as it is.
 
 use std::io::Write;
@@ -67,6 +68,14 @@ impl Events {
         Self::send(&mut self.lock(), &event("reload", &json!({})));
     }
 
+    /// Project files the page was served changed: their `paths` under the project's root, with `/` between their parts.
+    pub(crate) fn files(&self, paths: &[String]) {
+        Self::send(
+            &mut self.lock(),
+            &event("files", &json!({ "paths": paths })),
+        );
+    }
+
     /// How many pages listen.
     #[cfg(test)]
     pub(crate) fn listening(&self) -> usize {
@@ -129,18 +138,20 @@ mod tests {
         let late = KeptStream::default();
         events.listen(Box::new(late.clone()));
         events.reload();
+        events.files(&["songs/tune.gp".to_owned()]);
         let change = "event: change\ndata: {\"text\":\"# AB\",\"line\":1}\n\n";
+        let files = "event: files\ndata: {\"paths\":[\"songs/tune.gp\"]}\n\n";
         assert!(first.text().starts_with(HEAD));
         assert!(
             first
                 .text()
-                .ends_with(&format!("{change}event: reload\ndata: {{}}\n\n")),
+                .ends_with(&format!("{change}event: reload\ndata: {{}}\n\n{files}")),
             "{}",
             first.text()
         );
         assert_eq!(
             late.text(),
-            format!("{HEAD}{change}event: reload\ndata: {{}}\n\n")
+            format!("{HEAD}{change}event: reload\ndata: {{}}\n\n{files}")
         );
     }
 
