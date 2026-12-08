@@ -26,9 +26,11 @@ export interface TimedPage {
 
 /**
  * Demos too heavy for the budget, each timed against a limit of its own, and the smaller page that stands in for it
- * under the budget. Mermaid's draws nine diagrams, each its own frame loading Mermaid's whole bundle (CMD-648).
+ * under the budget. Mermaid's draws nine diagrams, each its own frame loading Mermaid's whole bundle; chart's fifteen
+ * charts, each its own frame (CMD-648).
  */
 export const STRESS_PAGES: Readonly<Record<string, { readonly limitMs: number; readonly instead: string }>> = {
+  chart: { limitMs: 1_000, instead: "test/three-charts.comp.md" },
   mermaid: { limitMs: 1_500, instead: "test/two-diagrams.comp.md" },
 };
 

@@ -4,7 +4,7 @@ import { BUDGET_MS, pagesOf, report, settleTime, STRESS_PAGES } from "./settle-t
 
 describe("the packs' settle times", () => {
   it("time a pack's demo under the budget", () => {
-    assert.deepEqual(pagesOf("chart"), [{ pack: "chart", document: "demo.comp.md", limitMs: BUDGET_MS }]);
+    assert.deepEqual(pagesOf("timeline"), [{ pack: "timeline", document: "demo.comp.md", limitMs: BUDGET_MS }]);
   });
 
   it("time a stress page against its own limit, and the page that stands in for it under the budget", () => {

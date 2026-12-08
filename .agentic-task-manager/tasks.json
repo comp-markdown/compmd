@@ -24314,7 +24314,7 @@
         "npm-packages/sandbox/src/settling.test.ts"
       ],
       "created_at": "2026-12-08T18:43:16Z",
-      "updated_at": "2026-12-08T19:49:34Z",
+      "updated_at": "2026-12-08T19:52:02Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24327,7 +24327,7 @@
       "number": 647,
       "started_at": "2026-12-08T18:43:23Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "c0cd08767a18fb26abefa80df3c1e1dd9e33754f"
+      "commit": "3db0b6b19833fbedfdaf74c66722f784e9c4644b"
     },
     {
       "id": "01a2572a-28a2-7721-8d92-459d9a666adb",
@@ -24350,7 +24350,7 @@
         "npm-packages/sandbox/src/frame/load.ts"
       ],
       "created_at": "2026-12-08T19:38:30Z",
-      "updated_at": "2026-12-08T19:38:30Z",
+      "updated_at": "2026-12-08T19:53:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24360,7 +24360,15 @@
         }
       ],
       "sprint": "Performance",
-      "number": 648
+      "number": 648,
+      "notes": [
+        {
+          "at": "2026-12-08T19:53:08Z",
+          "kind": "note",
+          "text": "Chart’s demo is a stress page too (2026-12-08): its 15 charts, each in its own frame, settle in about 570 ms in WebKit and 235 ms in Chrome; limit 1000 ms, with `test/three-charts.comp.md` timed under the 500 ms budget instead. The same per-frame cost as Mermaid’s, smaller.",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     }
   ]
 }
