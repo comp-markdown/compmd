@@ -26828,7 +26828,7 @@
       "description": "The test *zooms a diagram wider than its column … its frame told nothing* ([page.test.ts](compmd-packs/mermaid/test/page.test.ts#L133-L163)) counts every `resize` event in the frame and expects none across the zoom. It failed in Chrome in `cargo make linux` on 2026-12-08 (CMD-642): `resizes: 1`, with the frame's width (2088) and pixel ratio (1) unchanged, so the zoom told the frame nothing; the resize was the frame's own layout (its height) arriving late.\n\n## Why it keeps coming back\n- The test waits for `data-compmd-settled` before counting (added in d3371af4), but settling stops waiting for a frame after `BUSY_MS`, 10 s ([busy.ts](npm-packages/render/src/busy.ts#L5)).\n- `cargo make linux` runs x86-64 emulated on an Arm Mac, beside every package's browser tests: mermaid's first test took 17 s, the file 250 s. The frame took longer than `BUSY_MS`, settled came early, and the frame's late resize fell inside the zoom's check.\n- Earlier failures of this page were the same kind of race (WebKit's *Frame has been detached* while screenshots ran at the same time; CMD-248).\n\n## Change\nCount only what a zoom would change: a resize where the frame's `innerWidth` or `devicePixelRatio` differs from before (decision 4 of [box controls](docs/box-controls.md): the frame is scaled from outside, its document told nothing). A height change from the drawing's own layout doesn't count. Keep the settled wait. Look for the same pattern (a count of every resize after settled) in the other packs' page tests that check zoom (graphviz and others with framed drawings) and fix them the same way.\n\n## Tests\nThe mermaid page test passes in Chrome and WebKit, locally and in `cargo make linux package compmd-packs/mermaid` and in a full `cargo make linux`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a25456-cd4a-73b2-a656-cffa1c33c5d4"
       ],
@@ -26836,7 +26836,7 @@
         "compmd-packs/mermaid/test/page.test.ts"
       ],
       "created_at": "2026-12-08T05:50:39Z",
-      "updated_at": "2026-12-08T06:29:20Z",
+      "updated_at": "2026-12-08T18:09:43Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26851,7 +26851,9 @@
         }
       ],
       "sprint": "Packs 4: music",
-      "number": 644
+      "number": 644,
+      "started_at": "2026-12-08T18:09:43Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25456-cd4a-73b2-a656-cffa1c33c5d4",
@@ -26938,7 +26940,7 @@
       "description": "Coverage measures the unit tests only; the integration tests and the conformance set are the end-to-end level.\n\n## Change\n- `cargo make dev`: clippy, the unit tests and their line coverage, with the missed lines listed; `cargo make integration` runs the integration tests and the documentation examples on coverage's build, and `ci` runs both.\n- The language server's worker is given what processes its document (`DocumentProcessor`), so a test gives one that panics and the recovery is tested ([the design](docs/language-server.md)).\n- A unit test for each case the missed lines showed, across the processor, the host, the language server and the WebAssembly crate; test files over about 200 lines that were edited are split by capability.\n- Bugs the tests found: an `if` given `null` is F024 (the spec's `when` is a boolean), with a conformance case; a function name after a tab is found; the registry proxy no longer adds `\"versions\": null` to metadata without versions (compmd-host, so the release depends on this task).\n\n## Result\n99.49% of lines from the unit tests; the processor's 920 in about 1 s, the language server's 502 in about 1.4 s. The lines left are defensive or platform-only.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "Makefile.toml",
@@ -26946,7 +26948,7 @@
         "docs/language-server.md"
       ],
       "created_at": "2026-12-08T17:58:28Z",
-      "updated_at": "2026-12-08T17:58:32Z",
+      "updated_at": "2026-12-08T18:08:47Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26958,7 +26960,44 @@
       "sprint": "Packs 4: music",
       "number": 646,
       "started_at": "2026-12-08T17:58:32Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "de986e8a3d04d354755c66f4968b90fc33e2f201",
+      "code_reviews": [
+        {
+          "id": "01a256cf-30c4-70c8-abe5-490cd04c2ac6",
+          "ref": "CR-403"
+        }
+      ],
+      "review_requested_at": "2026-12-08T17:59:08Z",
+      "notes": [
+        {
+          "at": "2026-12-08T17:59:08Z",
+          "kind": "review",
+          "text": "CR-403: Unit tests for every case; coverage counts them alone",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T18:08:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-403 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T18:08:47Z",
+          "kind": "outcome",
+          "text": "Approved in CR-403; ci green (99.49% of lines from the unit tests). The proxy fix ships in 0.18.0 (CMD-642).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-08T17:59:08Z",
+          "to": "2026-12-08T18:08:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T18:08:47Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
