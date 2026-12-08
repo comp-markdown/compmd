@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 647,
+    "next_number": 648,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24087,7 +24087,7 @@
       "description": "The test *zooms a diagram wider than its column … its frame told nothing* ([page.test.ts](compmd-packs/mermaid/test/page.test.ts#L133-L163)) counts every `resize` event in the frame and expects none across the zoom. It failed in Chrome in `cargo make linux` on 2026-12-08 (CMD-642): `resizes: 1`, with the frame's width (2088) and pixel ratio (1) unchanged, so the zoom told the frame nothing; the resize was the frame's own layout (its height) arriving late.\n\n## Why it keeps coming back\n- The test waits for `data-compmd-settled` before counting (added in d3371af4), but settling stops waiting for a frame after `BUSY_MS`, 10 s ([busy.ts](npm-packages/render/src/busy.ts#L5)).\n- `cargo make linux` runs x86-64 emulated on an Arm Mac, beside every package's browser tests: mermaid's first test took 17 s, the file 250 s. The frame took longer than `BUSY_MS`, settled came early, and the frame's late resize fell inside the zoom's check.\n- Earlier failures of this page were the same kind of race (WebKit's *Frame has been detached* while screenshots ran at the same time; CMD-248).\n\n## Change\nCount only what a zoom would change: a resize where the frame's `innerWidth` or `devicePixelRatio` differs from before (decision 4 of [box controls](docs/box-controls.md): the frame is scaled from outside, its document told nothing). A height change from the drawing's own layout doesn't count. Keep the settled wait. Look for the same pattern (a count of every resize after settled) in the other packs' page tests that check zoom (graphviz and others with framed drawings) and fix them the same way.\n\n## Tests\nThe mermaid page test passes in Chrome and WebKit, locally and in `cargo make linux package compmd-packs/mermaid` and in a full `cargo make linux`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a25456-cd4a-73b2-a656-cffa1c33c5d4"
       ],
@@ -24095,7 +24095,7 @@
         "compmd-packs/mermaid/test/page.test.ts"
       ],
       "created_at": "2026-12-08T05:50:39Z",
-      "updated_at": "2026-12-08T18:11:19Z",
+      "updated_at": "2026-12-08T18:12:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24121,15 +24121,35 @@
         }
       ],
       "review_requested_at": "2026-12-08T18:11:19Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-08T18:11:19Z",
           "kind": "review",
           "text": "CR-404: mermaid page test: zoom checked by width and ratio",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T18:12:23Z",
+          "kind": "note",
+          "text": "Approved: in CR-404 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T18:12:31Z",
+          "kind": "outcome",
+          "text": "Approved in CR-404. The width-and-ratio check came with CMD-645; this commit re-indents the try blocks. Linux is checked by CMD-642.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-08T18:11:19Z",
+          "to": "2026-12-08T18:12:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T18:12:31Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25456-cd4a-73b2-a656-cffa1c33c5d4",
@@ -24274,6 +24294,38 @@
       ],
       "completed_at": "2026-12-08T18:08:47Z",
       "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a256f7-9643-72e7-b819-e1ec3159b0ef",
+      "name": "Sandbox: a frame off screen settles; every pack's test page settles under 300 ms",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "tests"
+      ],
+      "description": "Most packs' test pages never settled by themselves: `data-compmd-settled` came only after two 10 s caps ran out, about 20 s after loading (measured 2026-12-08: calendar, chart, chord, chord-sheet, data-table and others; columns and gallery, with no frames, settled in under 300 ms).\n\n## Cause\nA window's settling waited for an animation frame last ([settling.ts](npm-packages/sandbox/src/settling.ts)). Chrome runs none in a cross-origin frame off screen (and browsers run none in a background tab), so a frame below the fold never said it settled, and its parent waited out `BUSY_MS` twice.\n\n## Change\nSettling forces the layout it waited for instead of waiting for an animation frame, so a window settles whether or not the browser draws it. Then measure every pack's test page, a first load and a reload, and fix whatever else keeps one over 300 ms.\n\n## Tests\nA unit test: a window whose animation frames never come settles. Every pack's test page settles under 300 ms once its code is loaded (the measuring script's numbers in the task's note).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/settling.ts",
+        "npm-packages/sandbox/src/settling.test.ts"
+      ],
+      "created_at": "2026-12-08T18:43:16Z",
+      "updated_at": "2026-12-08T18:43:23Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-08T18:43:16Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 647,
+      "started_at": "2026-12-08T18:43:23Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

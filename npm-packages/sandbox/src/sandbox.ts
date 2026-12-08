@@ -15,7 +15,7 @@ import { errorEvent, framePage, hostPage } from "./pages.ts";
 import { printLight } from "./print.ts";
 import type { ErrorReason, SandboxDiagnostic, Scheme } from "./protocol/messages.ts";
 import type { RefusedStyle } from "./refused-styles.ts";
-import { Settling } from "./settling.ts";
+import { nextFrame, Settling } from "./settling.ts";
 
 /**
  * A sandbox's options. Where its frames and built modules are comes from the page's own build (`virtual:compmd`'s
@@ -189,7 +189,7 @@ export interface View {
    * Resolves the next time the page has settled, at once when it has: after the latest render or splice, every use in
    * the host's page and in every frame at any depth mounted or showing its fallback, every drawing a component gave
    * `busy` settled (spec §7.4), every frame settled with its last size applied, the page's images loaded or failed and
-   * its fonts loaded, then an animation frame in which nothing moved. The container has `data-compmd-settled` while it
+   * its fonts loaded, then an animation frame in which nothing moved (a frame off screen too, which forces its layout instead). The container has `data-compmd-settled` while it
    * is settled, and `settled` comes each time it settles again. A frame that hangs is stopped and counts as settled; a
    * drawing or a frame that never says it is done holds it up for `BUSY_MS` at most.
    *
@@ -349,6 +349,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           drawn: () => ready.then(() => page.drawn()),
           frames: () => page.frames(),
           root: () => container,
+          laidOut: nextFrame,
         },
         () => {
           container.dataset.compmdSettled = "";

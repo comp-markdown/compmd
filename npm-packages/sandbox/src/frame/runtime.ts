@@ -13,7 +13,7 @@ import { batches, Observer } from "../observer.ts";
 import { serveParent, type FrameEnd } from "../protocol/frame-end.ts";
 import { failureText } from "../protocol/parent-end.ts";
 import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
-import { Settling } from "../settling.ts";
+import { forcedLayout, Settling } from "../settling.ts";
 import { frameUse } from "../use.ts";
 import { compile } from "./compile.ts";
 import { Components } from "./components.ts";
@@ -234,6 +234,7 @@ function start(port: MessagePort): void {
       drawn: () => Promise.all([loading, region?.drawn(), page?.drawn()]),
       frames: () => mounts.frames(),
       root: () => document.body,
+      laidOut: forcedLayout,
     },
     () => {
       sizeNow();

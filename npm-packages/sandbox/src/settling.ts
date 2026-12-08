@@ -1,6 +1,6 @@
 // When a window's page has settled (docs/sandbox-protocol.md, Settled): what it renders drawn, the drawings its
-// components gave `busy` settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then an
-// animation frame in which nothing moved. Each change starts it again, so it settles after the latest.
+// components gave `busy` settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then its
+// layout with nothing moving. Each change starts it again, so it settles after the latest.
 
 /** What a window waits for before it is settled. */
 export interface SettlingParts {
@@ -10,6 +10,8 @@ export interface SettlingParts {
   frames(): Iterable<{ settled(): Promise<void> }>;
   /** Where its images are. */
   root(): ParentNode | undefined;
+  /** What came before laid out, as the window lays out: `nextFrame` for the page a reader sees, `forcedLayout` for a frame. */
+  laidOut(): Promise<void>;
 }
 
 /** Resolves once every image under `root` has loaded or failed. */
@@ -38,8 +40,23 @@ export function stylesheetsLoaded(document: Document): Promise<unknown> {
   })));
 }
 
-/** The next animation frame, once the browser has laid out what came before it. */
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+/**
+ * The next animation frame, once the browser has laid out what came before it: for the page a reader sees, whose
+ * layout work waits for the browser to draw (a box's view measures its drawing in an animation frame).
+ */
+export const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+/**
+ * A task, then the layout forced: for a frame, which Chrome doesn't draw while it is off screen, so an animation frame
+ * would never come. What a frame reports (its size) it measures itself, laying itself out.
+ */
+export const forcedLayout = () =>
+  new Promise<void>((resolve) =>
+    setTimeout(() => {
+      document.documentElement.getBoundingClientRect();
+      resolve();
+    }, 0),
+  );
 
 /** A window's settling, which `changed` starts again, and `onSettled` hears each time it is done. */
 export class Settling {
@@ -86,7 +103,7 @@ export class Settling {
         await imagesLoaded(this.#parts.root());
         await stylesheetsLoaded(document);
         await document.fonts.ready;
-        await nextFrame();
+        await this.#parts.laidOut();
         if (version === this.#version) break;
       }
     } finally {
