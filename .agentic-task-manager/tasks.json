@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 649,
+    "next_number": 651,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -878,16 +878,92 @@
       },
       {
         "id": "Packs 4: music",
-        "state": "active",
+        "state": "closed",
         "goal": "From 2026-12-14. Sheet music played offline, chord diagrams, chord sheets and guitar tabs; a post on music notes and songbooks with CompMD and @compmd/blog.",
         "due": "2026-12-16",
-        "start": "2026-12-07T05:36:21Z"
+        "start": "2026-12-07T05:36:21Z",
+        "end": "2026-12-08T23:41:23Z",
+        "report": {
+          "done": [
+            "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
+            "01a1f870-9ad9-761a-afe5-57d77c0c0013",
+            "01a1f870-9ad9-761a-afe5-57d8f585a478",
+            "01a1f870-9ad9-761a-afe5-57d9a242182b",
+            "01a1f87e-62f3-721c-a878-aef71a97a56a",
+            "01a24517-617c-74c9-9d41-917ac896909a",
+            "01a247e2-766f-729a-8381-852114fba138",
+            "01a24f06-e533-749c-8ac4-8a4595af2de8",
+            "01a24f06-e533-749c-8ac4-8a467e9c48af",
+            "01a24f1e-a931-755d-8832-3e823914512f",
+            "01a24f1e-a931-755d-8832-3e83f45d5330",
+            "01a24f32-c23b-7010-a2d4-2201980cff61",
+            "01a24f32-c23b-7010-a2d4-220206eff4f8",
+            "01a24f32-c23b-7010-a2d4-2203909f97ce",
+            "01a24f7a-7fb1-7629-9457-5b9e2e1f9273",
+            "01a24fab-b300-76b3-a703-8c3af5fdab87",
+            "01a24ffa-8fbd-7305-a768-0b11b41d2e53",
+            "01a25001-f05f-73f0-9441-c33d3a009eae",
+            "01a25003-3477-7604-99a5-806b160fcb86",
+            "01a25011-655f-7346-bbae-fe8ec69c702e",
+            "01a25049-c632-7625-8ca7-d5023cc96847",
+            "01a2518f-3e20-719d-86c5-ce2e956f5891",
+            "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+            "01a251a6-c3e1-7510-a646-ff7b31bd7d28",
+            "01a251a6-c3e1-7510-a646-ff7c1e0c39a0",
+            "01a251a6-c3e1-7510-a646-ff7d0929479c",
+            "01a251a6-c3e1-7510-a646-ff7e20a01804",
+            "01a25266-560f-7715-8309-f022bb0d8699",
+            "01a253c1-7841-7793-8403-457c86ec8788",
+            "01a25407-7223-7428-985a-87c9b20a731f",
+            "01a25408-0503-73f5-bcc4-73531b511d87",
+            "01a2540c-3000-770e-bd84-573f317fc480",
+            "01a2540c-3000-770e-bd84-57406272f9e9",
+            "01a25434-3d97-740d-906a-5e39c88b0bac",
+            "01a25456-cd4a-73b2-a656-cffa1c33c5d4",
+            "01a256ce-927b-7526-9d0d-da795f588a43",
+            "01a256f7-9643-72e7-b819-e1ec3159b0ef"
+          ],
+          "carried": [],
+          "added": [
+            "01a24f06-e533-749c-8ac4-8a4595af2de8",
+            "01a24f06-e533-749c-8ac4-8a467e9c48af",
+            "01a24f1e-a931-755d-8832-3e823914512f",
+            "01a24f1e-a931-755d-8832-3e83f45d5330",
+            "01a24f32-c23b-7010-a2d4-2201980cff61",
+            "01a24f32-c23b-7010-a2d4-220206eff4f8",
+            "01a24f32-c23b-7010-a2d4-2203909f97ce",
+            "01a24f7a-7fb1-7629-9457-5b9e2e1f9273",
+            "01a24fab-b300-76b3-a703-8c3af5fdab87",
+            "01a24ffa-8fbd-7305-a768-0b11b41d2e53",
+            "01a25001-f05f-73f0-9441-c33d3a009eae",
+            "01a25003-3477-7604-99a5-806b160fcb86",
+            "01a25011-655f-7346-bbae-fe8ec69c702e",
+            "01a25049-c632-7625-8ca7-d5023cc96847",
+            "01a2518f-3e20-719d-86c5-ce2e956f5891",
+            "01a25198-6033-71b1-b6f2-3444a3fd50dd",
+            "01a251a6-c3e1-7510-a646-ff7b31bd7d28",
+            "01a251a6-c3e1-7510-a646-ff7c1e0c39a0",
+            "01a251a6-c3e1-7510-a646-ff7d0929479c",
+            "01a251a6-c3e1-7510-a646-ff7e20a01804",
+            "01a25266-560f-7715-8309-f022bb0d8699",
+            "01a253c1-7841-7793-8403-457c86ec8788",
+            "01a25407-7223-7428-985a-87c9b20a731f",
+            "01a25408-0503-73f5-bcc4-73531b511d87",
+            "01a2540c-3000-770e-bd84-573f317fc480",
+            "01a2540c-3000-770e-bd84-57406272f9e9",
+            "01a25434-3d97-740d-906a-5e39c88b0bac",
+            "01a25456-cd4a-73b2-a656-cffa1c33c5d4",
+            "01a256ce-927b-7526-9d0d-da795f588a43",
+            "01a256f7-9643-72e7-b819-e1ec3159b0ef"
+          ]
+        }
       },
       {
         "id": "Packs 5: embeds",
-        "state": "planned",
-        "goal": "From 2026-12-17. A permissive frame that opens a provider’s player, and YouTube, Spotify, Vimeo, SoundCloud, Bluesky, X and CodePen; images in a component’s frame; a post on embeds.",
-        "due": "2026-12-21"
+        "state": "active",
+        "goal": "From 2026-12-17. A permissive frame that opens a provider’s player, and YouTube, Spotify, Vimeo, SoundCloud, Bluesky, X and CodePen; images in a component’s frame; files, PDFs and web pages embedded; the music packs playing, with a cursor where the playback is; a post on embeds.",
+        "due": "2026-12-21",
+        "start": "2026-12-08T23:52:02Z"
       },
       {
         "id": "Packs 6: drawing in documents",
@@ -22722,10 +22798,18 @@
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-07T08:58:08Z",
-      "updated_at": "2026-12-07T08:58:08Z",
+      "updated_at": "2026-12-08T23:52:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
-      "number": 621
+      "number": 621,
+      "notes": [
+        {
+          "at": "2026-12-08T23:52:01Z",
+          "kind": "note",
+          "text": "CMD-650’s design doc decides this task: its guitar synth weighed against playback through abcjs, then done by CMD-650 or skipped (2026-12-08, with the maintainer).",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a24ffa-8fbd-7305-a768-0b11b41d2e53",
@@ -23978,14 +24062,14 @@
       "description": "The five packs' 0.1.1, each with its picture for the index (CMD-639). RELEASING.md, *The release task*:\n\n- [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n- [ ] `cargo make approve-packs` (the maintainer)\n- [ ] once npm has the five: push the index's picture gate (`compmd-index` commit `d4399a5`), then move the submodule here. Not before: the index's build on `main` fails while a listed pack has no picture.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a253c1-7841-7793-8403-457c86ec8788",
         "01a2540c-3000-770e-bd84-573f317fc480"
       ],
       "files": [],
       "created_at": "2026-12-08T05:02:21Z",
-      "updated_at": "2026-12-08T05:06:59Z",
+      "updated_at": "2026-12-08T23:14:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23996,7 +24080,45 @@
       ],
       "sprint": "Packs 4: music",
       "with": "user",
-      "number": 641
+      "number": 641,
+      "started_at": "2026-12-08T23:12:56Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a257ee-ea77-724e-bac8-4ea6a9fcd4ae",
+          "ref": "CR-407"
+        }
+      ],
+      "review_requested_at": "2026-12-08T23:13:25Z",
+      "notes": [
+        {
+          "at": "2026-12-08T23:13:25Z",
+          "kind": "review",
+          "text": "CR-407: Release: jq, chord, chord-sheet, music-abc, guitar-tab 0.1.1",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T23:13:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-407 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T23:14:01Z",
+          "kind": "outcome",
+          "text": "chord, chord-sheet, guitar-tab, jq and music-abc 0.1.1 on npm; the index picture gate pushed (d4399a5), the submodule moved here (d7b981f).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-08T23:13:25Z",
+          "to": "2026-12-08T23:13:54Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T23:14:01Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2540c-3000-770e-bd84-573f317fc480",
@@ -24009,7 +24131,7 @@
       "description": "File and url params (spec 1.0-draft.30, the processor, the renderer and the sandbox, the language server's path completion), the blog's params rebased, the pack tool's picture warning, the sandbox's settling (a frame off screen settles; `cargo make pack-settle-times`), and the smaller changes since 0.17.0 (`cargo make release-status`). guitar-tab needs it: CompMD 0.17.0 reports F037 on its `src`. Before the music post on 2026-12-11. RELEASING.md, *The implementation*:\n\n- [ ] the version commit, 0.18.0, in every package and crate, and the VS Code extension's `compmdLsp`\n- [ ] push (the maintainer's go); the Linux checks run on CI, not locally\n- [ ] tag `v0.18.0` and push it (the maintainer's go)\n- [ ] `cargo make approve-release` (the maintainer)\n- [ ] the crates approved (the maintainer)\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a253c1-7841-7793-8403-457c86ec8788",
         "01a1f87e-62f3-721c-a878-aef71a97a56a",
@@ -24018,7 +24140,7 @@
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T21:07:03Z",
+      "updated_at": "2026-12-08T23:12:15Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24030,7 +24152,7 @@
       "sprint": "Packs 4: music",
       "with": "user",
       "number": 642,
-      "commit": "7ed55c47ba52d221d19a7bb5e16f241a90cbd61f",
+      "commit": "ac866580d658352b965bd31f5498acb44bf3bf1a",
       "attempts": [
         {
           "from": "2026-12-08T05:11:08Z",
@@ -24044,10 +24166,44 @@
           "at": "2026-12-08T17:58:32Z",
           "kind": "failure",
           "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-08T22:44:49Z",
+          "kind": "review",
+          "text": "CR-406: Release: CompMD 0.18.0",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T23:11:59Z",
+          "kind": "note",
+          "text": "Approved: in CR-406 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T23:12:15Z",
+          "kind": "outcome",
+          "text": "CompMD 0.18.0 released: v0.18.0 at ac86658, the npm packages approved, the crates published.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "started_at": "2026-12-08T20:51:54Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a257d4-bb6d-71e0-89d7-4c89d416b167",
+          "ref": "CR-406"
+        }
+      ],
+      "review_requested_at": "2026-12-08T22:44:49Z",
+      "reviews": [
+        {
+          "from": "2026-12-08T22:44:49Z",
+          "to": "2026-12-08T23:11:59Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T23:12:15Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a2540c-3000-770e-bd84-57406272f9e9",
@@ -24060,13 +24216,13 @@
       "description": "The extension with CompMD 0.18.0's language server, for its completion of file params' paths. RELEASING.md, *The VS Code extension*:\n\n- [ ] push the tag `vscode-v0.1.3` once the 0.18.0 GitHub release has the language server's binaries (the maintainer's go)\n- [ ] approve `release-vscode.yml`'s environments `vscode-marketplace` and `open-vsx` (the maintainer)\n- [ ] the Marketplace and Open VSX list 0.1.3",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a2540c-3000-770e-bd84-573f317fc480"
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T05:06:54Z",
+      "updated_at": "2026-12-08T23:40:21Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24077,7 +24233,65 @@
       ],
       "sprint": "Packs 4: music",
       "with": "user",
-      "number": 643
+      "number": 643,
+      "blocks": [
+        {
+          "from": "2026-12-08T23:35:09Z",
+          "to": "2026-12-08T23:39:54Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-08T23:30:12Z",
+          "to": "2026-12-08T23:35:09Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-08T23:39:54Z",
+          "kind": "answer",
+          "text": "Do the Marketplace and Open VSX list 0.1.3? Both stores published it for all six platforms in run 48187314322. → Yes: the Marketplace and Open VSX list 0.1.3.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T23:40:04Z",
+          "kind": "review",
+          "text": "CR-408: Release: the VS Code extension 0.1.3",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T23:40:08Z",
+          "kind": "note",
+          "text": "Approved: in CR-408 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T23:40:21Z",
+          "kind": "outcome",
+          "text": "The VS Code extension 0.1.3, on compmd-lsp 0.18.0: vscode-v0.1.3 at d7b981f; the Marketplace and Open VSX list it for all six platforms.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-08T23:39:54Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a25807-501d-744f-9158-560db55b5ea4",
+          "ref": "CR-408"
+        }
+      ],
+      "review_requested_at": "2026-12-08T23:40:04Z",
+      "reviews": [
+        {
+          "from": "2026-12-08T23:40:04Z",
+          "to": "2026-12-08T23:40:08Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T23:40:21Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25434-3d97-740d-906a-5e39c88b0bac",
@@ -24407,6 +24621,71 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a257d9-0c88-754d-a516-899e5b10906b",
+      "name": "music-abc: a cursor follows the notes while a tune plays",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "While a tune plays from its button, a cursor shows where it is in the score: a line at the current beat and the notes being played highlighted, as the abcjs editor at https://editor.drawthedots.com/ does. It stops and clears when the tune ends or is stopped.\n\n## How\nabcjs times a tune's events as it plays (`TimingCallbacks`, or the `cursorControl` its synth controller takes): each event gives the notes' elements and the beat's place in the drawing. The score is drawn with `add_classes`, so the playing notes take a class, and the cursor is a line drawn in the score's SVG. Colours from the page's scheme, as the ink is (`inkOf`).\n\n## Checks\n- Nothing new reaches the network: the strict frame refuses it, as for the piano.\n- On paper, no cursor (the print stylesheet hides it, as it hides the button).\n- A reader who prefers reduced motion gets the highlighted notes without a moving line.\n\n## Tests\nUnit tests of the cursor's steps with a mock of abcjs's timing; the page test in Chrome and WebKit: playing the scale moves the cursor and highlights a note, stopping clears both.\n\nA new version of music-abc (`compmd-packs/versions.json`, the README's releases): its release joins the open pack release task, or creates one.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/music-abc/src/music-abc.ts",
+        "compmd-packs/music-abc/src/player.ts"
+      ],
+      "created_at": "2026-12-08T22:49:32Z",
+      "updated_at": "2026-12-08T22:49:32Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-08T22:49:32Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 649
+    },
+    {
+      "id": "01a257e8-fff0-76b0-be1a-04237f6d3c99",
+      "name": "Music packs: chord, chord-sheet and guitar-tab play, with a cursor where the playback is",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Every music component plays, as music-abc does: a play button, offline, that the reader presses, and while it plays a cursor shows where the playback is (CMD-649 adds it to music-abc).\n\n- **chord:** the chord, strummed once; the diagram's dots light as each string sounds.\n- **chord-sheet:** the progression, in time with the lyrics: the current chord and its line highlighted, the cursor moving through the sheet.\n- **guitar-tab:** the tab, note by note: the cursor at the current beat, the frets played highlighted, the score's notes too when the tab shows one.\n\n## First, a design doc (decided 2026-12-08)\nBefore the code, a design doc in `docs/` settles how the packs play, reviewed with the maintainer. It weighs the decisions below against CMD-621's plan for chord-sheet (a Karplus-Strong guitar synth in the Web Audio API, a few KB and no sound font), and takes CMD-621's points on timing: the tempo from `{tempo}`, the bar from `{time}`, the strokes from `{x_strum}`, and that ChordPro places a chord on a syllable, not a beat. It decides CMD-621's fate too: done by this task, or skipped.\n\n## Decided (2026-12-08, with the maintainer)\n- **All playing goes through abcjs, behind the scenes:** each component writes what it plays as ABC (its notes, chords and timing) and plays it with abcjs's synth, as music-abc does, with abcjs's timing for the cursor. Verify while building that abcjs can say each one (a strum, a tab's frets, a sheet's chords in time with its lyrics); where it can't, ask before going another way.\n- **The instrument:** start with the easier one, music-abc's piano, already in its note cache. Check whether it is good enough for chords and tabs, then decide with the maintainer whether a guitar's sounds are needed.\n- **The tempo:** a default when the component gives none.\n- Still open, a size question: music-abc's player and piano shared as a library pack, or a copy in each pack. Each frame loads what it uses, so sharing changes the packs' size, not their speed.\n\n## Checks, for each\nNothing reaches the network (the strict frame refuses it); no button and no cursor on paper; reduced motion keeps the highlights without a moving line; the colours from the page's scheme.\n\n## Tests\nUnit tests of each piece of ABC a component writes and of each cursor's steps, with a mock of abcjs's timing; each pack's page test in Chrome and WebKit: playing moves the cursor and highlights what sounds, stopping clears it.\n\nA new version of each pack (`compmd-packs/versions.json`, each README's releases): their release joins the open pack release task, or creates one.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a257d9-0c88-754d-a516-899e5b10906b"
+      ],
+      "files": [
+        "compmd-packs/chord/src",
+        "compmd-packs/chord-sheet/src",
+        "compmd-packs/guitar-tab/src",
+        "compmd-packs/music-abc/src/player.ts",
+        "docs"
+      ],
+      "created_at": "2026-12-08T23:06:57Z",
+      "updated_at": "2026-12-08T23:52:00Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-08T23:06:57Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 650
     }
   ]
 }
