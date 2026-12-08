@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-07T01:11:57Z",
+    "archived_at": "2026-12-08T00:16:33Z",
     "format": 2
   },
   "tasks": [
@@ -17240,6 +17240,968 @@
           "by": "claude:79612601"
         }
       ]
+    },
+    {
+      "id": "01a2045d-5041-775a-824b-499eeb9ecca5",
+      "name": "Blog: the first packs, a tour of the components",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "website",
+        "packs"
+      ],
+      "description": "The second post, after *Why CompMD* (CMD-14), in the same voice (the maintainer's own blog's: first person, a personal hook, plain sentence-style headings, dry asides, a direct \"you\"): a tour of the components this sprint made, written as a CompMD document in `website/blog/posts/`.\n\n## What it shows\n- **The no-code packs**, each with a `compmd {render=both}` example from a newsletter or a post, not a test: `card`, `link-card`, `gallery` (photos of different shapes cropped to one, `ratio`), `figure`, `badge`, `sticky-note`, `timeline`, `rating`, `columns`.\n- **That they are written in CompMD itself**, with no code: what a reader of the pack's `index.comp.md` sees, and that any processor renders them with no sandbox.\n- **Type in a box** (`font-family`, `font-size`, `color`, …) and a font of the document's own, if the packs on npm have it by then.\n- **Mermaid and wireframes** in a line or two, as packs with code, run in the sandbox.\n- **The pack tool:** `npm create @compmd/pack` and `compmd-pack dev`, for a reader who wants to make one.\n\n## Links\nThe playground (`https://compmd.dev/playground/`, a `?doc=` for each example it has, adding those it lacks), each pack's README, the Author's Guide's chapters on boxes and params, and the Developer's Guide's chapter on a first pack.\n\n## Before publishing\nThe packs it imports must be on npm at the versions it uses (gallery 0.2.0, the others' current versions), released with `cargo make release-packs`. Drafted and reviewed with the maintainer (`atm review create --file`); publishing (the push) needs their go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-22T17:45:53Z",
+      "updated_at": "2026-11-23T21:55:21Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-22T17:45:53Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "with": "user",
+      "number": 378,
+      "notes": [
+        {
+          "at": "2026-11-22T19:16:08Z",
+          "kind": "note",
+          "text": "Drafted while CMD-14 is in review: the order is the publishing’s, not the writing’s, so it is published after *Why CompMD*.",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-22T19:22:46Z",
+          "kind": "review",
+          "text": "CR-69: Blog post draft: the first packs",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-23T21:54:20Z",
+          "kind": "note",
+          "text": "Approved: in CR-69 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T21:55:21Z",
+          "kind": "outcome",
+          "text": "The first packs post, approved in CR-69 with the later edits (gallery, figure and columns, badges, the packs table, proofreading), d002a34. Still a draft: it goes out with the 0.10.0 release and the packs it uses",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "started_at": "2026-11-22T19:16:09Z",
+      "started_by": "claude:79612601",
+      "commit": "d002a34800d0223bbdaa6a1e15603add4a450c0f",
+      "code_reviews": [
+        {
+          "id": "01a204b6-00b0-77f7-be6b-5b19166a0381",
+          "ref": "CR-69"
+        }
+      ],
+      "review_requested_at": "2026-11-22T19:22:46Z",
+      "reviews": [
+        {
+          "from": "2026-11-22T19:22:46Z",
+          "to": "2026-11-23T21:54:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T21:55:21Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a205c0-2b8f-70dc-a7f5-c387f68a3122",
+      "name": "Every code block in a frame: language, lines, Copy, numbered; a both block folded",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "render",
+        "website"
+      ],
+      "description": "How code blocks show on screen, chosen with the maintainer (option A3 of the mock-ups), first for `render=both` blocks, then for every code block.\n\n## Decisions\n- **Every code block in a frame:** a bar over the code names its language and its lines, with **Copy**; the code numbered (in CSS, not copied) on the host's tint, held at about twelve lines and then scrolling.\n- **A `both` block folds:** its code starts hidden, the bar with **Show code** over the output. Opened, the code shows under the bar, and the output is named by a small **Output** tag in its corner, never a second bar.\n- **The site's own pages too:** the spec's and the guides' code blocks (Shiki, at build time) get the same frame, from the renderer's function, so every code block on the site looks the same.\n- **Buttons that work in static HTML:** the blog writes posts as static HTML, with no script unless a post has code components, so the frame's buttons are handled by one listener on the document (`followCodeFrames`), which the renderer installs and the site's page script calls.\n- **No text of its own:** the bar's words (language, lines, Copy, Show code, Output) come from attributes through CSS, so a page's text and what a reader selects stay the document's.\n- **The spec:** one informative line in section 7.7: a host may hide a `both` block's code until the reader asks for it; printing still shows the code, then the output. No new param.\n- **In the renderer:** the base rules give the structure and the words; each host styles it (the website's CSS: the site's desk and code colours, not white).\n\n## Tests\nUnit and browser tests (Chrome, WebKit) for the frame and the listener: folded by default in a `both` block, the toggle opens and closes it, Copy copies the source, the tag shows only when open, printing shows both. The site's check for the spec's and the blog's frames.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/render/src/example-view.ts",
+        "npm-packages/render/src/styles.ts",
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "website/src/site.css"
+      ],
+      "created_at": "2026-11-23T00:13:29Z",
+      "updated_at": "2026-11-23T02:13:42Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T00:13:29Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "with": "user",
+      "number": 379,
+      "started_at": "2026-11-23T00:13:33Z",
+      "started_by": "claude:79612601",
+      "commit": "d91ef36cfa1504a89a093b07b543892a351e1236",
+      "code_reviews": [
+        {
+          "id": "01a205d1-a723-71cc-9c45-48ed9308990e",
+          "ref": "CR-70"
+        }
+      ],
+      "review_requested_at": "2026-11-23T00:32:35Z",
+      "notes": [
+        {
+          "at": "2026-11-23T00:32:35Z",
+          "kind": "review",
+          "text": "CR-70: A both block: its code folded under one bar, numbered, with Copy",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-23T02:12:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-70 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T02:13:42Z",
+          "kind": "outcome",
+          "text": "Every code block in a frame (language, lines, Copy, numbered); a both block folds its code under Show code; the site, guides and spec framed too (CR-70).",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T00:32:35Z",
+          "to": "2026-11-23T02:12:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T02:13:42Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a205e4-5813-75c4-a3d7-1a849d766067",
+      "name": "Blog: a live post's relative images and links resolve from the posts' folder",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "blog"
+      ],
+      "description": "A post with host-language components is rendered again on its page by the blog's script (`client.ts`), through the sandbox, which resolves the tree's relative URLs against the page's address. A post's page is a folder below the posts', so `first-packs/harbour.svg` became `/blog/first-packs/first-packs/harbour.svg`: the images showed for a moment, from the static HTML, then broke when the live render took its place. The build's static HTML already rebases them (`rebase` in `render.ts`, `../`).\n\n## Fix\nThe script rebases the expanded tree's relative URLs the same way before it renders: images, links, link definitions and font files, in examples too; a pack's file (`pack: true`) and a fragment, an absolute URL or one from the site's root are kept.\n\n## Tests\nA unit test of the rebase; the post's images load in the live page.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/client.ts",
+        "npm-packages/blog/src/rebase.ts",
+        "npm-packages/blog/src/render.ts"
+      ],
+      "created_at": "2026-11-23T00:53:00Z",
+      "updated_at": "2026-11-23T02:13:21Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:79612601",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T00:53:00Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 381,
+      "started_at": "2026-11-23T00:53:11Z",
+      "started_by": "claude:79612601",
+      "commit": "9cc91b6cbc20c4b1d1826ee4dfd156b87dacc0b9",
+      "code_reviews": [
+        {
+          "id": "01a2061a-a6f2-7144-95cf-b1121b2612b6",
+          "ref": "CR-71"
+        }
+      ],
+      "review_requested_at": "2026-11-23T01:52:19Z",
+      "notes": [
+        {
+          "at": "2026-11-23T01:52:19Z",
+          "kind": "review",
+          "text": "CR-71: A live post rebases its relative URLs before rendering",
+          "by": "claude:79612601"
+        },
+        {
+          "at": "2026-11-23T02:12:49Z",
+          "kind": "note",
+          "text": "Approved: in CR-71 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T02:13:21Z",
+          "kind": "outcome",
+          "text": "A live post rebases its relative URLs (images, links, fonts) before rendering; its images load (CR-71).",
+          "by": "claude:79612601"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T01:52:19Z",
+          "to": "2026-11-23T02:12:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T02:13:21Z",
+      "completed_by": "claude:79612601"
+    },
+    {
+      "id": "01a20816-def4-716d-a509-b90d5b31617d",
+      "name": "Blog tool: installing and using cblo, in its README and the Author's Guide",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "blog"
+      ],
+      "description": "The blog tool's README says what `cblo` does but not how to get it, and the Author's Guide doesn't mention the tool.\n\n## README\nAn *Install* section in `npm-packages/blog/README.md`, before *Commands*:\n- `npm install -g @compmd/blog`, then `cblo` in any folder;\n- `npx -p @compmd/blog cblo …` without installing (`-p`, since the command's name isn't the package's);\n- `npm create @compmd/blog <folder>`, a new blog with `@compmd/blog` as a dependency and its scripts (`@compmd/create-blog`);\n- in this repository: the workspace's own copy, linked into `website/node_modules/.bin/cblo` and built with `pnpm --dir npm-packages/blog build`; `cblo` works in the folder it runs in, so from `website/blog/` it is `../node_modules/.bin/cblo`. Write this part in the README of the workspace (or the Developer's Guide) if it doesn't belong in the published README.\n\n## The Author's Guide\nA new **Part VI. Publishing** with chapter **19. A blog** (`guides/authors/19-a-blog.md`); the appendices become 20 and 21 (`20-the-syntax-at-a-glance.md`, `21-the-diagnostics-and-their-fixes.md`), with every link to them updated (the guides, the website, the spec, the READMEs: search for the old file names).\n\nThe chapter, for writers: installing the tool; a blog's folder (`blog.config.json`, `posts/`, a post's own files, the optional `compmd.config.json`, `theme.css`, `layout.html`); a post's frontmatter; `cblo new`, `cblo dev` (drafts, `--no-drafts`, `--port`) and `cblo build`; using a pack in a post and `render=both`; comments; publishing the built folder. It follows [the README](npm-packages/blog/README.md) and [the design](docs/blog-tool.md), and says what a reload shows as they say it then.\n\n## Tests\nThe chapter's example post is a file in `guides/authors/examples/`, processed and compared with the chapter's text like the other chapters'. `cargo make site` builds and checks the chapter's page.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/README.md",
+        "guides/authors/README.md",
+        "guides/authors/19-a-blog.md",
+        "guides/authors/20-the-syntax-at-a-glance.md",
+        "guides/authors/21-the-diagnostics-and-their-fixes.md",
+        "guides/authors/examples"
+      ],
+      "created_at": "2026-11-23T11:07:26Z",
+      "updated_at": "2026-11-23T15:16:00Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T11:07:26Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 382,
+      "started_at": "2026-11-23T11:08:20Z",
+      "started_by": "claude:a7b49598",
+      "commit": "8d92f1b685bcc19da58876cbfc48295c935b1544",
+      "code_reviews": [
+        {
+          "id": "01a20827-e5f3-743d-9b34-9f3bcc923dc8",
+          "ref": "CR-72"
+        }
+      ],
+      "review_requested_at": "2026-11-23T11:26:02Z",
+      "notes": [
+        {
+          "at": "2026-11-23T11:26:02Z",
+          "kind": "review",
+          "text": "CR-72: Installing and using cblo: README, website README, Authors Guide chapter 19",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T15:14:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-72 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T15:16:00Z",
+          "kind": "outcome",
+          "text": "README install section, website README note, Authors Guide chapter 19 with a tested example blog; approved in CR-72",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T11:26:02Z",
+          "to": "2026-11-23T15:14:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T15:16:00Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a20816-def4-716d-a509-b90e7790c62e",
+      "name": "Blog: the page reloads when a post is saved",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "blog"
+      ],
+      "description": "Today `cblo dev` and the website's dev server build the blog again for each page asked for ([decision 3](docs/blog-tool.md)), so a saved post shows only when the writer reloads the page; and the page's script, kept while the server runs (`reuseClient`, `npm-packages/blog/src/build.ts`), misses a change to the blog's components or packs until the server restarts.\n\n## Decisions (settled with the maintainer, 2026-11-23)\n1. **`cblo dev` tells the page with server-sent events.** It serves an event stream at a path of its own and adds a few lines of script to the pages it serves, never to what `cblo build` writes; an open page reloads on an event, and the browser reconnects by itself. No dependency.\n2. **The site's dev server uses Vite's own full reload**: `blogInDev` (`website/vite.config.ts`) adds `website/blog/` and the files it shares with the site (`build/blog.ts`) to Vite's watcher and sends a full reload for a change there.\n3. **The page's script is cached in a `ClientCache` the dev server owns**, replacing `BuildOptions.reuseClient`: the server makes one and passes it to `buildSite`; it drops the script when `compmd.config.json`, the blog's `package.json` or lock file, or a folder pack's files change. No module-level cache.\n4. **Any save reloads every open page of the blog**: the list, the tags' pages and the feed change with a post's title, date or tags.\n\n## Design first\nWrite these into decision 3 of `docs/blog-tool.md`, and into `website/docs/blog.md` where it says how the site's dev server serves the blog, before the code.\n\n## Change\n- `cblo dev` (`npm-packages/blog/src/serve.ts`): watches the blog's folder (posts and their files, `blog.config.json`, `theme.css`, `layout.html`, `compmd.config.json`) and sends an event to its open pages.\n- The site's dev server (`blogInDev`): as decision 2.\n- `ClientCache` in a file of its own, as decision 3, used by both servers.\n\n## Tests\nUnit tests for what is watched and when the script is dropped; a browser test (Chrome and WebKit) that saves a post while its page is open under `cblo dev` and sees the page change. Update the README's and the Author's Guide chapter 19's wording on reloading (\"Save a post, reload its page\" becomes the page following the save).\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a20816-def4-716d-a509-b90d5b31617d"
+      ],
+      "files": [
+        "docs/blog-tool.md",
+        "website/docs/blog.md",
+        "npm-packages/blog/src/serve.ts",
+        "npm-packages/blog/src/build.ts",
+        "npm-packages/blog/README.md",
+        "website/vite.config.ts",
+        "guides/authors/19-a-blog.md"
+      ],
+      "created_at": "2026-11-23T11:07:26Z",
+      "updated_at": "2026-11-23T16:00:10Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T11:07:26Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 383,
+      "started_at": "2026-11-23T15:16:04Z",
+      "started_by": "claude:a7b49598",
+      "commit": "74b9dc2b3390b79e9cedaf45a90f1c27f0497917",
+      "code_reviews": [
+        {
+          "id": "01a20909-c1fd-7641-88ca-423a86d62489",
+          "ref": "CR-73"
+        }
+      ],
+      "review_requested_at": "2026-11-23T15:32:44Z",
+      "notes": [
+        {
+          "at": "2026-11-23T15:32:44Z",
+          "kind": "review",
+          "text": "CR-73: Blog pages follow a save: cblo dev and the website dev server",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T15:59:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-73 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T16:00:10Z",
+          "kind": "outcome",
+          "text": "cblo dev and the site dev server reload the blog pages on save; the site sends its own event on the Vite channel rather than a full reload, so its other pages are left alone. Approved in CR-73",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T15:32:44Z",
+          "to": "2026-11-23T15:59:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T16:00:10Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a2091b-9fa3-7130-b11f-8aa84599be37",
+      "name": "Blog: a blog without compmd.config.json gives its posts its installed packs",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "blog"
+      ],
+      "description": "A blog reads its packs as any app does ([decision 2](docs/blog-tool.md)), and an app gives its documents every installed pack without a `compmd.config.json` (`npm-packages/vite/README.md`). But `packsOf` (`npm-packages/blog/src/live.ts`) returns no packs at all when the blog has no `compmd.config.json`, so a post that imports an installed pack gets `F026`.\n\n## Change\n`packsOf` reads the blog's packs with `loadApp` whether or not the file is there. The Author's Guide chapter 19 and the README stop telling writers to add a `compmd.config.json` for installed packs.\n\n## Tests\nA blog with an installed pack in its `node_modules` and no `compmd.config.json`: a post that imports it builds without a diagnostic.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/live.ts",
+        "npm-packages/blog/src/live.test.ts",
+        "guides/authors/19-a-blog.md",
+        "npm-packages/blog/README.md"
+      ],
+      "created_at": "2026-11-23T15:52:15Z",
+      "updated_at": "2026-11-23T16:00:10Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T15:52:15Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 384,
+      "started_at": "2026-11-23T15:52:18Z",
+      "started_by": "claude:a7b49598",
+      "commit": "abb2bbabd5bf6214eeada4614af9f7e88dce3e04",
+      "code_reviews": [
+        {
+          "id": "01a20920-84bf-76ec-ab0a-da7bf4b189a8",
+          "ref": "CR-74"
+        }
+      ],
+      "review_requested_at": "2026-11-23T15:57:35Z",
+      "notes": [
+        {
+          "at": "2026-11-23T15:57:35Z",
+          "kind": "review",
+          "text": "CR-74: Blog: installed packs without compmd.config.json",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T15:59:26Z",
+          "kind": "note",
+          "text": "Approved: in CR-74 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T16:00:10Z",
+          "kind": "outcome",
+          "text": "packsOf always reads the blog with loadApp, so installed packs work with no compmd.config.json; approved in CR-74",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T15:57:35Z",
+          "to": "2026-11-23T15:59:26Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T16:00:10Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a2091b-9fa3-7130-b11f-8aa97560054c",
+      "name": "Blog: a new post's title shows once, not again as its first heading",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "blog"
+      ],
+      "description": "A post's page shows its `title` as its `<h1>`, but `cblo new` (`npm-packages/blog/src/new.ts`) also writes the title as the post's first heading, `# Title`, so a new post shows its title twice. `npm create @compmd/blog`'s first post (`npm-packages/create-blog/src/create.ts`) starts with `# Hello` the same way.\n\n## Change\n- `cblo new` writes the frontmatter and an empty line, with no heading; [decision 3](docs/blog-tool.md) says so (it says \"and a first heading\" now).\n- The first post of `npm create @compmd/blog` starts with its first paragraph.\n\n## Tests\n`cli.test.ts` and `create.test.ts` check the new texts.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/new.ts",
+        "npm-packages/blog/src/cli.test.ts",
+        "npm-packages/create-blog/src/create.ts",
+        "npm-packages/create-blog/src/create.test.ts",
+        "docs/blog-tool.md"
+      ],
+      "created_at": "2026-11-23T15:52:15Z",
+      "updated_at": "2026-11-23T16:04:01Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T15:52:15Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 385,
+      "started_at": "2026-11-23T15:57:43Z",
+      "started_by": "claude:a7b49598",
+      "commit": "2020e91239f69da20dba78410cf23bbcc66af70c",
+      "code_reviews": [
+        {
+          "id": "01a20924-cd84-715c-a79e-72181cad8940",
+          "ref": "CR-75"
+        }
+      ],
+      "review_requested_at": "2026-11-23T16:02:16Z",
+      "notes": [
+        {
+          "at": "2026-11-23T16:02:16Z",
+          "kind": "review",
+          "text": "CR-75: Blog: a new post has no heading of its own",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T16:03:45Z",
+          "kind": "note",
+          "text": "Approved: in CR-75 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T16:04:01Z",
+          "kind": "outcome",
+          "text": "cblo new and the create-blog starter post have no heading of their own; approved in CR-75",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T16:02:16Z",
+          "to": "2026-11-23T16:03:45Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T16:04:01Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a20934-6cc5-77ec-a4dc-758f595d7bb1",
+      "name": "sticky-note 0.2.0: classic yellow, a pin and a folded corner",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "The sticky note reads as a note only on some pages: its tint is the page's `accent`, which a theme may make see-through, so a note pinned over text mixes with it (seen in the post *The first packs*, CMD-378).\n\n## Decisions (settled with the maintainer, 2026-11-23)\n- **Classic yellow by default**, opaque, with dark text, in light and dark themes alike; a use still changes it, `{background=subtle color=…}`.\n- **A pin and a folded corner**, drawn by the pack itself, so every note has them and a document writes nothing more.\n\n## Change\n`compmd-packs/sticky-note/index.comp.md` and its README, at version 0.2.0; the demo shows it. Written in CompMD alone, with the box params the spec gives (§9.2): no code is added to the pack.\n\n## Tests\nThe pack's tests (`compmd-pack test`, `test/`), with the note's colours and its pin and corner. Released with the packs (`cargo make release-packs`) before the post that uses it is published.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/sticky-note/index.comp.md",
+        "compmd-packs/sticky-note/README.md",
+        "compmd-packs/sticky-note/package.json",
+        "compmd-packs/sticky-note/demo.comp.md",
+        "compmd-packs/sticky-note/test"
+      ],
+      "created_at": "2026-11-23T16:19:20Z",
+      "updated_at": "2026-11-23T21:14:39Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T16:19:20Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 386,
+      "started_at": "2026-11-23T16:19:23Z",
+      "started_by": "claude:a7b49598",
+      "commit": "f49b29ae244c3d784da937f7438e5ab1d1554d66",
+      "code_reviews": [
+        {
+          "id": "01a20941-4210-7609-b4d0-34b734edcb11",
+          "ref": "CR-76"
+        }
+      ],
+      "review_requested_at": "2026-11-23T16:33:21Z",
+      "notes": [
+        {
+          "at": "2026-11-23T16:33:21Z",
+          "kind": "review",
+          "text": "CR-76: sticky-note 0.2.0: yellow, a pin and a turned-up corner",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T21:13:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-76 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T21:14:39Z",
+          "kind": "outcome",
+          "text": "sticky-note 0.2.0: yellow, a pin, a cut corner with a gradient; approved in CR-76 (round 2). To release with the packs before the post that uses it",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T16:33:21Z",
+          "to": "2026-11-23T21:13:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T21:14:39Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a2097d-ddb8-7076-826a-bb64a4128a32",
+      "name": "Spec: background takes a linear or radial gradient, with logical directions",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "A box's `background` takes a surface token or a CSS colour (spec §9.2's table; §9.4 calls the visual tokens \"a token or a CSS value\", which disagree). Nothing can cut a box's corner or fade it, so the sticky note's turned-up corner (CMD-386, CR-76) leaves its yellow where the page should show through.\n\n## Decisions (settled with the maintainer, 2026-11-23)\n1. **`background` also takes a gradient:** `linear-gradient`, `radial-gradient`, `repeating-linear-gradient` and `repeating-radial-gradient`. Conic gradients are left out until a document needs one.\n2. **A gradient is checked part by part, never passed through raw**, as a colour and a border are (`crates/processor/src/values/forms.rs`): its colour stops are CSS colours, its positions lengths or percentages, its direction an angle or a side. `url()`, `var()`, `image()` and any other function are refused (F009), so a gradient can't load anything or reach the page's CSS.\n3. **Logical directions:** besides an angle and CSS's physical sides (`to bottom right`), a linear gradient takes `to block-start`, `to block-end`, `to inline-start`, `to inline-end` and their pairs (`to block-end inline-end`), which the renderer turns into the physical side for the text's direction, so a cut corner follows right-to-left text as a box placed with `inset-inline-end` does.\n\n## Design first\nA design document (`docs/`, decisions first, with the terms defined), reviewed before the code: the grammar accepted, written out; what is refused and why; how the logical words become physical ones in the HTML renderer (`:dir(rtl)`) and what a processor whose output has no direction does; W126 (contrast) and gradients; how a gradient prints. Tested on real examples: the sticky note's cut corner, a fade under a card's image, a striped table row. Its gaps listed up front (a radial gradient's `at` position: logical too?).\n\n## Then\nThe spec (§9.2's table, §9.4), its changelog entry under *Unreleased*, and conformance cases: each gradient form accepted; a logical direction; `url()`, `var()` and a conic gradient refused with F009. The maintainer's go before the spec change is committed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/background-gradients.md",
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md"
+      ],
+      "created_at": "2026-11-23T17:39:33Z",
+      "updated_at": "2026-11-23T18:13:36Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T17:39:33Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 387,
+      "started_at": "2026-11-23T17:49:24Z",
+      "started_by": "claude:a7b49598",
+      "commit": "bfd6c12563507cc5c649cf999e7e5a0adeec98f9",
+      "code_reviews": [
+        {
+          "id": "01a2097f-3f7a-75bc-ab55-030ad87de25b",
+          "ref": "CR-77"
+        },
+        {
+          "id": "01a2098b-3c6a-729a-86bd-6d94ea1002c4",
+          "ref": "CR-78"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-23T17:41:04Z",
+          "kind": "review",
+          "text": "CR-77: Design: gradients in background",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T17:49:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-77 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T17:54:09Z",
+          "kind": "review",
+          "text": "CR-78: Spec: gradients in background (§9.2, §9.4)",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T18:13:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-78 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T18:13:36Z",
+          "kind": "outcome",
+          "text": "Design (CR-77) and spec text (CR-78) approved; conformance cases go in with the code in CMD-388",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T17:41:04Z",
+          "to": "2026-11-23T17:49:17Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-23T17:54:09Z",
+          "to": "2026-11-23T18:13:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-23T17:54:09Z",
+      "completed_at": "2026-11-23T18:13:36Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a2097d-ddb8-7076-826a-bb653f04178c",
+      "name": "Processor and renderer: background gradients, checked part by part, logical directions",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs"
+      ],
+      "description": "The spec change of the task before it, in the code, as its design says.\n\n## Change\n- **Processor** (`crates/processor/src/values/`): a gradient form for `background` (`Kind::SURFACE`), checked part by part as a colour is, in a module of its own; F009 for anything else, with the forms it takes in its message.\n- **Renderer** (`npm-packages/render/src/styles.ts`): a gradient written to `background`; its logical direction turned into the physical side, and again for right-to-left text.\n- **The other renderers and the language server's completions**, if they list `background`'s forms.\n\n## Tests\nUnit tests for the grammar (accepted and refused, `url()` and `var()` among them), the conformance cases of the spec change, a property test that nothing but the grammar's parts passes, and a browser test (Chrome and WebKit) of a box with a logical gradient in left-to-right and right-to-left text. 99% line coverage.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a2097d-ddb8-7076-826a-bb64a4128a32"
+      ],
+      "files": [
+        "crates/processor/src/values",
+        "npm-packages/render/src/styles.ts",
+        "npm-packages/render/src/styles.test.ts",
+        "conformance/validate",
+        "conformance/params.json"
+      ],
+      "created_at": "2026-11-23T17:39:33Z",
+      "updated_at": "2026-11-23T21:14:39Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T17:39:33Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 388,
+      "notes": [
+        {
+          "at": "2026-11-23T20:55:50Z",
+          "kind": "failure",
+          "text": "lease expired (claude:a7b49598)"
+        },
+        {
+          "at": "2026-11-23T21:01:05Z",
+          "kind": "review",
+          "text": "CR-80: Processor and renderer: gradients in background",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T21:13:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-80 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T21:14:39Z",
+          "kind": "outcome",
+          "text": "Gradients in background: the processor checks them part by part, the renderer writes them for each direction; approved in CR-80",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "started_at": "2026-11-23T20:56:17Z",
+      "started_by": "claude:a7b49598",
+      "commit": "92503c1faec557b5b552409a84be82d24a560c9d",
+      "code_reviews": [
+        {
+          "id": "01a20a36-6075-7314-b8d3-ec5dd81d34a6",
+          "ref": "CR-80"
+        }
+      ],
+      "review_requested_at": "2026-11-23T21:01:05Z",
+      "reviews": [
+        {
+          "from": "2026-11-23T21:01:05Z",
+          "to": "2026-11-23T21:13:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T21:14:39Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a209a5-a92a-7431-a04b-1b6dc980a24f",
+      "name": "Processor: an edit between a component's definition and its signature fence moves the fence's params",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "processor"
+      ],
+      "description": "After an edit, the processor moved a resolved component whole, and only when its definition moved (`Resolved::splice`, `crates/processor/src/resolve.rs`). A host-language component's signature and box params come from its signature fence, which may be below the definition, so an edit between the two (a blank line typed before the fence) moved the fence in the tree and in validation's refused params, but not in the component. Its refused params then no longer matched, and an edited processor kept a param that a new one drops: `title=x` on `:: qr[…]` in `conformance/validate/signature-box-unknown-F008`, found by the random edits of `tests/edit.rs` once new conformance cases changed its seed.\n\n## Fix\nA component records where its signature is written (`signature_at`: its definition, or the signature fence), and after an edit each part moves with what it is written in: the definition and its body, the signature, and each of the box's fence params by its own position.\n\n## Tests\n`a_signature_fences_refused_param_stays_refused_after_edits_around_it` in `tests/edit.rs`: a blank line typed before the fence, then a character in the leaf's fallback, each checked against a new processor.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/resolve.rs",
+        "crates/processor/src/resolve/load.rs",
+        "crates/processor/src/resolve/load/definitions.rs",
+        "crates/processor/tests/edit.rs"
+      ],
+      "created_at": "2026-11-23T18:23:01Z",
+      "updated_at": "2026-11-23T21:14:39Z",
+      "created_by": "claude:a7b49598",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T18:23:01Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 389,
+      "started_at": "2026-11-23T20:56:17Z",
+      "started_by": "claude:a7b49598",
+      "commit": "f87a865a033082dcd1d89ae4b9994fafa6169e6b",
+      "code_reviews": [
+        {
+          "id": "01a20a36-2d1c-73aa-8e74-8461c4fda9c0",
+          "ref": "CR-79"
+        }
+      ],
+      "review_requested_at": "2026-11-23T21:00:52Z",
+      "notes": [
+        {
+          "at": "2026-11-23T21:00:52Z",
+          "kind": "review",
+          "text": "CR-79: Processor: a signature fence below its definition moves with an edit",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T21:14:04Z",
+          "kind": "note",
+          "text": "Approved: in CR-79 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T21:14:39Z",
+          "kind": "outcome",
+          "text": "A component moves part by part after an edit, its signature fence with itself; approved in CR-79",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T21:00:52Z",
+          "to": "2026-11-23T21:14:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T21:14:39Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a20a79-4415-720e-ba98-1648a3b645ca",
+      "name": "Sandbox: the observer's O3 test counts settled once",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "Under `cargo make ci`'s load, the observer's O3 test (`npm-packages/sandbox/test/observe.test.ts`: the messages are the same with the observer as without) failed twice in a row while checking 0.10.0 (CMD-390): one run had one `settled` more than the other, either way. `settled` comes as often as the page lays out, as `size` and `box` do, which the test leaves out already. It passes alone.\n\n## Change\nThe test counts `settled` once, so it compares that it is there, not how often.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/test/observe.test.ts"
+      ],
+      "created_at": "2026-11-23T22:14:09Z",
+      "updated_at": "2026-11-23T23:15:34Z",
+      "created_by": "claude:a7b49598",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T22:14:09Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 392,
+      "started_at": "2026-11-23T22:14:13Z",
+      "started_by": "claude:a7b49598",
+      "commit": "218976aee807611cb214874a968a4b4433e9b6d8",
+      "code_reviews": [
+        {
+          "id": "01a20a7d-24a8-724c-bc72-68f8151e5b1b",
+          "ref": "CR-81"
+        }
+      ],
+      "review_requested_at": "2026-11-23T22:18:23Z",
+      "notes": [
+        {
+          "at": "2026-11-23T22:18:23Z",
+          "kind": "review",
+          "text": "CR-81: Sandbox: the O3 test counts settled once",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T22:36:35Z",
+          "kind": "note",
+          "text": "Approved: in CR-81 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T23:15:34Z",
+          "kind": "outcome",
+          "text": "The O3 test counts settled once; approved in CR-81",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T22:18:23Z",
+          "to": "2026-11-23T22:36:35Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T23:15:34Z",
+      "completed_by": "claude:a7b49598"
+    },
+    {
+      "id": "01a20a95-aba9-73ce-b45c-44c32efce61f",
+      "name": "CI on Linux: a test's made-up font URL, and a grid row's height in WebKit",
+      "type": "test",
+      "priority": "P0",
+      "labels": [
+        "packs"
+      ],
+      "description": "The first push since 0.9.0 (for CMD-390) failed two checks on CI's Linux runner, which the Mac passes:\n\n- **The link check** (`lychee`) found `https://x.com/a.woff2`, a made-up address in a test of `crates/processor/src/resolve/load/fonts.rs`, which is a real site's, and got 404. The sources' made-up addresses use the placeholder hosts `lychee.toml` leaves out: it is `https://a.org/a.woff2` now.\n- **`follows a grid row that shrinks`** (`npm-packages/sandbox/test/sizing.test.ts`, WebKit) checked the shrunk row's box against 80 px. Its height is its text's, which the fonts decide: with Linux's, the page's own row is 100 px, and the framed box is the same, as the test's comparison already checks. It now checks that the framed box shrinks, at the same width, rather than a height that holds with the Mac's fonts only.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/resolve/load/fonts.rs",
+        "npm-packages/sandbox/test/sizing.test.ts"
+      ],
+      "created_at": "2026-11-23T22:45:10Z",
+      "updated_at": "2026-11-23T23:15:35Z",
+      "created_by": "claude:a7b49598",
+      "updated_by": "claude:a7b49598",
+      "sprint_history": [
+        {
+          "sprint": "Packs 1: the pack tool, no-code components",
+          "from": "2026-11-23T22:45:10Z"
+        }
+      ],
+      "sprint": "Packs 1: the pack tool, no-code components",
+      "number": 393,
+      "started_at": "2026-11-23T22:45:18Z",
+      "started_by": "claude:a7b49598",
+      "commit": "7a06d7e7f071295fad960109910250ac9a4d3839",
+      "code_reviews": [
+        {
+          "id": "01a20aa3-b424-7074-a628-60e283c9cc22",
+          "ref": "CR-82"
+        }
+      ],
+      "review_requested_at": "2026-11-23T23:00:30Z",
+      "notes": [
+        {
+          "at": "2026-11-23T23:00:30Z",
+          "kind": "review",
+          "text": "CR-82: CI on Linux: a made-up font URL, and a grid row in WebKit",
+          "by": "claude:a7b49598"
+        },
+        {
+          "at": "2026-11-23T23:14:30Z",
+          "kind": "note",
+          "text": "Approved: in CR-82 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-23T23:15:35Z",
+          "kind": "outcome",
+          "text": "A placeholder host for the test font URL, and the grid row test checks that the row shrinks; approved in CR-82, CI green on main",
+          "by": "claude:a7b49598"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-23T23:00:30Z",
+          "to": "2026-11-23T23:14:30Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-23T23:15:35Z",
+      "completed_by": "claude:a7b49598"
     }
   ]
 }
