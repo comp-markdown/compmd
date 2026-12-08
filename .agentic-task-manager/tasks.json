@@ -26625,7 +26625,7 @@
       "description": "CompMD 0.18.0 was nearly forgotten: guitar-tab 0.1.0 went to npm needing file params that no released CompMD had, and nothing showed that the implementation, the grammars or the VS Code extension had unreleased changes. Decided with the maintainer on 2026-12-08:\n\n1. **A release task for every artifact**, as the packs have one: a task that changes a released artifact's code (CompMD's packages and crates, the grammars, the VS Code extension) creates that artifact's release task, or adds itself to the open one as a dependency. In AGENTS.md and RELEASING.md's *The release task*.\n2. **`cargo make release-status`**: for each artifact, the commits since its last tag that touch its files; the packs, the versions npm doesn't have. Run when a sprint closes.\n3. **`release-packs`' gate**: each pack to release has its demo processed by the latest CompMD on npm; a pack that version can't process (an F diagnostic, or a warning HEAD doesn't give) is refused, naming the CompMD release it waits for.\n\nTests for the script and the gate; RELEASING.md and docs/releases.md say how.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "AGENTS.md",
@@ -26635,9 +26635,9 @@
         "Makefile.toml"
       ],
       "created_at": "2026-12-08T05:01:43Z",
-      "updated_at": "2026-12-08T05:01:48Z",
+      "updated_at": "2026-12-08T05:07:39Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -26647,7 +26647,31 @@
       "sprint": "Packs 4: music",
       "number": 640,
       "started_at": "2026-12-08T05:01:48Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "b18466e9640bbcad6e01a51cbc5709c9f4f101f8",
+      "code_reviews": [
+        {
+          "id": "01a2540c-6d78-71ce-98c1-08f6643bae6b",
+          "ref": "CR-401"
+        }
+      ],
+      "review_requested_at": "2026-12-08T05:07:10Z",
+      "review_state": "approved",
+      "notes": [
+        {
+          "at": "2026-12-08T05:07:10Z",
+          "kind": "review",
+          "text": "CR-401: Releases nobody forgets: release tasks for every artifact, release-status, the gate",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T05:07:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-401 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviewed_at": "2026-12-08T05:07:39Z"
     },
     {
       "id": "01a25408-0503-73f5-bcc4-73531b511d87",
