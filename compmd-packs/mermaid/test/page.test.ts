@@ -1,7 +1,8 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each diagram in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit, in light and dark. Every diagram of the demo's examples draws, the one Mermaid
 // can't read shows its code and is reported as W118 with what Mermaid found, the frame takes the page's colour scheme,
-// and the strict policy refuses nothing Mermaid does.
+// and the strict policy refuses nothing Mermaid does. One page per browser, loaded once: a test that changes it (zoom,
+// print, scheme) puts it back.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -26,6 +27,9 @@ const LABELS = [
   "A newsletter's long road, from an idea to the archive, in eleven steps",
 ];
 
+/** The diagram wider than its column, which the box's controls zoom. */
+const WIDE = LABELS[5] ?? "";
+
 let server: ViteDevServer;
 
 beforeAll(async () => {
@@ -41,28 +45,19 @@ afterAll(async () => {
  * frames and `log`, what the page said meanwhile, since a frame that never draws says nothing else.
  */
 async function frameWith(page: Page, selector: string, log: readonly string[] = []): Promise<Frame> {
-  let found: Frame | undefined;
-  try {
-    await expect
-      .poll(
-        async () => {
-          // The frames alone: the page shows each example's source, which has the diagrams' code too.
-          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
-          return found !== undefined;
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-  } catch (error) {
-    const frames = page.frames().map((frame) => frame.url());
-    // A frame the host's page stopped says so only in the page's Console.
-    const diagnostics = await page.evaluate(reported).catch(() => []);
-    throw new Error(
-      `No frame has ${selector} after 30 s. The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`,
-      { cause: error },
-    );
+  // A plain loop rather than `expect.poll`, which runs only in a test: `beforeAll` waits with it for the page's drawings.
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    // The frames alone: the page shows each example's source, which has the diagrams' code too.
+    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
   }
-  return found as Frame;
+  const frames = page.frames().map((frame) => frame.url());
+  // A frame the host's page stopped says so only in the page's Console.
+  const diagnostics = await page.evaluate(reported).catch(() => []);
+  throw new Error(
+    `No frame has ${selector} after 8 s. The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`,
+  );
 }
 
 /** The drawing labelled `label`. */
@@ -70,13 +65,21 @@ const drawing = (label: string) => `[role="img"][aria-label="${label}"] svg`;
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
-  // The page in light, opened by the first test that needs it and kept: no test changes it, and opening it waits for
-  // Mermaid to draw every diagram. Inside a test, since waiting for the diagrams polls.
-  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
-  const lightPage = () => (lightOnce ??= open("light"));
+  let page: Page;
+  let problems: string[];
 
+  // Everything the page says, for a diagram that never draws (`frameWith`).
+  const log: string[] = [];
+
+  // The page in light, loaded once and every diagram drawn, with what the browser says went wrong in it.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    problems = problemsOn(page);
+    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
+    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
+    await page.goto(`http://localhost:${String(PORT)}/`);
+    for (const label of LABELS) await frameWith(page, drawing(label), log);
   });
 
   // WebKit can take more than vitest's 10 s to close with the drawn page still open, on a busy runner.
@@ -84,36 +87,52 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   }, 30_000);
 
-  /** The page in `scheme` once every diagram is drawn, with what the browser says went wrong in it. */
-  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
-    const page = await browser.newPage({ colorScheme: scheme });
-    const problems = problemsOn(page);
-    // Everything the page says, for a diagram that never draws (`frameWith`).
-    const log: string[] = [];
-    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
-    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
-    await page.goto(`http://localhost:${String(PORT)}/`);
-    for (const label of LABELS) await frameWith(page, drawing(label), log);
-    return { page, problems };
+  /** The wide diagram's frame, its box and the box's controls. */
+  async function wide() {
+    const frame = await frameWith(page, drawing(WIDE));
+    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
+    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${WIDE}`, exact: true }) });
+    const button = (name: string) => box.getByRole("button", { name, exact: true });
+    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
+    return { frame, frameElement, box, button, shownWidth };
+  }
+
+  /**
+   * The wide diagram's box back as the page starts it, whatever a test left: on screen, not expanded, the hand tool off,
+   * fitted to the box and scrolled to its start. It waits until the box says so, so the next test starts from there.
+   */
+  async function resetWide() {
+    const { box, button, shownWidth } = await wide();
+    const view = box.locator(".compmd-view");
+    const expanded = () => box.evaluate((element) => element.matches(":popover-open"));
+    await page.emulateMedia({ media: "screen" });
+    if (await expanded()) {
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect.poll(expanded).toBe(false);
+    }
+    await box.hover();
+    const pan = button(`Pan ${WIDE} by dragging`);
+    if ((await pan.getAttribute("aria-pressed")) === "true") await pan.click();
+    await expect.poll(() => pan.getAttribute("aria-pressed")).toBe("false");
+    await button(`Fit ${WIDE} to the box`).click();
+    await view.evaluate((element) => (element.scrollLeft = 0));
+    await expect.poll(async () => (await shownWidth()) <= (await view.evaluate((element) => element.clientWidth)) + 0.5).toBe(true);
   }
 
   it("draws every diagram, as a block and as a leaf, with nothing refused", async () => {
-    const { page, problems } = await lightPage();
     const svgOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).innerHTML();
     expect(await svgOf(LABELS[1] ?? "")).toContain("Open the page");
     expect(await svgOf(LABELS[2] ?? "")).toContain("Published");
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("draws a diagram wider than its column at its natural size, and starts it fitted to its box", async () => {
-    const { page } = await lightPage();
-    const label = LABELS[5] ?? "";
-    const frame = await frameWith(page, drawing(label));
-    const sizes = await frame.locator(drawing(label)).evaluate((svg) => ({ svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth) }));
+    const { frame, frameElement } = await wide();
+    const sizes = await frame.locator(drawing(WIDE)).evaluate((svg) => ({ svg: svg.getBoundingClientRect().width, natural: Number.parseFloat(svg.style.maxWidth) }));
     expect(Math.abs(sizes.svg - sizes.natural)).toBeLessThanOrEqual(1);
     // A rendered block has controls (spec §7.7): the frame takes the diagram's natural width, and the box's view, in
     // the page, starts it fitted (`zoom`'s default, §9.2), scaled down to the box with nothing to scroll.
-    const frameElement: ElementHandle<HTMLIFrameElement> = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
     const view = () =>
       frameElement.evaluate((element) => {
         const scroller = element.closest(".compmd-view") as HTMLElement;
@@ -125,40 +144,38 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     // A diagram that fits is placed as before: no wider than its box.
     const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
     if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
-  }, 60_000);
+  });
 
   // The box's controls on a framed diagram (docs/box-controls.md, decisions 4 and 5): the frame is scaled from outside,
   // its document told nothing, scrolling over it pans the box's view, the hand tool's layer lies over it, and expanding
-  // the box doesn't load it again. A page of its own, since the test zooms and scrolls.
+  // the box doesn't load it again.
   it("zooms a diagram wider than its column, pans it by scrolling and by the hand tool, and expands it, its frame told nothing", async () => {
-    const { page } = await open("light");
-    const label = LABELS[5] ?? "";
-    const frame = await frameWith(page, drawing(label));
-    // Settled: every frame has its last size, so a resize from here on is the zoom's, not the page's first layout.
-    await page.locator("[data-compmd-settled]").first().waitFor({ timeout: 30_000 });
-    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
-    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
-    const button = (name: string) => box.getByRole("button", { name, exact: true });
+    const { frame, frameElement, box, button, shownWidth } = await wide();
     const view = box.locator(".compmd-view");
-    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
     const scrollLeft = () => view.evaluate((element) => element.scrollLeft);
-    // What the frame's window is, and a mark on its document, which a document loaded again wouldn't have.
+    // What the frame's window is, the changes to it a zoom would make (its width or its pixel ratio; its height follows
+    // its own drawing), and a mark on its document, which a document loaded again wouldn't have.
     await frame.evaluate(() => {
-      const marked = globalThis as unknown as { resizes: number; marked: boolean };
-      marked.resizes = 0;
+      const marked = globalThis as unknown as { told: number; marked: boolean };
+      marked.told = 0;
       marked.marked = true;
-      addEventListener("resize", () => (marked.resizes += 1));
+      let last = { width: innerWidth, ratio: devicePixelRatio };
+      addEventListener("resize", () => {
+        if (innerWidth !== last.width || devicePixelRatio !== last.ratio) marked.told += 1;
+        last = { width: innerWidth, ratio: devicePixelRatio };
+      });
     });
     const frameWindow = () =>
       frame.evaluate(() => {
-        const { resizes, marked } = globalThis as unknown as { resizes: number; marked: boolean };
-        return { width: innerWidth, ratio: devicePixelRatio, resizes, marked };
+        const { told, marked } = globalThis as unknown as { told: number; marked: boolean };
+        return { width: innerWidth, ratio: devicePixelRatio, told, marked };
       });
     const before = await frameWindow();
     const natural = await shownWidth();
 
+    try {
     await box.hover();
-    await button(`Zoom in on ${label}`).click();
+    await button(`Zoom in on ${WIDE}`).click();
     await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
     expect(await frameWindow()).toEqual(before);
 
@@ -180,7 +197,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
     // The hand tool's layer is over the frame, and dragging it pans the view. Zoomed once from fit, the view scrolls a
     // quarter of its width: the drag starts at its left edge.
-    await button(`Pan ${label} by dragging`).click();
+    await button(`Pan ${WIDE} by dragging`).click();
     await view.evaluate((element) => (element.scrollLeft = 0));
     const left = await scrollLeft();
     const shown = (await view.boundingBox()) as { x: number; y: number; width: number; height: number };
@@ -194,7 +211,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await expect.poll(scrollLeft).toBeCloseTo(left + 150, 0);
 
     // Expanded over the window, the diagram fits it, in the same document.
-    await button(`Expand ${label}`).click();
+    await button(`Expand ${WIDE}`).click();
     await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(true);
     await expect.poll(shownWidth).toBeLessThanOrEqual(await view.evaluate((element) => element.clientWidth));
     // Escape turns the hand tool off, then closes the box. The pointer leaves the toolbar first: a tooltip it shows
@@ -204,23 +221,21 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect.poll(() => box.evaluate((element) => element.matches(":popover-open"))).toBe(false);
-    expect(await frameWindow()).toMatchObject({ width: before.width, ratio: before.ratio, marked: true });
-    await page.close();
-  }, 60_000);
+    expect(await frameWindow()).toEqual({ ...before, marked: true });
+    } finally {
+      await resetWide();
+    }
+  });
 
   // On paper (docs/box-controls.md, decision 9) a drawing prints whole, fitted to the column, however it was zoomed:
-  // the frame keeps the diagram's natural width, scaled from outside, as zooming is. A page of its own, since it zooms.
+  // the frame keeps the diagram's natural width, scaled from outside, as zooming is.
   it.each([false, true])("prints a diagram wider than its column whole, fitted to the column, zoomed in first: %s", async (zoomed) => {
-    const { page } = await open("light");
-    const label = LABELS[5] ?? "";
-    const frame = await frameWith(page, drawing(label));
-    const frameElement = (await frame.frameElement()) as ElementHandle<HTMLIFrameElement>;
-    const box = page.locator(".compmd-has-controls").filter({ has: page.getByRole("button", { name: `Zoom in on ${label}`, exact: true }) });
-    const shownWidth = () => frameElement.evaluate((element) => element.getBoundingClientRect().width);
+    const { frame, frameElement, box, button, shownWidth } = await wide();
     const natural = await shownWidth();
+    try {
     if (zoomed) {
       await box.hover();
-      await box.getByRole("button", { name: `Zoom in on ${label}`, exact: true }).click();
+      await button(`Zoom in on ${WIDE}`).click();
       await expect.poll(shownWidth).toBeCloseTo(natural * 1.25, 0);
     }
     const screen = await shownWidth();
@@ -242,11 +257,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
     await page.emulateMedia({ media: "screen" });
     await expect.poll(shownWidth).toBeCloseTo(screen, 0);
-    await page.close();
-  }, 60_000);
+    } finally {
+      await resetWide();
+    }
+  });
 
   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
-    const { page } = await lightPage();
     const label = "Draft, then review, then published, in a short box";
     const frame = await frameWith(page, drawing(label));
     const rem = await frame.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -259,31 +275,30 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(Math.abs(sizes.boxHeight - 3 * rem)).toBeLessThanOrEqual(1);
     expect(sizes.drawnHeight).toBeLessThanOrEqual(sizes.boxHeight + 1);
     expect(sizes.scrolls).toBe(false);
-  }, 60_000);
+  });
 
   // That each frame is its content's height is `@compmd/sandbox`'s test, and create-pack's for the test page.
   it("shows the code of a diagram Mermaid can't read, and reports what Mermaid found as W118", async () => {
-    const { page } = await lightPage();
     const frame = await frameWith(page, "pre >> text=A -->");
     expect(await frame.locator("pre", { hasText: "A -->" }).count()).toBe(1);
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback in frame \d+: Mermaid couldn't read this diagram: /)]);
-  }, 60_000);
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback in frame \d+: Mermaid couldn't read this diagram: /)]);
+  });
 
   it("draws with Mermaid's dark theme, in a frame that takes the page's dark scheme, and back when switched", async () => {
-    const fill = async (page: Page) => (await frameWith(page, drawing(LABELS[0] ?? ""))).locator(".node rect, .node path").first().evaluate((step) => getComputedStyle(step).fill);
-    const light = await lightPage();
-    const dark = await open("dark");
-    const darkFill = await fill(dark.page);
-    expect(darkFill).not.toBe(await fill(light.page));
-    const frame = await frameWith(dark.page, drawing(LABELS[0] ?? ""));
-    expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
-    // The page's own switch: the frame and its diagrams follow it, with no render.
-    await dark.page.getByLabel("Colour scheme").selectOption("light");
-    await expect.poll(() => fill(dark.page), { timeout: 30_000 }).toBe(await fill(light.page));
+    const fill = async () => (await frameWith(page, drawing(LABELS[0] ?? ""))).locator(".node rect, .node path").first().evaluate((step) => getComputedStyle(step).fill);
+    const lightFill = await fill();
+    // The page's own switch: the frame and its diagrams follow it, with no render. Put back to light, and waited for,
+    // even when the test fails.
+    try {
+      await page.getByLabel("Colour scheme").selectOption("dark");
+      await expect.poll(fill).not.toBe(lightFill);
+      const frame = await frameWith(page, drawing(LABELS[0] ?? ""));
+      expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+    } finally {
+      await page.getByLabel("Colour scheme").selectOption("light");
+      await expect.poll(fill).toBe(lightFill);
+    }
     // The diagram Mermaid can't read fails again at each scheme: it is reported once.
-    await dark.page.getByLabel("Colour scheme").selectOption("dark");
-    await expect.poll(() => fill(dark.page), { timeout: 30_000 }).toBe(darkFill);
-    expect(await dark.page.evaluate(reported)).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback /)]);
-    await dark.page.close();
-  }, 60_000);
+    expect(await page.evaluate(reported)).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback /)]);
+  });
 });

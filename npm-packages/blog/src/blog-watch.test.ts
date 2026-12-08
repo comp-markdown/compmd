@@ -12,8 +12,8 @@ let changes: BlogChange[];
 /** How far apart, in milliseconds, saves may come and still be one change, in these tests. */
 const TOGETHER = 400;
 
-/** How long a test waits for the watch to tell a change: file events come late on a loaded machine. */
-const HEARD = { timeout: 10_000 };
+/** How long a test waits for the watch to tell a change. */
+const HEARD = { timeout: 4_000 };
 
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
@@ -29,7 +29,7 @@ async function hearing(): Promise<void> {
       await writeFile(join(dir, "posts/first.comp.md"), "heard?");
       throw new Error("the watch hasn't told a save yet");
     },
-    { timeout: 20_000, interval: TOGETHER * 3 },
+    { timeout: 8_000, interval: TOGETHER * 3 },
   );
   for (let told = -1; told !== changes.length; ) {
     told = changes.length;
@@ -46,7 +46,7 @@ beforeEach(async () => {
   // file events of two watchers can arrive further apart than `cblo dev`'s 50 ms on a loaded machine.
   watched = watchBlog(await blogSources(dir), (change) => changes.push(change), TOGETHER);
   await hearing();
-}, 30_000);
+});
 
 afterEach(async () => {
   watched?.close();

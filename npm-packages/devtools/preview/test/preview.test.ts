@@ -1,18 +1,14 @@
-// The preview page in Chrome and WebKit, built and served as a site, with the language server's routes played by the
-// test: its events (each change in the writer's editor) and the document's request. The page renders the text, follows
-// an edit, scrolls to the line being edited, and shows the CompMD Inspector behind its tab.
-import { compmd } from "@compmd/vite";
+// The preview page in Chrome and WebKit, built as a site beforehand (`preview.setup.ts`) and served, with the language
+// server's routes played by the test: its events (each change in the writer's editor) and the document's request. The
+// page renders the text, follows an edit, scrolls to the line being edited, and shows the CompMD Inspector behind its tab.
 import type { Request } from "@compmd/processor";
 import type { ServerResponse } from "node:http";
-import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
-import { build, preview, type InlineConfig, type Plugin, type PreviewServer } from "vite";
-import { hostStyles } from "@compmd/devtools/vite";
+import { preview, type Plugin, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { OUT, siteConfig } from "./site-config.ts";
 
-const APP = join(import.meta.dirname, "..");
-const OUT = join(import.meta.dirname, ".out");
 const PORT = 4251;
 /** The same site on another port, as the language server is when it starts again. */
 const OTHER_PORT = 4252;
@@ -52,21 +48,8 @@ let site: PreviewServer;
 let otherSite: PreviewServer;
 
 beforeAll(async () => {
-  await rm(OUT, { recursive: true, force: true });
-  const config: InlineConfig = {
-    configFile: false,
-    root: APP,
-    base: "./",
-    cacheDir: join(OUT, ".vite"),
-    logLevel: "warn",
-    plugins: [compmd(), hostStyles("/host-styles/"), server],
-    worker: { format: "es" },
-    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
-    preview: { port: PORT, strictPort: true },
-  };
-  await build(config);
-  site = await preview(config);
-  otherSite = await preview({ ...config, preview: { port: OTHER_PORT, strictPort: true } });
+  site = await preview(siteConfig(PORT, [server]));
+  otherSite = await preview(siteConfig(OTHER_PORT, [server]));
 });
 
 afterAll(async () => {
@@ -101,18 +84,18 @@ describe.each([
   /** `page` at the preview on `port`, once it listens to the events. */
   async function goTo(page: Page, port: number): Promise<void> {
     // The page before it gone, so the one listening is this one: it listens only once it has the request.
-    await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(0);
+    await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(0);
     await page.goto(`http://localhost:${String(port)}/`);
-    await expect.poll(() => listening.size, { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(1);
   }
 
   it("renders the writer's text, and follows an edit", async () => {
     const page = await opened();
     change("# Harbour notes\n\nThe tide is out.\n", 3);
     const frame = page.frameLocator("iframe");
-    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
     change("# Harbour notes\n\nThe tide is in.\n", 3);
-    await expect.poll(() => frame.getByText("The tide is in.").count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => frame.getByText("The tide is in.").count(), { timeout: 4_000 }).toBe(1);
     await page.close();
   });
 
@@ -122,7 +105,7 @@ describe.each([
     change(paragraphs(80), 141);
     const frame = page.frameLocator("iframe");
     const seventieth = frame.getByText("Paragraph 70.");
-    await expect.poll(() => seventieth.count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => seventieth.count(), { timeout: 4_000 }).toBe(1);
     // In the frame's window, which the page scrolled: the paragraph wholly in view, but for the part of a pixel a
     // window scrolled by whole pixels leaves of a line that isn't (the host's stylesheet's are 24.8px).
     const inView = () =>
@@ -130,7 +113,7 @@ describe.each([
         const box = element.getBoundingClientRect();
         return box.top >= 0 && box.bottom < window.innerHeight + 1;
       });
-    await expect.poll(inView, { timeout: 20_000 }).toBe(true);
+    await expect.poll(inView, { timeout: 4_000 }).toBe(true);
     expect(await frame.getByRole("heading", { name: "Harbour notes" }).evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await page.close();
   });
@@ -140,7 +123,7 @@ describe.each([
     change("| Tide | Time |\n| ---- | ---: |\n| High | 06:12 |\n| Low | 12:30 |\n| High | 18:41 |\n", 1);
     const frame = page.frameLocator("iframe");
     const cell = frame.getByRole("cell", { name: "06:12" });
-    await expect.poll(() => cell.count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => cell.count(), { timeout: 4_000 }).toBe(1);
     const look = await frame.locator("table").evaluate((table) => {
       const style = (selector: string) => getComputedStyle(table.querySelector(selector) ?? table);
       return {
@@ -164,9 +147,9 @@ describe.each([
     change("```ts\nconst tide = { high: 6.12, low: 12.3 };\n```\n", 1);
     const frame = page.frameLocator("iframe");
     const pre = frame.locator("pre");
-    await expect.poll(() => pre.count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => pre.count(), { timeout: 4_000 }).toBe(1);
     // Highlighted: its tokens drawn, each a span.
-    await expect.poll(() => pre.locator("span").count(), { timeout: 20_000 }).toBeGreaterThan(1);
+    await expect.poll(() => pre.locator("span").count(), { timeout: 4_000 }).toBeGreaterThan(1);
     // To look at, beside the built site.
     await frame.locator(".compmd-code").screenshot({ path: join(OUT, `code-${scheme}-${type.name()}.png`) });
     const look = await pre.evaluate((element) => {
@@ -187,7 +170,7 @@ describe.each([
     const page = await opened("dark");
     change("```compmd {render=both}\nThe **tide** is out.\n```\n", 1);
     const frame = page.frameLocator("iframe");
-    await expect.poll(() => frame.locator(".compmd-both").count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => frame.locator(".compmd-both").count(), { timeout: 4_000 }).toBe(1);
     await frame.locator(".compmd-both").screenshot({ path: join(OUT, `both-${type.name()}.png`) });
     await page.close();
   });
@@ -199,10 +182,10 @@ describe.each([
       await page.route("https://tides.example/today.json", (route) => route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ at: "06:12" }, { at: "12:30" }, { at: "18:41" }]) }));
       change("---\nmd:\n  data:\n    - from: https://tides.example/today.json\n      as: tides\n---\n\nThere are :value[no]{of=(string(md.data.tides.size()))} tides today.\n", 1);
       const allow = page.getByRole("button", { name: "Allow", exact: true });
-      await expect.poll(() => allow.isVisible(), { timeout: 20_000 }).toBe(true);
+      await expect.poll(() => allow.isVisible(), { timeout: 4_000 }).toBe(true);
       await allow.click();
       const frame = page.frameLocator("iframe");
-      await expect.poll(() => frame.locator("body").innerText(), { timeout: 20_000 }).toContain("There are 3 tides today.");
+      await expect.poll(() => frame.locator("body").innerText(), { timeout: 4_000 }).toContain("There are 3 tides today.");
     } finally {
       await page.close();
     }
@@ -213,7 +196,7 @@ describe.each([
     change("# Harbour notes\n\nThe tide is out.\n", 3);
     const frame = page.frameLocator("iframe");
     const heading = frame.getByRole("heading", { name: "Harbour notes" });
-    await expect.poll(() => heading.count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => heading.count(), { timeout: 4_000 }).toBe(1);
     // Magazine's headline is ruled off with a double line, and its paper is near black in the dark.
     const look = () =>
       heading.evaluate((element) => ({
@@ -224,17 +207,17 @@ describe.each([
     expect(await hostStyle.inputValue()).toBe("reference");
     expect((await look()).rule).toBe("none");
     await hostStyle.selectOption("magazine");
-    await expect.poll(async () => (await look()).rule, { timeout: 20_000 }).toBe("double");
+    await expect.poll(async () => (await look()).rule, { timeout: 4_000 }).toBe("double");
     expect((await look()).paper).toBe("rgb(253, 253, 251)");
     await page.getByRole("combobox", { name: /Colour scheme/ }).selectOption("dark");
-    await expect.poll(async () => (await look()).paper, { timeout: 20_000 }).toBe("rgb(18, 19, 20)");
+    await expect.poll(async () => (await look()).paper, { timeout: 4_000 }).toBe("rgb(18, 19, 20)");
     // The server started again, on a new port: the style chosen stays.
     await page.goto("about:blank");
     await goTo(page, OTHER_PORT);
     expect(await page.getByRole("combobox", { name: /Host style/ }).inputValue()).toBe("magazine");
     change("# Harbour notes\n\nThe tide is out.\n", 3);
-    await expect.poll(() => heading.count(), { timeout: 20_000 }).toBe(1);
-    await expect.poll(async () => (await look()).rule, { timeout: 20_000 }).toBe("double");
+    await expect.poll(() => heading.count(), { timeout: 4_000 }).toBe(1);
+    await expect.poll(async () => (await look()).rule, { timeout: 4_000 }).toBe("double");
     await page.close();
   });
 
@@ -242,7 +225,7 @@ describe.each([
     const page = await opened();
     change("::: box {controls}\n\nThe tide is out.\n\n::: /box\n", 3);
     const toolbar = page.frameLocator("iframe").locator(".compmd-toolbar");
-    await expect.poll(() => toolbar.count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => toolbar.count(), { timeout: 4_000 }).toBe(1);
     // In the light: each style's surface and ink for the toolbar, and the renderer's own for the unstyled page.
     const colours = {
       reference: ["rgb(251, 252, 253)", "rgb(91, 103, 118)"],
@@ -258,7 +241,7 @@ describe.each([
     const hostStyle = page.getByRole("combobox", { name: /Host style/ });
     for (const [style, expected] of Object.entries(colours)) {
       await hostStyle.selectOption(style);
-      await expect.poll(look, { timeout: 20_000, message: style }).toEqual(expected);
+      await expect.poll(look, { timeout: 4_000, message: style }).toEqual(expected);
     }
     await page.close();
   });
@@ -267,9 +250,9 @@ describe.each([
     const page = await opened();
     change("# Harbour notes\n", 1);
     const frame = page.frameLocator("iframe");
-    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 20_000 }).toBe(1);
+    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
     await page.getByRole("tab", { name: "CompMD Inspector" }).click();
-    await expect.poll(() => page.getByRole("tab", { name: "Expanded tree" }).isVisible(), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => page.getByRole("tab", { name: "Expanded tree" }).isVisible(), { timeout: 4_000 }).toBe(true);
     await page.getByRole("tab", { name: "Page" }).click();
     await expect.poll(() => page.getByRole("tab", { name: "Expanded tree" }).isVisible()).toBe(false);
     await page.close();

@@ -48,19 +48,17 @@ afterAll(async () => {
 
 const chart = (label: string) => `[role="img"][aria-label="${label}"]`;
 
-/** The frame that draws the chart labelled `label`, once it has. */
+/**
+ * The frame that draws the chart labelled `label`, once it has. A plain loop rather than `expect.poll`, which runs only
+ * in a test: `beforeAll` waits with it for the page's charts.
+ */
 async function frameWith(page: Page, label: string): Promise<Frame> {
-  let found: Frame | undefined;
-  await expect
-    .poll(
-      async () => {
-        for (const frame of page.frames()) if ((await frame.locator(`${chart(label)} svg`).count().catch(() => 0)) > 0) found = frame;
-        return found !== undefined;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return found as Frame;
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) if ((await frame.locator(`${chart(label)} svg`).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`No frame draws ${label} after 8 s`);
 }
 
 /** The size of the chart labelled `label`, in pixels. */
@@ -69,34 +67,44 @@ async function sizeOf(page: Page, label: string): Promise<{ width: number; heigh
   return { width: Math.round(box?.width ?? 0), height: Math.round(box?.height ?? 0) };
 }
 
+/** The chart labelled `label` once the host has sized its frame: a frame starts 1 pixel tall until then. */
+async function sized(page: Page, label: string): Promise<void> {
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    const size = await sizeOf(page, label);
+    if (Math.min(size.width, size.height) > 100) return;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`${label} isn't sized after 8 s`);
+}
+
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
   let problems: string[];
 
+  // One page, in light, loaded once and every chart drawn and sized: a test that changes it (scheme, print) puts it
+  // back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage({ colorScheme: "light" });
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-  }, 60_000);
+    for (const label of CHARTS) await sized(page, label);
+  });
 
   afterAll(async () => {
     await browser.close();
   });
 
   it("draws every example, each labelled, with nothing refused or reported", async () => {
-    // A frame starts 1 pixel tall until the host sizes it, which a busy machine does a moment later.
     for (const label of CHARTS) {
-      const smallerSide = async () => {
-        const size = await sizeOf(page, label);
-        return Math.min(size.width, size.height);
-      };
-      await expect.poll(smallerSide, { message: label, timeout: 30_000 }).toBeGreaterThan(100);
+      const size = await sizeOf(page, label);
+      expect(Math.min(size.width, size.height), label).toBeGreaterThan(100);
     }
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
-  }, 120_000);
+  });
 
   it("fills its box: 20rem tall by default, the height a use gives, the column's width", async () => {
     const plain = await sizeOf(page, "Sales by month");
@@ -105,7 +113,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect((await sizeOf(page, "Books read by month")).height).toBe(192);
     const svg = await (await frameWith(page, "Sales by month")).locator(`${chart("Sales by month")} svg`).boundingBox();
     expect(Math.round(svg?.width ?? 0)).toBe(plain.width);
-  }, 60_000);
+  });
 
   it("draws a bar per row, and a legend naming the series in the data's order", async () => {
     const bars = await frameWith(page, "Sales by month");
@@ -115,7 +123,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(await legend.locator(chart("Sales by month and region")).innerText()).toMatch(/North[\s\S]*South/);
     const heatmap = await frameWith(page, "Visits by day and time");
     expect(await heatmap.locator(`${chart("Visits by day and time")} svg`).count()).toBe(2);
-  }, 60_000);
+  });
 
   it("draws its text in the page's colours, light and dark", async () => {
     const colourOf = async () => {
@@ -123,13 +131,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       return frame.locator(chart("Sales by month")).evaluate((element) => getComputedStyle(element.querySelector("svg") ?? element).color);
     };
     const light = await colourOf();
-    await page.emulateMedia({ colorScheme: "dark" });
     try {
-      await expect.poll(colourOf, { timeout: 20_000 }).not.toBe(light);
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect.poll(colourOf, { timeout: 4_000 }).not.toBe(light);
     } finally {
       await page.emulateMedia({ colorScheme: "light" });
+      await expect.poll(colourOf, { timeout: 4_000 }).toBe(light);
     }
-  }, 60_000);
+  });
 
   it("draws a chart without series in colour, with its shine and shadow, in the strict frame", async () => {
     const frame = await frameWith(page, "Books read by month");
@@ -145,14 +154,17 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(look.fill).toBe("rgb(66, 105, 208)");
     expect(look.filter).toMatch(/drop-shadow/);
     expect(look.shine).toMatch(/url\(.*#compmd-chart-\d+-shine/);
-  }, 60_000);
+  });
 
   it("prints its charts as drawn", async () => {
-    await page.emulateMedia({ media: "print" });
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
       expect((await sizeOf(page, "Sales by region")).width).toBeGreaterThan(100);
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
     }
-  }, 60_000);
+  });
 });

@@ -20,7 +20,7 @@ The repository's own rules for browser tests with Playwright: what a test assert
 ## Waiting
 
 - **Wait for a condition, never for time.** Use Playwright's web-first assertions, which retry until they hold (`await expect(locator).toHaveText(…)`), or `expect.poll` for a value outside the page. No `page.waitForTimeout`, no fixed `setTimeout` before an assertion: a wait that holds alone fails when tests run at once on CI's four cores.
-- **Timeouts are for a load, not a feature.** A condition that holds within a second alone can take ten while every test runs; give a load (a browser, a bundle, a parser) the time it takes then, and the test its own limit above it.
+- **A test takes under 5 seconds,** vitest's default timeout, which no test raises; 10 seconds is a rare exception, agreed with the maintainer. A poll waits at most 4 seconds. What takes longer (a build, a print) is done once beforehand (*Cost*), not in a test.
 - A test asserts the last thing it waits for: after a render reports `rendered`, wait for the report, not for a moment after the text appears.
 
 ## Cost
@@ -28,9 +28,9 @@ The repository's own rules for browser tests with Playwright: what a test assert
 Browser tests are CI's slowest part, most of it in setup, not in the checks.
 
 - **One browser per file,** launched in `beforeAll` and shared by its tests, each in a new page or context of its own.
-- **A page that no test changes is opened once** and shared, by the first test that needs it (`expect.poll` can't run in a hook). A test that changes it puts it back, or opens its own.
-- **An app is built or served once per file,** not once per group of tests.
-- Each test still passes alone (`-t <name>`), so a shared page or server is opened on demand, not by a test before it.
+- **One page per browser,** loaded in `beforeAll`, which waits until everything the tests read has drawn, with a plain loop (`expect.poll` runs only in a test). A test that changes the page (a scheme, print media, a menu's choice, the window's size) puts it back in `finally`, and waits until it is.
+- **An app is built once beforehand,** by the test project's `globalSetup`, before any test runs, and served by each file. The build runs in a Node process of its own (`execFileSync(process.execPath, [script])`): vitest runs a setup file in Vite's module runner, which lacks the `import.meta.resolve` CompMD's Vite plugin needs.
+- Each test still passes alone (`-t <name>`): what it needs is opened in `beforeAll` or built beforehand, not by a test before it.
 
 ## Browsers
 

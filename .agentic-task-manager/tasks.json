@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 645,
+    "next_number": 646,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -26757,7 +26757,7 @@
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T05:22:44Z",
+      "updated_at": "2026-12-08T06:25:43Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26771,7 +26771,7 @@
       "number": 642,
       "started_at": "2026-12-08T05:11:08Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "1726f0b41a8299818b4709ed24d34069c20cf448"
+      "commit": "41d2b0c6d269f1db11e1881d64bf7833580f4797"
     },
     {
       "id": "01a2540c-3000-770e-bd84-57406272f9e9",
@@ -26815,22 +26815,66 @@
       "requirements": [],
       "use_cases": [],
       "status": "todo",
-      "dependencies": [],
+      "dependencies": [
+        "01a25456-cd4a-73b2-a656-cffa1c33c5d4"
+      ],
       "files": [
         "compmd-packs/mermaid/test/page.test.ts"
       ],
       "created_at": "2026-12-08T05:50:39Z",
-      "updated_at": "2026-12-08T05:50:39Z",
+      "updated_at": "2026-12-08T06:29:20Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
-          "from": "2026-12-08T05:50:39Z"
+          "from": "2026-12-08T05:50:39Z",
+          "to": "2026-12-08T06:29:20Z"
+        },
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-08T06:29:20Z"
         }
       ],
-      "sprint": "Packs 5: embeds",
+      "sprint": "Packs 4: music",
       "number": 644
+    },
+    {
+      "id": "01a25456-cd4a-73b2-a656-cffa1c33c5d4",
+      "name": "Packs' page tests: one page per browser, loaded once, and a time budget",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "Decided with the user (2026-12-08): a page test loads **one page** per browser and is done with it. A unit test takes milliseconds, a page test a few seconds.\n\n## Why\nmermaid's page test takes 78 s on a Mac (16 tests) and 250 s emulated on Linux; wireframe 74 s, word-cloud 60 s; the packages' stage of `cargo make ci` is about 5 minutes. Each test that zooms, prints or switches the scheme calls `open()`, which loads the whole demo (every example, each in a strict frame of its own that loads the pack again) and waits for all of it to draw: mermaid loads that page 5 times per browser. Slow pages also make the tests race (CMD-644; music-abc's *plays a tune* fails on the runner now and then).\n\n## Change\n- Each `page.test.ts` opens the test page once per browser (`beforeAll`) and every test uses it. A test that changes state (zoom, print media, scheme, playback) puts it back when it ends; a dark page is the page's own scheme switch, not a second page.\n- What a single test needs only from one example reads that example's frame; nothing waits for examples it doesn't look at.\n- A time budget that fails the run: the page tests' per-test timeout of a few seconds and vitest's `slowTestThreshold`, in the pack's shared test config (`@compmd/pack`), so a slow test shows when it is written.\n- Every pack listed by `grep -rl \"await open(\\|newPage(\" compmd-packs --include=page.test.ts` (20 packs), mermaid, wireframe, word-cloud and music-abc first.\n- If serving the built pack rather than Vite's dev server (`servePack`) is what keeps a load over a few seconds, say so on this task before changing `@compmd/pack`.\n\n## Tests\nEach pack's page tests pass in Chrome and WebKit, each test within the budget; `cargo make ci`'s `packages` stage time before and after, in the outcome.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/*/test/page.test.ts",
+        "npm-packages/pack/src/test-page.ts"
+      ],
+      "created_at": "2026-12-08T06:28:24Z",
+      "updated_at": "2026-12-08T06:29:25Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-08T06:28:24Z",
+          "to": "2026-12-08T06:29:20Z"
+        },
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-08T06:29:20Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 645,
+      "started_at": "2026-12-08T06:29:25Z",
+      "started_by": "claude:b9a31f8c"
     }
   ]
 }

@@ -34,7 +34,7 @@ describe("a page that reaches two configurations", () => {
   it("stops the build, naming the configurations and the modules that import them", async () => {
     const building = build({ root: ROOT, configFile: false, logLevel: "silent", plugins: [compmd()], build: { outDir: join(ROOT, "dist"), emptyOutDir: true, target: "es2024" } });
     await expect(building).rejects.toThrow(/index\.html reaches two configurations[\s\S]*the root's configuration, imported by main\.ts[\s\S]*posts\/'s configuration, imported by posts\/helper\.ts/);
-  }, 120_000);
+  });
 
   it("shows the same in the page on the dev server", async () => {
     const dev = await createServer({ root: ROOT, configFile: false, logLevel: "silent", plugins: [compmd()], server: { port: PORT, strictPort: true } });
@@ -44,11 +44,11 @@ describe("a page that reaches two configurations", () => {
       const page = await browser.newPage();
       await page.goto(`http://localhost:${String(PORT)}/`);
       const overlay = page.locator("vite-error-overlay");
-      await expect.poll(() => overlay.count(), { timeout: 15_000 }).toBe(1);
+      await expect.poll(() => overlay.count(), { timeout: 4_000 }).toBe(1);
       expect(await overlay.evaluate((element) => element.shadowRoot?.textContent ?? "")).toContain("reaches two configurations");
     } finally {
       await browser.close();
       await dev.close();
     }
-  }, 60_000);
+  });
 });

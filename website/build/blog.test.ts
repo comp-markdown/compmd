@@ -34,5 +34,5 @@ describe("buildBlog", () => {
     expect(folders).toContain("blog/");
     expect(folders).toEqual(expect.arrayContaining(published.map((post) => `blog/${post.slug}/`)));
     expect(site.files.has("feed.xml")).toBe(true);
-  }, 30_000);
+  });
 });

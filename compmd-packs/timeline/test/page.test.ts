@@ -43,8 +43,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);
-    await event(page, "Lit again on a spring evening").waitFor({ timeout: 30_000 });
-  }, 60_000);
+    await event(page, "Lit again on a spring evening").waitFor({ timeout: 8_000 });
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -61,16 +61,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(dot?.width).toBeCloseTo(dot?.height ?? -1, 0);
     expect(dot?.width ?? 0).toBeGreaterThan(8);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("colours the current event's dot apart from the others", async () => {
     const colour = (text: string) => dotOf(event(page, text)).evaluate((dot) => getComputedStyle(dot).backgroundColor);
     expect(await colour("Lit again on a spring evening")).not.toBe(await colour("Back on the quay"));
-  }, 60_000);
+  });
 
   it("sets the date smaller than the event's text", async () => {
     const harbour = event(page, "Built in a single summer");
     const size = (locator: Locator) => locator.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
     expect(await size(harbour.locator(":scope > div.compmd-box", { hasText: "1897" }))).toBeLessThan(await size(harbour.locator("p", { hasText: "Built in a single summer" })));
-  }, 60_000);
+  });
 });

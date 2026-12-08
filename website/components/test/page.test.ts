@@ -1,23 +1,19 @@
-// The Components page, end to end: built as the site builds it, with its own configuration, in the installed Chrome.
-// The pack index and npm are the test's (`page.route`): the index lists the Mermaid pack of this repository with its
-// demo and picture, and npm serves that pack packed as it is published. Light and dark, desktop and phone.
-import { hostStyles } from "@compmd/devtools/vite";
-import { compmd } from "@compmd/vite";
-import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { execFileSync } from "node:child_process";
+// The Components page, end to end: built as the site builds it, with its own configuration (`components.build.ts`), in
+// the installed Chrome. The pack index and npm are the test's (`page.route`): the index lists the Mermaid pack of this
+// repository with its demo and picture, and npm serves that pack packed as it is published. Light and dark, desktop and
+// phone.
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { mkdir, rm } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, type Browser, type Frame, type Page } from "playwright-core";
-import { build, preview, type InlineConfig, type PreviewServer } from "vite";
+import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { componentsConfig, mermaidTarball } from "./site-config.ts";
 
-const WEBSITE = join(import.meta.dirname, "../..");
-const MERMAID = join(WEBSITE, "../compmd-packs/mermaid");
-const OUT = join(import.meta.dirname, ".out");
+const MERMAID = join(import.meta.dirname, "../../../compmd-packs/mermaid");
 const PORT = 4247;
+const COMPONENTS = `http://localhost:${String(PORT)}/components/`;
 const NAME = "@comp-markdown/mermaid";
 const INDEX = "https://index.compmd.dev/v1/";
 const NPM = "https://registry.npmjs.org/";
@@ -25,7 +21,7 @@ const NPM = "https://registry.npmjs.org/";
 let site: PreviewServer;
 let browser: Browser;
 const { version, description } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string; description: string };
-let tarball: Buffer;
+const tarball = mermaidTarball();
 
 /** The sum of the sizes of the files in a gzipped tar: the unpacked size npm's metadata states. */
 function unpackedSize(gzipped: Buffer): number {
@@ -158,7 +154,7 @@ async function opened(path: string, options: { scheme?: "light" | "dark"; width?
     const dist = { tarball: `${NPM}${NAME}/-/tarball.tgz`, integrity, unpackedSize: unpackedSize(tarball) };
     return route.fulfill({ status: 200, headers, contentType: "application/json", body: JSON.stringify({ name: NAME, versions: { [version]: { version, dist } } }) });
   });
-  await page.goto(`http://localhost:${String(PORT)}/components/${path}`);
+  await page.goto(`${COMPONENTS}${path}`);
   return page;
 }
 
@@ -171,33 +167,16 @@ async function frameWith(page: Page, selector: string): Promise<Frame> {
         for (const frame of page.frames()) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
         return found !== undefined;
       },
-      { timeout: 45_000 },
+      { timeout: 4_000 },
     )
     .toBe(true);
   return found as Frame;
 }
 
 beforeAll(async () => {
-  await rm(OUT, { recursive: true, force: true });
-  await mkdir(OUT, { recursive: true });
-  execFileSync("pnpm", ["pack", "--pack-destination", OUT], { cwd: MERMAID, stdio: "pipe" });
-  tarball = readFileSync(join(OUT, readdirSync(OUT).find((file) => file.endsWith(".tgz")) ?? ""));
-  const config: InlineConfig = {
-    configFile: false,
-    root: WEBSITE,
-    base: "./",
-    cacheDir: join(OUT, ".vite"),
-    logLevel: "warn",
-    // The host styles beside the playground, as the site serves them: a demo's page looks as the site's examples do.
-    plugins: [svelte(), compmd(), hostStyles("/playground/host-styles/")],
-    worker: { format: "es" },
-    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true, rolldownOptions: { input: { components: join(WEBSITE, "components/index.html") } } },
-    preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
-  };
-  await build(config);
-  site = await preview(config);
+  site = await preview(componentsConfig(PORT));
   browser = await chromium.launch({ channel: "chrome", headless: true });
-}, 180_000);
+});
 
 afterAll(async () => {
   await browser.close();
@@ -207,7 +186,7 @@ afterAll(async () => {
 describe("the page's look", () => {
   it("is the site's own, the guides' shelf: its text, headings and cards are theirs, with no copy of their styles", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     expect(await page.locator("main.reading.shelf > .text > article.spec > h1").textContent()).toBe("Components");
     expect(await page.locator("main.reading.shelf > .text > article.spec > ul > li.card").count()).toBe(7);
     await page.close();
@@ -217,7 +196,7 @@ describe("the page's look", () => {
 describe("the list of components", () => {
   it("is a card per component, by its category, else its pack's, the known ones first, and filters them", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     expect(await page.locator("article h2").allTextContents()).toEqual(["Layout", "Logic", "Text", "Diagrams", "Margin notes"]);
     expect(await page.locator("#group-layout + ul .card strong").allTextContents()).toEqual(["box", "tabs"]);
     expect(await page.locator("#group-text + ul .card strong").allTextContents()).toEqual(["note", "textTools"]);
@@ -237,7 +216,7 @@ describe("the list of components", () => {
 
   it("shows each card's pack's weekly downloads, and sorts by them or by name in one list", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: NAME }).textContent()).toContain("1,250 downloads a week");
     await page.getByLabel("Sort").selectOption("downloads");
     await expect.poll(() => page.locator("article h2").count()).toBe(0);
@@ -249,7 +228,7 @@ describe("the list of components", () => {
 
   it("names on a card the components meaningful only inside it, which have none of their own", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: "Panels a reader switches between." }).textContent()).toContain("With tab.");
     expect(await page.locator(".card", { hasText: "One panel." }).count()).toBe(0);
     await page.close();
@@ -257,7 +236,7 @@ describe("the list of components", () => {
 
   it("names on a card the kinds of it its pack shares the card with, each linking to its pack's page, found by their names", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     const card = page.locator(".card", { hasText: "A part shown when true." });
     expect(await card.textContent()).toContain("Also unless.");
     expect(await card.getByRole("link", { name: "unless" }).getAttribute("href")).toBe("?pack=@compmd/core#component-unless");
@@ -269,7 +248,7 @@ describe("the list of components", () => {
   it("gives a pack's functions one card, named by their namespace, found by a function's name, opening the page's functions", async () => {
     const page = await opened("");
     const card = page.locator(".card", { hasText: "@kit/text-tools" });
-    await expect.poll(() => card.count(), { timeout: 10_000 }).toBe(1);
+    await expect.poll(() => card.count(), { timeout: 4_000 }).toBe(1);
     expect(await card.textContent()).toContain("Functions: slug.");
     expect(await card.locator("a").getAttribute("href")).toBe("?pack=@kit/text-tools#functions");
     await page.locator("input[type=search]").fill("slug");
@@ -279,7 +258,7 @@ describe("the list of components", () => {
 
   it("shows a component's own picture, else its pack's, else its name", async () => {
     const page = await opened("");
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     expect(await page.locator(".card", { hasText: "A box around anything." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/previews/box.png`);
     expect(await page.locator(".card", { hasText: "A part shown when true." }).locator("img").getAttribute("src")).toBe(`${INDEX}packs/@compmd/core/0.15.0/preview.png`);
     expect(await page.locator(".card", { hasText: "A note in the margin." }).locator(".no-picture").textContent()).toBe("note");
@@ -288,14 +267,14 @@ describe("the list of components", () => {
 
   it("reads a pack's cards from packs.json alone when it summarises its components, with no entry read", async () => {
     const page = await opened("", { missing: ["packs/@compmd/core/0.15.0.json", `packs/${NAME}/${version}.json`] });
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(7);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(7);
     expect(await page.locator("[role=status]").count()).toBe(0);
     await page.close();
   });
 
   it("leaves out the components of a pack whose entry can't be read, and says which", async () => {
     const page = await opened("", { missing: ["packs/@kit/notes/1.0.0.json"] });
-    await expect.poll(() => page.locator(".card").count(), { timeout: 10_000 }).toBe(5);
+    await expect.poll(() => page.locator(".card").count(), { timeout: 4_000 }).toBe(5);
     expect(await page.locator("[role=status]").textContent()).toContain("@kit/notes");
     await page.close();
   });
@@ -303,7 +282,7 @@ describe("the list of components", () => {
   it("says when the index lists no pack yet, and how to list one, with no filter", async () => {
     const page = await opened("", { index: "empty" });
     const none = page.locator("article p", { hasText: "No pack is listed yet" });
-    await expect.poll(() => none.count(), { timeout: 10_000 }).toBe(1);
+    await expect.poll(() => none.count(), { timeout: 4_000 }).toBe(1);
     expect(await none.locator("a").getAttribute("href")).toBe("https://github.com/comp-markdown/index");
     expect(await page.locator("input[type=search]").count()).toBe(0);
     await page.close();
@@ -312,7 +291,7 @@ describe("the list of components", () => {
   it("says when the index can't be read, and where it is", async () => {
     const page = await opened("", { index: false });
     const alert = page.locator("[role=alert]");
-    await expect.poll(() => alert.count(), { timeout: 10_000 }).toBe(1);
+    await expect.poll(() => alert.count(), { timeout: 4_000 }).toBe(1);
     expect(await alert.textContent()).toContain("The pack index couldn't be read");
     expect(await alert.locator("a").getAttribute("href")).toBe(INDEX);
     await page.close();
@@ -322,7 +301,7 @@ describe("the list of components", () => {
 describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
   it("shows its components, how to import it and its README, and draws its demo with the pack from npm", async () => {
     const page = await opened(`?pack=${NAME}`, { scheme });
-    await expect.poll(() => page.locator("article > h1").textContent(), { timeout: 10_000 }).toBe(NAME);
+    await expect.poll(() => page.locator("article > h1").textContent(), { timeout: 4_000 }).toBe(NAME);
     expect(await page.locator(".facts").textContent()).toContain(`Version ${version}`);
     expect(await page.locator("pre.import").textContent()).toContain(`- from: "${NAME}@0.${version.split(".")[1] ?? ""}"`);
     expect(await page.locator(".component table").textContent()).toContain("The diagram's Mermaid code.");
@@ -339,7 +318,7 @@ describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
 describe("a pack of functions' page", () => {
   it("shows each function as it is called, with its doc and its params', and imports the functions alone", async () => {
     const page = await opened("?pack=@kit/text-tools");
-    await expect.poll(() => page.locator("#functions").textContent(), { timeout: 10_000 }).toBe("Its functions");
+    await expect.poll(() => page.locator("#functions").textContent(), { timeout: 4_000 }).toBe("Its functions");
     expect(await page.locator(".function h3").textContent()).toBe("textTools.slug(title: string, parts: list<string>?) → string");
     expect(await page.locator(".function .doc p").allTextContents()).toEqual(["A title as an address's last part.", "Lower case, words joined by -."]);
     expect(await page.locator(".function table").textContent()).toContain("The title to make a slug of.");
@@ -353,7 +332,7 @@ describe("on a phone", () => {
   it("the list and a pack's page fit the width", async () => {
     for (const path of ["", `?pack=${NAME}`]) {
       const page = await opened(path, { width: 390 });
-      await expect.poll(() => page.locator(".card, .component").count(), { timeout: 10_000 }).toBeGreaterThan(0);
+      await expect.poll(() => page.locator(".card, .component").count(), { timeout: 4_000 }).toBeGreaterThan(0);
       // Wide code scrolls in its own box; the page doesn't scroll sideways.
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
       await page.close();

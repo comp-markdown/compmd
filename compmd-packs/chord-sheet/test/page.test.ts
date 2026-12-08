@@ -40,25 +40,19 @@ afterAll(async () => {
 /** The sheet labelled `label`. */
 const sheet = (label: string) => `.chord-sheet[aria-label="${label}"]`;
 
-/** The frame whose content matches `selector`, once there is one; on a timeout the error names the page's diagnostics. */
+/**
+ * The frame whose content matches `selector`, once there is one; on a timeout the error names the page's diagnostics.
+ * A plain loop rather than `expect.poll`, which runs only in a test: `beforeAll` waits with it for the page's songs.
+ */
 async function frameWith(page: Page, selector: string): Promise<Frame> {
-  let found: Frame | undefined;
-  try {
-    await expect
-      .poll(
-        async () => {
-          // The frames alone: the page shows each example's source too.
-          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
-          return found !== undefined;
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-  } catch (error) {
-    const diagnostics = await page.evaluate(reported).catch(() => []);
-    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`, { cause: error });
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    // The frames alone: the page shows each example's source too.
+    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
   }
-  return found as Frame;
+  const diagnostics = await page.evaluate(reported).catch(() => []);
+  throw new Error(`No frame has ${selector} after 8 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`);
 }
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
@@ -66,11 +60,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  // One page, loaded once and every song drawn: a test that changes it (the capo, print) puts it back, and waits until
+  // it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
+    for (const [label] of SONGS) await frameWith(page, sheet(label));
   });
 
   afterAll(async () => {
@@ -88,7 +85,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       expect(Math.round((above?.y ?? 0) + (above?.height ?? 0))).toBeLessThanOrEqual(Math.round(below?.y ?? 0) + 1);
     }
     expect(problems).toEqual([]);
-  }, 90_000);
+  });
 
   it("transposes Scarborough Fair to D minor, its chords in flats", async () => {
     const [label] = SONGS[2];
@@ -96,19 +93,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const chords = await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents();
     expect(chords.filter((chord) => chord.trim() !== "")).toEqual(["Dm", "C", "Dm", "Bb", "Dm", "G", "Dm", "Dm", "F", "C", "Dm", "C", "Dm"]);
     expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: Dm · Capo: 2");
-  }, 60_000);
+  });
 
   it("plays Silent Night with the easy capo when the reader chooses it, and back as written", async () => {
     const [label] = SONGS[3];
     const frame = await frameWith(page, sheet(label));
     const chords = async () => (await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents()).filter((chord) => chord.trim() !== "");
     const menu = frame.getByRole("combobox", { name: "Chords", exact: true });
-    await menu.selectOption({ label: "Easy (capo 1)" });
-    expect(new Set(await chords())).toEqual(new Set(["A", "E7", "D"]));
-    expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: A · Capo: 1");
-    await menu.selectOption({ label: "Original" });
-    expect(new Set(await chords())).toEqual(new Set(["Bb", "F7", "Eb"]));
-  }, 60_000);
+    try {
+      await menu.selectOption({ label: "Easy (capo 1)" });
+      await expect.poll(async () => new Set(await chords())).toEqual(new Set(["A", "E7", "D"]));
+      expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: A · Capo: 1");
+    } finally {
+      await menu.selectOption({ label: "Original" });
+      await expect.poll(async () => new Set(await chords())).toEqual(new Set(["Bb", "F7", "Eb"]));
+    }
+  });
 
   it("draws Amazing Grace's strumming pattern, read out as words", async () => {
     const [label] = SONGS[0];
@@ -116,23 +116,25 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const strum = frame.locator(`${sheet(label)} .chord-sheet-strum`);
     expect(await strum.locator(".chord-sheet-stroke").allTextContents()).toEqual(["↓", "·", "↓", "↑", "↓", "↑"]);
     expect(await strum.getAttribute("aria-label")).toBe("Strum: accented down, rest, down, up, down, up");
-  }, 60_000);
+  });
 
   it("shows the ChordPro of a song with a mistake, and reports its line as W118", async () => {
     await frameWith(page, "pre >> text=[G Amazing grace");
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
-  }, 60_000);
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
+  });
 
   it("prints the sheet as it shows, without its menu", async () => {
     const [label] = SONGS[0];
     const frame = await frameWith(page, sheet(label));
-    await page.emulateMedia({ media: "print" });
+    const menuShown = () => frame.locator(`${sheet(label)} .chord-sheet-menu`).isVisible();
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(menuShown).toBe(false);
       expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
       expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
-      await expect.poll(() => frame.locator(`${sheet(label)} .chord-sheet-menu`).isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(menuShown).toBe(true);
     }
-  }, 60_000);
+  });
 });

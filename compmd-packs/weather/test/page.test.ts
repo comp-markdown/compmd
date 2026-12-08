@@ -37,36 +37,39 @@ afterAll(async () => {
 
 const drawn = (label: string) => `[role="group"][aria-label="${label}"]`;
 
-/** The frame that draws the use labelled `label`, once it has drawn something with `inside`. */
+/**
+ * The frame that draws the use labelled `label`, once it has drawn something with `inside`. A plain loop rather than
+ * `expect.poll`, which runs only in a test: `beforeAll` waits with it for the page's drawings.
+ */
 async function frameWith(page: Page, label: string, inside = "img"): Promise<Frame> {
-  let found: Frame | undefined;
-  await expect
-    .poll(
-      async () => {
-        found = undefined;
-        for (const frame of page.frames()) if ((await frame.locator(`${drawn(label)} ${inside}`).count().catch(() => 0)) > 0) found = frame;
-        return found !== undefined;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return found as Frame;
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) if ((await frame.locator(`${drawn(label)} ${inside}`).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`No frame draws ${label} with ${inside} after 8 s`);
 }
 
-/** Each day's or hour's first line: its name or its clock. */
-const firstLines = (frame: Frame, label: string) => frame.locator(`${drawn(label)} li time`).allInnerTexts();
+/**
+ * Each day's or hour's first line: its name or its clock. Its text, not its rendered text, which WebKit may give as empty
+ * before the item is laid out.
+ */
+const firstLines = async (frame: Frame, label: string) => (await frame.locator(`${drawn(label)} li time`).allTextContents()).map((text) => text.replace(/\s+/g, " ").trim());
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
   let problems: string[];
 
+  // One page, loaded once and every example from the files drawn: a test that changes it (the trip's date, print) puts
+  // it back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-  }, 60_000);
+    for (const [label, inside] of [[DAYS, "li"], [TODAY, "img"], [TRIP, "li"], [HOURS, "li"]] as const) await frameWith(page, label, inside);
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -76,41 +79,50 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const frame = await frameWith(page, DAYS, "li");
     expect(await frame.locator(`${drawn(DAYS)} li`).count()).toBe(5);
     const icons = frame.locator(`${drawn(DAYS)} img`);
-    await expect.poll(() => icons.evaluateAll((all) => all.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)), { timeout: 10_000 }).toBe(true);
+    await expect.poll(() => icons.evaluateAll((all) => all.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)), { timeout: 4_000 }).toBe(true);
     expect((await firstLines(frame, DAYS))[0]).toMatch(/^Tue/);
     // The services' examples: their origins not allowed (F028), so their uses fail (W118).
     expect((await page.evaluate(reported)).filter((line) => !/^(F028 |W118 weather )/.test(line))).toEqual([]);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("draws today large, with its details", async () => {
     const frame = await frameWith(page, TODAY);
     const text = await frame.locator(drawn(TODAY)).innerText();
     for (const part of ["6°C", "Feels like", "3°C", "Wind", "18 km/h", "Humidity", "81%", "Chance of rain", "60%", "Sunrise", "Sunset"]) expect(text).toContain(part);
-  }, 60_000);
+  });
 
   it("draws the trip's days from the frontmatter's date, and from the date the reader picks", async () => {
-    const frame = await frameWith(page, TRIP, "li");
-    expect(await firstLines(frame, TRIP)).toEqual(["Thu", "Fri", "Sat"]);
-    await page.getByLabel("Arriving").fill("2026-12-04");
-    await expect.poll(async () => firstLines(await frameWith(page, TRIP, "li"), TRIP), { timeout: 30_000 }).toEqual(["Fri", "Sat"]);
-  }, 60_000);
+    const days = async () => firstLines(await frameWith(page, TRIP, "li"), TRIP);
+    const arriving = page.getByLabel("Arriving");
+    const written = await arriving.inputValue();
+    expect(await days()).toEqual(["Thu", "Fri", "Sat"]);
+    try {
+      await arriving.fill("2026-12-04");
+      await expect.poll(days, { timeout: 4_000 }).toEqual(["Fri", "Sat"]);
+    } finally {
+      await arriving.fill(written);
+      await expect.poll(days, { timeout: 4_000 }).toEqual(["Thu", "Fri", "Sat"]);
+    }
+  });
 
   it("draws the hours from the hour now, each with its chance of rain", async () => {
     const frame = await frameWith(page, HOURS, "li");
-    // WebKit may give a list item's text before it is laid out as empty: the hours are read once they show.
-    await expect.poll(async () => (await firstLines(frame, HOURS))[0] ?? "").toMatch(/^1\s?PM$/);
+    expect((await firstLines(frame, HOURS))[0]).toMatch(/^1 ?PM$/);
     expect(await firstLines(frame, HOURS)).toHaveLength(8);
-    expect(await frame.locator(`${drawn(HOURS)} li`).nth(4).innerText()).toContain("70%");
-  }, 60_000);
+    expect(await frame.locator(`${drawn(HOURS)} li`).nth(4).textContent()).toContain("70%");
+  });
 
   it("prints as drawn", async () => {
-    await page.emulateMedia({ media: "print" });
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
       const frame = await frameWith(page, DAYS, "li");
       expect((await frame.locator(drawn(DAYS)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
     }
-  }, 60_000);
+  });
 });

@@ -30,7 +30,7 @@ let site: Site;
 beforeAll(async () => {
   dir = await writeBlog({ ...BLOG, "posts/live.comp.md": LIVE });
   site = await buildSite(dir, { drafts: false, now: "2026-11-25T12:00:00Z" });
-}, 120_000);
+});
 
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
@@ -125,7 +125,7 @@ describe("a post with a trusted Svelte pack's component", () => {
     } finally {
       await rm(svelteBlog, { recursive: true, force: true });
     }
-  }, 120_000);
+  });
 });
 
 describe("a post with host-language components", () => {

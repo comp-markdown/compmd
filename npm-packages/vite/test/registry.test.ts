@@ -104,7 +104,7 @@ describe("registries with fetch: host", () => {
     } finally {
       await dev.close();
     }
-  }, 60_000);
+  });
 
   it("makes `vite preview` the proxy of the built app", async () => {
     await writeApp({ registries: { "@kit": upstreamUrl } });
@@ -116,7 +116,7 @@ describe("registries with fetch: host", () => {
     } finally {
       await server.close();
     }
-  }, 60_000);
+  });
 });
 
 describe("registries with fetch: direct", () => {
@@ -134,7 +134,7 @@ describe("registries with fetch: direct", () => {
     } finally {
       await dev.close();
     }
-  }, 60_000);
+  });
 });
 
 describe("no registries", () => {
@@ -149,7 +149,7 @@ describe("no registries", () => {
     } finally {
       await dev.close();
     }
-  }, 60_000);
+  });
 });
 
 // Not registries, but the same app and its `virtual:compmd`: the origins its documents reach without a question.
@@ -173,5 +173,5 @@ describe("origins", () => {
     const none = await loaded({});
     expect(none.request.allowedOrigins).toEqual([]);
     expect(none.sandbox.origins).toBeUndefined();
-  }, 60_000);
+  });
 });

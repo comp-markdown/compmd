@@ -42,72 +42,64 @@ afterAll(async () => {
 /** The diagram labelled `label`. */
 const diagram = (label: string) => `[role="img"][aria-label="${label}"] svg`;
 
-/** The frame whose content matches `selector`, once there is one; on a timeout, the page's diagnostics say why. */
+/**
+ * The frame whose content matches `selector`, once there is one; on a timeout, the page's diagnostics say why. A plain
+ * loop rather than `expect.poll`, which runs only in a test: `beforeAll` waits with it for the page's diagrams.
+ */
 async function frameWith(page: Page, selector: string): Promise<Frame> {
-  let found: Frame | undefined;
-  try {
-    await expect
-      .poll(
-        async () => {
-          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
-          return found !== undefined;
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-  } catch (error) {
-    const diagnostics = await page.evaluate(reported).catch(() => []);
-    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`, { cause: error });
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
   }
-  return found as Frame;
+  const diagnostics = await page.evaluate(reported).catch(() => []);
+  throw new Error(`No frame has ${selector} after 8 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}`);
 }
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
-  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
-  const lightPage = () => (lightOnce ??= open("light"));
+  let page: Page;
+  let problems: string[];
 
+  // One page, in light, loaded once and every diagram drawn, with what the browser says went wrong in it: a test that
+  // changes it (scheme) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    problems = problemsOn(page);
+    await page.goto(`http://localhost:${String(PORT)}/`);
+    for (const [label] of DIAGRAMS) await frameWith(page, diagram(label));
   });
 
   afterAll(async () => {
     await browser.close();
   });
 
-  /** The page in `scheme` once every diagram is drawn, with what the browser says went wrong in it. */
-  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
-    const page = await browser.newPage({ colorScheme: scheme });
-    const problems = problemsOn(page);
-    await page.goto(`http://localhost:${String(PORT)}/`);
-    for (const [label] of DIAGRAMS) await frameWith(page, diagram(label));
-    return { page, problems };
-  }
-
   /** The colour of the first diagram's title. */
-  const titleInk = async (page: Page) => {
+  const titleInk = async () => {
     const label = DIAGRAMS[0]?.[0] ?? "";
     return (await frameWith(page, diagram(label))).locator(`${diagram(label)} text`).first().getAttribute("fill");
   };
 
   it("draws every diagram, titled, with nothing refused", async () => {
-    const { page, problems } = await lightPage();
     for (const [label, title] of DIAGRAMS) expect(await (await frameWith(page, diagram(label))).locator(diagram(label)).textContent()).toContain(title);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("shows the fallback of a name it can't read, and reports it as W118", async () => {
-    const { page } = await lightPage();
     await frameWith(page, "text=The harbour chord, which isn't one");
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 chord shows its fallback in frame \d+: "Harbour" isn't a chord name/)]);
-  }, 60_000);
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 chord shows its fallback in frame \d+: "Harbour" isn't a chord name/)]);
+  });
 
   it("draws in the page's colour, in dark on a dark page and back when switched", async () => {
-    expect(await titleInk((await lightPage()).page)).toBe(INK.light);
-    const dark = await open("dark");
-    expect(await titleInk(dark.page)).toBe(INK.dark);
-    await dark.page.getByLabel("Colour scheme").selectOption("light");
-    await expect.poll(() => titleInk(dark.page), { timeout: 30_000 }).toBe(INK.light);
-    await dark.page.close();
-  }, 60_000);
+    expect(await titleInk()).toBe(INK.light);
+    try {
+      // The page's own switch, which its frames follow.
+      await page.getByLabel("Colour scheme").selectOption("dark");
+      await expect.poll(titleInk, { timeout: 4_000 }).toBe(INK.dark);
+    } finally {
+      await page.getByLabel("Colour scheme").selectOption("light");
+      await expect.poll(titleInk, { timeout: 4_000 }).toBe(INK.light);
+    }
+  });
 });

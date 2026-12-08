@@ -1,18 +1,13 @@
-// The playground's diagnostics, in the installed Chrome, built and served as the site is: several at once are one list,
-// which scrolls as one if it must, and no line of it scrolls on its own, in the list under the text and in the Console.
-import { hostStyles } from "@compmd/devtools/vite";
-import { compmd } from "@compmd/vite";
-import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { readFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
+// The playground's diagnostics, in the installed Chrome, built as the site is (`playground.build.ts`) and served:
+// several at once are one list, which scrolls as one if it must, and no line of it scrolls on its own, in the list under
+// the text and in the Console.
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
-import { build, preview, type InlineConfig, type PreviewServer } from "vite";
+import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { playgroundConfig } from "./site-config.ts";
 
-const EDITOR = join(import.meta.dirname, "..");
-const OUT = join(import.meta.dirname, ".out", "diagnostics");
 const PORT = 4243;
+const PLAYGROUND = `http://localhost:${String(PORT)}/`;
 
 /** A document with a diagnostic on each of its lines but the first. */
 const DOCUMENT = ["# Several diagnostics", "", ":: nowhere[One]", "", ":: nothing[Two]", "", ":: nobody[Three] {and a long message to make it wrap=1}", ""].join("\n");
@@ -21,23 +16,7 @@ let playground: PreviewServer;
 let browser: Browser;
 
 beforeAll(async () => {
-  await rm(OUT, { recursive: true, force: true });
-  const config = JSON.parse(readFileSync(join(EDITOR, "compmd.config.json"), "utf8")) as Record<string, unknown>;
-  const site: InlineConfig = {
-    configFile: false,
-    root: EDITOR,
-    base: "./",
-    // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
-    cacheDir: join(OUT, ".vite"),
-    logLevel: "warn",
-    // The host styles beside the playground, as the site serves them.
-    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
-    worker: { format: "es" },
-    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
-    preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
-  };
-  await build(site);
-  playground = await preview(site);
+  playground = await preview(playgroundConfig("playground", PORT));
   browser = await chromium.launch({ channel: "chrome", headless: true });
 });
 
@@ -56,9 +35,9 @@ async function scrolling(lines: Locator): Promise<string[]> {
 /** The playground at `width`, with the document typed in, once its three diagnostics show. */
 async function opened(width: number, scheme: "light" | "dark"): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme: scheme });
-  await page.goto(`http://localhost:${String(PORT)}/`);
+  await page.goto(PLAYGROUND);
   await page.locator(".text-area textarea").fill(DOCUMENT);
-  await expect.poll(() => page.locator(".diagnostics li").count(), { timeout: 20_000 }).toBe(3);
+  await expect.poll(() => page.locator(".diagnostics li").count(), { timeout: 4_000 }).toBe(3);
   return page;
 }
 
@@ -82,10 +61,10 @@ const BADGE = [
 describe("a component and its signature fence", () => {
   it("disagreeing is W104 in the list, from the component reader the worker loads", async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await page.goto(`http://localhost:${String(PORT)}/`);
+    await page.goto(PLAYGROUND);
     await page.locator(".text-area textarea").fill(BADGE);
     const diagnostics = page.locator(".diagnostics li");
-    await expect.poll(() => diagnostics.allTextContents(), { timeout: 20_000 }).toEqual([expect.stringContaining("W104")]);
+    await expect.poll(() => diagnostics.allTextContents(), { timeout: 4_000 }).toEqual([expect.stringContaining("W104")]);
     expect(await diagnostics.textContent()).toContain("has the prop `emphasis`, which the signature doesn't declare");
     await page.close();
   });
@@ -108,7 +87,7 @@ describe.each([
     const page = await opened(width, scheme);
     await page.getByRole("tab", { name: "CompMD Inspector" }).click();
     const console = page.locator(".console");
-    await expect.poll(() => console.locator("ul li").count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => console.locator("ul li").count(), { timeout: 4_000 }).toBeGreaterThanOrEqual(3);
     expect(await scrolling(console.locator("li"))).toEqual([]);
     await page.close();
   });

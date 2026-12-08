@@ -57,9 +57,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const page = await browser.newPage();
     const problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-    await expect.poll(async () => (await outputsOn(page)).sort(), { timeout: 30_000 }).toEqual([...OUTPUTS].sort());
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 jq shows its fallback in frame \d+: jq: error \(at \/dev\/stdin:0\): Cannot index number with string \("harbour"\)/)]);
+    await expect.poll(async () => (await outputsOn(page)).sort(), { timeout: 4_000 }).toEqual([...OUTPUTS].sort());
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 jq shows its fallback in frame \d+: jq: error \(at \/dev\/stdin:0\): Cannot index number with string \("harbour"\)/)]);
     expect(problems).toEqual([]);
     await page.close();
-  }, 60_000);
+  });
 });

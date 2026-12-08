@@ -43,7 +43,7 @@ const cardHeights = (example: Locator) =>
 
 /** Each image of `example` once loaded: its box's width over its height, its own fit and position, and whether its picture is cut. */
 async function imagesOf(example: Locator) {
-  await expect.poll(() => example.locator("img").evaluateAll((images) => images.length > 0 && images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => example.locator("img").evaluateAll((images) => images.length > 0 && images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), { timeout: 4_000 }).toBe(true);
   return example.locator("img").evaluateAll((images) =>
     images.map((image) => {
       const box = (image.parentElement?.closest(".compmd-image-box") ?? image).getBoundingClientRect();
@@ -58,13 +58,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   const problems: string[] = [];
 
+  // One page, loaded once: a test that changes it (print) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);
-    await page.locator(".compmd-example").nth(WHOLE).waitFor({ timeout: 30_000 });
-  }, 60_000);
+    await page.locator(".compmd-example").nth(WHOLE).waitFor({ timeout: 8_000 });
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -76,29 +77,32 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(new Set(heights).size).toBe(1);
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("crops photos of different shapes to one shape, covering it", async () => {
     const images = await imagesOf(output(page, CROPPED));
     expect(images.map(({ ratio }) => ratio)).toEqual([1.33, 1.33, 1.33]);
     expect(images.map(({ fit }) => fit)).toEqual(["cover", "cover", "cover"]);
-  }, 60_000);
+  });
 
   it("shows each photo whole in the shape, at its top, with image-fit=contain and image-position=\"start center\"", async () => {
     const images = await imagesOf(output(page, WHOLE));
     expect(images.map(({ ratio }) => ratio)).toEqual([1.33, 1.33, 1.33]);
     expect(images.map(({ fit }) => fit)).toEqual(["contain", "contain", "contain"]);
     expect(images.map(({ position }) => position)).toEqual(["50% 0%", "50% 0%", "50% 0%"]);
-  }, 60_000);
+  });
 
   it("prints the photos cropped as they show", async () => {
-    await page.emulateMedia({ media: "print" });
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
       const images = await imagesOf(output(page, CROPPED));
       expect(images.map(({ ratio }) => ratio)).toEqual([1.33, 1.33, 1.33]);
       expect(images.map(({ fit }) => fit)).toEqual(["cover", "cover", "cover"]);
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
     }
-  }, 60_000);
+  });
 });

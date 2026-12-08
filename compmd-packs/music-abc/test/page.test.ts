@@ -37,104 +37,99 @@ afterAll(async () => {
 const score = (label: string) => `[role="img"][aria-label="${label}"] svg`;
 
 /**
- * The frame whose content matches `selector`, once there is one. On a timeout the error names `selector`, the page's
+ * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
+ * only in a test: `beforeAll` waits with it for the page's tunes. On a timeout the error names `selector`, the page's
  * diagnostics and `log`, what the page said meanwhile, since a frame that never draws says nothing else.
  */
 async function frameWith(page: Page, selector: string, log: readonly string[] = []): Promise<Frame> {
-  let found: Frame | undefined;
-  try {
-    await expect
-      .poll(
-        async () => {
-          // The frames alone: the page shows each example's source, which has the tunes' ABC too.
-          for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
-          return found !== undefined;
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-  } catch (error) {
-    const diagnostics = await page.evaluate(reported).catch(() => []);
-    throw new Error(`No frame has ${selector} after 30 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`, { cause: error });
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    // The frames alone: the page shows each example's source, which has the tunes' ABC too.
+    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
   }
-  return found as Frame;
+  const diagnostics = await page.evaluate(reported).catch(() => []);
+  throw new Error(`No frame has ${selector} after 8 s. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`);
 }
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
-  // The page in light, opened by the first test that needs it and kept.
-  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
-  const lightPage = () => (lightOnce ??= open("light"));
+  let page: Page;
+  let problems: string[];
 
+  // One page, in light, loaded once and every tune drawn, with what the browser says went wrong in it: a test that
+  // changes it (playback, print, scheme) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    problems = problemsOn(page);
+    const log: string[] = [];
+    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
+    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
+    await page.goto(`http://localhost:${String(PORT)}/`);
+    for (const label of LABELS) await frameWith(page, score(label), log);
   });
 
   afterAll(async () => {
     await browser.close();
   });
 
-  /** The page in `scheme` once every tune is drawn, with what the browser says went wrong in it. */
-  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
-    const page = await browser.newPage({ colorScheme: scheme });
-    const problems = problemsOn(page);
-    const log: string[] = [];
-    page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
-    page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
-    await page.goto(`http://localhost:${String(PORT)}/`);
-    for (const label of LABELS) await frameWith(page, score(label), log);
-    return { page, problems };
-  }
-
   /** The colour abcjs filled the first tune's staff lines with. */
-  const staffInk = async (page: Page) => (await frameWith(page, score(LABELS[0] ?? ""))).locator(`${score(LABELS[0] ?? "")} .abcjs-staff path`).first().getAttribute("fill");
+  const staffInk = async () => (await frameWith(page, score(LABELS[0] ?? ""))).locator(`${score(LABELS[0] ?? "")} .abcjs-staff path`).first().getAttribute("fill");
 
   it("draws every tune, as a block and as a leaf, with nothing refused", async () => {
-    const { page, problems } = await lightPage();
     const textOf = async (label: string) => (await frameWith(page, score(label))).locator(score(label)).textContent();
     expect(await textOf(LABELS[0] ?? "")).toContain("Üsküdar'a Gider İken");
     expect(await textOf(LABELS[1] ?? "")).toContain("Rondo alla Turca");
     expect(await textOf(LABELS[2] ?? "")).toContain("G major, up and down");
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("plays a tune from its button, offline, and stops it", async () => {
-    const { page, problems } = await lightPage();
     const frame = await frameWith(page, score(LABELS[1] ?? ""));
-    const button = frame.getByRole("button", { name: "Play" });
-    await button.click();
-    const stop = frame.getByRole("button", { name: "Stop" });
-    await expect.poll(() => stop.count(), { timeout: 30_000 }).toBe(1);
-    expect(await stop.getAttribute("aria-pressed")).toBe("true");
-    await stop.click();
-    await expect.poll(() => frame.getByRole("button", { name: "Play" }).count(), { timeout: 10_000 }).toBe(1);
-    expect(problems).toEqual([]);
-  }, 60_000);
+    const button = frame.locator(".music-abc-play").first();
+    try {
+      await button.click();
+      await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 4_000 }).toBe("true");
+      await button.click();
+      await expect.poll(() => button.textContent()).toContain("Play");
+      expect(problems).toEqual([]);
+    } finally {
+      // Stopped, whatever the test saw: the button back to Play, as the page started.
+      if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
+      await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    }
+  });
 
   it("shows the ABC of a block with no tune, and reports what abcjs found as W118", async () => {
-    const { page } = await lightPage();
     const frame = await frameWith(page, "pre >> text=This is a note about a tune");
     expect(await frame.locator("pre", { hasText: "This is a note about a tune" }).count()).toBe(1);
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 music-abc shows its fallback in frame \d+: abcjs couldn't read this tune: /)]);
-  }, 60_000);
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 music-abc shows its fallback in frame \d+: abcjs couldn't read this tune: /)]);
+  });
 
   it("prints the score without its button", async () => {
-    const { page } = await lightPage();
     const frame = await frameWith(page, score(LABELS[0] ?? ""));
     const button = frame.locator(".music-abc-play").first();
     expect(await button.isVisible()).toBe(true);
-    await page.emulateMedia({ media: "print" });
-    await expect.poll(() => button.isVisible(), { timeout: 10_000 }).toBe(false);
-    expect(await frame.locator(score(LABELS[0] ?? "")).isVisible()).toBe(true);
-    await page.emulateMedia({ media: "screen" });
-  }, 60_000);
+    try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(() => button.isVisible()).toBe(false);
+      expect(await frame.locator(score(LABELS[0] ?? "")).isVisible()).toBe(true);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+      await expect.poll(() => button.isVisible()).toBe(true);
+    }
+  });
 
   it("draws in the page's colour, in dark on a dark page and back when switched", async () => {
-    expect(await staffInk((await lightPage()).page)).toBe(INK.light);
-    const dark = await open("dark");
-    expect(await staffInk(dark.page)).toBe(INK.dark);
-    await dark.page.getByLabel("Colour scheme").selectOption("light");
-    await expect.poll(() => staffInk(dark.page), { timeout: 30_000 }).toBe(INK.light);
-    await dark.page.close();
-  }, 60_000);
+    expect(await staffInk()).toBe(INK.light);
+    try {
+      // The page's own switch, which its frames follow.
+      await page.getByLabel("Colour scheme").selectOption("dark");
+      await expect.poll(staffInk, { timeout: 4_000 }).toBe(INK.dark);
+    } finally {
+      await page.getByLabel("Colour scheme").selectOption("light");
+      await expect.poll(staffInk, { timeout: 4_000 }).toBe(INK.light);
+    }
+  });
 });

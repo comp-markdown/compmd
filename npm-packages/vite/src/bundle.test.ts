@@ -67,7 +67,7 @@ beforeAll(async () => {
   }
   out = join(root, "out");
   built = await buildBundle({ root, out, source: "compmd://localhost" });
-}, 60_000);
+});
 
 afterAll(async () => {
   await rm(dirname(root), { recursive: true, force: true });
@@ -164,7 +164,7 @@ describe("buildBundle", () => {
     }
     await buildBundle({ root: own, config: { packs: { "./": {} } }, out: join(own, "dist/compmd") });
     expect(await filesUnder(join(own, "dist/compmd/packs"))).toEqual(["@acme/own@1.0.0/dist/keep.js", "@acme/own@1.0.0/index.comp.md", "@acme/own@1.0.0/package.json"]);
-  }, 60_000);
+  });
 
   it("copies what a folder pack's `files` publishes, what npm always adds, and what its documents need", async () => {
     const kit = join(dirname(root), "kit");
@@ -183,7 +183,7 @@ describe("buildBundle", () => {
     const out = join(kit, "out");
     await buildBundle({ root: kit, config: { packs: { "./": {} } }, out });
     expect(await filesUnder(join(out, "packs"))).toEqual(["@acme/kit@2.0.0/LICENSE", "@acme/kit@2.0.0/README.md", "@acme/kit@2.0.0/dist/kit.js", "@acme/kit@2.0.0/index.comp.md", "@acme/kit@2.0.0/package.json"]);
-  }, 60_000);
+  });
 
   it("copies what a folder pack without `files` names, and nothing else of its folder", async () => {
     const card = join(dirname(root), "card");
@@ -206,7 +206,7 @@ describe("buildBundle", () => {
     const out = join(card, "out");
     await buildBundle({ root: card, config: { packs: { "./": {} } }, out });
     expect(await filesUnder(join(out, "packs/@acme/card@1.0.0"))).toEqual(["fonts/harbour.woff2", "guide.comp.md", "package.json", "parts/icons/star.svg", "parts/index.comp.md", "parts/none.csv", "parts/rows.csv"]);
-  }, 60_000);
+  });
 
   it("refuses a folder pack without `files` whose definitions name a path no one can list", async () => {
     const icons = join(dirname(root), "icons");
@@ -217,7 +217,7 @@ describe("buildBundle", () => {
     await expect(buildBundle({ root: icons, config: { packs: { "./": {} } }, out: join(icons, "out") })).rejects.toThrow(
       "@acme/icons: `./icons/{{name}}.svg` can't be known until the pack is used, so its package.json's `files` must list what it may name",
     );
-  }, 60_000);
+  });
 
   it("copies nothing a pack's `files` matches outside its folder", async () => {
     const parent = join(dirname(root), "parent");
@@ -229,14 +229,14 @@ describe("buildBundle", () => {
     const out = join(inner, "out");
     await buildBundle({ root: inner, config: { packs: { "./": {} } }, out });
     expect(await filesUnder(join(out, "packs"))).toEqual(["@acme/inner@1.0.0/index.comp.md", "@acme/inner@1.0.0/package.json"]);
-  }, 60_000);
+  });
 
   it("stops at a pack's component that doesn't compile", async () => {
     const broken = join(dirname(root), "broken");
     await cp(root, broken, { recursive: true });
     await writeFile(join(broken, "node_modules/@acme/charts/bar.jsx"), "export default () => <svg;\n");
     await expect(buildBundle({ root: broken, out: join(broken, "out") })).rejects.toThrow(/^@acme\/charts@2\.1\.0: `bar\.jsx` doesn't compile: /);
-  }, 60_000);
+  });
 
   it("writes the contract's headers for a static host", async () => {
     expect(await readFile(join(out, "_headers"), "utf8")).toBe(headersFile("/"));
@@ -247,5 +247,5 @@ describe("buildBundle", () => {
     const { manifest } = await buildBundle({ root, out: plain });
     expect(manifest.source).toBeUndefined();
     expect(await readFile(join(plain, "frames", manifest.frames.hash, "strict.html"), "utf8")).not.toContain("compmd://");
-  }, 60_000);
+  });
 });

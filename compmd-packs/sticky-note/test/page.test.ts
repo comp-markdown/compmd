@@ -34,7 +34,6 @@ const note = (page: Page, text: string): Locator => page.locator("div.compmd-box
 /** Where the pinned note is against its box and the paragraph before it. */
 async function placeOf(page: Page) {
   const pinned = note(page, PINNED);
-  await expect.poll(() => pinned.count(), { timeout: 30_000 }).toBeGreaterThan(0);
   const box = await pinned.locator("xpath=..").boundingBox();
   const own = await pinned.boundingBox();
   const text = await page.locator("p", { hasText: "Back along the old wall" }).last().boundingBox();
@@ -51,25 +50,24 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);
-  }, 60_000);
+    await note(page, PINNED).waitFor({ timeout: 8_000 });
+    await note(page, "Bring the tide table: the quay floods").waitFor({ timeout: 8_000 });
+  });
 
   afterAll(async () => {
     await browser.close();
   });
 
   it("tilts each note and gives it a shadow, with nothing reported", async () => {
-    const first = note(page, "Bring the tide table: the quay floods");
-    await expect.poll(() => first.count(), { timeout: 30_000 }).toBeGreaterThan(0);
     const style = await note(page, "Closed on Mondays").evaluate((element) => ({ rotate: getComputedStyle(element).rotate, shadow: getComputedStyle(element).boxShadow }));
     expect(style.rotate).toBe("3deg");
     expect(style.shadow).not.toBe("none");
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("draws the note yellow, its bottom end corner left out and turned up, with its pin at the top", async () => {
     const pinned = note(page, PINNED);
-    await expect.poll(() => pinned.count(), { timeout: 30_000 }).toBeGreaterThan(0);
     const drawn = await pinned.evaluate((element) => {
       const [pin, corner] = [...element.children].filter((child) => child.classList.contains("compmd-box"));
       const own = element.getBoundingClientRect();
@@ -86,35 +84,40 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(drawn.corner?.position).toBe("absolute");
     expect(drawn.corner?.nearEnd).toBe(true);
     expect(drawn.corner?.flap).toBe("linear-gradient(315deg, rgba(0, 0, 0, 0) 50%, rgb(224, 201, 60) 50%)");
-  }, 60_000);
+  });
 
   it("pins the note over its box's end on a wide screen", async () => {
     const { box, own, position } = await placeOf(page);
     expect(position).toBe("absolute");
     expect(box && own && own.x + own.width <= box.x + box.width + 8 && own.x > box.x + box.width / 2).toBe(true);
-  }, 60_000);
+  });
 
   it("keeps the note in the flow on a phone, after the text and inside the page", async () => {
-    await page.setViewportSize({ width: 375, height: 800 });
+    const position = async () => (await placeOf(page)).position;
     try {
-      await expect.poll(async () => (await placeOf(page)).position).toBe("relative");
+      await page.setViewportSize({ width: 375, height: 800 });
+      await expect.poll(position).toBe("relative");
       const { box, own, text } = await placeOf(page);
       expect(own && text && own.y >= text.y + text.height - 8).toBe(true);
       expect(own && box && own.x >= box.x && own.x + own.width <= box.x + box.width + 8).toBe(true);
       expect(box && box.x >= 0 && box.x + box.width <= 375).toBe(true);
     } finally {
       await page.setViewportSize({ width: 1100, height: 900 });
+      await expect.poll(position).toBe("absolute");
     }
-  }, 60_000);
+  });
 
   it("prints the notes as they show, tilted, with a shadow", async () => {
-    await page.emulateMedia({ media: "print" });
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
       const style = await note(page, "Closed on Mondays").evaluate((element) => ({ rotate: getComputedStyle(element).rotate, shadow: getComputedStyle(element).boxShadow }));
       expect(style.rotate).toBe("3deg");
       expect(style.shadow).not.toBe("none");
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
     }
-  }, 60_000);
+  });
 });

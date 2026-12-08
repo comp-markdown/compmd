@@ -1,40 +1,19 @@
-// The site's search key, `/`, in the playground, in the installed Chrome, built and served as the site is: it opens
-// search from the page, and is a character in the editor, which is in the Developer Tools' shadow root, where a key
-// reaches the page's listener as the shadow root's host.
-import { hostStyles } from "@compmd/devtools/vite";
-import { compmd } from "@compmd/vite";
-import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { readFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
-import { join } from "node:path";
+// The site's search key, `/`, in the playground, in the installed Chrome, built as the site is (`playground.build.ts`)
+// and served: it opens search from the page, and is a character in the editor, which is in the Developer Tools' shadow
+// root, where a key reaches the page's listener as the shadow root's host.
 import { chromium, type Browser } from "playwright-core";
-import { build, preview, type InlineConfig, type PreviewServer } from "vite";
+import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { playgroundConfig } from "./site-config.ts";
 
-const EDITOR = join(import.meta.dirname, "..");
-const OUT = join(import.meta.dirname, ".out", "search-key");
 const PORT = 4246;
+const PLAYGROUND = `http://localhost:${String(PORT)}/`;
 
 let playground: PreviewServer;
 let browser: Browser;
 
 beforeAll(async () => {
-  await rm(OUT, { recursive: true, force: true });
-  const config = JSON.parse(readFileSync(join(EDITOR, "compmd.config.json"), "utf8")) as Record<string, unknown>;
-  const site: InlineConfig = {
-    configFile: false,
-    root: EDITOR,
-    base: "./",
-    // Its own cache, where the sandbox's frames are built: the other tests build the playground at the same time.
-    cacheDir: join(OUT, ".vite"),
-    logLevel: "warn",
-    plugins: [svelte(), compmd({ config }), hostStyles("/host-styles/")],
-    worker: { format: "es" },
-    build: { target: "es2024", outDir: join(OUT, "site"), emptyOutDir: true },
-    preview: { port: PORT, strictPort: true, cors: { origin: "*" } },
-  };
-  await build(site);
-  playground = await preview(site);
+  playground = await preview(playgroundConfig("playground", PORT));
   browser = await chromium.launch({ channel: "chrome", headless: true });
 });
 
@@ -46,9 +25,9 @@ afterAll(async () => {
 describe("the search key, `/`", () => {
   it("is a character in the editor, and opens search from the rest of the page", async () => {
     const page = await browser.newPage();
-    await page.goto(`http://localhost:${String(PORT)}/?doc=kyoto`);
+    await page.goto(`${PLAYGROUND}?doc=kyoto`);
     const editor = page.locator(".text-area textarea");
-    await expect.poll(() => editor.inputValue(), { timeout: 20_000 }).toContain("# {{md.doc.title}}");
+    await expect.poll(() => editor.inputValue(), { timeout: 4_000 }).toContain("# {{md.doc.title}}");
     const search = page.locator("dialog.search");
     await editor.click();
     await editor.evaluate((area) => {

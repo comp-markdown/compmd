@@ -43,8 +43,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);
-    await card(page, "#canal").waitFor({ timeout: 30_000 });
-  }, 60_000);
+    await card(page, "#canal").waitFor({ timeout: 8_000 });
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -58,12 +58,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       expect(box?.height).toBeCloseTo(first?.height ?? -1, 0);
     }
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("follows a card's link from a click on its text", async () => {
     await clickOver(card(page, "#orchard").getByText("Apples in October."));
     await expect.poll(() => new URL(page.url()).hash).toBe("#orchard");
-  }, 60_000);
+  });
 
   it("follows a card with stretch-link's title from a click on its image, and its other link from a click on that", async () => {
     const rich = page.locator('div.compmd-box.compmd-stretch-link:has(> h3 > a[href="#harbour"]):has(img)');
@@ -71,5 +71,5 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await expect.poll(() => new URL(page.url()).hash).toBe("#harbour");
     await rich.getByRole("link", { name: "the tide table" }).click();
     await expect.poll(() => new URL(page.url()).hash).toBe("#tides");
-  }, 60_000);
+  });
 });

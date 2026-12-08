@@ -1,21 +1,20 @@
-// The example app, built with the plugin and served as a host serves it, in Chrome and WebKit: the app's own `stars`
-// mounts in its page and sets its input, the strict pack's built module runs in a frame, checked against its hash, and
-// the denied pack's use shows its fallback, with the reason.
+// The example app, built with the plugin beforehand (`example.build.ts`) and served as a host serves it, in Chrome and
+// WebKit: the app's own `stars` mounts in its page and sets its input, the strict pack's built module runs in a frame,
+// checked against its hash, and the denied pack's use shows its fallback, with the reason.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
-import { build, createServer, preview, type PreviewServer } from "vite";
+import { createServer, preview, type PreviewServer } from "vite";
 import { hashOf } from "@compmd/sandbox/build";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CONTRACT_HEADERS } from "../src/headers.ts";
 import { compmd } from "../src/plugin.ts";
+import { EXAMPLE, exampleConfig, OUT } from "./example-config.ts";
 
 /** The serving contract's headers, by their names as `fetch` gives them. */
 const LOWER_CONTRACT = Object.fromEntries(Object.entries(CONTRACT_HEADERS).map(([name, value]) => [name.toLowerCase(), value]));
 
-const EXAMPLE = join(import.meta.dirname, "../example");
-const OUT = join(import.meta.dirname, ".out/example");
 const PORT = 4196;
 const URL_ = `http://localhost:${String(PORT)}/`;
 // A server Node's `fetch` reaches listens on an address, not `localhost`, which a machine may resolve to `::1` first:
@@ -25,11 +24,8 @@ const HOST = "127.0.0.1";
 let server: PreviewServer;
 
 beforeAll(async () => {
-  const input = { main: join(EXAMPLE, "index.html"), readers: join(EXAMPLE, "readers/index.html") };
-  const config = { root: EXAMPLE, configFile: false as const, logLevel: "warn" as const, plugins: [compmd()], build: { outDir: OUT, emptyOutDir: true, target: "es2024", rolldownOptions: { input } } };
-  await build(config);
-  server = await preview({ ...config, preview: { port: PORT, strictPort: true } });
-}, 120_000);
+  server = await preview(exampleConfig(PORT));
+});
 
 afterAll(async () => {
   await server.close();
@@ -111,7 +107,7 @@ describe("the readers' page, with a configuration of its own (docs/vite-per-page
     } finally {
       await dev.close();
     }
-  }, 60_000);
+  });
 });
 
 describe("the example with `out`, as a desktop app builds it", () => {
@@ -128,7 +124,7 @@ describe("the example with `out`, as a desktop app builds it", () => {
     } finally {
       await dev.close();
     }
-  }, 60_000);
+  });
 });
 
 describe("the example on the dev server", () => {
@@ -139,9 +135,9 @@ describe("the example on the dev server", () => {
     try {
       const page = await browser.newPage();
       await page.goto(`http://${HOST}:${String(PORT + 1)}/`);
-      await expect.poll(() => page.getByRole("radiogroup", { name: "3 of 5" }).count(), { timeout: 15_000 }).toBe(1);
+      await expect.poll(() => page.getByRole("radiogroup", { name: "3 of 5" }).count(), { timeout: 4_000 }).toBe(1);
       const bars = page.frameLocator("iframe >> nth=0").locator('svg[aria-label="Pages read each day: 30, 52, 18, 41"] rect');
-      await expect.poll(() => bars.count(), { timeout: 15_000 }).toBe(4);
+      await expect.poll(() => bars.count(), { timeout: 4_000 }).toBe(4);
       // The bundle's paths, under the app's folder as the origin.
       const { sandbox } = (await dev.ssrLoadModule("virtual:compmd")) as { sandbox: { origin: string; frames: string } };
       expect(sandbox.origin).toBe("/compmd/");
@@ -159,7 +155,7 @@ describe("the example on the dev server", () => {
       await browser.close();
       await dev.close();
     }
-  }, 60_000);
+  });
 });
 
 const BROWSERS: [string, BrowserType, LaunchOptions][] = [
@@ -187,15 +183,15 @@ describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
     await page.goto(URL_);
 
     const stars = page.getByRole("radiogroup", { name: "3 of 5" });
-    await expect.poll(() => stars.count(), { timeout: 15_000 }).toBe(1);
+    await expect.poll(() => stars.count(), { timeout: 4_000 }).toBe(1);
     await expect.poll(() => page.getByRole("radio", { name: "3 of 5" }).getAttribute("aria-checked")).toBe("true");
     await page.getByRole("radio", { name: "5 of 5" }).click();
     await expect.poll(() => page.locator("main").innerText()).toContain("How good was it? 5 of 5.");
 
     const bars = page.frameLocator("iframe >> nth=0").locator('svg[aria-label="Pages read each day: 30, 52, 18, 41"] rect');
-    await expect.poll(() => bars.count(), { timeout: 10_000 }).toBe(4);
+    await expect.poll(() => bars.count(), { timeout: 4_000 }).toBe(4);
     // The pack's source component, compiled ahead: its frame loads the module by its URL, and never compiles it.
-    await expect.poll(() => page.frameLocator("iframe >> nth=1").locator("p").innerText(), { timeout: 10_000 }).toBe("141 pages in all");
+    await expect.poll(() => page.frameLocator("iframe >> nth=1").locator("p").innerText(), { timeout: 4_000 }).toBe("141 pages in all");
     expect(requested).toContain("/compmd/packs/@example/charts@1.0.0/Total.jsx.js");
 
     await expect.poll(() => page.locator("main").innerText()).toContain("An old gauge: 40");
@@ -205,7 +201,7 @@ describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
     expect(await page.locator("#inspector").evaluate((panel) => panel.shadowRoot)).toBeNull();
     expect(errors).toEqual([]);
     await page.close();
-  }, 30_000);
+  });
 });
 
 describe.each(BROWSERS)("the readers' page in %s", (_name, type, options) => {
@@ -225,11 +221,11 @@ describe.each(BROWSERS)("the readers' page in %s", (_name, type, options) => {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${URL_}readers/`);
     const framed = page.frameLocator("iframe >> nth=0").getByRole("radiogroup", { name: "4 of 5" });
-    await expect.poll(() => framed.count(), { timeout: 15_000 }).toBe(1);
+    await expect.poll(() => framed.count(), { timeout: 4_000 }).toBe(1);
     expect(await page.getByRole("radiogroup").count(), "nothing of the app's own code mounts in this page").toBe(0);
     expect(errors).toEqual([]);
     await page.close();
-  }, 30_000);
+  });
 });
 
 describe.each(BROWSERS)("the example's inspector in %s, in development", (_name, type, options) => {
@@ -241,7 +237,7 @@ describe.each(BROWSERS)("the example's inspector in %s, in development", (_name,
     dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], optimizeDeps: { exclude: ["@compmd/devtools"] }, server: { port, strictPort: true } });
     await dev.listen();
     browser = await type.launch({ headless: true, ...options });
-  }, 60_000);
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -255,10 +251,10 @@ describe.each(BROWSERS)("the example's inspector in %s, in development", (_name,
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`http://localhost:${String(port)}/?page=${mode}`);
     // The page above the inspector settled: its frames sized, so nothing moves the tab between finding it and the click.
-    await page.locator("#page[data-compmd-settled]").waitFor({ timeout: 20_000 });
+    await page.locator("#page[data-compmd-settled]").waitFor({ timeout: 4_000 });
     const inspector = page.locator("#inspector");
     const button = inspector.getByRole("tab", { name: tab, exact: true });
-    await button.click({ timeout: 20_000 });
+    await button.click({ timeout: 4_000 });
     expect(await button.getAttribute("aria-selected")).toBe("true");
     return { page, inspector, errors };
   }
@@ -266,36 +262,36 @@ describe.each(BROWSERS)("the example's inspector in %s, in development", (_name,
   it("shows the host's page, the frame it made and what that frame reports, in host mode", async () => {
     const { page, inspector, errors } = await inspect("host", "Sandbox");
     const sandbox = inspector.locator(".sandbox");
-    await expect.poll(() => sandbox.innerText(), { timeout: 20_000 }).toMatch(/bar mounted in .* ms\s*reported by 1/);
+    await expect.poll(() => sandbox.innerText(), { timeout: 4_000 }).toMatch(/bar mounted in .* ms\s*reported by 1/);
     const text = await sandbox.innerText();
     expect(text).toMatch(/the host's page\s+trusted/);
     expect(text).toMatch(/stars mounted in [\d.]+ ms(?!\s*reported)/);
     expect(text).toMatch(/frame 1\s+strict\s+bar/);
     // The denied pack's import, from the inspector's own processing of the document, in the Console under the views.
-    await expect.poll(() => inspector.locator(".drawer .console").innerText(), { timeout: 20_000 }).toContain("F026");
+    await expect.poll(() => inspector.locator(".drawer .console").innerText(), { timeout: 4_000 }).toContain("F026");
     expect(errors).toEqual([]);
     await page.close();
-  }, 60_000);
+  });
 
   it("shows the page's frame and what it reports, its fallbacks among them, in frame mode", async () => {
     const { page, inspector, errors } = await inspect("frame", "Sandbox");
     const sandbox = inspector.locator(".sandbox");
-    await expect.poll(() => sandbox.innerText(), { timeout: 20_000 }).toMatch(/stars shows its fallback: not-here/);
+    await expect.poll(() => sandbox.innerText(), { timeout: 4_000 }).toMatch(/stars shows its fallback: not-here/);
     const text = await sandbox.innerText();
     expect(text).toMatch(/frame 1\s+strict\s+the page/);
     expect(text).toMatch(/bar mounted in .* ms\s*reported by 1/);
     await inspector.getByRole("tab", { name: "Messages", exact: true }).click();
-    await expect.poll(() => inspector.locator(".timeline").innerText(), { timeout: 20_000 }).toContain("render");
+    await expect.poll(() => inspector.locator(".timeline").innerText(), { timeout: 4_000 }).toContain("render");
     expect(errors).toEqual([]);
     await page.close();
-  }, 60_000);
+  });
 
   it("follows the document the app processes again, as a star's click sets its input", async () => {
     const { page, inspector, errors } = await inspect("host", "Data");
-    await expect.poll(() => inspector.locator(".data").innerText(), { timeout: 20_000 }).toMatch(/rating[\s\S]*3/);
+    await expect.poll(() => inspector.locator(".data").innerText(), { timeout: 4_000 }).toMatch(/rating[\s\S]*3/);
     await page.getByRole("radio", { name: "5 of 5" }).click();
-    await expect.poll(() => inspector.locator(".data").innerText(), { timeout: 20_000 }).toMatch(/rating[\s\S]*5/);
+    await expect.poll(() => inspector.locator(".data").innerText(), { timeout: 4_000 }).toMatch(/rating[\s\S]*5/);
     expect(errors).toEqual([]);
     await page.close();
-  }, 60_000);
+  });
 });

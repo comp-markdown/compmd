@@ -28,20 +28,19 @@ afterAll(async () => {
   await server.close();
 });
 
-/** The frames that draw a calendar, in the demo's order, once all three have. */
+/**
+ * The frames that draw a calendar, in the demo's order, once all three have. A plain loop rather than `expect.poll`,
+ * which runs only in a test: `beforeAll` waits with it.
+ */
 async function calendars(page: Page): Promise<[Frame, Frame, Frame]> {
-  let found: Frame[] = [];
-  await expect
-    .poll(
-      async () => {
-        found = [];
-        for (const frame of page.frames()) if ((await frame.locator(".compmd-calendar caption").count().catch(() => 0)) > 0) found.push(frame);
-        return found.length;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(3);
-  return found as [Frame, Frame, Frame];
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    const found: Frame[] = [];
+    for (const frame of page.frames()) if ((await frame.locator(".compmd-calendar caption").count().catch(() => 0)) > 0) found.push(frame);
+    if (found.length === 3) return found as [Frame, Frame, Frame];
+    await page.waitForTimeout(50);
+  }
+  throw new Error("The three calendars aren't drawn after 8 s");
 }
 
 const captionsOf = (frame: Frame) => frame.locator(".compmd-calendar caption").allInnerTexts();
@@ -51,17 +50,19 @@ const listedOf = (frame: Frame) => frame.locator(".compmd-calendar li").allInner
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
-  let found: [Frame, Frame, Frame] | undefined;
-  /** The three calendars' frames, looked for once, in a test: `expect.poll` runs only there. */
-  const framesNow = async () => (found ??= await calendars(page));
+  let found: [Frame, Frame, Frame];
+  const framesNow = () => Promise.resolve(found);
   let problems: string[];
 
+  // One page, loaded once and the three calendars drawn: a test that changes it (a theme token, the host style, print)
+  // puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-  }, 60_000);
+    found = await calendars(page);
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -76,30 +77,38 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(await listedOf(french)).toHaveLength(2);
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("marks each day of an event over two days, and lists it as a range", async () => {
     const [, two] = await framesNow();
     expect(await markedOf(two)).toEqual(["14", "21", "28", "29", "11", "25"]);
     expect((await listedOf(two))[2]).toMatch(/^28\s*–\s*29 March/);
-  }, 60_000);
+  });
 
   it("writes its names in the document's language, its weeks from the day the language starts them", async () => {
     const [month, , french] = await framesNow();
     expect(await captionsOf(french)).toEqual(["avril 2026"]);
     expect(await french.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("lundi");
     expect(await month.locator(".compmd-calendar th").first().getAttribute("abbr")).toBe("Sunday");
-  }, 60_000);
+  });
 
   it("takes its look from the host's theme tokens: an event day in the accent, the spec's default where none is set", async () => {
     const [month] = await framesNow();
     const day = month.locator(".compmd-calendar td.compmd-event span").first();
-    expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(9, 105, 218)");
-    await month.evaluate(() => {
-      document.documentElement.style.setProperty("--compmd-accent", "rgb(200, 40, 40)");
-    });
-    expect(await day.evaluate((span) => getComputedStyle(span).color)).toBe("rgb(200, 40, 40)");
-  }, 60_000);
+    const colour = () => day.evaluate((span) => getComputedStyle(span).color);
+    expect(await colour()).toBe("rgb(9, 105, 218)");
+    try {
+      await month.evaluate(() => {
+        document.documentElement.style.setProperty("--compmd-accent", "rgb(200, 40, 40)");
+      });
+      expect(await colour()).toBe("rgb(200, 40, 40)");
+    } finally {
+      await month.evaluate(() => {
+        document.documentElement.style.removeProperty("--compmd-accent");
+      });
+      expect(await colour()).toBe("rgb(9, 105, 218)");
+    }
+  });
 
   it("circles its event days in marker in the Hand-drawn host style, a pill again in the reference one", async () => {
     const [month] = await framesNow();
@@ -111,21 +120,26 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       });
     expect(await mark()).toEqual({ pill: true, loop: false });
     const hostStyle = page.getByLabel("Host style");
-    await hostStyle.selectOption("sketch");
-    await expect.poll(mark, { timeout: 20_000 }).toEqual({ pill: false, loop: true });
-    await hostStyle.selectOption("reference");
-    await expect.poll(mark, { timeout: 20_000 }).toEqual({ pill: true, loop: false });
-  }, 60_000);
+    try {
+      await hostStyle.selectOption("sketch");
+      await expect.poll(mark, { timeout: 4_000 }).toEqual({ pill: false, loop: true });
+    } finally {
+      await hostStyle.selectOption("reference");
+      await expect.poll(mark, { timeout: 4_000 }).toEqual({ pill: true, loop: false });
+    }
+  });
 
   it("prints its months whole", async () => {
-    await page.emulateMedia({ media: "print" });
+    const [, two] = await framesNow();
+    const breakInside = () => two.locator(".compmd-calendar table").first().evaluate((table) => getComputedStyle(table).breakInside);
     try {
-      const [, two] = await framesNow();
-      const breakInside = () => two.locator(".compmd-calendar table").first().evaluate((table) => getComputedStyle(table).breakInside);
+      await page.emulateMedia({ media: "print" });
       // A frame takes the print media a moment after its page: WebKit restyles it on its next frame.
-      await expect.poll(breakInside, { timeout: 10_000 }).toBe("avoid");
+      await expect.poll(breakInside, { timeout: 4_000 }).toBe("avoid");
     } finally {
       await page.emulateMedia({ media: "screen" });
+      // Not the first reading on screen: WebKit may give none ('') before the frame is styled.
+      await expect.poll(breakInside, { timeout: 4_000 }).toBe("auto");
     }
-  }, 60_000);
+  });
 });

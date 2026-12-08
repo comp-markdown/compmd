@@ -27,7 +27,7 @@ beforeAll(async () => {
   server = await serve(dir, 0, { drafts: false });
   const address = server.address();
   origin = `http://localhost:${String(typeof address === "object" && address ? address.port : 0)}`;
-}, 120_000);
+});
 
 afterAll(async () => {
   server.close();
@@ -50,12 +50,12 @@ describe.each(BROWSERS)("a live post in %s", (_name, type, options) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${origin}/blog/live/`);
-    await expect.poll(() => page.frameLocator(".post-body iframe").locator("b").innerText(), { timeout: 20_000 }).toBe("Hello, reader, live");
+    await expect.poll(() => page.frameLocator(".post-body iframe").locator("b").innerText(), { timeout: 4_000 }).toBe("Hello, reader, live");
     expect(await page.locator(".post-body").count()).toBe(1);
     expect(await page.locator(".post-body").evaluate((body) => getComputedStyle(body).visibility)).toBe("visible");
     expect(errors).toEqual([]);
     await page.close();
-  }, 60_000);
+  });
 
   it("loads no script on a post without components", async () => {
     const page = await browser.newPage();

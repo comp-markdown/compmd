@@ -23,7 +23,7 @@ command = "cargo"
 args = ["test", "--workspace", "--all-features"]
 
 [tasks.doctest]
-description = "Run the documentation examples, which coverage's run leaves out"
+description = "Run the documentation examples on their own; `ci` runs them in coverage's build"
 clear = true
 command = "cargo"
 args = ["test", "--workspace", "--all-features", "--doc"]
@@ -60,19 +60,33 @@ command = "cargo"
 args = ["deny", "check"]
 
 [tasks.coverage]
-description = "Measure line coverage of the workspace's crates; fails below 99%"
+description = "Run the tests and the documentation examples on one instrumented build, and measure line coverage of the workspace's crates; fails below 99%"
 clear = true
-command = "cargo"
+# The build in a folder of its own, as `cargo llvm-cov` keeps it: cargo doesn't see the instrumentation the wrapper adds,
+# so it would take the plain build's artifacts for it. Set in the script, not as the task's `env`, which cargo-make keeps
+# for the tasks after it.
+# `show-env` gives cargo the wrapper that instruments the workspace's crates, so plain `cargo test` runs on that build,
+# the documentation examples with the tests: `cargo llvm-cov` leaves them out on stable Rust, and they would need a plain
+# build of their own.
 # The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly bindings'
 # exports, `Intl`, the host's component reader and its `objectField` run only as WebAssembly, where `@compmd/processor`'s
 # tests cover them; its request is tested natively. The macros' entry point runs only inside the compiler; what it calls
 # is tested natively.
-args = ["llvm-cov", "--locked", "--workspace", "--all-features", "--ignore-filename-regex", "markdown-rs/|wasm/src/(lib|reader|objects)\\.rs|wasm/components/src/lib\\.rs|host-js/src/js_project\\.rs|macros/src/lib\\.rs", "--fail-under-lines", "99"]
+script = '''
+set -e
+export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
+eval "$(cargo llvm-cov show-env --sh)"
+cargo llvm-cov clean --profraw-only
+cargo test --locked --workspace --all-features
+cargo llvm-cov report --ignore-filename-regex 'markdown-rs/|wasm/src/(lib|reader|objects)\.rs|wasm/components/src/lib\.rs|host-js/src/js_project\.rs|macros/src/lib\.rs' --fail-under-lines 99
+'''
 
 [tasks.packages]
 description = "Build, lint (eslint, the type check, svelte-check; after the build, since packages check against each other's built output) and test the TypeScript packages: the renderer, the processor as WebAssembly, the sandbox (its browser tests in Chrome and WebKit), the registry (against a local registry, and in Chrome and WebKit), the Vite plugin (its example app in Chrome and WebKit), `@compmd/pack`, create-pack (a written pack, on `@compmd/pack`, in Chrome and WebKit), the Developer Tools, and the playground (its document of a pack from npm, against a local registry, in Chrome); the renderer's tests check it against the processor's `conformance/params.json`"
 clear = true
-script = ["pnpm -r --if-present build", "pnpm -r --if-present lint", "pnpm -r --if-present test"]
+# The tests one package at a time: packages side by side share the cores, and their browsers slow each other's tests
+# past their timeouts. Each package's own test files still run in parallel.
+script = ["pnpm -r --if-present build", "pnpm -r --if-present lint", "pnpm -r --if-present --workspace-concurrency=1 test"]
 
 [tasks.site]
 description = "Build the site and check it, as the Pages workflow does before it deploys (docs/ci.md, decision 11): every package's build, the site's last, which assembles them, then the built site's check in Chrome, without the paint timing a shared runner can't hold. Not part of `ci`: a change to the site, the guides or the spec runs it before a push"
@@ -334,6 +348,6 @@ command = "node"
 args = ["tools/spec-revision/spec-revision.ts", "check"]
 
 [tasks.ci]
-description = "Every check CI runs; coverage runs the tests, the conformance set's among them, so `test` isn't run again"
+description = "Every check CI runs; coverage runs the tests, the conformance set's among them, and the documentation examples, so neither `test` nor `doctest` runs again"
 clear = true
-dependencies = ["fmt", "clippy", "coverage", "doctest", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]
+dependencies = ["fmt", "clippy", "coverage", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]

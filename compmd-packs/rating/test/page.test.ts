@@ -38,19 +38,17 @@ afterAll(async () => {
 
 const drawing = (label: string) => `svg[role="img"][aria-label="${label}"]`;
 
-/** The frame that draws the rating labelled `label`, once one does. */
+/**
+ * The frame that draws the rating labelled `label`, once one does. A plain loop rather than `expect.poll`, which runs
+ * only in a test: `beforeAll` waits with it for the page's ratings.
+ */
 async function frameWith(page: Page, label: string): Promise<Frame> {
-  let found: Frame | undefined;
-  await expect
-    .poll(
-      async () => {
-        for (const frame of page.frames()) if ((await frame.locator(drawing(label)).count().catch(() => 0)) > 0) found = frame;
-        return found !== undefined;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return found as Frame;
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) if ((await frame.locator(drawing(label)).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`No frame draws ${label} after 8 s`);
 }
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
@@ -58,12 +56,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  // One page, loaded once and every rating drawn: a test that changes it (print) puts it back, and waits until it is,
+  // even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-  }, 60_000);
+    for (const [label] of RATINGS) await frameWith(page, label);
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -79,7 +80,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     }
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("sits an inline rating in its sentence, as high as the text around it", async () => {
     await frameWith(page, "two of five");
@@ -87,15 +88,18 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const box = await frame.boundingBox();
     const line = await page.locator("p", { hasText: "The cheese was" }).boundingBox();
     expect(box && line && box.y >= line.y - 1 && box.y + box.height <= line.y + line.height + 1).toBe(true);
-  }, 60_000);
+  });
 
   it("prints its stars as drawn", async () => {
-    await page.emulateMedia({ media: "print" });
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
       const frame = await frameWith(page, "Four of five stars");
       expect((await frame.locator(drawing("Four of five stars")).boundingBox())?.width ?? 0).toBeGreaterThan(0);
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
     }
-  }, 60_000);
+  });
 });

@@ -35,20 +35,18 @@ afterAll(async () => {
   await server.close();
 });
 
-/** The frame whose content matches `selector`, once there is one. */
+/**
+ * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
+ * only in a test: `beforeAll` waits with it for the page's wireframes.
+ */
 async function frameWith(page: Page, selector: string): Promise<Frame> {
-  let found: Frame | undefined;
-  await expect
-    .poll(
-      async () => {
-        // The frames alone: the page shows each example's source, which has the sketches' code too.
-        for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
-        return found !== undefined;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return found as Frame;
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    // The frames alone: the page shows each example's source, which has the sketches' code too.
+    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`No frame has ${selector} after 8 s`);
 }
 
 /** The drawing labelled `label`. */
@@ -56,26 +54,22 @@ const drawing = (label: string) => `[role="img"][aria-label="${label}"] .wf-wire
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
-  // The page in light, opened by the first test that needs it and kept: no test changes it.
-  let lightOnce: Promise<{ page: Page; problems: string[] }> | undefined;
-  const lightPage = () => (lightOnce ??= open("light"));
+  let page: Page;
+  let problems: string[];
 
+  // One page, in light, loaded once and every wireframe drawn, with what the browser says went wrong in it: a test that
+  // changes it (scheme, print) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    problems = problemsOn(page);
+    await page.goto(`http://localhost:${String(PORT)}/`);
+    for (const label of LABELS) await frameWith(page, drawing(label));
   });
 
   afterAll(async () => {
     await browser.close();
   });
-
-  /** The page in `scheme` once every wireframe is drawn, with what the browser says went wrong in it. */
-  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
-    const page = await browser.newPage({ colorScheme: scheme });
-    const problems = problemsOn(page);
-    await page.goto(`http://localhost:${String(PORT)}/`);
-    for (const label of LABELS) await frameWith(page, drawing(label));
-    return { page, problems };
-  }
 
   /** The texts `selector` finds in the drawing labelled `label`. */
   async function textsIn(page: Page, label: string, selector: string): Promise<string[]> {
@@ -83,7 +77,6 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   }
 
   it("draws every wireframe, as a block and as a leaf from the document's data, with nothing refused", async () => {
-    const { page, problems } = await lightPage();
     expect(await textsIn(page, SETTINGS, ".wf-tab")).toEqual(["General", "Privacy", "Advanced"]);
     expect(await textsIn(page, STEPS, ".wf-tab")).toEqual(["Basket", "Address", "Payment"]);
     expect(await textsIn(page, FILES, ".wf-menu-title")).toEqual(["File", "Edit"]);
@@ -96,10 +89,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const framed = await Promise.all(page.frames().slice(1).map((frame) => frame.locator("pre").count()));
     expect(framed.reduce((total, count) => total + count, 0)).toBe(1);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("lays the parts out with CSS: a row along, a fixed column, a grid, a phone's width", async () => {
-    const { page } = await lightPage();
     const frame = await frameWith(page, drawing(FILES));
     const fixed = await frame.locator(`${drawing(FILES)} .wf-col`).first().evaluate((col) => col.getBoundingClientRect().width);
     expect(Math.round(fixed)).toBe(220);
@@ -108,40 +100,44 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const footer = await frameWith(page, drawing(SETTINGS));
     const [cancel, save] = await footer.locator(`${drawing(SETTINGS)} .wf-footer .wf-button`).evaluateAll((all) => all.map((button) => button.getBoundingClientRect()));
     expect(save && cancel && save.left > cancel.left && Math.abs(save.top - cancel.top) < 2).toBe(true);
-  }, 60_000);
+  });
 
   it("numbers each annotation beside the window and at its target", async () => {
-    const { page } = await lightPage();
     expect(await textsIn(page, PHONE, ".wf-notes-bottom .wf-note")).toEqual(["1Disabled until an address is chosen"]);
     expect(await textsIn(page, PHONE, ".wf-button .wf-marker")).toEqual(["1"]);
     expect(await textsIn(page, SIGN_UP, ".wf-input .wf-marker")).toEqual(["1", "2"]);
     expect(await textsIn(page, SIGN_UP, ".wf-notes-left .wf-note")).toEqual(["2Shown before the form is sent"]);
-  }, 60_000);
+  });
 
   it("shows the code of a source with a mistake, and reports where it is as W118", async () => {
-    const { page } = await lightPage();
     const frame = await frameWith(page, "pre >> text=butn");
     expect(await frame.locator("pre", { hasText: 'butn "Go"' }).count()).toBe(1);
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 wireframe shows its fallback in frame \d+: line 2, column 3: no part `butn`: did you mean `button`\?$/)]);
-  }, 60_000);
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 wireframe shows its fallback in frame \d+: line 2, column 3: no part `butn`: did you mean `button`\?$/)]);
+  });
 
+  // The page's own switch, on the one page: the test puts it back to light, and waits until it is, even when it fails.
   it("draws in the page's dark scheme, and back when switched", async () => {
-    const scheme = async (page: Page) => (await frameWith(page, drawing(SETTINGS))).locator(drawing(SETTINGS)).evaluate((root) => [root.getAttribute("data-scheme"), getComputedStyle(root).colorScheme]);
-    const dark = await open("dark");
-    expect(await scheme(dark.page)).toEqual(["dark", "dark"]);
-    await dark.page.getByLabel("Colour scheme").selectOption("light");
-    await expect.poll(() => scheme(dark.page), { timeout: 30_000 }).toEqual(["light", "light"]);
-    await dark.page.close();
-  }, 60_000);
+    const scheme = async () => (await frameWith(page, drawing(SETTINGS))).locator(drawing(SETTINGS)).evaluate((root) => [root.getAttribute("data-scheme"), getComputedStyle(root).colorScheme]);
+    try {
+      await page.getByLabel("Colour scheme").selectOption("dark");
+      await expect.poll(scheme).toEqual(["dark", "dark"]);
+    } finally {
+      await page.getByLabel("Colour scheme").selectOption("light");
+      await expect.poll(scheme).toEqual(["light", "light"]);
+    }
+  });
 
   it("prints as it shows, each wireframe kept whole", async () => {
-    const page = await browser.newPage();
-    await page.goto(`http://localhost:${String(PORT)}/`);
     const frame = await frameWith(page, drawing(SETTINGS));
-    await page.emulateMedia({ media: "print" });
-    const printed = await frame.locator(drawing(SETTINGS)).evaluate((root) => [getComputedStyle(root).display, getComputedStyle(root).breakInside]);
-    expect(printed).toEqual(["grid", "avoid"]);
-    expect(await frame.locator(`${drawing(SETTINGS)} .wf-button.wf-primary`).isVisible()).toBe(true);
-    await page.close();
-  }, 60_000);
+    const display = () => frame.locator(drawing(SETTINGS)).evaluate((root) => [getComputedStyle(root).display, getComputedStyle(root).breakInside]);
+    const onScreen = await display();
+    try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(display).toEqual(["grid", "avoid"]);
+      expect(await frame.locator(`${drawing(SETTINGS)} .wf-button.wf-primary`).isVisible()).toBe(true);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+      await expect.poll(display).toEqual(onScreen);
+    }
+  });
 });

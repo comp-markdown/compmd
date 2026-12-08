@@ -35,19 +35,17 @@ afterAll(async () => {
   await server.close();
 });
 
-/** The frame whose content matches `selector`, once there is one. */
+/**
+ * The frame whose content matches `selector`, once there is one. A plain loop rather than `expect.poll`, which runs
+ * only in a test: `beforeAll` waits with it for the page's codes.
+ */
 async function frameWith(page: Page, selector: string): Promise<Frame> {
-  let found: Frame | undefined;
-  await expect
-    .poll(
-      async () => {
-        for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
-        return found !== undefined;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return found as Frame;
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`No frame has ${selector} after 8 s`);
 }
 
 /** The code labelled `label`. */
@@ -55,23 +53,22 @@ const code = (label: string) => `[role="img"][aria-label="${label}"] svg`;
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
+  let page: Page;
+  let problems: string[];
 
+  // One page, in light, loaded once and every code drawn: a test that changes it (print, scheme) puts it back, and
+  // waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
+    page = await browser.newPage({ colorScheme: "light" });
+    problems = problemsOn(page);
+    await page.goto(`http://localhost:${String(PORT)}/`);
+    for (const label of LABELS) await frameWith(page, code(label));
   });
 
   afterAll(async () => {
     await browser.close();
   });
-
-  /** The page in `scheme` once every code is drawn, with what the browser says went wrong in it. */
-  async function open(scheme: "light" | "dark"): Promise<{ page: Page; problems: string[] }> {
-    const page = await browser.newPage({ colorScheme: scheme });
-    const problems = problemsOn(page);
-    await page.goto(`http://localhost:${String(PORT)}/`);
-    for (const label of LABELS) await frameWith(page, code(label));
-    return { page, problems };
-  }
 
   /** The width and height the code labelled `label` shows at. */
   const sizeOf = async (page: Page, label: string) =>
@@ -81,20 +78,17 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     });
 
   it("draws every code, square, at its box's size, with nothing refused, and reports the one too long", async () => {
-    const { page, problems } = await open("light");
     const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
     const [width = 0, height = 0] = await sizeOf(page, LABELS[0] ?? "");
     expect(Math.abs(width - 12 * rem)).toBeLessThanOrEqual(1);
     expect(height).toBe(width);
     const [small = 0] = await sizeOf(page, LABELS[1] ?? "");
     expect(Math.abs(small - 7 * rem)).toBeLessThanOrEqual(1);
-    await expect.poll(() => page.evaluate(reported), { timeout: 30_000 }).toEqual([expect.stringMatching(/^W118 qr-code shows its fallback in frame \d+: .*too big/)]);
+    await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 qr-code shows its fallback in frame \d+: .*too big/)]);
     expect(problems).toEqual([]);
-    await page.close();
-  }, 60_000);
+  });
 
   it("prints the fine print under a code, which keeps its size", async () => {
-    const { page } = await open("light");
     const rem = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
     const poster = await frameWith(page, code(LABELS[1] ?? ""));
     expect(await poster.locator(".qr-code-caption").textContent()).toBe("example.com/festival");
@@ -106,21 +100,32 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(below).toBeGreaterThanOrEqual(bottom - 1);
     const wifi = await frameWith(page, code(LABELS[3] ?? ""));
     expect(await wifi.locator(".qr-code-caption").textContent()).toBe("Network: Harbour Guests · Password: tides2026");
-    await page.close();
-  }, 60_000);
+  });
 
   it("draws dark on light on a dark page too", async () => {
-    const { page } = await open("dark");
-    const background = (await frameWith(page, code(LABELS[0] ?? ""))).locator(`${code(LABELS[0] ?? "")} path`).first();
-    expect(await background.getAttribute("fill")).toBe("#ffffff");
-    await page.close();
-  }, 60_000);
+    // The page's own switch, which its frames follow.
+    const frame = await frameWith(page, code(LABELS[0] ?? ""));
+    const scheme = () => frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+    try {
+      await page.getByLabel("Colour scheme").selectOption("dark");
+      await expect.poll(scheme).toBe("dark");
+      expect(await frame.locator(`${code(LABELS[0] ?? "")} path`).first().getAttribute("fill")).toBe("#ffffff");
+    } finally {
+      await page.getByLabel("Colour scheme").selectOption("light");
+      await expect.poll(scheme).toBe("light");
+    }
+  });
 
   it("prints each code as itself, not its fallback", async () => {
-    const { page } = await open("light");
-    await page.emulateMedia({ media: "print" });
     const frame = await frameWith(page, code(LABELS[0] ?? ""));
-    expect(await frame.locator(code(LABELS[0] ?? "")).isVisible()).toBe(true);
-    await page.close();
-  }, 60_000);
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
+    try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
+      expect(await frame.locator(code(LABELS[0] ?? "")).isVisible()).toBe(true);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
+    }
+  });
 });

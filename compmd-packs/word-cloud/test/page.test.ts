@@ -36,19 +36,17 @@ afterAll(async () => {
 /** The cloud labelled `label`: its SVG, in the element `draw()` names. */
 const cloud = (label: string) => `[role="img"][aria-label="${label}"] svg`;
 
-/** The frame that draws the cloud labelled `label`, once it has. */
+/**
+ * The frame that draws the cloud labelled `label`, once it has. A plain loop rather than `expect.poll`, which runs only
+ * in a test: `beforeAll` waits with it for the page's clouds.
+ */
 async function frameWith(page: Page, label: string): Promise<Frame> {
-  let found: Frame | undefined;
-  await expect
-    .poll(
-      async () => {
-        for (const frame of page.frames()) if ((await frame.locator(`${cloud(label)} text`).count().catch(() => 0)) > 0) found = frame;
-        return found !== undefined;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return found as Frame;
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) if ((await frame.locator(`${cloud(label)} text`).count().catch(() => 0)) > 0) return frame;
+    await page.waitForTimeout(50);
+  }
+  throw new Error(`No frame draws ${label} after 8 s`);
 }
 
 /** Each word's text and its box on the page. */
@@ -60,12 +58,15 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  // One page, in light, loaded once and every cloud drawn: a test that changes it (scheme, print) puts it back, and
+  // waits until it is, even when it fails.
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
     page = await browser.newPage({ colorScheme: "light" });
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-  }, 60_000);
+    for (const label of [QUESTIONS, FEW, HEADING_FONT, CODE_FONT]) await frameWith(page, label);
+  });
 
   afterAll(async () => {
     await browser.close();
@@ -90,7 +91,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await frameWith(page, FEW);
     expect(await page.evaluate(reported)).toEqual([]);
     expect(problems).toEqual([]);
-  }, 60_000);
+  });
 
   it("fits its box: the column's width, and half of it where the use says so", async () => {
     const [wide, narrow] = [await frameWith(page, QUESTIONS), await frameWith(page, FEW)];
@@ -98,7 +99,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const [whole, half] = [await width(wide, QUESTIONS), await width(narrow, FEW)];
     expect(half).toBeGreaterThan(0);
     expect(half).toBeLessThan(whole * 0.6);
-  }, 60_000);
+  });
 
   it("draws in its box's font: the host's, or the one its use sets", async () => {
     const fontIn = async (label: string) => (await frameWith(page, label)).locator(`${cloud(label)} text`).first().getAttribute("font-family");
@@ -107,31 +108,36 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(host).toContain("Avenir Next");
     expect(heading).toBe(host);
     expect(code).toContain("ui-monospace");
-  }, 60_000);
+  });
 
   it("draws the heaviest words in the theme's accent and the rest in the page's colour, in dark too", async () => {
-    const dark = await browser.newPage({ colorScheme: "dark" });
+    const frame = await frameWith(page, FEW);
+    const scheme = () => frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     try {
-      await dark.goto(`http://localhost:${String(PORT)}/`);
-      const frame = await frameWith(dark, FEW);
+      // The page's own switch, which its frames follow.
+      await page.getByLabel("Colour scheme").selectOption("dark");
+      await expect.poll(scheme).toBe("dark");
       const fills = await frame.locator(`${cloud(FEW)} text`).evaluateAll((all) => all.map((text) => getComputedStyle(text).fill));
       const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
       // The spec's default accent: the test page's theme sets none.
       expect(fills[0]).toBe("rgb(9, 105, 218)");
       expect(fills.at(-1)).toBe(ink);
-      expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
     } finally {
-      await dark.close();
+      await page.getByLabel("Colour scheme").selectOption("light");
+      await expect.poll(scheme).toBe("light");
     }
-  }, 60_000);
+  });
 
   it("prints as drawn", async () => {
-    await page.emulateMedia({ media: "print" });
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
     try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
       const frame = await frameWith(page, QUESTIONS);
       expect((await frame.locator(cloud(QUESTIONS)).boundingBox())?.width ?? 0).toBeGreaterThan(0);
     } finally {
       await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
     }
-  }, 60_000);
+  });
 });

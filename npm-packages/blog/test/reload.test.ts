@@ -47,12 +47,12 @@ describe.each(BROWSERS)("a post open in %s", (name, type, options) => {
     const page = await browser.newPage();
     // The page's stream opens once its script runs; a save before it would go untold. Its response comes once the
     // server counts it among the pages it tells.
-    const streaming = page.waitForResponse((response) => response.url().endsWith(RELOAD_PATH), { timeout: 10_000 });
+    const streaming = page.waitForResponse((response) => response.url().endsWith(RELOAD_PATH), { timeout: 4_000 });
     await page.goto(`${origin}/blog/first/`);
     expect(await page.locator(".post-body").innerText()).not.toContain(saved);
     await streaming;
     await writeFile(join(dir, "posts/first.comp.md"), post({ title: "First", date: "2026-11-01", summary: "The first post." }, `${saved}\n`));
-    await expect.poll(() => page.locator(".post-body").innerText(), { timeout: 10_000 }).toContain(saved);
+    await expect.poll(() => page.locator(".post-body").innerText(), { timeout: 4_000 }).toContain(saved);
     await page.close();
   });
 });

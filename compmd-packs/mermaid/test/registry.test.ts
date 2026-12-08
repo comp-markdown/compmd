@@ -84,12 +84,12 @@ describe("the pack from a registry", () => {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`http://localhost:${String(APP_PORT)}/`);
     const drawn = page.frameLocator("iframe").locator('[role="img"][aria-label="Fetched, then drawn"] svg');
-    await expect.poll(() => drawn.count(), { timeout: 30_000 }).toBe(1);
+    await expect.poll(() => drawn.count(), { timeout: 4_000 }).toBe(1);
     expect(await page.locator("#diagnostics li").allInnerTexts()).toEqual([]);
     // The proxy reads the metadata again to find the tarball; the tarball is fetched once.
     expect([...new Set(requests)]).toEqual([`/${NAME}`, "/tarball.tgz"]);
     expect(requests.filter((path) => path === "/tarball.tgz")).toHaveLength(1);
     expect(errors).toEqual([]);
     await page.close();
-  }, 60_000);
+  });
 });
