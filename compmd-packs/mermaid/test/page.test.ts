@@ -287,16 +287,22 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("draws with Mermaid's dark theme, in a frame that takes the page's dark scheme, and back when switched", async () => {
     const fill = async () => (await frameWith(page, drawing(LABELS[0] ?? ""))).locator(".node rect, .node path").first().evaluate((step) => getComputedStyle(step).fill);
     const lightFill = await fill();
-    // The page's own switch: the frame and its diagrams follow it, with no render. Put back to light, and waited for,
-    // even when the test fails.
+    // The page's own switch: the frame and its diagrams follow it, with no render. The switch takes the settled mark
+    // off at once, and the page settles again once every frame has drawn in the new scheme (`scheme` is a change each
+    // frame answers), however long seven diagrams take to draw again. Put back to light, and waited for, even when the
+    // test fails.
+    const switchTo = async (scheme: "light" | "dark") => {
+      await page.getByLabel("Colour scheme").selectOption(scheme);
+      await page.locator("[data-compmd-settled]").first().waitFor({ state: "attached" });
+    };
     try {
-      await page.getByLabel("Colour scheme").selectOption("dark");
-      await expect.poll(fill).not.toBe(lightFill);
+      await switchTo("dark");
+      expect(await fill()).not.toBe(lightFill);
       const frame = await frameWith(page, drawing(LABELS[0] ?? ""));
       expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
     } finally {
-      await page.getByLabel("Colour scheme").selectOption("light");
-      await expect.poll(fill).toBe(lightFill);
+      await switchTo("light");
+      expect(await fill()).toBe(lightFill);
     }
     // The diagram Mermaid can't read fails again at each scheme: it is reported once.
     expect(await page.evaluate(reported)).toEqual([expect.stringMatching(/^W118 mermaid shows its fallback /)]);
