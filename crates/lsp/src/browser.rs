@@ -149,4 +149,10 @@ mod tests {
         assert_eq!(error.kind(), io::ErrorKind::NotFound);
         assert!(error.to_string().contains("`/no/such/browser`"), "{error}");
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_browser_that_is_there_is_started() {
+        open_in_browser("http://127.0.0.1/", Some("true")).expect("started");
+    }
 }

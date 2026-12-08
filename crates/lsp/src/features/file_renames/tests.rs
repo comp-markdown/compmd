@@ -70,7 +70,7 @@ fn the_links_to_a_moved_file_and_its_own_relative_links_are_written_again() {
             ),
             (
                 "notes/harbour.md",
-                "# Top\n\n[Tides](../tides.md), [log](log.md#x), [site](https://example.com) and [top](#top).\n",
+                "# Top\n\n[Tides](../tides.md), [log](log.md#x), [site](https://example.com) and [top](#top).\n\n[Home](/tides.md), from the root, stays.\n",
             ),
             ("notes/log.md", "[back](harbour.md)\n\n[h]: ./harbour.md\n"),
         ],

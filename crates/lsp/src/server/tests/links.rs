@@ -236,7 +236,11 @@ fn the_index_answers_workspace_symbols_and_definitions_across_files() {
     fs::write(dir.join("tides.md"), "# Tides\n\n## Low water\n").expect("written");
     client.notify(
         "workspace/didChangeWatchedFiles",
-        json!({ "changes": [{ "uri": uri_of(&dir.join("tides.md")), "type": 2 }] }),
+        json!({ "changes": [
+            { "uri": uri_of(&dir.join("tides.md")), "type": 2 },
+            { "uri": "untitled:Untitled-1", "type": 2 },
+            { "uri": uri_of(&dir.join("tide.csv")), "type": 2 }
+        ] }),
     );
     let _ = client.diagnostics();
     assert_eq!(symbols(&client, 101, "water"), ["Low water"], "read again");
@@ -262,6 +266,18 @@ fn the_index_answers_workspace_symbols_and_definitions_across_files() {
         json!({ "settings": { "compmd": { "links": { "completion": false } } } }),
     );
     assert_eq!(anchors(111), Vec::<String>::new(), "links.completion off");
+    let on = client.ask(
+        112,
+        "textDocument/references",
+        json!({ "textDocument": { "uri": uri_of(&harbour) }, "position": { "line": 0, "character": 2 }, "context": { "includeDeclaration": true } }),
+    );
+    assert!(
+        on.result
+            .as_ref()
+            .and_then(Value::as_array)
+            .is_some_and(|found| !found.is_empty()),
+        "{on:?}"
+    );
 
     client.notify(
         "workspace/didChangeConfiguration",

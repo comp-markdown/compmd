@@ -184,4 +184,9 @@ fn not_offered_for_part_of_several_lines_or_a_definition() {
     let card = "```compmd component=card\n---\n{{md.slot}}\n```\n";
     assert_eq!(titles(card, (0, 0), (4, 0)), none);
     assert_eq!(titles("Text.\n", (0, 2), (0, 2)), none, "nothing selected");
+    assert_eq!(
+        titles("```sh\nls -la\n```\n", (1, 0), (1, 2)),
+        none,
+        "text in code"
+    );
 }

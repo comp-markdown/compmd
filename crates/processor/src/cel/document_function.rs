@@ -170,3 +170,6 @@ fn as_type(value: Value, ty: &Type) -> Value {
         (value, _) => value,
     }
 }
+
+#[cfg(test)]
+mod tests;

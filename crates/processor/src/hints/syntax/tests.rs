@@ -47,6 +47,11 @@ fn what_a_token_is_depends_on_the_token_before_it() {
         ("{\"a\"|: 1}", "map"),
         ("c ? {\"a\"|: 1} : 2", "map"),
         ("c ? {\"a\": 1} |: 2", "?:"),
+        ("1 |- 2", "-"),
+        ("l[m[0]|]", "[]"),
+        ("[[1], [2]|]", "list"),
+        ("{m.?k|: 1}", "map"),
+        ("a |: b", "map"),
     ] {
         assert_eq!(entry_at(marked).as_deref(), Some(id), "{marked}");
     }

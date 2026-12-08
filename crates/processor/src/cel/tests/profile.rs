@@ -198,6 +198,8 @@ fn the_strings_extension() {
         ("\"a-b-c\".replace(\"-\", \"+\")", V(json!("a+b+c"))),
         ("\"a,b\".split(\",\")", V(json!(["a", "b"]))),
         ("\"hello\".substring(1, 3)", V(json!("el"))),
+        ("\"hello\".substring(3, 1)", Failed(9)),
+        ("strings.quote(\"a\\\\b\")", V(json!("\"a\\\\b\""))),
         ("\"  x  \".trim()", V(json!("x"))),
         ("[\"a\", \"b\"].join(\"-\")", V(json!("a-b"))),
     ]);

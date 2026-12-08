@@ -36,7 +36,7 @@ fn is_white_space(node: &Node) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tree::{Image, Link, Literal, Parent};
+    use crate::tree::{Image, Link, LinkReference, Literal, Parent, ReferenceType};
 
     fn node(content: Content) -> Node {
         Node {
@@ -87,6 +87,14 @@ mod tests {
             text("\n")
         ])]));
         assert!(is_image_box(&[paragraph(vec![link(vec![image()])])]));
+        let reference = node(Content::LinkReference(LinkReference {
+            children: vec![image()],
+            reference_type: ReferenceType::Full,
+            identifier: "harbour".into(),
+            label: None,
+            position: None,
+        }));
+        assert!(is_image_box(&[paragraph(vec![reference])]));
     }
 
     #[test]

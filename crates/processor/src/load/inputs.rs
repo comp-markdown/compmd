@@ -132,21 +132,4 @@ fn evaluate(source: &str, document: &Document, context: &RenderContext) -> Resul
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn an_input_without_a_default_starts_empty() {
-        let name = |name| DeclaredType::Name(name);
-        assert_eq!(empty(&name(TypeName::String), false), json!(""));
-        assert_eq!(empty(&name(TypeName::Number), false), json!(0));
-        assert_eq!(empty(&name(TypeName::Boolean), false), json!(false));
-        assert_eq!(empty(&name(TypeName::Array), false), json!([]));
-        assert_eq!(empty(&name(TypeName::Object), false), json!({}));
-        let members = vec!["all".to_string(), "eu".to_string()];
-        assert_eq!(empty(&DeclaredType::Enum { members }, false), json!("all"));
-        assert_eq!(empty(&name(TypeName::Date), false), Json::Null);
-        assert_eq!(empty(&name(TypeName::String), true), Json::Null);
-    }
-}
+mod tests;

@@ -345,6 +345,24 @@ mod tests {
         };
         assert_eq!(Type::declared(&input("number")), Type::Double);
         assert_eq!(Type::declared(&input("enum")), Type::String);
+        assert_eq!(name("json"), Type::Dyn);
+    }
+
+    #[test]
+    fn a_functions_declared_types_are_a_params_or_cels() {
+        let duration = FunctionType::Cel(CelTypeName::Duration);
+        assert_eq!(Type::of_function(&duration), Type::Duration);
+        let list = FunctionType::List {
+            list: Box::new(FunctionType::Cel(CelTypeName::Int)),
+        };
+        assert_eq!(Type::of_function(&list), Type::list(Type::Int));
+        let map = FunctionType::Map {
+            map: Box::new(FunctionType::Declared(DeclaredType::named("number"))),
+        };
+        assert_eq!(
+            Type::of_function(&map),
+            Type::map(Type::String, Type::Double)
+        );
     }
 
     #[test]

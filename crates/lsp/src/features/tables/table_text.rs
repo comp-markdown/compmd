@@ -2,7 +2,7 @@
 //! puts them (so an escaped pipe, `\|`, is a cell's text, and a pipe in a code span splits cells, as GFM reads it), the
 //! delimiter row, and each column's alignment.
 
-use compmd::tree::{Align, Node, Table};
+use compmd::tree::{Align, Table};
 
 use super::row_text::RowText;
 use crate::features::drawing::Source;
@@ -27,14 +27,11 @@ impl TableText {
         let first_line = Source::place(table.position?.start).0;
         let mut rows = Vec::with_capacity(table.children.len() + 1);
         for (index, row) in table.children.iter().enumerate() {
-            let Node::TableRow(row) = row else {
-                return None;
-            };
-            let line = Source::place(row.position?.start).0;
+            let line = Source::place(row.position()?.start).0;
             if index == DELIMITER {
                 rows.push(RowText::of_delimiter(source, line - 1));
             }
-            rows.push(RowText::of_cells(source, line, &row.children)?);
+            rows.push(RowText::of_cells(source, line, row.children())?);
         }
         if rows.len() == DELIMITER {
             rows.push(RowText::of_delimiter(source, first_line + DELIMITER));

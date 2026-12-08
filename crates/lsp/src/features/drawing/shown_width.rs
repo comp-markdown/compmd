@@ -57,10 +57,12 @@ mod tests {
     /// What of the first paragraph of `text` is concealed.
     fn concealed_in(text: &str) -> usize {
         let processor = processed(text);
-        let Some(Node::Paragraph(paragraph)) = processor.tree().children.first() else {
-            panic!("a paragraph");
-        };
-        concealed(&paragraph.children, &Source::new(text, Encoding::Utf32))
+        let paragraph = processor
+            .tree()
+            .children
+            .first()
+            .map_or(&[][..], Node::children);
+        concealed(paragraph, &Source::new(text, Encoding::Utf32))
     }
 
     #[test]
@@ -74,5 +76,19 @@ mod tests {
         );
         assert_eq!(concealed_in("![a gull](gull.png)\n"), "![](gull.png)".len());
         assert_eq!(concealed_in("a \\* star\n"), 1);
+    }
+
+    #[test]
+    fn a_references_label_is_concealed_and_what_crosses_lines_or_isnt_markup_isnt() {
+        assert_eq!(
+            concealed_in("[tide][t] and ![gull][g]\n\n[t]: tide.md\n[g]: gull.png\n"),
+            "[][t]".len() + "![][g]".len()
+        );
+        assert_eq!(concealed_in("*one\ntwo*\n"), 0, "across lines");
+        assert_eq!(
+            concealed_in("a <b>bold</b>\n"),
+            0,
+            "raw HTML, shown as written"
+        );
     }
 }

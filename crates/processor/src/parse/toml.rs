@@ -135,11 +135,11 @@ mod tests {
 
     #[test]
     fn keys_keep_the_order_they_are_written_in() {
-        let keys: Vec<String> = match value("zebra = 1\napple = 2\nmango = 3") {
-            Value::Object(map) => map.keys().cloned().collect(),
-            _ => Vec::new(),
-        };
-        assert_eq!(keys, ["zebra", "apple", "mango"]);
+        let written = value("zebra = 1\napple = 2\nmango = 3");
+        let keys: Option<Vec<&str>> = written
+            .as_object()
+            .map(|map| map.keys().map(String::as_str).collect());
+        assert_eq!(keys, Some(vec!["zebra", "apple", "mango"]));
     }
 
     #[test]

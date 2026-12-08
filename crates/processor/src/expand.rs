@@ -590,3 +590,6 @@ fn plain_code(code: &tree::Code) -> expanded::Code {
         document: None,
     }
 }
+
+#[cfg(test)]
+mod tests;

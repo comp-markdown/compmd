@@ -5,6 +5,9 @@ use super::super::code_actions;
 use super::super::tests::applied_all;
 use crate::features::testing::{asking, processed};
 
+mod refused;
+mod written;
+
 /// The inlining offered at `line` and `character` of `text`, if any.
 fn inlining(text: &str, line: u32, character: u32) -> Option<CodeAction> {
     let processor = processed(text);
@@ -144,93 +147,6 @@ fn a_component_imported_from_a_comp_md_file_under_its_local_name() {
     )
     .expect("offered");
     assert!(applied_all(text, &action).ends_with("\n\n**Big news.**\n"));
-}
-
-#[test]
-fn offered_disabled_where_the_body_needs_its_scope() {
-    let toned = "```compmd component=toned\nparams:\n  tone: string\n---\n::: if {when=(tone == \"warn\")}\nCareful.\n::: /if\n```\n\n";
-    let disabled = |text: &str, line: u32| {
-        inlining(text, line, 0)
-            .and_then(|action| action.disabled)
-            .map(|disabled| disabled.reason)
-    };
-    assert_eq!(
-        disabled(&format!("{toned}:: toned[x] {{tone=warn}}\n"), 9),
-        Some("its body uses a param in an expression".to_owned())
-    );
-    let badge = "```compmd component=badge\nparams:\n  count: number\n---\n{{count}}\n```\n\n";
-    assert_eq!(
-        disabled(&format!("{badge}:: badge[x] {{count=(1 + 2)}}\n"), 7),
-        Some("an argument is an expression, which its body would read in another scope".to_owned())
-    );
-    assert!(
-        inlining("::: box\nText.\n::: /box\n", 0, 0).is_none(),
-        "a built-in"
-    );
-    let slots = "```compmd component=either\nslots: [default, other]\n---\n::: if {when=(md.slots.other)}\n{{md.slot.other}}\n::: /if\n```\n\n";
-    assert_eq!(
-        disabled(&format!("{slots}::: either\nText.\n::: /either\n"), 8),
-        Some("its body reads `md.slots`, which only an invocation has".to_owned())
-    );
-}
-
-#[test]
-fn an_inline_use_needs_a_body_of_one_paragraph_and_no_box() {
-    let reason = |text: &str, character: u32| {
-        let line = u32::try_from(text.matches('\n').count() - 1).expect("a line");
-        inlining(text, line, character)
-            .and_then(|action| action.disabled)
-            .map(|disabled| disabled.reason)
-    };
-    let boxed =
-        "```compmd component=pill {padding=s}\n---\n{{md.fallback}}\n```\n\nA :pill[new]{} one.\n";
-    assert_eq!(
-        reason(boxed, 3),
-        Some(
-            "an inline use with params for its box can't be written without its component"
-                .to_owned()
-        )
-    );
-    let long = "```compmd component=long\n---\nOne.\n\nTwo.\n```\n\nA :long[x]{} one.\n";
-    assert_eq!(
-        reason(long, 3),
-        Some("its body isn't one paragraph".to_owned())
-    );
-}
-
-#[test]
-fn what_an_argument_or_a_default_writes() {
-    let shown = "```compmd component=shown\nparams:\n  label: string\n  open: boolean = false\n  meta:\n    type: object\n    default: {a: 1}\n  name:\n    type: string\n    default: Ann\n---\n{{label}} {{open}} {{meta}} {{name}} {{ md.doc.title }} {{unclosed\n```\n\n";
-    let after = inlined(
-        &format!("{shown}:: shown[x] {{label=\"Hi {{{{md.doc.title}}}}\" open}}\n"),
-        14,
-        0,
-    );
-    assert!(
-        after.ends_with("\nHi {{md.doc.title}} true {\"a\":1} Ann {{ md.doc.title }} {{unclosed\n"),
-        "{after}"
-    );
-}
-
-#[test]
-fn headings_under_the_uses_slot_content_as_written_and_absolute_ones_kept() {
-    let section = "````compmd component=section\nslots: [default]\n---\n# Part\n\n```md\n# not a heading\n```\n\n{{md.slot}}\n````\n\n";
-    let after = inlined(
-        &format!("{section}## Notes\n\n::: section\n# Mine\n\n- a\n- b\n::: /section\n"),
-        14,
-        0,
-    );
-    assert!(
-        after.ends_with(
-            "## Notes\n\n### Part\n\n```md\n# not a heading\n```\n\n# Mine\n\n- a\n- b\n"
-        ),
-        "{after}"
-    );
-    let title = "```compmd component=title\nheadings: absolute\n---\n# Title\n```\n\n";
-    assert!(
-        inlined(&format!("{title}## Notes\n\n:: title[x]\n"), 8, 0)
-            .ends_with("## Notes\n\n# Title\n")
-    );
 }
 
 #[test]

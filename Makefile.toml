@@ -16,6 +16,11 @@ clear = true
 command = "cargo"
 args = ["clippy", "--locked", "--workspace", "--all-targets", "--all-features", "--", "-D", "warnings"]
 
+[tasks.dev]
+description = "While developing: clippy, then the unit tests and their line coverage (`coverage`); `ci` runs every check"
+clear = true
+dependencies = ["clippy", "coverage"]
+
 [tasks.test]
 description = "Run the tests, the conformance set's among them"
 clear = true
@@ -23,7 +28,7 @@ command = "cargo"
 args = ["test", "--workspace", "--all-features"]
 
 [tasks.doctest]
-description = "Run the documentation examples on their own; `ci` runs them in coverage's build"
+description = "Run the documentation examples on their own; `ci` runs them in `integration`, on coverage's build"
 clear = true
 command = "cargo"
 args = ["test", "--workspace", "--all-features", "--doc"]
@@ -60,14 +65,15 @@ command = "cargo"
 args = ["deny", "check"]
 
 [tasks.coverage]
-description = "Run the tests and the documentation examples on one instrumented build, and measure line coverage of the workspace's crates; fails below 99%"
+description = "Run the unit tests on an instrumented build and measure the line coverage they give the workspace's crates; fails below 99%"
 clear = true
-# The build in a folder of its own, as `cargo llvm-cov` keeps it: cargo doesn't see the instrumentation the wrapper adds,
-# so it would take the plain build's artifacts for it. Set in the script, not as the task's `env`, which cargo-make keeps
-# for the tasks after it.
-# `show-env` gives cargo the wrapper that instruments the workspace's crates, so plain `cargo test` runs on that build,
-# the documentation examples with the tests: `cargo llvm-cov` leaves them out on stable Rust, and they would need a plain
-# build of their own.
+# Coverage is the unit tests': every case has a unit test, its dependencies mocked; the integration tests are the
+# end-to-end level and don't count (`integration` runs them on the same build).
+# The build in a folder of its own, as `cargo llvm-cov` keeps it, set in the script, not as the task's `env`, which
+# cargo-make keeps for the tasks after it. `show-env` gives cargo the wrapper that instruments the workspace's crates;
+# cargo doesn't see the instrumentation, so it would take an artifact built without it (a plain build's, a cache's) for
+# one built with it: on CI, whose cache may hold artifacts built without it, `clean --workspace` removes the
+# workspace's own artifacts first. Locally the folder holds only instrumented builds, so they are kept.
 # The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly bindings'
 # exports, `Intl`, the host's component reader and its `objectField` run only as WebAssembly, where `@compmd/processor`'s
 # tests cover them; its request is tested natively. The macros' entry point runs only inside the compiler; what it calls
@@ -76,9 +82,21 @@ script = '''
 set -e
 export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
 eval "$(cargo llvm-cov show-env --sh)"
-cargo llvm-cov clean --profraw-only
-cargo test --locked --workspace --all-features
-cargo llvm-cov report --ignore-filename-regex 'markdown-rs/|wasm/src/(lib|reader|objects)\.rs|wasm/components/src/lib\.rs|host-js/src/js_project\.rs|macros/src/lib\.rs' --fail-under-lines 99
+if [ -n "${CI:-}" ]; then cargo llvm-cov clean --workspace; else cargo llvm-cov clean --profraw-only; fi
+cargo test --locked --workspace --all-features --lib --bins
+cargo llvm-cov report --ignore-filename-regex 'markdown-rs/|wasm/src/(lib|reader|objects)\.rs|wasm/components/src/lib\.rs|host-js/src/js_project\.rs|macros/src/lib\.rs' --show-missing-lines --fail-under-lines 99
+'''
+
+[tasks.integration]
+description = "Run the integration tests, the conformance set's among them, and the documentation examples, on coverage's build"
+clear = true
+# On coverage's instrumented build, so they need no plain build of their own; what they run doesn't count in coverage.
+script = '''
+set -e
+export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
+eval "$(cargo llvm-cov show-env --sh)"
+cargo test --locked --workspace --all-features --test '*'
+cargo test --locked --workspace --all-features --doc
 '''
 
 [tasks.packages]
@@ -348,6 +366,6 @@ command = "node"
 args = ["tools/spec-revision/spec-revision.ts", "check"]
 
 [tasks.ci]
-description = "Every check CI runs; coverage runs the tests, the conformance set's among them, and the documentation examples, so neither `test` nor `doctest` runs again"
+description = "Every check CI runs; coverage runs the unit tests and `integration` the rest, the conformance set's among them, and the documentation examples, on the same build, so neither `test` nor `doctest` runs again"
 clear = true
-dependencies = ["fmt", "clippy", "coverage", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]
+dependencies = ["fmt", "clippy", "coverage", "integration", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]

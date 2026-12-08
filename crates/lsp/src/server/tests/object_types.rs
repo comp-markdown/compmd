@@ -60,3 +60,22 @@ fn a_setting_that_isn_t_the_host_s_object_types_is_said_once() {
     assert_eq!(shown["type"], 2, "a warning");
     client.stop();
 }
+
+#[test]
+fn declarations_a_document_refuses_are_said_once() {
+    let dir = folder("object-types-refused");
+    let mut refused = book_types();
+    refused["sources"]["book"] = json!("Shelf");
+    let params = json!({ "capabilities": {}, "initializationOptions": { "objectTypes": refused } });
+    let (client, _) = Client::start(params);
+    let uri = uri_of(&dir.join("a.comp.md"));
+    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": TEXT } }));
+    let shown = client.next_of("window/showMessage");
+    assert!(
+        shown["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("`Shelf` names no declared type")),
+        "{shown}"
+    );
+    client.stop();
+}

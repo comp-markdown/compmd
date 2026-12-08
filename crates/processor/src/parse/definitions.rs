@@ -497,3 +497,6 @@ fn member(written: &str) -> String {
         .unwrap_or(written)
         .to_string()
 }
+
+#[cfg(test)]
+mod tests;

@@ -182,6 +182,12 @@ fn signature_help_finds_a_namespaced_or_defined_call() {
         "an extension's namespace"
     );
     assert_eq!(
+        call(":value[A]{of=(math.greatest(math.abs(-1), ‸))}")
+            .map(|(name, argument, _)| (name, argument)),
+        Some(("math.greatest".into(), 1)),
+        "past a call that closed"
+    );
+    assert_eq!(
         call(":value[A]{of=(md.doc.title.trim(‸))}").map(|(name, ..)| name),
         Some("trim".into()),
         "a method on a value"

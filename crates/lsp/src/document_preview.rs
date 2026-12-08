@@ -5,16 +5,15 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 use std::path::Path;
-use std::time::Duration;
 
 use compmd_host::registry::{Client, Options, Proxy};
 use compmd_project::{DiskFiles, PackFolders, config_of, integrities};
 use lsp_types::TextDocumentContentChangeEvent;
 
-use crate::preview::{PageRequest, Preview, PreviewFiles, ProjectFiles, ProjectStore};
-
-/// How long one request to a registry may take, through the page's `registry/`.
-const TIMEOUT: Duration = Duration::from_secs(30);
+use crate::preview::{
+    LookInterval, PageRequest, Preview, PreviewFiles, ProjectFiles, ProjectStore,
+};
+use crate::request_timeout::REQUEST_TIMEOUT;
 
 /// Where a preview's page and bundle come from: what the binary embeds ([`PreviewFiles::embedded`]), or a test's.
 pub(crate) type PreviewSource = fn() -> Option<Result<PreviewFiles, String>>;
@@ -104,12 +103,14 @@ impl DocumentPreview {
         let files = (self.source)().ok_or_else(|| {
             "this build of compmd-lsp has no preview: its page wasn't built".to_owned()
         })??;
-        let proxy = registries.map(|options| Proxy::new(options.clone(), Client::new(TIMEOUT)));
+        let proxy =
+            registries.map(|options| Proxy::new(options.clone(), Client::new(REQUEST_TIMEOUT)));
         let preview = Preview::start(
             files,
             Box::new(project_store(root)),
             proxy,
             ProjectFiles::new(root),
+            Box::new(LookInterval::default()),
         )
         .map_err(|error| format!("the preview can't be started: {error}"))?;
         if let Some(request) = &self.request {

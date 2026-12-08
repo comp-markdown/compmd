@@ -5,6 +5,7 @@
 //! [`Packs`]. A host loads what they serve before it resolves, so resolving needs no waiting.
 
 pub(crate) mod built_in;
+mod core_parse;
 mod fonts;
 mod language;
 mod libraries;
@@ -591,8 +592,9 @@ impl Component {
 }
 
 /// The parses of the documents resolving loaded, by where they come from, with the text each was parsed from: a
-/// later resolve parses a document again only when its text changed.
-#[derive(Clone, Debug, Default)]
+/// later resolve parses a document again only when its text changed. A new one holds `@compmd/core`'s
+/// (`core_parse`).
+#[derive(Clone, Debug)]
 pub(crate) struct Parses(HashMap<Origin, (String, ParseResult)>);
 
 /// Resolves a parsed document, stage 2 of spec §11: loads its imports and their imports, `@compmd/core` and the

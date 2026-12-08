@@ -130,3 +130,6 @@ impl Loader<'_, '_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

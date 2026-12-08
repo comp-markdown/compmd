@@ -134,6 +134,7 @@ mod tests {
         };
         assert!(host.data("book").is_some());
         assert!(Data::pending(&host, "later"));
-        assert!(host.objects().is_some());
+        let objects = host.objects().expect("the host's objects");
+        assert_eq!(objects.field("Book", "b1", "title"), Ok(None));
     }
 }

@@ -122,3 +122,20 @@ fn a_wiki_links_page_waits_for_the_index_and_isnt_checked_with_links_wiki_off() 
     );
     assert_eq!(off, []);
 }
+
+#[test]
+fn none_before_the_document_is_processed() {
+    let text = "[Gone](gone.md)\n";
+    let unprocessed = asking_in_project(
+        &project_folder("broken-unprocessed"),
+        &[],
+        ("notes.md", text),
+        |asked| {
+            broken_links(&crate::features::RequestContext {
+                processor: None,
+                ..*asked
+            })
+        },
+    );
+    assert_eq!(unprocessed, []);
+}

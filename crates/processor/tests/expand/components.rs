@@ -132,9 +132,12 @@ fn each_if_and_value_fail_to_their_fallbacks() {
             at("F010", 14, 1),
             at("F014", 15, 11),
             at("F024", 8, 14),
+            at("F024", 30, 14),
+            at("F024", 36, 24),
             at("F025", 18, 1),
             at("F025", 24, 1),
-        ]
+        ],
+        "`each` over a map, `if` given a list, `value` of a list (spec §8.2, §8.4)"
     );
     assert_eq!(
         text(&rendered.tree),

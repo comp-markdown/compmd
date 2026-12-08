@@ -168,3 +168,6 @@ pub(super) fn with_md(values: &Values, field: &str, value: Value) -> Values {
     };
     values.clone().with("md", md)
 }
+
+#[cfg(test)]
+mod tests;

@@ -34,7 +34,7 @@ impl<'r> Expander<'r> {
     }
 
     /// `if`: its default slot when `when` is true, its `else` slot when it is false; both, as a container's
-    /// fallback, when `when` has no value.
+    /// fallback, when `when` has no value or isn't a boolean, `null` included (F024, spec §8.2).
     pub(super) fn r#if(
         &mut self,
         invocation: &Invocation<'r>,
@@ -45,12 +45,33 @@ impl<'r> Expander<'r> {
         match self.given(given, "when", &named(TypeName::Boolean), env) {
             Some(Value::Bool(true)) => out.extend(self.list(invocation.default_slot(), env)),
             Some(Value::Bool(false)) => out.extend(self.list(invocation.slot("else"), env)),
-            _ => self.fallback(invocation, env, out),
+            None => self.fallback(invocation, env, out),
+            other => {
+                self.report_not(given, "when", other, "a boolean", env);
+                self.fallback(invocation, env, out);
+            }
+        }
+    }
+
+    /// F024 at the param `key` of `given`, whose value turned out not to be `expected` as it was evaluated; nothing
+    /// when it has no value, as its own error was reported.
+    fn report_not(
+        &mut self,
+        given: &[&'r Param],
+        key: &str,
+        value: Option<Value>,
+        expected: &str,
+        env: &Env<'r>,
+    ) {
+        let param = given.iter().find(|param| key_of(param) == key);
+        if let (Some(value), Some(param)) = (value, param) {
+            let why = format!("`{key}` gives a {}, not {expected}", value.kind());
+            self.report(Code::F024, env, value_at(param), why);
         }
     }
 
     /// `value`: its `of` as text, in a paragraph of its own unless it is inline; an optional's value, or nothing when
-    /// it is none (spec §8.4).
+    /// it is none (spec §8.4). A value that isn't written, a list or a map without a `name`, is F024 and the fallback.
     pub(super) fn value(
         &mut self,
         invocation: &Invocation<'r>,
@@ -58,12 +79,11 @@ impl<'r> Expander<'r> {
         env: &Env<'r>,
         out: &mut Vec<expanded::Node>,
     ) {
-        let text = self
-            .given(given, "of", &named(TypeName::String), env)
-            .and_then(|value| match value {
-                Value::Optional(None) => Some(String::new()),
-                value => value.written().ok().flatten(),
-            });
+        let text = match self.given(given, "of", &named(TypeName::String), env) {
+            Some(Value::Optional(None)) => Some(String::new()),
+            Some(value) => self.written_of(given, &value, env),
+            None => None,
+        };
         let Some(text) = text else {
             return self.fallback(invocation, env, out);
         };
@@ -77,6 +97,19 @@ impl<'r> Expander<'r> {
             });
             let made = self.made(paragraph, origins::of(invocation.node, env));
             out.push(made);
+        }
+    }
+
+    /// `value`'s `of`, `value`, as text; F024 at `of` when it isn't written.
+    fn written_of(&mut self, given: &[&'r Param], value: &Value, env: &Env<'r>) -> Option<String> {
+        match value.written() {
+            Ok(text) => text,
+            Err(why) => {
+                if let Some(param) = given.iter().find(|param| key_of(param) == "of") {
+                    self.report(Code::F024, env, value_at(param), format!("`of`: {why}"));
+                }
+                None
+            }
         }
     }
 
@@ -102,16 +135,7 @@ impl<'r> Expander<'r> {
             Some(Value::List(items)) => items,
             Some(Value::Null) => Rc::default(),
             other => {
-                if let (Some(value), Some(param)) =
-                    (other, given.iter().find(|param| key_of(param) == "in"))
-                {
-                    self.report(
-                        Code::F024,
-                        env,
-                        value_at(param),
-                        format!("`in` gives a {}, not a list", value.kind()),
-                    );
-                }
+                self.report_not(given, "in", other, "a list", env);
                 return self.fallback_template(invocation, env, out);
             }
         };
@@ -264,3 +288,6 @@ fn joined_inline(
     }
     Ok(vec![joined])
 }
+
+#[cfg(test)]
+mod tests;

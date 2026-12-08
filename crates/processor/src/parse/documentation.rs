@@ -200,3 +200,6 @@ impl<'p> DocumentationKeys<'p> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

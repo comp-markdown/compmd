@@ -175,6 +175,11 @@ mod tests {
     fn a_files_page_name_and_a_heading_by_its_text_or_anchor() {
         assert_eq!(page_name(Path::new("/site/posts/Tides.Comp.MD")), "Tides");
         assert_eq!(page_name(Path::new("/site/notes.txt")), "notes.txt");
+        assert_eq!(
+            page_path(Path::new("/elsewhere/Tides.md"), Path::new(ROOT)),
+            "elsewhere/Tides",
+            "a file outside the project, its root left out"
+        );
         let point = Point {
             line: 1,
             column: 1,

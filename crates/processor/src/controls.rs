@@ -104,6 +104,7 @@ mod tests {
         assert_eq!(of(&Value::Bool(false)), Some(Vec::new()));
         assert_eq!(of(&Value::string("expand")), Some(vec![Control::Expand]));
         assert_eq!(of(&Value::string("")), None);
+        assert_eq!(of(&Value::string("zoom zoom")), None, "a control twice");
         assert_eq!(of(&Value::Double(1.0)), None);
     }
 

@@ -76,6 +76,19 @@ impl Stage {
         }
     }
 
+    /// Back to stage 3, the diagnostics of stage 4 dropped.
+    fn validated_again(self) -> Processor<Validated> {
+        match self {
+            Self::Validated(processor) => *processor,
+            Self::Loaded(processor) => {
+                processor.then(|loaded, found| back(loaded.validated, found))
+            }
+            Self::Expanded(processor) => {
+                processor.then(|expanded, found| back(expanded.validated, found))
+            }
+        }
+    }
+
     /// What stages 1 to 3 made.
     fn validated(&self) -> &Validated {
         match self {
@@ -107,21 +120,20 @@ impl Place {
         Self::lines(fence.line, fence.column - 1, lines, starts)
     }
 
-    /// The place of a signature's `example`, with `lines` lines.
-    fn signature(example: &SignatureExample, lines: usize, starts: &LineIndex) -> Option<Self> {
-        match (example.lines, example.at) {
-            (Some(written), _) => Some(Self::lines(
-                written.first - 1,
-                written.column - 1,
-                lines,
-                starts,
-            )),
-            (None, Some(at)) => Some(Self::Value(Point {
+    /// The place of a signature's `example`, with `lines` lines, whose value starts `at`.
+    fn signature(
+        example: &SignatureExample,
+        at: Location,
+        lines: usize,
+        starts: &LineIndex,
+    ) -> Self {
+        match example.lines {
+            Some(written) => Self::lines(written.first - 1, written.column - 1, lines, starts),
+            None => Self::Value(Point {
                 line: at.line,
                 column: at.column,
                 offset: starts.start(at.line).unwrap_or_default() + at.column - 1,
-            })),
-            (None, None) => None,
+            }),
         }
     }
 
@@ -324,9 +336,9 @@ impl Examples {
             signature_examples(&document.root.children, &mut documented);
         }
         let signatures = documented.into_iter().filter_map(|example| {
-            let lines = example.source.split('\n').count();
-            let place = Place::signature(example, lines, &document.line_starts)?;
             let at = example.at?;
+            let lines = example.source.split('\n').count();
+            let place = Place::signature(example, at, lines, &document.line_starts);
             let written = ExampleForm::Signature {
                 at,
                 offset: document.line_starts.start(at.line)? + at.column - 1,
@@ -397,15 +409,7 @@ impl Examples {
                 && example.text == text
                 && (matches!(written, ExampleForm::Block(_)) || example.written == *written)
         })?;
-        match example.stage.take()? {
-            Stage::Loaded(processor) => {
-                Some(processor.then(|loaded, found| back(loaded.validated, found)))
-            }
-            Stage::Expanded(processor) => {
-                Some(processor.then(|expanded, found| back(expanded.validated, found)))
-            }
-            Stage::Validated(processor) => Some(*processor),
-        }
+        example.stage.take().map(Stage::validated_again)
     }
 
     /// Stage 4a for each example, with `render`'s context and data, but the example's own inputs: the values `render`
@@ -476,18 +480,11 @@ impl Examples {
     /// Each example back to stage 3, its later diagnostics dropped, as the processed document goes back.
     pub(super) fn back(&mut self) {
         for example in &mut self.0 {
-            let validated = match example.stage.take() {
-                Some(Stage::Loaded(processor)) => {
-                    processor.then(|loaded, found| back(loaded.validated, found))
-                }
-                Some(Stage::Expanded(processor)) => {
-                    processor.then(|expanded, found| back(expanded.validated, found))
-                }
-                Some(Stage::Validated(processor)) => *processor,
-                None => continue,
-            };
-            example.reported = validated.diagnostics().len();
-            example.stage = Some(Stage::Validated(Box::new(validated)));
+            if let Some(stage) = example.stage.take() {
+                let validated = stage.validated_again();
+                example.reported = validated.diagnostics().len();
+                example.stage = Some(Stage::Validated(Box::new(validated)));
+            }
         }
     }
 
@@ -574,3 +571,6 @@ fn add<T: Eq + Hash>(ours: &mut Vec<T>, theirs: Vec<T>) {
     each.extend(theirs);
     ours.extend(each);
 }
+
+#[cfg(test)]
+mod tests;

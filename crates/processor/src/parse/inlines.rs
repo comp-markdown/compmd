@@ -381,4 +381,37 @@ mod tests {
         assert_eq!(link("[[Home|start]]"), ("Home".into(), "start".into()));
         assert_eq!(link(r"[[Home\|start]]"), ("Home".into(), "start".into()));
     }
+
+    #[test]
+    fn a_space_before_an_inline_components_params_makes_them_text_with_w107() {
+        let parsed = crate::parse::parse(
+            "The tide :badge[high] {tone=info} today.\n",
+            &crate::parse::ParseOptions::default(),
+        );
+        let found: Vec<_> = parsed
+            .diagnostics
+            .iter()
+            .map(|diagnostic| (diagnostic.code, diagnostic.range.start))
+            .collect();
+        assert_eq!(
+            found,
+            [(Code::W107, crate::diagnostic::Location::new(1, 23))]
+        );
+    }
+
+    #[test]
+    fn a_component_line_inside_a_paragraph_is_its_text() {
+        let parsed = crate::parse::parse(
+            "The tide turns.\n:: badge[high]\n",
+            &crate::parse::ParseOptions::default(),
+        );
+        let first = &parsed.root.children[0];
+        assert!(
+            matches!(first, Node::Paragraph(paragraph) if paragraph
+                .children
+                .iter()
+                .all(|node| !matches!(node, Node::ComponentLeaf(_) | Node::ComponentInline(_)))),
+            "{first:?}"
+        );
+    }
 }

@@ -113,7 +113,7 @@ impl Proxy {
             return None;
         }
         let mut packument: Value = serde_json::from_str(&metadata.body).ok()?;
-        if let Some(versions) = packument["versions"].as_object_mut() {
+        if let Some(versions) = packument.get_mut("versions").and_then(Value::as_object_mut) {
             for (version, entry) in versions {
                 if let Some(dist) = entry.get_mut("dist").and_then(Value::as_object_mut) {
                     let tarball = format!("{base}{TARBALL}{pack}/{version}");

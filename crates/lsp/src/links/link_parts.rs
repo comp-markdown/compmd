@@ -49,23 +49,29 @@ pub(crate) fn label_span(written: &str, link: &DocumentLink) -> Option<Span> {
 
 /// Where `link`'s destination starts in `written`, in code points, and the destination.
 fn destination<'a>(written: &str, link: &'a DocumentLink) -> Option<(usize, &'a str)> {
-    let url = link.url()?;
     // Past an opening `<`, where the destination is angle-bracketed.
     let opened = |at: usize| at + usize::from(written[at..].starts_with('<'));
-    let after = match link.kind {
-        LinkKind::Inline { .. } => written
-            .rmatch_indices("](")
-            .map(|(at, _)| opened(at + 2))
-            .find(|&at| written[at..].starts_with(url)),
-        LinkKind::Definition { .. } => written.find("]:").map(|at| {
-            let rest = &written[at + 2..];
-            opened(at + 2 + (rest.len() - rest.trim_start().len()))
-        }),
-        LinkKind::Reference { .. } | LinkKind::Wiki { .. } => None,
-    }?;
+    let (after, url) = match &link.kind {
+        LinkKind::Inline { url } => (
+            written
+                .rmatch_indices("](")
+                .map(|(at, _)| opened(at + 2))
+                .find(|&at| written[at..].starts_with(url.as_str())),
+            url,
+        ),
+        LinkKind::Definition { url, .. } => (
+            written.find("]:").map(|at| {
+                let rest = &written[at + 2..];
+                opened(at + 2 + (rest.len() - rest.trim_start().len()))
+            }),
+            url,
+        ),
+        LinkKind::Reference { .. } | LinkKind::Wiki { .. } => return None,
+    };
+    let after = after?;
     written[after..]
-        .starts_with(url)
-        .then(|| (written[..after].chars().count(), url))
+        .starts_with(url.as_str())
+        .then(|| (written[..after].chars().count(), url.as_str()))
 }
 
 /// Where a wiki link's page and heading are in `written`, its text (`[[Page#Heading|label]]`), without the spaces
@@ -171,6 +177,7 @@ mod tests {
             );
         }
         assert_eq!(label_span("[a](b)", &inline("b")), None);
+        assert_eq!(path_span("[Tides]", &reference), None, "no destination");
     }
 
     #[test]

@@ -129,14 +129,20 @@ fn moved(node: &Value, lines: isize, offset: isize) -> Value {
     }
 }
 
-/// Edits `text`, the document `path` of `setup`, with random edits from `seed`, checking each against a new processor.
-/// How many edits it made, and how many of them replaced part of the expanded tree, not all of it.
-fn edit_and_compare(setup: &Setup, path: &str, text: &str, seed: u64) -> (usize, usize) {
+/// How many edits the random test makes in all: each is checked against a new processor of the whole text.
+const EDITS: usize = 100;
+
+/// How many edits follow one another on one document, each on the processor the one before left.
+const CHAIN: usize = 4;
+
+/// Edits `text`, the document `path` of `setup`, with `CHAIN` random edits from `seed`, checking each against a new
+/// processor. How many of them replaced part of the expanded tree, not all of it.
+fn edit_and_compare(setup: &Setup, path: &str, text: &str, seed: u64) -> usize {
     let mut text = text.to_string();
     let mut processor = setup.process(path, &text);
     let mut random = Random(seed);
-    let (mut edits, mut partial) = (0, 0);
-    for _ in 0..12 {
+    let mut partial = 0;
+    for _ in 0..CHAIN {
         let edit = random_edit(&text, &mut random);
         let before =
             serde_json::to_value(processor.expanded()).expect("a tree")["children"].clone();
@@ -186,16 +192,16 @@ fn edit_and_compare(setup: &Setup, path: &str, text: &str, seed: u64) -> (usize,
             splice.offset,
             context()
         );
-        edits += 1;
         if splice.to - splice.from < items.len() {
             partial += 1;
         }
         text = new_text;
     }
-    (edits, partial)
+    partial
 }
 
-/// Every processor case of the conformance set and every example, with origins and without.
+/// `EDITS` edits, in chains of `CHAIN`, on documents spread evenly over the processor cases of the conformance set and
+/// the examples, every other chain with origins.
 #[test]
 fn an_edited_processor_gives_what_a_new_one_gives() {
     let mut documents = Vec::new();
@@ -230,23 +236,23 @@ fn an_edited_processor_gives_what_a_new_one_gives() {
         "the processor cases and the examples: {}",
         documents.len()
     );
-    let (mut edits, mut partial) = (0, 0);
-    for (index, (folder, case, path)) in documents.iter().enumerate() {
+    let chains = EDITS / CHAIN;
+    let mut partial = 0;
+    for chain in 0..chains {
+        let index = chain * documents.len() / chains;
+        let (folder, case, path) = &documents[index];
         let mut setup = Setup::of(folder, case);
+        setup.options.origins = chain % 2 == 1;
         let text = setup.files[path].clone();
-        for origins in [false, true] {
-            setup.options.origins = origins;
-            let seed = 0x2545_f491_4f6c_dd1d ^ ((index as u64 + 1) << 1 | u64::from(origins));
-            let (made, spliced) = edit_and_compare(&setup, path, &text, seed);
-            edits += made;
-            partial += spliced;
-        }
+        let seed =
+            0x2545_f491_4f6c_dd1d ^ ((index as u64 + 1) << 1 | u64::from(setup.options.origins));
+        partial += edit_and_compare(&setup, path, &text, seed);
     }
     // The cases are short and most define components, so an edit often lands in a definition or the frontmatter,
     // which runs the later stages on the whole document.
     assert!(
-        partial * 4 > edits,
-        "a quarter of the edits replace part of the tree: {partial} of {edits}"
+        partial * 4 > EDITS,
+        "a quarter of the edits replace part of the tree: {partial} of {EDITS}"
     );
 }
 

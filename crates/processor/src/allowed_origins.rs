@@ -61,3 +61,17 @@ impl From<&Self> for AllowedOrigins {
         origins.clone()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn origins_named_in_a_slice_or_a_vector_are_those_listed() {
+        let named = vec!["https://data.example.com".to_string()];
+        let listed = AllowedOrigins::Listed(named.clone());
+        assert_eq!(AllowedOrigins::from(named.as_slice()), listed);
+        assert_eq!(AllowedOrigins::from(&named), listed);
+        assert_eq!(AllowedOrigins::from(&listed), listed);
+    }
+}

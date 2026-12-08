@@ -37,6 +37,9 @@ fn previews() -> Option<Result<PreviewFiles, String>> {
 /// starting one.
 type OpenedPages = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
+/// The browser a test's server can't start.
+const NO_SUCH_BROWSER: &str = "no-such-browser";
+
 /// A client: its side of the connection, the server's thread, and the pages it opened.
 struct Client {
     connection: Connection,
@@ -66,6 +69,9 @@ impl Client {
         let recorded = Arc::clone(&opened);
         let server = thread::spawn(move || {
             let open: Opener = Box::new(move |url, browser| {
+                if browser == Some(NO_SUCH_BROWSER) {
+                    return Err(std::io::Error::other("there is no such browser"));
+                }
                 recorded
                     .lock()
                     .expect("recorded")
@@ -77,7 +83,7 @@ impl Client {
                 cache,
                 (&own, "http://127.0.0.1:9/v1/"),
                 open,
-                previews,
+                WorkerBackends::compmd(previews),
             )
         });
         let client = Self {

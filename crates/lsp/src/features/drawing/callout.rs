@@ -49,3 +49,21 @@ const fn title(alert: Alert) -> &'static str {
         Alert::Caution => "Caution",
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_alert_type_has_its_title() {
+        let titles = [
+            Alert::Note,
+            Alert::Tip,
+            Alert::Important,
+            Alert::Warning,
+            Alert::Caution,
+        ]
+        .map(title);
+        assert_eq!(titles, ["Note", "Tip", "Important", "Warning", "Caution"]);
+    }
+}

@@ -214,7 +214,7 @@ fn written_at(line: &str, at: Point, written: &str) -> Location {
 /// Where `word` is on the fence's line `(line, at)`: the first attribute that is it (`whole`) or starts with it.
 fn word_at((line, at): (&str, Point), word: &str, whole: bool) -> Option<Location> {
     let mut column = 0;
-    for token in line.split(' ') {
+    for token in line.split(char::is_whitespace) {
         let found = if whole {
             token == word
         } else {
@@ -227,3 +227,6 @@ fn word_at((line, at): (&str, Point), word: &str, whole: bool) -> Option<Locatio
     }
     None
 }
+
+#[cfg(test)]
+mod tests;

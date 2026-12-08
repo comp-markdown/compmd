@@ -96,6 +96,32 @@ fn a_headings_text_is_renamed_with_every_link_to_its_anchor() {
 }
 
 #[test]
+fn a_reference_is_left_to_its_definition_and_a_file_gone_since_indexing_is_skipped() {
+    let folder = project_folder("rename-reference");
+    let text = "# Harbour notes\n\nBack to [the top][top].\n\n[top]: #harbour-notes\n";
+    asking_in_project(
+        &folder,
+        &[("tides.md", "[Notes](harbour.md#harbour-notes)\n")],
+        ("harbour.md", text),
+        |asked| {
+            std::fs::remove_file(folder.join("tides.md")).expect("removed");
+            let edit = rename(at(0, 4), "Harbour log", asked).expect("an edit");
+            assert_eq!(
+                edits_of(&edit),
+                [(
+                    "harbour.md".into(),
+                    vec![
+                        (0, 2, 15, "Harbour log".into()),
+                        (4, 8, 21, "harbour-log".into())
+                    ]
+                )],
+                "the definition's anchor, not the reference; nothing in the file that is gone"
+            );
+        },
+    );
+}
+
+#[test]
 fn a_heading_whose_anchor_stays_has_only_its_text_edited() {
     in_project("rename-same-anchor", |asked| {
         let edit = rename(at(0, 4), "Harbour Notes", asked).expect("an edit");
@@ -206,5 +232,16 @@ fn prose_and_a_new_name_on_two_lines_rename_nothing() {
         assert_eq!(prepare_rename(at(2, 1), asked), None);
         assert_eq!(rename(at(0, 4), "Two\nlines", asked), None);
         assert_eq!(rename(at(0, 4), "  ", asked), None);
+    });
+}
+
+#[test]
+fn nothing_is_renamed_while_links_rename_is_off() {
+    in_project("rename-off", |asked| {
+        let mut links = asked.links;
+        links.features.rename = false;
+        let off = crate::features::RequestContext { links, ..*asked };
+        assert_eq!(prepare_rename(at(0, 4), &off), None);
+        assert_eq!(rename(at(0, 4), "Tides", &off), None);
     });
 }

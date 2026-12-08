@@ -224,6 +224,20 @@ fn a_code_block_a_pack_renders_offers_its_import_anywhere_in_it() {
 }
 
 #[test]
+fn no_import_before_the_document_is_processed() {
+    let text = "```dot\na -> b\n```\n";
+    let processor = processed(text);
+    let none = asking(text, &processor, &diagrams(), |asked| {
+        let unprocessed = crate::features::RequestContext {
+            processor: None,
+            ..*asked
+        };
+        super::language_imports::imports(caret_at(1, 1), &unprocessed)
+    });
+    assert_eq!(none, []);
+}
+
+#[test]
 fn a_rendered_unknown_or_unnamed_language_offers_no_import() {
     let shout = "```compmd component=shout\nrenders: [mermaid]\n---\n{{code}}\n```\n\n";
     let rendered = format!("{shout}```mermaid\ngraph TD\n```\n");
@@ -235,6 +249,12 @@ fn a_rendered_unknown_or_unnamed_language_offers_no_import() {
     assert_eq!(
         quick_fixes("```\nls\n```\n", caret_at(1, 1), &diagrams()),
         []
+    );
+    let one_line = "---\nmd: {lang: de}\n---\n\n```dot\na -> b\n```\n";
+    assert_eq!(
+        quick_fixes(one_line, caret_at(5, 1), &diagrams()),
+        [],
+        "an `md` on one line, which an import can't extend"
     );
 }
 

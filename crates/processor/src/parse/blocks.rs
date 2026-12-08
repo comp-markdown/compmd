@@ -642,17 +642,4 @@ fn alert_marker(text: &str) -> Option<(Alert, usize)> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn alert_markers_stand_alone_on_their_line() {
-        assert_eq!(alert_marker("[!NOTE]"), Some((Alert::Note, 7)));
-        assert_eq!(alert_marker("[!tip] \nRest"), Some((Alert::Tip, 8)));
-        assert_eq!(alert_marker("[!Caution]\t"), Some((Alert::Caution, 11)));
-        assert_eq!(alert_marker("[!WARNING] text"), None);
-        assert_eq!(alert_marker("[!OTHER]"), None);
-        assert_eq!(alert_marker("[!NOTE"), None);
-        assert_eq!(alert_marker("text"), None);
-    }
-}
+mod tests;

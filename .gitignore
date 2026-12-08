@@ -3,3 +3,5 @@ dist/
 target/
 # wasm-bindgen's output, made by `pnpm wasm` in `npm-packages/wasm/`.
 pkg/
+# macOS's Finder.
+.DS_Store

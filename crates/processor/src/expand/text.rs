@@ -433,26 +433,4 @@ pub(super) fn joined(nodes: Vec<expanded::Node>) -> Vec<expanded::Node> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn urls_keep_their_structure() {
-        assert_eq!(url_safe("acme/ray play?q=1#x"), "acme/ray%20play?q=1#x");
-        assert_eq!(url_safe("é\"<>"), "%C3%A9%22%3C%3E");
-    }
-
-    #[test]
-    fn slots_are_named_by_their_path() {
-        assert_eq!(slot_name("md.slot"), Some("default"));
-        assert_eq!(slot_name("md.slot.footer"), Some("footer"));
-        assert_eq!(slot_name("md.doc"), None);
-    }
-
-    #[test]
-    fn a_path_names_a_slot_with_underscores_for_its_hyphens() {
-        assert!(names_slot("side_panel", "side-panel"));
-        assert!(names_slot("footer", "footer"));
-        assert!(!names_slot("side_panel", "side"));
-    }
-}
+mod tests;

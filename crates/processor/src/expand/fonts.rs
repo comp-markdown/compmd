@@ -107,3 +107,6 @@ fn named<'n>(nodes: &'n [expanded::Node], families: &mut IndexSet<&'n str>) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

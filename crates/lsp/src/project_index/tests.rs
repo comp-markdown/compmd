@@ -94,6 +94,7 @@ fn a_file_read_alone_gives_its_headings_and_links() {
 #[test]
 fn the_index_reads_in_the_background_and_keeps_an_open_documents_entry() {
     let root = project("background", &[("a.md", "# A\n"), ("b.md", "# B\n")]);
+    fs::write(root.join("latin1.md"), b"# Caf\xe9\n").expect("written");
     let index = ProjectIndex::new(root.clone());
     assert_eq!(index.root(), root);
     assert!(!index.is_read());
@@ -111,6 +112,10 @@ fn the_index_reads_in_the_background_and_keeps_an_open_documents_entry() {
         "the open document's"
     );
     assert_eq!(index.files()[&root.join("b.md")].headings[0].anchor, "b");
+    assert!(
+        !index.files().contains_key(&root.join("latin1.md")),
+        "a file that isn't UTF-8 is left out"
+    );
     fs::write(root.join("b.md"), "# Bee\n").expect("written");
     index.read_again(&root.join("b.md"));
     assert_eq!(index.files()[&root.join("b.md")].headings[0].anchor, "bee");

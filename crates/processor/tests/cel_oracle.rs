@@ -1,9 +1,9 @@
 //! The CEL profile against the `cel` crate as an oracle, on expressions where the profile and CEL agree: no `int`
 //! and `double` mixing, nothing the profile leaves out, no `double` written as a string. Both must give the same
-//! value, or both an error.
+//! value, or both an error. The expressions read no render, so the profile's public entry, a pure expression, takes
+//! them all.
 
-use crate::cel::{Program, Scope, Values};
-use crate::md::{Md, Signatures};
+use compmd::cel::{Pure, Scope, Value, Values};
 use serde_json::Value as Json;
 
 /// What the `cel` crate gives: a value, or `None` for any error.
@@ -18,13 +18,32 @@ fn oracle(source: &str) -> Option<Json> {
 
 /// What the profile gives.
 fn profile(source: &str) -> Option<Json> {
-    let program = Program::parse(source).ok()?;
-    program.check(&Scope::default(), &Signatures).ok()?;
-    let md = Md::new(0, "en", "UTC", &());
-    program
-        .evaluate(&Values::default(), &md)
+    let pure = Pure::compile(source, &Scope::default()).ok()?;
+    pure.evaluate(&Values::default())
         .ok()
-        .map(|value| value.typed_json())
+        .as_ref()
+        .map(typed_json)
+}
+
+/// `value`'s JSON form with `int` and `double` apart (`7` against `7.0`), as the oracle writes them.
+fn typed_json(value: &Value) -> Json {
+    match value {
+        Value::Double(d) => Json::from(*d),
+        Value::List(items) => Json::Array(items.iter().map(typed_json).collect()),
+        Value::Map(entries) => Json::Object(
+            entries
+                .iter()
+                .map(|(key, value)| {
+                    let key = match key.to_value() {
+                        Value::String(text) => text.to_string(),
+                        other => other.to_json().to_string(),
+                    };
+                    (key, typed_json(value))
+                })
+                .collect(),
+        ),
+        other => other.to_json(),
+    }
 }
 
 /// The expressions on which the two disagree, with what each gave.

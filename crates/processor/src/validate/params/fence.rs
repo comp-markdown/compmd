@@ -94,3 +94,6 @@ impl<'r> Checker<'r, '_> {
         false
     }
 }
+
+#[cfg(test)]
+mod tests;

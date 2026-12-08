@@ -95,13 +95,17 @@ mod tests {
 
     #[test]
     fn a_compmd_documents_headings_are_its_expanded_ones() {
-        let text = "---\ntitle: Harbour\n---\n\n# {{md.doc.title}} notes\n\n::: box\n## In a box\n::: /box\n";
+        let text = "---\ntitle: Harbour\n---\n\n# {{md.doc.title}} notes\n\n::: box\n## In a box\n::: /box\n\n```compmd component=split signature\nslots: [default, right]\n```\n\n```js component=split\nexport default () => null;\n```\n\n::: split\n## Left\n:: #right\n## Right\n::: /split\n";
         let found = headings(&processed_file("notes.comp.md", text));
         let anchors: Vec<&str> = found
             .iter()
             .map(|heading| heading.anchor.as_str())
             .collect();
-        assert_eq!(anchors, ["harbour-notes", "in-a-box"]);
+        assert_eq!(
+            anchors,
+            ["harbour-notes", "in-a-box", "left", "right"],
+            "a named slot's too"
+        );
         assert_eq!(found[1].position.start.line, 8);
     }
 }

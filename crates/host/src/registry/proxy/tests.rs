@@ -23,6 +23,61 @@ fn body(response: &Response<Vec<u8>>) -> Value {
     serde_json::from_slice(response.body()).expect("JSON")
 }
 
+/// The URL of a registry that answers its one request with `status` and `body`.
+fn answering_once(status: &'static str, body: &'static str) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let url = format!("http://{}/", listener.local_addr().expect("an address"));
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().expect("a request");
+        let mut reader = BufReader::new(stream);
+        let mut line = String::new();
+        while reader.read_line(&mut line).is_ok_and(|read| read > 2) {
+            line.clear();
+        }
+        let head = format!(
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        drop(reader.into_inner().write_all(head.as_bytes()));
+    });
+    url
+}
+
+/// A proxy for `@kit` packs at `url`.
+fn proxy_of(url: String) -> Proxy {
+    let options = Options::new(BTreeMap::from([("@kit".to_owned(), url)]));
+    Proxy::new(options, Client::new(Duration::from_secs(5)))
+}
+
+#[test]
+fn a_registry_failing_otherwise_than_not_found_is_a_bad_gateway() {
+    let failing = proxy_of(answering_once("500 Internal Server Error", "down"));
+    assert_eq!(
+        failing.answer("@kit%2fnotes", BASE).status(),
+        StatusCode::BAD_GATEWAY
+    );
+}
+
+#[test]
+fn metadata_without_versions_passes_on_as_it_is() {
+    let metadata = r#"{"name": "@kit/notes"}"#;
+    let answer = proxy_of(answering_once("200 OK", metadata)).answer("@kit%2fnotes", BASE);
+    assert_eq!(answer.status(), StatusCode::OK);
+    assert_eq!(body(&answer), serde_json::json!({ "name": "@kit/notes" }));
+}
+
+#[test]
+fn a_version_without_a_dist_passes_on_as_it_is() {
+    let metadata = r#"{"name": "@kit/notes", "versions": {"1.0.0": {"deprecated": "use 2"}}}"#;
+    let answer = proxy_of(answering_once("200 OK", metadata)).answer("@kit%2fnotes", BASE);
+    assert_eq!(answer.status(), StatusCode::OK);
+    assert_eq!(
+        body(&answer)["versions"]["1.0.0"],
+        serde_json::json!({ "deprecated": "use 2" })
+    );
+}
+
 #[test]
 fn metadata_passes_on_with_the_proxys_tarballs() {
     let registry = LocalRegistry::serve(&[notes()]).expect("served");

@@ -94,10 +94,15 @@ mod tests {
     use super::*;
 
     fn parsed(text: &str) -> Vec<mdast::Node> {
-        match markdown::to_mdast(text, &markdown::ParseOptions::gfm()) {
-            Ok(mdast::Node::Root(root)) => root.children,
-            _ => Vec::new(),
-        }
+        parsed_with(text, &markdown::ParseOptions::gfm())
+    }
+
+    /// The blocks of `text` parsed with `options`.
+    fn parsed_with(text: &str, options: &markdown::ParseOptions) -> Vec<mdast::Node> {
+        markdown::to_mdast(text, options)
+            .ok()
+            .and_then(|root| root.children().cloned())
+            .unwrap_or_default()
     }
 
     /// How deep the quotes of `nodes` nest.
@@ -141,5 +146,15 @@ mod tests {
     fn a_block_s_text_keeps_its_paragraphs_apart() {
         let node = parsed("> One `code`.\n>\n> # Two\n").remove(0);
         assert_eq!(plain(node).to_string(), "One code. Two");
+    }
+
+    #[test]
+    fn a_blocks_text_holds_its_code_math_and_html_as_written() {
+        let mut options = markdown::ParseOptions::gfm();
+        options.constructs.math_flow = true;
+        options.constructs.math_text = true;
+        let text = "> ```\n> tide\n> ```\n>\n> $$\n> x^2\n> $$\n>\n> At $y$ <b>noon</b>\n";
+        let quote = parsed_with(text, &options).remove(0);
+        assert_eq!(plain(quote).to_string(), "tidex^2 At y <b>noon</b>");
     }
 }

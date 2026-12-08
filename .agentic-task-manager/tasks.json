@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 646,
+    "next_number": 647,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -26750,14 +26750,15 @@
       "description": "File and url params (spec 1.0-draft.30, the processor, the renderer and the sandbox, the language server's path completion), the blog's params rebased, the pack tool's picture warning, and the smaller changes since 0.17.0 (`cargo make release-status`). guitar-tab needs it: CompMD 0.17.0 reports F037 on its `src`. Before the music post on 2026-12-11. RELEASING.md, *The implementation*:\n\n- [ ] the version commit, 0.18.0, in every package and crate, and the VS Code extension's `compmdLsp`\n- [ ] `cargo make linux` and `cargo make linux site`\n- [ ] push (the maintainer's go)\n- [ ] tag `v0.18.0` and push it (the maintainer's go)\n- [ ] `cargo make approve-release` (the maintainer)\n- [ ] the crates approved (the maintainer)",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a253c1-7841-7793-8403-457c86ec8788",
-        "01a1f87e-62f3-721c-a878-aef71a97a56a"
+        "01a1f87e-62f3-721c-a878-aef71a97a56a",
+        "01a256ce-927b-7526-9d0d-da795f588a43"
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T06:25:43Z",
+      "updated_at": "2026-12-08T17:58:32Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26769,9 +26770,22 @@
       "sprint": "Packs 4: music",
       "with": "user",
       "number": 642,
-      "started_at": "2026-12-08T05:11:08Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "41d2b0c6d269f1db11e1881d64bf7833580f4797"
+      "commit": "41d2b0c6d269f1db11e1881d64bf7833580f4797",
+      "attempts": [
+        {
+          "from": "2026-12-08T05:11:08Z",
+          "to": "2026-12-08T17:58:31Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-08T17:58:32Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        }
+      ]
     },
     {
       "id": "01a2540c-3000-770e-bd84-57406272f9e9",
@@ -26850,14 +26864,14 @@
       "description": "Decided with the user (2026-12-08): a page test loads **one page** per browser and is done with it. A unit test takes milliseconds, a page test a few seconds.\n\n## Why\nmermaid's page test takes 78 s on a Mac (16 tests) and 250 s emulated on Linux; wireframe 74 s, word-cloud 60 s; the packages' stage of `cargo make ci` is about 5 minutes. Each test that zooms, prints or switches the scheme calls `open()`, which loads the whole demo (every example, each in a strict frame of its own that loads the pack again) and waits for all of it to draw: mermaid loads that page 5 times per browser. Slow pages also make the tests race (CMD-644; music-abc's *plays a tune* fails on the runner now and then).\n\n## Change\n- Each `page.test.ts` opens the test page once per browser (`beforeAll`) and every test uses it. A test that changes state (zoom, print media, scheme, playback) puts it back when it ends; a dark page is the page's own scheme switch, not a second page.\n- What a single test needs only from one example reads that example's frame; nothing waits for examples it doesn't look at.\n- A time budget that fails the run: the page tests' per-test timeout of a few seconds and vitest's `slowTestThreshold`, in the pack's shared test config (`@compmd/pack`), so a slow test shows when it is written.\n- Every pack listed by `grep -rl \"await open(\\|newPage(\" compmd-packs --include=page.test.ts` (20 packs), mermaid, wireframe, word-cloud and music-abc first.\n- If serving the built pack rather than Vite's dev server (`servePack`) is what keeps a load over a few seconds, say so on this task before changing `@compmd/pack`.\n\n## Tests\nEach pack's page tests pass in Chrome and WebKit, each test within the budget; `cargo make ci`'s `packages` stage time before and after, in the outcome.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/*/test/page.test.ts",
         "npm-packages/pack/src/test-page.ts"
       ],
       "created_at": "2026-12-08T06:28:24Z",
-      "updated_at": "2026-12-08T06:29:25Z",
+      "updated_at": "2026-12-08T07:51:51Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26874,6 +26888,76 @@
       "sprint": "Packs 4: music",
       "number": 645,
       "started_at": "2026-12-08T06:29:25Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "b735a2d2861cdaad744c5656ffd689dc7720b87a",
+      "code_reviews": [
+        {
+          "id": "01a254a2-eb9c-7727-a229-3a5fd1b07653",
+          "ref": "CR-402"
+        }
+      ],
+      "review_requested_at": "2026-12-08T07:51:33Z",
+      "notes": [
+        {
+          "at": "2026-12-08T07:51:33Z",
+          "kind": "review",
+          "text": "CR-402: Tests within the time budget, builds once beforehand, CI load under the cores",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T07:51:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-402 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-08T07:51:51Z",
+          "kind": "outcome",
+          "text": "Tests within the 5 s budget, builds once beforehand, CI tests one package at a time, coverage and doctests on one build (CR-402).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-08T07:51:33Z",
+          "to": "2026-12-08T07:51:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T07:51:51Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a256ce-927b-7526-9d0d-da795f588a43",
+      "name": "Tests: unit tests cover every case, coverage counts them alone",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "tests"
+      ],
+      "description": "Coverage measures the unit tests only; the integration tests and the conformance set are the end-to-end level.\n\n## Change\n- `cargo make dev`: clippy, the unit tests and their line coverage, with the missed lines listed; `cargo make integration` runs the integration tests and the documentation examples on coverage's build, and `ci` runs both.\n- The language server's worker is given what processes its document (`DocumentProcessor`), so a test gives one that panics and the recovery is tested ([the design](docs/language-server.md)).\n- A unit test for each case the missed lines showed, across the processor, the host, the language server and the WebAssembly crate; test files over about 200 lines that were edited are split by capability.\n- Bugs the tests found: an `if` given `null` is F024 (the spec's `when` is a boolean), with a conformance case; a function name after a tab is found; the registry proxy no longer adds `\"versions\": null` to metadata without versions (compmd-host, so the release depends on this task).\n\n## Result\n99.49% of lines from the unit tests; the processor's 920 in about 1 s, the language server's 502 in about 1.4 s. The lines left are defensive or platform-only.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "Makefile.toml",
+        "AGENTS.md",
+        "docs/language-server.md"
+      ],
+      "created_at": "2026-12-08T17:58:28Z",
+      "updated_at": "2026-12-08T17:58:32Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 4: music",
+          "from": "2026-12-08T17:58:28Z"
+        }
+      ],
+      "sprint": "Packs 4: music",
+      "number": 646,
+      "started_at": "2026-12-08T17:58:32Z",
       "started_by": "claude:b9a31f8c"
     }
   ]

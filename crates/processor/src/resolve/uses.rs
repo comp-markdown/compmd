@@ -281,3 +281,6 @@ impl Search<'_> {
         self.state[component.0] = State::Done;
     }
 }
+
+#[cfg(test)]
+mod tests;

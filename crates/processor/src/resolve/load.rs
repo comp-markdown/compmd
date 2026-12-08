@@ -659,3 +659,6 @@ fn renderers(names: &Names, components: &[Component]) -> BTreeMap<String, Render
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

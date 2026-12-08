@@ -86,7 +86,7 @@ mod tests {
         Box::new(HashMap::from([(pack.to_owned(), vec![release])]))
     }
 
-    /// A source still getting `@kit/late`.
+    /// A source still getting `@kit/late`, with a file of it but no release yet.
     struct GettingSource;
 
     impl Packs for GettingSource {
@@ -95,7 +95,7 @@ mod tests {
         }
 
         fn pack_file(&self, _place: &Place) -> Option<String> {
-            None
+            Some("# Late".to_owned())
         }
 
         fn pending(&self, pack: &PackName) -> bool {
@@ -140,6 +140,11 @@ mod tests {
         assert_eq!(
             packs.pack_file(&place("@kit/mermaid@9.0.0/index.comp.md")),
             None
+        );
+        assert_eq!(
+            packs.pack_file(&place("@kit/late@1.0.0/index.comp.md")),
+            None,
+            "asked only of a source with its release"
         );
         assert!(packs.pending(&name("@kit/late")));
         assert!(!packs.pending(&name("@kit/notes")));

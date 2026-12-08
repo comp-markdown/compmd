@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use compmd_host::pack::PackName;
 use compmd_host::registry::{Client, FolderCache, MissingPack, Options, ResolvedPacks, resolve};
@@ -18,10 +18,8 @@ use crossbeam_channel::{Sender, unbounded};
 
 use crate::pack_components::PackComponent;
 use crate::pack_index::{FRESH, IndexCache, IndexClient, IndexContents, indexed};
+use crate::request_timeout::REQUEST_TIMEOUT;
 use crate::worker::Job;
-
-/// How long one request to a registry may take, its body read whole.
-const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// What a worker asks the thread.
 enum WorkerRequest {
@@ -164,8 +162,8 @@ impl RegistryPacks {
         let registry = Arc::clone(&npm);
         let index_cache = cache.with_file_name("index");
         thread::spawn(move || {
-            let (client, cache) = (Client::new(TIMEOUT), FolderCache::new(cache));
-            let index_client = IndexClient::new(TIMEOUT);
+            let (client, cache) = (Client::new(REQUEST_TIMEOUT), FolderCache::new(cache));
+            let index_client = IndexClient::new(REQUEST_TIMEOUT);
             let mut searched = ScopeSearches::new();
             let mut indexes = IndexesRead::new();
             for asked in received {

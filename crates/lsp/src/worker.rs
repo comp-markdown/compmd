@@ -12,10 +12,8 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use compmd::context::RenderContext;
-use compmd::expand::Options as ExpandOptions;
 use compmd::processor::Expanded;
 use compmd::{AllowedOrigins, Ambient, Processor, TextEdit};
-use compmd_components::ComponentReader;
 use compmd_host::ChainedPacks;
 use compmd_host::pack::PackName;
 use compmd_host::registry::{Options, ResolvedPacks};
@@ -28,7 +26,8 @@ use serde_json::json;
 use crate::add_registry::AddRegistry;
 use crate::client::Client;
 use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
-use crate::document_preview::{DocumentPreview, PreviewSource, line_of};
+use crate::document_preview::{DocumentPreview, line_of};
+use crate::document_processor::DocumentProcessor;
 use crate::encoding::Encoding;
 use crate::features::drawing::Layout;
 use crate::features::inlay_hints::{self, ValueLabel};
@@ -41,12 +40,14 @@ use crate::pack_components::{PackComponent, pack_components};
 use crate::places::Places;
 use crate::plain_markdown_file::{is_plain_markdown_file, parse_options};
 use crate::preview::PageRequest;
+use crate::processor_inputs::ProcessorInputs;
 use crate::processor_reads::{ReadRecorder, Reads};
 use crate::project::Project;
 use crate::project_index::{IndexedFile, ProjectIndex};
 use crate::registry_packs::RegistryPacks;
 use crate::settings::LinkSettings;
 use crate::suggested_packs::{SuggestedPacks, scopes_of};
+use crate::worker_backends::WorkerBackends;
 
 /// What a worker is asked to do.
 #[derive(Debug)]
@@ -174,11 +175,12 @@ struct ProcessedDocument {
     types_refused: Option<String>,
 }
 
-/// `text`, the document at `path` in `root`, processed with the project's configuration and packs and those `fetched`
-/// from registries (CompMD's own from `own` when the configuration names no registry for them), its components
-/// analysed, a `.md` file with wiki links when `markdown_wiki_links`, and checked with the host's object types, the
-/// setting's (`setting`) or the project's file's; or why the project can't be read.
+/// `text`, the document at `path` in `root`, processed by `processor` with the project's configuration and packs and
+/// those `fetched` from registries (CompMD's own from `own` when the configuration names no registry for them), a
+/// `.md` file with wiki links when `markdown_wiki_links`, and checked with the host's object types, the setting's
+/// (`setting`) or the project's file's; or why the project can't be read.
 fn process(
+    processor: &dyn DocumentProcessor,
     (path, root): (&Path, &Path),
     text: &str,
     open: &OpenTexts,
@@ -226,27 +228,18 @@ fn process(
         Box::new(installed),
         fetched.source(),
     ]);
-    let parsed = Processor::new(relative(path, root), text)
-        .parse(&parse_options(path, markdown_wiki_links))
-        .analysing(ComponentReader);
-    let parsed = match types {
-        Some(types) => parsed.declaring(types),
-        None => parsed,
-    };
-    let processor = parsed
-        .resolve_with(
-            ReadRecorder::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
-            ReadRecorder::new(packs, &reads),
-            &ambient,
-            &translated.policy,
-        )
-        .validate(allowed)
-        .load(context, (), ())
-        .expand(&ExpandOptions {
-            // Each heading's place, for its anchor's links (decision 15).
-            origins: true,
-            ..ExpandOptions::default()
-        });
+    let processor = processor.process(ProcessorInputs {
+        name: relative(path, root),
+        text: text.to_owned(),
+        parse: parse_options(path, markdown_wiki_links),
+        types,
+        files: ReadRecorder::new(EditorFiles::new(root.to_owned(), open.clone()), &reads),
+        packs: ReadRecorder::new(packs, &reads),
+        ambient,
+        policy: translated.policy,
+        allowed,
+        context,
+    });
     Ok(ProcessedDocument {
         processor,
         places,
@@ -266,6 +259,8 @@ struct Worker {
     editor_renames: bool,
     open: OpenTexts,
     output: Sender<Output>,
+    /// What processes the document, and applies its edits.
+    processing: Arc<dyn DocumentProcessor>,
     processor: Option<Processor<Expanded>>,
     /// Where the files the processor names are.
     places: Places,
@@ -314,6 +309,7 @@ impl Worker {
             let setting = self.document.setting_types.get();
             let processed = catch_unwind(AssertUnwindSafe(|| {
                 process(
+                    self.processing.as_ref(),
                     (path, root),
                     text,
                     &self.open,
@@ -571,7 +567,10 @@ impl Worker {
             let (from, to) = (byte(start), byte(end.max(start)));
             self.document.text.replace_range(from..to, &edit.text);
             if let (false, Some(processor)) = (whole, self.processor.take()) {
-                if let Ok(edited) = catch_unwind(AssertUnwindSafe(|| processor.edit(&edit))) {
+                let processing = Arc::clone(&self.processing);
+                if let Ok(edited) =
+                    catch_unwind(AssertUnwindSafe(|| processing.edit(processor, &edit)))
+                {
                     self.processor = Some(edited);
                 } else {
                     self.panicked();
@@ -582,12 +581,12 @@ impl Worker {
         self.open
             .set(self.document.path.clone(), self.document.text.clone());
         self.preview.changed(&self.document.text, line);
-        if whole {
-            self.process_whole();
-            return self.laid_out(expected.as_ref());
-        }
-        let Some(processor) = self.processor.take() else {
-            return;
+        let processor = match self.processor.take() {
+            Some(processor) if !whole => processor,
+            _ => {
+                self.process_whole();
+                return self.laid_out(expected.as_ref());
+            }
         };
         if self.ask_missing(&processor) {
             self.process_whole();
@@ -635,7 +634,7 @@ pub(crate) struct Queue<'q> {
 }
 
 /// Runs the worker of `document` until it closes: processes it, then each job its `queue` brings, posting on `output`
-/// and asking `registry` for the packs nothing holds; its preview, when opened, from `previews`.
+/// and asking `registry` for the packs nothing holds; processing it, and its preview when opened, with `backends`.
 pub(crate) fn run(
     document: Document,
     client: Client,
@@ -643,15 +642,20 @@ pub(crate) fn run(
     queue: Queue<'_>,
     output: Sender<Output>,
     registry: RegistryPacks,
-    previews: PreviewSource,
+    backends: WorkerBackends,
 ) {
     open.set(document.path.clone(), document.text.clone());
+    let WorkerBackends {
+        previews,
+        processor: processing,
+    } = backends;
     let mut worker = Worker {
         document,
         encoding: client.encoding,
         editor_renames: client.renames,
         open,
         output,
+        processing,
         processor: None,
         places: Places::default(),
         pack_components: None,

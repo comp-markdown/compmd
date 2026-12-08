@@ -245,6 +245,19 @@ mod tests {
     }
 
     #[test]
+    fn levels_rank_local_then_listed_then_wildcard_and_core_then_ambient() {
+        let ranks = [
+            Level::Local,
+            Level::Listed,
+            Level::Wildcard,
+            Level::Core,
+            Level::Ambient,
+        ]
+        .map(Level::rank);
+        assert_eq!(ranks, [0, 1, 2, 2, 3]);
+    }
+
+    #[test]
     fn a_failed_wildcard_import_may_hold_any_name() {
         let mut names = Builder::default();
         names.incomplete();

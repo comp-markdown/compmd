@@ -358,3 +358,6 @@ impl<'r> Checker<'r, '_> {
         self.fence(component, &scope);
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -6,6 +6,9 @@ use crate::nearest::nearest;
 use crate::tree::{Container, Point, Signature};
 use crate::validate::Checker;
 
+#[cfg(test)]
+mod tests;
+
 impl Checker<'_, '_> {
     /// F018 for a body given to a component without slots; F006 for an undeclared slot, and for content before the
     /// first slot line of a component without a default slot.

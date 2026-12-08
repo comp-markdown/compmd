@@ -261,3 +261,6 @@ fn needs_width(params: &[Param], around: Around, at: usize) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -123,22 +123,4 @@ pub(super) fn path_of(url: &str) -> &str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn values_stay_in_their_segment() {
-        assert_eq!(encoded("eu west"), "eu%20west");
-        assert_eq!(encoded("a/b?c&d#e"), "a%2Fb%3Fc%26d%23e");
-        assert_eq!(encoded(".."), "%2E%2E");
-        assert_eq!(encoded("v1.2"), "v1.2");
-        assert_eq!(encoded("é"), "%C3%A9");
-        assert_eq!(encoded(""), "");
-    }
-
-    #[test]
-    fn paths_lose_their_query_and_fragment() {
-        assert_eq!(path_of("https://a.org/x.csv?y=1"), "https://a.org/x.csv");
-        assert_eq!(path_of("https://a.org/x.json#top"), "https://a.org/x.json");
-    }
-}
+mod tests;

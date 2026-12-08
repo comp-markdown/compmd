@@ -170,5 +170,10 @@ fn a_hover_shows_the_targets_section_or_the_files_start() {
         );
         assert_eq!(shown(45).as_deref(), Some("Knots, without a heading."));
         assert_eq!(shown(90), None);
+        assert_eq!(
+            shown(115).as_deref(),
+            Some("## Low water\n\nAt six."),
+            "a reference, by its definition's destination"
+        );
     });
 }

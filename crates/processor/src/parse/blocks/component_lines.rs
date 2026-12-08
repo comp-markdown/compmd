@@ -305,3 +305,6 @@ fn param(written: WrittenParam, place: &impl Fn(usize) -> Point) -> Param {
         }),
     }
 }
+
+#[cfg(test)]
+mod tests;

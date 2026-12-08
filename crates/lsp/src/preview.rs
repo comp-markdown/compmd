@@ -12,6 +12,7 @@ mod events;
 mod file_stamp;
 mod file_watch;
 mod files;
+mod look_schedule;
 mod page_request;
 mod page_route;
 mod project_files;
@@ -24,7 +25,6 @@ use std::io::{self, Cursor};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
-use std::time::{Duration, Instant};
 
 use compmd_host::registry::Proxy;
 use compmd_host::{Store, content_type, respond};
@@ -32,6 +32,7 @@ use serde_json::Value;
 use tiny_http::{Header, Request, Response, Server};
 
 pub(crate) use files::PreviewFiles;
+pub(crate) use look_schedule::{LookInterval, LookSchedule};
 pub(crate) use page_request::PageRequest;
 pub(crate) use project_files::ProjectFiles;
 pub(crate) use project_store::ProjectStore;
@@ -39,9 +40,6 @@ pub(crate) use project_store::ProjectStore;
 use events::Events;
 use page_route::{PageRoute, page_route, with_origin};
 use token::token;
-
-/// How often the files the page was served are looked at for a change.
-const FILES_LOOKED_AT_EVERY: Duration = Duration::from_millis(250);
 
 /// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
 /// origin, as a host's stylesheets are.
@@ -235,7 +233,8 @@ impl PreviewContent {
 
 impl Preview {
     /// Starts the preview of `files`, the frames loading the packs the bundle doesn't hold from `store`, the page's
-    /// `registry/` passing on to `proxy`'s registries, and its `files/` serving `project`'s.
+    /// `registry/` passing on to `proxy`'s registries, and its `files/` serving `project`'s, looked at for a change
+    /// when `looks` says.
     ///
     /// # Errors
     ///
@@ -245,6 +244,7 @@ impl Preview {
         store: Box<dyn Store>,
         proxy: Option<Proxy>,
         project: ProjectFiles,
+        looks: Box<dyn LookSchedule>,
     ) -> io::Result<Self> {
         let (page, page_port) = listening()?;
         let (frames, frames_port) = listening()?;
@@ -273,7 +273,7 @@ impl Preview {
             }
         });
         let watched = Arc::downgrade(&served);
-        thread::spawn(move || tell_changed_files(&watched));
+        thread::spawn(move || tell_changed_files(&watched, looks));
         Ok(Self {
             served,
             page,
@@ -312,14 +312,14 @@ impl Preview {
     }
 }
 
-/// Tells the pages of the project files they were served that changed, until the preview is gone.
-fn tell_changed_files(watched: &Weak<PreviewContent>) {
-    loop {
-        thread::sleep(FILES_LOOKED_AT_EVERY);
+/// Tells the pages of the project files they were served that changed, at each of `looks`, until the preview is gone
+/// or the looks end.
+fn tell_changed_files(watched: &Weak<PreviewContent>, mut looks: Box<dyn LookSchedule>) {
+    while let Some(now) = looks.next_look() {
         let Some(served) = watched.upgrade() else {
             return;
         };
-        let changed = served.project.changed(Instant::now());
+        let changed = served.project.changed(now);
         if !changed.is_empty() {
             served.events.files(&changed);
         }

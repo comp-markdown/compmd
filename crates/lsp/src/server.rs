@@ -43,7 +43,6 @@ use serde_json::Value;
 use crate::add_registry::AddRegistry;
 use crate::browser::open_in_browser;
 use crate::client::Client;
-use crate::document_preview::PreviewSource;
 use crate::encoding::Encoding;
 use crate::error::ServerError;
 use crate::features::broken_links::is_broken_link;
@@ -67,6 +66,7 @@ use crate::registry_packs::{RegistryPacks, user_cache};
 use crate::settings::{Settings, Trace};
 use crate::watched_files;
 use crate::worker::{self, Document, Job, Output, Queue};
+use crate::worker_backends::WorkerBackends;
 
 /// A document open in the editor: its worker's queue.
 struct OpenDocument {
@@ -98,8 +98,8 @@ struct Server {
     questions: HashMap<RequestId, PathBuf>,
     /// What opens a page in the browser: the system's, or the one the settings name.
     open_page: Opener,
-    /// Where a document's preview gets its page and bundle.
-    previews: PreviewSource,
+    /// What each document's worker processes it with, and where its preview gets its page and bundle.
+    backends: WorkerBackends,
     /// The drawing the client declared, if any.
     drawing: Option<ClientDrawing>,
     /// What a drawing plan is made with now: the client's primitives and the drawing's settings.
@@ -746,13 +746,14 @@ impl Server {
         };
         let (jobs, received) = unbounded();
         let (client, open, output) = (self.client, self.open.clone(), self.output.clone());
-        let (sender, registry, previews) = (jobs.clone(), self.registry.clone(), self.previews);
+        let (sender, registry, backends) =
+            (jobs.clone(), self.registry.clone(), self.backends.clone());
         thread::spawn(move || {
             let queue = Queue {
                 jobs: &received,
                 sender,
             };
-            worker::run(document, client, open, queue, output, registry, previews);
+            worker::run(document, client, open, queue, output, registry, backends);
         });
         self.documents.insert(
             text_document.uri.as_str().to_owned(),
@@ -818,19 +819,19 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
         user_cache(),
         (NPM, INDEX),
         Box::new(open_in_browser),
-        PreviewFiles::embedded,
+        WorkerBackends::compmd(PreviewFiles::embedded),
     )
 }
 
 /// [`serve`], registry packs kept in `cache`, CompMD's own packs from `own` when a configuration names no registry for
 /// them and the known packs from the pack index at `index` when the settings name none, pages opened with
-/// `open_page`, and previews' pages from `previews`.
+/// `open_page`, and documents processed and previewed with `backends`.
 fn serve_with(
     connection: &Connection,
     cache: PathBuf,
     (own, index): (&str, &str),
     open_page: Opener,
-    previews: PreviewSource,
+    backends: WorkerBackends,
 ) -> Result<(), ServerError> {
     let (id, params) = connection.initialize_start()?;
     let initialize: InitializeParams = serde_json::from_value(params)?;
@@ -876,7 +877,7 @@ fn serve_with(
         questioned: HashSet::new(),
         questions: HashMap::new(),
         open_page,
-        previews,
+        backends,
         drawing,
         planning: Arc::new(Planning {
             primitives: drawing

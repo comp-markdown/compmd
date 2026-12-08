@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn links_images_references_and_definitions_in_order() {
-        let text = "See [the tides](tides.md#high) and ![a map](map.png).\n\n- [the tables][tables]\n\n[tables]: ./tables.md\n";
+        let text = "See [the tides](tides.md#high) and ![a map](map.png).\n\n- [the tables][tables] ![the chart][tables]\n\n[tables]: ./tables.md\n";
         let processor = processed_file("notes.md", text);
         let found = document_links(&processor.tree().children);
         let kinds: Vec<&LinkKind> = found.iter().map(|link| &link.kind).collect();
@@ -102,6 +102,9 @@ mod tests {
                 &LinkKind::Reference {
                     identifier: "tables".into()
                 },
+                &LinkKind::Reference {
+                    identifier: "tables".into()
+                },
                 &LinkKind::Definition {
                     identifier: "tables".into(),
                     url: "./tables.md".into()
@@ -113,7 +116,7 @@ mod tests {
             (1, 5)
         );
         assert_eq!(found[2].url(), None);
-        assert_eq!(found[3].url(), Some("./tables.md"));
+        assert_eq!(found[4].url(), Some("./tables.md"));
     }
 
     #[test]

@@ -75,6 +75,15 @@ fn brackets_in_a_fallback_and_a_leaf_without_one() {
 }
 
 #[test]
+fn a_bracket_is_read_to_the_one_that_closes_it() {
+    assert_eq!(
+        super::bracketed(":: card[a [b] c] {x=1}", 7),
+        Some(("a [b] c".to_owned(), 16))
+    );
+    assert_eq!(super::bracketed(":: card[never closed", 7), None);
+}
+
+#[test]
 fn a_leafs_continuation_lines_stay_with_its_opener() {
     assert_eq!(
         rewritten(

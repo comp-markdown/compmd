@@ -145,4 +145,17 @@ mod tests {
         assert!(!has_scheme("1http:x"), "a scheme starts with a letter");
         assert!(!has_scheme("a b:c"));
     }
+
+    #[test]
+    fn a_document_with_no_folder_reads_from_the_root() {
+        assert_eq!(
+            resolved("tides.md", Path::new("/"), Path::new("/site")),
+            PathBuf::from("/site/tides.md")
+        );
+        assert_eq!(
+            resolved("/tides.md", Path::new("notes/harbour.md"), Path::new(".")),
+            PathBuf::from("tides.md"),
+            "a relative root's `.` left out"
+        );
+    }
 }

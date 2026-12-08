@@ -239,6 +239,11 @@ mod tests {
         );
         assert_eq!(policy.trust(&name("@other/kit")), Trust::Strict);
         assert_eq!(
+            policy.trust(&name(crate::BASICS)),
+            Trust::Trusted,
+            "a pack the processor builds in is the host's own code"
+        );
+        assert_eq!(
             serde_json::to_value(Trust::Strict).expect("JSON"),
             json!({ "level": "strict" })
         );

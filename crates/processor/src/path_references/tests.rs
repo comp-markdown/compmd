@@ -186,7 +186,7 @@ fn a_path_is_md_and_two_names_and_a_key_one_a_dot_can_select() {
 
 #[test]
 fn other_paths_literals_with_escapes_and_a_plain_markdown_file() {
-    let text = ":value[x]{of=(md.input.week + md.data.sales.size() + md.doc[\"due\\u005fdate\"].size() + md.doc[r'''due_date'''].size())}\n";
+    let text = ":value[x]{of=(md.input.week + md.data.sales.size() + md.doc[\"due\\u005fdate\"].size() + md.doc[r'''due_date'''].size() + md.doc['title'].size())} :value[y]{of=(md.doc.due_date +)}\n";
     let processor = processed(text);
     let week = processor.path_references("md.input.week").expect("a path");
     assert_eq!(written(text, &week.reads), [(1, "week".to_string())]);

@@ -151,10 +151,7 @@ fn concealed_cells(planner: &Planner, table: &Table, line: usize) -> Vec<usize> 
     row.map(|row| {
         row.children
             .iter()
-            .map(|cell| match cell {
-                Node::TableCell(cell) => shown_width::concealed(&cell.children, planner.source()),
-                _ => 0,
-            })
+            .map(|cell| shown_width::concealed(cell.children(), planner.source()))
             .collect()
     })
     .unwrap_or_default()

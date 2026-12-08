@@ -269,6 +269,11 @@ mod tests {
             "not text"
         );
         assert_eq!(
+            packs.pack_file(&place("@kit/mermaid@1.3.0/index.comp.md")),
+            None,
+            "not kept"
+        );
+        assert_eq!(
             HostPacks::new(bundle, Arc::new(NoStore))
                 .pack_file(&place("@kit/mermaid@1.3.0/package.json")),
             None

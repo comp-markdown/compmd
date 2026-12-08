@@ -339,3 +339,6 @@ fn processors_name(name: &str, renders: bool) -> Option<String> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

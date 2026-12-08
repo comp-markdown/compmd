@@ -177,10 +177,13 @@ mod tests {
             "{}",
             Some(r#"[{ "id": "map", "label": "Map", "fields": [] }]"#),
         );
+        assert!(matches!(&refused, Err(Error::Declarations(_))));
+        let refusal = refused.err().map(|error| error.to_string());
         assert!(
-            matches!(&refused, Err(error @ Error::Declarations(_)) if error.to_string().contains("`map`")),
-            "{:?}",
-            refused.err()
+            refusal
+                .as_deref()
+                .is_some_and(|said| said.contains("`map`")),
+            "{refusal:?}"
         );
     }
 

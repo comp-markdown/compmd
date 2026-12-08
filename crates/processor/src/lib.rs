@@ -55,6 +55,8 @@ mod resolve;
 mod settings;
 mod surrounding;
 pub mod syntax;
+#[cfg(test)]
+mod testing;
 pub mod tokens;
 pub mod tree;
 pub mod unresolved_references;

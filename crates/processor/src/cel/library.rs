@@ -515,12 +515,16 @@ mod tests {
 
     #[test]
     fn an_overload_writes_what_it_gives() {
-        let [global, method] = Test.definition().overloads else {
-            panic!("two overloads")
-        };
+        let written: Vec<String> = Test
+            .definition()
+            .overloads
+            .iter()
+            .map(|overload| overload.returns_written().to_string())
+            .collect();
         assert_eq!(
-            (global.returns_written(), method.returns_written()),
-            ("int", "list(string)")
+            written,
+            ["int", "list(string)"],
+            "the global, then the method"
         );
     }
 

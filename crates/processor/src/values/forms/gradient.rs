@@ -254,6 +254,7 @@ mod tests {
             "linear-gradient(red; color: blue, blue)",
             "linear-gradient('red', blue)",
             "linear-gradient(red, blue",
+            "linear-gradient(red, blue))",
             "linear-gradient(red 1px 2px 3px, blue)",
             "linear-gradient(red wide, blue)",
             "radial-gradient(circle ellipse, red, blue)",
@@ -273,5 +274,10 @@ mod tests {
         ] {
             assert!(!is_gradient(gradient), "took {gradient}");
         }
+    }
+
+    #[test]
+    fn three_sides_never_agree() {
+        assert!(!super::sides_agree(&["top", "left", "bottom"]));
     }
 }

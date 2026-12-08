@@ -113,3 +113,6 @@ pub(super) fn of(
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

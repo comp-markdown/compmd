@@ -525,40 +525,4 @@ pub(super) fn document_stem(path: &str) -> &str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_namespace_is_its_source_in_lower_camel_case() {
-        assert_eq!(lower_camel_case("qr-code"), "qrCode");
-        assert_eq!(lower_camel_case("text"), "text");
-        assert_eq!(lower_camel_case("a.b_c-d"), "aBCD");
-        assert_eq!(lower_camel_case("kit-2"), "kit-2");
-        assert_eq!(document_stem("./lib/text-functions.comp.md"), "text");
-        assert_eq!(document_stem("dates.comp.md"), "dates");
-        assert!(is_identifier("qrCode"));
-        assert!(!is_identifier("kit-2"));
-        assert!(!is_identifier(""));
-    }
-
-    #[test]
-    fn a_function_is_named_in_lower_camel_case_and_not_as_cel_names_it() {
-        assert_eq!(name_refusal("wifiEscape"), None);
-        assert!(name_refusal("WifiEscape").is_some());
-        assert!(name_refusal("wifi_escape").is_some());
-        assert!(reserved_function_name("int").is_some());
-        assert!(reserved_function_name("size").is_some());
-        assert!(reserved_function_name("contains").is_some());
-        assert!(reserved_function_name("has").is_some());
-        assert!(reserved_function_name("map").is_some());
-        assert!(reserved_function_name("md").is_some());
-        assert_eq!(reserved_function_name("slug"), None);
-    }
-
-    #[test]
-    fn a_body_location_counts_from_where_the_body_starts() {
-        let at = Location::new(10, 3);
-        assert_eq!(body_location(at, "a +\nb", 0), Location::new(10, 3));
-        assert_eq!(body_location(at, "a +\nb", 4), Location::new(11, 3));
-    }
-}
+mod tests;

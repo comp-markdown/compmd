@@ -357,7 +357,7 @@ mod tests {
 
     #[test]
     fn every_position_moves_by_the_lines_and_offsets() {
-        let body = "::: card {title=\"Step {{n}}\" .wide}\n:: #foot\n> **a** [b](./{{x}}.html) ![c](d.png) ~~e~~ `f`\n::: /card\n\n:: chart[A [link][l] and :badge[x]{tone=\"{{t}}\"}] {rows=(r)}\n\n```compmd component=note {padding=s}\nparams:\n  title: string = \"Hi {{x}}\"\n---\n# {{title}}\n\n- [ ] item\n```\n\n```js component=chip\nexport default 1\n```\n\n```compmd component=chip signature\nparams:\n  tone: string = \"a\"\n```\n\n| a | b |\n|---|:-:|\n| $x$ | <i>y</i> |\n\n[l]: ./{{y}}\n\n[^1]: Note  \nend\n\n$$\nx\n$$\n\n***\n\n![r][l] [^1] {{z}}\n\n1. one\n";
+        let body = "::: card {title=\"Step {{n}}\" .wide}\n:: #foot\n> **a** [b](./{{x}}.html) ![c](d.png) ~~e~~ `f` *g*\n::: /card\n\n:: chart[A [link][l] and :badge[x]{tone=\"{{t}}\"}] {rows=(r)}\n\n```compmd component=note {padding=s}\nparams:\n  title: string = \"Hi {{x}}\"\n---\n# {{title}}\n\n- [ ] item\n```\n\n```js component=chip\nexport default 1\n```\n\n```compmd component=chip signature\nparams:\n  tone: string = \"a\"\n  label: string = Klara and the Sun\nprint: fallback\nkeywords: 3\nexamples:\n  - |\n    :: chip[A]\n```\n\n```compmd function=slug\nparams:\n  title: string = \"x\"\nreturns: string\n---\ntitle\n```\n\n| a | b |\n|---|:-:|\n| $x$ | <i>y</i> |\n\n[l]: ./{{y}}\n\n[^1]: Note  \nend\n\n$$\nx\n$$\n\n***\n\n![r][l] [^1] {{z}}\n\n1. one\n";
         let mut moved = blocks(&format!("x\n\n{body}"));
         moved.remove(0);
         let mut shifted = blocks(body);
@@ -377,13 +377,11 @@ mod tests {
     fn wiki_links_and_slots_move() {
         let text = "---\nmd:\n  syntax: [wiki-links]\n---\n\nSee [[Home]].\n";
         let mut nodes = blocks(text);
-        let Node::Paragraph(paragraph) = &nodes[1] else {
-            panic!("a paragraph");
-        };
+        assert!(matches!(nodes[1], Node::Paragraph(_)));
         let mut slot = Node::ComponentSlot(super::super::Slot {
             name: "foot".into(),
-            children: paragraph.children.clone(),
-            position: paragraph.position,
+            children: nodes[1].children().to_vec(),
+            position: nodes[1].position(),
         });
         let by = Move {
             lines: 1,
@@ -391,13 +389,11 @@ mod tests {
         };
         nodes.shift(by);
         slot.shift(by);
-        let Node::Paragraph(moved) = &nodes[1] else {
-            panic!("a paragraph");
-        };
-        assert!(matches!(moved.children[1], Node::WikiLink(_)));
-        assert_eq!(moved.children[1].position().unwrap().start.line, 7);
+        let moved = nodes[1].children();
+        assert!(matches!(moved[1], Node::WikiLink(_)));
+        assert_eq!(moved[1].position().unwrap().start.line, 7);
         assert_eq!(slot.position().unwrap().start.line, 7);
-        assert_eq!(slot.children()[1], moved.children[1]);
+        assert_eq!(slot.children()[1], moved[1]);
     }
 
     fn place(line: usize) -> Range {

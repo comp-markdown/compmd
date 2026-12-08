@@ -177,6 +177,22 @@ fn an_unaligned_tables_cells_are_padded_to_their_columns_as_each_column_is_align
 }
 
 #[test]
+fn an_empty_cell_is_padded_from_its_start() {
+    let drawn = drawn("| Boat | Crew |\n|---|---|\n|  | 3 |\n", all());
+    let padding: Vec<&String> = drawn
+        .iter()
+        .filter(|mark| mark.starts_with("insert 2:"))
+        .collect();
+    assert_eq!(
+        padding,
+        [
+            "insert 2:1 \"    \" compmd.text reveal 2",
+            "insert 2:6 \"   \" compmd.text reveal 2"
+        ]
+    );
+}
+
+#[test]
 fn a_border_is_drawn_only_on_a_row_as_wide_as_the_header() {
     let drawn = drawn("| A | B |\n| - | - |\n| short |\n", all());
     assert!(

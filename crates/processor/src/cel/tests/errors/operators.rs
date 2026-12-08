@@ -76,6 +76,15 @@ fn operators_take_the_types_cel_gives_them() {
         refused("rows[0] + 'a'"),
         says(1, "'+' can't be applied to double and string")
     );
+    assert_eq!(
+        refused("(true || false) + 1"),
+        says(2, "'+' can't be applied to bool and int"),
+        "at the leftmost operand"
+    );
+    assert_eq!(
+        refused("(true ? 1 : 2) + 'a'"),
+        says(2, "'+' can't be applied to int and string")
+    );
     assert_eq!(type_of("x + 'a'"), "dyn");
     assert_eq!(type_of("x < 'a' && 1u < 2.0"), "bool");
     assert_eq!(

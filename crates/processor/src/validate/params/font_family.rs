@@ -53,3 +53,6 @@ impl Checker<'_, '_> {
         false
     }
 }
+
+#[cfg(test)]
+mod tests;

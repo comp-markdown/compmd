@@ -65,9 +65,9 @@ fn only_at_a_compmd_definition() {
 }
 
 #[test]
-fn the_new_file_takes_an_aliased_name_without_the_fonts() {
-    let text = "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [{ name: pill, as: badge }]\n      fonts: [serif]\n---\n\n```compmd component=card\n---\n:badge[new]{}\n```\n";
-    let action = extraction(text, 9).expect("offered");
+fn the_new_file_takes_an_aliased_name_without_the_fonts_or_an_import_it_doesnt_use() {
+    let text = "---\nmd:\n  version: 1\n  import:\n    - from: \"@kit/ui\"\n      names: [{ name: pill, as: badge }]\n      fonts: [serif]\n    - from: \"@kit/notes\"\n      names: [aside]\n---\n\n```compmd component=card\n---\n:badge[new]{}\n```\n";
+    let action = extraction(text, 11).expect("offered");
     let arguments = action
         .command
         .and_then(|command| command.arguments)

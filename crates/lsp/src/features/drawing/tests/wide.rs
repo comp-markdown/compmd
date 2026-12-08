@@ -240,6 +240,7 @@ fn a_block_is_its_lines_and_rows_in_json() {
         serde_json::to_value(&block).expect("JSON"),
         json!({ "kind": "block", "lines": { "first": 1, "last": 2 }, "rows": [[{ "text": "│ a", "style": "compmd.text" }]] })
     );
+    assert_eq!(block.primitive(), Primitive::Block);
     let window: Window =
         serde_json::from_value(json!({ "width": 80, "wrap": true })).expect("a window");
     assert_eq!(window, wrapping(80));

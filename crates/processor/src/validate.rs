@@ -9,6 +9,10 @@ mod body;
 pub(crate) mod data;
 pub(crate) mod params;
 pub(crate) mod scope;
+#[cfg(test)]
+pub(crate) mod testing;
+#[cfg(test)]
+mod tests;
 pub(crate) mod universal;
 
 use crate::AllowedOrigins;

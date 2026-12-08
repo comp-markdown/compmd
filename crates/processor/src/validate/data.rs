@@ -8,6 +8,9 @@ use crate::AllowedOrigins;
 use crate::diagnostic::{Code, Location};
 use crate::parse::params::interpolations;
 
+#[cfg(test)]
+mod tests;
+
 impl Checker<'_, '_> {
     pub(super) fn data(&mut self, allowed_origins: &AllowedOrigins) {
         let resolved = self.resolved;

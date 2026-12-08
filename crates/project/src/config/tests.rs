@@ -299,7 +299,7 @@ fn lists_every_problem_at_once() {
             "imports": "some",
             "deny": [{ "pack": "bad", "version": "~~", "reason": "x" }, { "pack": "@a/c" }],
             "maxPackSize": "large",
-            "libraries": ["D3!", { "name": "d3" }]
+            "libraries": ["D3!", { "name": "d3" }, 3]
         })),
         [
             "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
@@ -315,6 +315,7 @@ fn lists_every_problem_at_once() {
             "maxPackSize: bytes, or a size such as `\"5 MB\"`",
             "libraries[0]: an npm package name, such as `\"d3\"`, or `{ \"name\": \"d3\", \"imports\": [\"d3\"] }`",
             "libraries[1]: an npm package name, such as `\"d3\"`, or `{ \"name\": \"d3\", \"imports\": [\"d3\"] }`",
+            "libraries[2]: an npm package name, such as `\"d3\"`, or `{ \"name\": \"d3\", \"imports\": [\"d3\"] }`",
         ]
     );
 }

@@ -65,6 +65,37 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
             .as_str()
             .is_some_and(|text| text.ends_with("The tide is in.\n"))
     );
+    fs::write(dir.join("wind.csv"), "speed\n12\n").expect("written");
+    let windy = DOCUMENT.replace("tide", "wind");
+    client.notify("textDocument/didChange", json!({ "textDocument": { "uri": uri, "version": 3 }, "contentChanges": [{ "text": windy }] }));
+    let kinds = [next_event(&mut events).0, next_event(&mut events).0];
+    assert!(
+        kinds.contains(&"reload".to_owned()),
+        "it reads another file: {kinds:?}"
+    );
+    let (_, _, body) = get(port, &format!("{token}request.json"));
+    let request: Value = serde_json::from_str(&body).expect("JSON");
+    assert_eq!(request["files"]["wind.csv"], "speed\n12\n");
+    client.stop();
+}
+
+#[test]
+fn a_browser_that_cant_be_started_is_an_error_saying_where_the_page_is() {
+    let dir = folder("preview-no-browser");
+    let uri = uri_of(&dir.join("notes.comp.md"));
+    let settings = json!({ "capabilities": {}, "initializationOptions": { "preview": { "browser": NO_SUCH_BROWSER } } });
+    let (client, _) = Client::start(settings);
+    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": "# Notes\n" } }));
+    let error = preview(&client, 3, &uri).error.expect("refused");
+    assert_eq!(error.code, ErrorCode::RequestFailed as i32);
+    assert!(
+        error
+            .message
+            .starts_with("the browser can't be opened at http://")
+            && error.message.ends_with("there is no such browser"),
+        "{}",
+        error.message
+    );
     client.stop();
 }
 

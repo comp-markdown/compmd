@@ -164,3 +164,35 @@ impl Serialize for Param {
         map.end()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::parsed;
+    use serde_json::json;
+
+    #[test]
+    fn a_params_kind_and_value_are_written_as_the_tree_has_them() {
+        let processor = parsed("::: box {.wide #top open}\nThe quay.\n::: /box\n");
+        let tree = serde_json::to_value(processor.tree()).expect("a tree");
+        let written: Vec<_> = tree["children"][0]["params"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|param| {
+                (
+                    param["kind"].clone(),
+                    param["value"].clone(),
+                    param["position"]["start"]["column"].clone(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            written,
+            [
+                (json!("class"), json!("wide"), json!(10)),
+                (json!("id"), json!("top"), json!(16)),
+                (json!("flag"), json!(null), json!(21)),
+            ]
+        );
+    }
+}

@@ -198,6 +198,7 @@ crates/
 
 - **Positions:** the processor counts code points; LSP counts UTF-16 by default. The server asks for UTF-8 or UTF-32 when the client offers them (`general.positionEncodings`), and otherwise converts with the document's line index.
 - **Errors are diagnostics, never crashes:** a pack that can't be read is the processor's F026 with why; a panic in a document's worker is caught, logged (`window/logMessage`), and the document reopened.
+- **What processes a document is the worker's to be given:** the worker gathers the document's inputs from its project and hands them to a `DocumentProcessor`, which processes the text and applies each edit. The server gives every worker CompMD's processor; a test gives its own, such as one that panics, so the recovery above is tested without breaking the processor.
 
 ## Questions, with proposed answers
 

@@ -544,3 +544,6 @@ impl<'r> Expander<'r> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

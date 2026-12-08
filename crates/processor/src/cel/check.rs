@@ -658,3 +658,6 @@ fn unknown<'n>(
         None => Error::type_error(at, format!("unknown {what} '{name}'")),
     }
 }
+
+#[cfg(test)]
+mod tests;

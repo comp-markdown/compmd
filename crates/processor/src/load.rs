@@ -482,3 +482,6 @@ impl Loader<'_, '_> {
             .push(diagnostic.in_stage(Stage::Load));
     }
 }
+
+#[cfg(test)]
+mod tests;

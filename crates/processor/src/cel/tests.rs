@@ -1,5 +1,5 @@
-//! The CEL profile as a whole, with the `md.` functions: what each part gives, its errors, and an oracle.
+//! The CEL profile as a whole, with the `md.` functions: what each part gives and its errors. Its agreement with CEL
+//! is an integration test, `tests/cel_oracle.rs`.
 
-mod differential;
 mod errors;
 mod profile;

@@ -365,6 +365,13 @@ mod tests {
     use super::*;
     use crate::tree::Node;
 
+    fn codes_and_starts(diagnostics: &[Diagnostic]) -> Vec<(Code, Location)> {
+        diagnostics
+            .iter()
+            .map(|diagnostic| (diagnostic.code, diagnostic.range.start))
+            .collect()
+    }
+
     #[test]
     fn a_byte_order_mark_is_ignored() {
         let parsed = parse("\u{feff}---\nmd: {}\n---\n", &ParseOptions::default());
@@ -394,12 +401,9 @@ mod tests {
         assert_eq!(parsed.settings.doc["title"], "Notes");
         assert_eq!(parsed.settings.imports[0].from.value, "@acme/kit@1");
         assert_eq!(parsed.settings.imports[0].from.at, Location::new(1, 1));
-        let [unknown] = &parsed.diagnostics[..] else {
-            panic!("one diagnostic");
-        };
         assert_eq!(
-            (unknown.code, unknown.range.start),
-            (Code::W111, Location::new(1, 1))
+            codes_and_starts(&parsed.diagnostics),
+            [(Code::W111, Location::new(1, 1))]
         );
     }
 
@@ -415,6 +419,20 @@ mod tests {
             parsed.root.children[0],
             Node::ComponentContainer(_)
         ));
+    }
+
+    #[test]
+    fn a_documents_own_frontmatter_wins_over_the_hosts_metadata_with_w115() {
+        let options = ParseOptions {
+            metadata: Some(serde_json::json!({ "title": "From the host" })),
+            ..ParseOptions::default()
+        };
+        let parsed = parse("---\ntitle: Harbour notes\n---\n", &options);
+        assert_eq!(parsed.settings.doc["title"], "Harbour notes");
+        assert_eq!(
+            codes_and_starts(&parsed.diagnostics),
+            [(Code::W115, Location::new(1, 1))]
+        );
     }
 
     #[test]
@@ -435,6 +453,11 @@ mod tests {
         assert!(
             plain.plain_markdown() && !container(&plain),
             "no frontmatter"
+        );
+        let math = parse("```math\nx\n```\n", &markdown);
+        assert!(
+            matches!(math.root.children[0], Node::Code(_)),
+            "a `math` block is a code block in Markdown"
         );
         let authors = parse(&format!("---\ntitle: A\nmd2: x\n---\n{box_}"), &markdown);
         assert!(

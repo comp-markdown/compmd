@@ -604,4 +604,19 @@ mod tests {
         assert_eq!(none.fetch("https://a.org/x.json"), None);
         assert_eq!(none.data("tasks"), None);
     }
+
+    #[test]
+    fn a_host_in_memory_is_getting_nothing_and_has_no_objects_shared_or_not() {
+        let remote: Rc<HashMap<String, RemoteResponse>> = Rc::default();
+        let data: Rc<HashMap<String, Json>> = Rc::default();
+        assert!(!remote.pending("https://a.org/x.json"));
+        assert!(!data.pending("tasks"));
+        assert!(data.objects().is_none());
+        let getting = Rc::new(WithPending {
+            held: HashMap::<String, Json>::new(),
+            pending: HashSet::from(["tasks".to_string()]),
+        });
+        assert!(getting.pending("tasks"));
+        assert!(getting.objects().is_none());
+    }
 }

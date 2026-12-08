@@ -148,8 +148,11 @@ mod tests {
 
     #[test]
     fn labels_stay_and_urls_go() {
-        let document = "[Rome](https://example.com \"title\"), ![a map](map.png), [ref][r] and <https://bare.example>\n\n[r]: https://example.org\n";
-        assert_eq!(plain(document), "Rome, a map, ref and https://bare.example");
+        let document = "[Rome](https://example.com \"title\"), ![a map](map.png), [ref][r], ![a coast][r] and <https://bare.example>\n\n[r]: https://example.org\n";
+        assert_eq!(
+            plain(document),
+            "Rome, a map, ref, a coast and https://bare.example"
+        );
         let wiki = text(
             "See [[Books|my books]] and [[Rome]].\n",
             &ParseOptions {

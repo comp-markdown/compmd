@@ -104,6 +104,8 @@ mod tests {
             "[tides]:./tides.md",
             "    [tides]: ./ti",
             "[the tides][tables] and",
+            "[]: ./ti",
+            "[a[b]: ./ti",
         ] {
             assert_eq!(typed_link(before), None, "{before}");
         }

@@ -52,6 +52,12 @@ fn a_components_name_goes_to_its_definition_here_or_in_the_file_that_exports_it(
 }
 
 #[test]
+fn a_code_blocks_language_goes_to_the_component_that_renders_it() {
+    let text = "```compmd component=score\nrenders: score\n---\nA score.\n```\n\n```sc‸ore {alt=\"Scales\"}\nC D E\n```\n";
+    assert_eq!(defined(text, &[]), Some((None, Some(1))));
+}
+
+#[test]
 fn an_imports_from_goes_to_what_it_loads() {
     let text = "---\nmd:\n  import:\n    - from: ./no‸tes.comp.md\n      names: \"*\"\n    - from: ./chart.jsx\n      names: \"*\"\n---\n";
     assert_eq!(

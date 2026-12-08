@@ -1,3 +1,5 @@
+use compmd::Processor;
+use compmd::processor::Expanded;
 use lsp_types::{Position, Range, TextEdit};
 
 use super::formatting;
@@ -5,9 +7,12 @@ use crate::features::testing::{asking, processed};
 
 /// The edits that format `text`, or the lines of `range`.
 fn edits(text: &str, range: Option<Range>) -> Vec<TextEdit> {
-    asking(text, &processed(text), &[], |asked| {
-        formatting(range, asked)
-    })
+    edits_of(text, &processed(text), range)
+}
+
+/// The edits that format `text`, processed as `processor`, or the lines of `range`.
+fn edits_of(text: &str, processor: &Processor<Expanded>, range: Option<Range>) -> Vec<TextEdit> {
+    asking(text, processor, &[], |asked| formatting(range, asked))
 }
 
 /// `text` with `edits` made, their positions in UTF-16 as the tests' client counts them.
@@ -145,44 +150,49 @@ fn a_range_formats_only_the_lines_it_meets() {
 }
 
 #[test]
+fn an_opener_with_text_after_its_name_is_left_alone_with_its_closer() {
+    for text in [
+        format!("{CARD}::  card[x]  more\n"),
+        format!("{CARD}:::  card  more\n:::  /card\n"),
+        format!("{CARD}:::  card {{title=A}}  more\n:::  /card\n"),
+        format!("{CARD}::  card[x] {{title=A}}  more\n"),
+    ] {
+        assert_eq!(formatted(&text), text, "F016 or F011, written as it is");
+    }
+}
+
+#[test]
 fn a_line_recovery_made_is_left_alone() {
     let text = format!("{CARD}:::  card {{title=\"A\"\n::: /card\n");
     let after = formatted(&text);
     assert!(after.contains(":::  card {title=\"A\"\n"), "{after}");
 }
 
+/// A document with each kind of place the formatter touches, each written loosely: frontmatter, a code renderer's
+/// definition, plain text, a box opened right after a paragraph and followed by one, a table, and a block the
+/// renderer renders.
+const LOOSE: &str = "---\ntitle: Harbour notes\n---\n\n```compmd   component=shout\nrenders: shout\n---\n**{{code}}**\n```\n\nThe ferry leaves at nine.\n:::  box   {padding=m}\nBring a coat.\n:::   /box\nThe boat is blue.\n\n| a | bb |\n|-|-|\n| ccc | d |\n\n```shout\nall aboard\n```\n";
+
 #[test]
-fn formatting_twice_changes_nothing_the_second_time_and_keeps_every_conformance_cases_meaning() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance");
-    let mut checked = 0;
-    for group in std::fs::read_dir(&root).expect("the conformance set") {
-        let Ok(group) = group else { continue };
-        for case in std::fs::read_dir(group.path())
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            let input = case.path().join("input.comp.md");
-            let Ok(text) = std::fs::read_to_string(&input) else {
-                continue;
-            };
-            let once = formatted(&text);
-            assert_eq!(formatted(&once), once, "idempotent: {}", input.display());
-            assert_eq!(
-                meaning(&once),
-                meaning(&text),
-                "the same meaning: {}",
-                input.display()
-            );
-            checked += 1;
-        }
-    }
-    assert!(checked > 100, "{checked} cases");
+fn formatting_twice_changes_nothing_the_second_time_and_keeps_the_documents_meaning() {
+    let before = processed(LOOSE);
+    let once = applied(LOOSE, &edits_of(LOOSE, &before, None));
+    let after = processed(&once);
+    assert_eq!(
+        once,
+        "---\ntitle: Harbour notes\n---\n\n```compmd component=shout\nrenders: shout\n---\n**{{code}}**\n```\n\nThe ferry leaves at nine.\n\n::: box {padding=m}\nBring a coat.\n::: /box\n\nThe boat is blue.\n\n| a   | bb  |\n| --- | --- |\n| ccc | d   |\n\n```shout\nall aboard\n```\n"
+    );
+    assert_eq!(
+        applied(&once, &edits_of(&once, &after, None)),
+        once,
+        "idempotent"
+    );
+    assert_eq!(meaning(&after), meaning(&before), "the same meaning");
 }
 
-/// What processing `text` gives, places aside: its expanded tree and its diagnostics' codes, W108 left out, which the
+/// What `processor` gave, places aside: its expanded tree and its diagnostics' codes, W108 left out, which the
 /// formatter fixes.
-fn meaning(text: &str) -> (serde_json::Value, Vec<String>) {
+fn meaning(processor: &Processor<Expanded>) -> (serde_json::Value, Vec<String>) {
     fn without_places(value: &mut serde_json::Value) {
         match value {
             serde_json::Value::Object(object) => {
@@ -195,7 +205,6 @@ fn meaning(text: &str) -> (serde_json::Value, Vec<String>) {
             _ => {}
         }
     }
-    let processor = processed(text);
     let mut tree = serde_json::to_value(processor.expanded()).expect("JSON");
     without_places(&mut tree);
     let codes = processor

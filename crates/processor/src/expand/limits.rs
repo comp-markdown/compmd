@@ -132,3 +132,6 @@ impl Expander<'_> {
         done
     }
 }
+
+#[cfg(test)]
+mod tests;

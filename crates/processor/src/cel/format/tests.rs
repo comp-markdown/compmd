@@ -18,6 +18,12 @@ impl crate::cel::Functions for NoRender {
     }
 }
 
+#[test]
+fn a_render_that_says_no_size_has_its_results_spent_for_once_built() {
+    use crate::cel::Functions;
+    assert_eq!(NoRender.result_size("list", &[Value::string("a")]), None);
+}
+
 fn args(template: &str, values: Vec<Value>) -> Vec<Value> {
     vec![Value::string(template), Value::list(values)]
 }
@@ -91,6 +97,16 @@ fn many_decimals_are_exact_then_zeros() {
     assert_eq!(text.len(), 1202);
     assert!(text.starts_with("0.1000000000000000055511151231257827"));
     assert!(text.ends_with("000"));
+}
+
+#[test]
+fn a_call_without_a_list_has_no_values() {
+    let written = format(&NoRender, &[Value::string("100%%")]).map(|value| value.to_json());
+    assert_eq!(written, Ok(serde_json::json!("100%")));
+    assert_eq!(
+        format(&NoRender, &[Value::string("%d")]).map(|value| value.to_json()),
+        Err("format() takes a value for each verb, and was given 0".to_owned())
+    );
 }
 
 #[test]

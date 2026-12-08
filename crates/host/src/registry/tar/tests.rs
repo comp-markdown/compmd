@@ -141,6 +141,15 @@ fn gunzip_reads_gzip_up_to_its_cap() {
     broken.truncate(14);
     broken.extend([0xff; 4]);
     assert_eq!(gunzip(&broken, 100), Err("the tarball isn't gzip".into()));
+    let mut reserved = gzip(b"hello");
+    reserved.truncate(10);
+    reserved.push(0x07);
+    reserved.extend([0; 8]);
+    assert_eq!(
+        gunzip(&reserved, 100),
+        Err("the tarball isn't gzip".into()),
+        "a block of the reserved type"
+    );
     let mut fields = vec![
         0x1f,
         0x8b,

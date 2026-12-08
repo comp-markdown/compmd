@@ -11,17 +11,9 @@ pub(crate) fn wrap<'a>(chars: &[DrawnChar<'a>], width: usize) -> Vec<Vec<DrawnCh
     let width = width.max(1);
     let mut rows: Vec<Vec<DrawnChar<'a>>> = vec![Vec::new()];
     for (spaces, word) in words(chars) {
-        let first = rows.len() == 1;
         let row = rows.last_mut().expect("a row");
-        let used = self::width(row);
-        let first = first && row.is_empty();
-        let gap = if first || !row.is_empty() {
-            spaces
-        } else {
-            &[]
-        };
-        if used + self::width(gap) + self::width(word) <= width {
-            row.extend_from_slice(gap);
+        if self::width(row) + self::width(spaces) + self::width(word) <= width {
+            row.extend_from_slice(spaces);
             row.extend_from_slice(word);
             continue;
         }

@@ -297,3 +297,30 @@ fn slots_frontmatter_keys_and_types() {
     );
     assert_eq!(completed("Just te|xt.\n"), Vec::new());
 }
+
+#[test]
+fn a_file_param_of_a_document_in_no_folder_offers_no_file() {
+    let tune = "```compmd component=tune\nparams:\n  src: file\n---\nA tune.\n```\n\n";
+    assert_eq!(completed(&format!("{tune}:: tune[x] {{src=|}}\n")), []);
+}
+
+#[test]
+fn a_completion_is_a_function_on_a_function_and_text_on_nothing() {
+    let plain = compmd::hints::Completion {
+        label: "x".into(),
+        text: "x".into(),
+        detail: None,
+        doc: None,
+        function: None,
+    };
+    let function = Subject::Function {
+        name: "nowhere".into(),
+        function: None,
+        definition: None,
+    };
+    assert_eq!(
+        described(Some(&function), &plain),
+        (CompletionItemKind::FUNCTION, None)
+    );
+    assert_eq!(described(None, &plain), (CompletionItemKind::TEXT, None));
+}

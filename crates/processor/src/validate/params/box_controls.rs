@@ -99,3 +99,6 @@ fn may_be_image_box(component: &Component) -> bool {
         _ => component.keyword() == Some(Keyword::Box),
     }
 }
+
+#[cfg(test)]
+mod tests;

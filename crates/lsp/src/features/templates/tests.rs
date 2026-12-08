@@ -62,6 +62,16 @@ fn an_object_s_braces_escaped_in_its_placeholder() {
 }
 
 #[test]
+fn json_reads_the_documents_data_and_a_space_is_a_choice_of_sizes() {
+    let chart =
+        "```compmd component=chart\nparams:\n  rows: json\n  gap: space\n---\nA chart.\n```\n\n";
+    assert_eq!(
+        inserted(&format!("{chart}§\n"), ":: chart").0,
+        ":: chart[${1}] {rows=(${2:md.data.rows}) gap=${3|m,s,l,none|}}$0"
+    );
+}
+
+#[test]
 fn a_choice_s_options_escaped() {
     assert_eq!(snippet::option("a|b,c\\d"), "a\\|b\\,c\\\\d");
 }
@@ -129,6 +139,36 @@ fn a_slot_of_the_container_the_line_is_in() {
         !outside.iter().any(|label| label == ":: #footer"),
         "{outside:?}"
     );
+    let after: Vec<String> = offered(&format!(
+        "{CARD}::: card {{title=\"A\" tone=info}}\nText.\n::: /card\n\n§\n"
+    ))
+    .into_iter()
+    .map(|item| item.label)
+    .collect();
+    assert!(
+        !after.iter().any(|label| label == ":: #footer"),
+        "after its closer: {after:?}"
+    );
+}
+
+#[test]
+fn none_before_the_document_is_processed() {
+    let text = "::\n";
+    let processor = processed(text);
+    let none = asking(text, &processor, &[], |asked| {
+        let unprocessed = RequestContext {
+            processor: None,
+            ..*asked
+        };
+        templates(
+            Position {
+                line: 0,
+                character: 2,
+            },
+            &unprocessed,
+        )
+    });
+    assert_eq!(none, []);
 }
 
 #[test]

@@ -102,3 +102,6 @@ pub fn vocabulary() -> Vocabulary {
         layout,
     }
 }
+
+#[cfg(test)]
+mod tests;

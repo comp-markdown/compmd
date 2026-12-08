@@ -342,46 +342,4 @@ pub(super) fn name_families(fonts: &mut [Font], main: DocumentId) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn font(document: usize, name: &str) -> Font {
-        Font {
-            document: DocumentId(document),
-            name: name.into(),
-            family: String::new(),
-            fallback: Fallback::Body,
-            files: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn the_processed_documents_fonts_keep_their_names_and_others_take_the_next_free_one() {
-        let mut fonts = vec![
-            font(0, "serif"),
-            font(0, "serif-2"),
-            font(1, "serif"),
-            font(1, "sans"),
-        ];
-        name_families(&mut fonts, DocumentId(1));
-        let families: Vec<&str> = fonts.iter().map(|font| font.family.as_str()).collect();
-        assert_eq!(families, ["serif-2", "serif-2-2", "serif", "sans"]);
-    }
-
-    #[test]
-    fn a_font_file_is_a_relative_woff2_or_woff_path() {
-        for path in ["./a.woff2", "fonts/a.WOFF", "../x/a.woff"] {
-            assert!(is_font_path(path), "{path}");
-        }
-        for path in [
-            "https://a.org/a.woff2",
-            "/a.woff2",
-            "a.ttf",
-            "a.woff2?v=1",
-            ".woff2",
-            "data:a.woff",
-        ] {
-            assert!(!is_font_path(path), "{path}");
-        }
-    }
-}
+mod tests;

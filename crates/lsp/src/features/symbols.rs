@@ -39,8 +39,8 @@ impl Outline<'_> {
             if let Node::Heading(heading) = node
                 && let Some(position) = heading.position
             {
-                while open.last().is_some_and(|last| last.depth >= heading.depth) {
-                    close(&mut open, &mut done);
+                while let Some(closed) = open.pop_if(|last| last.depth >= heading.depth) {
+                    close(closed, &mut open, &mut done);
                 }
                 let range = self.range(&position);
                 open.push(OpenHeading {
@@ -62,8 +62,8 @@ impl Outline<'_> {
                 None => done.extend(found),
             }
         }
-        while !open.is_empty() {
-            close(&mut open, &mut done);
+        while let Some(closed) = open.pop() {
+            close(closed, &mut open, &mut done);
         }
         done
     }
@@ -147,11 +147,9 @@ impl Outline<'_> {
     }
 }
 
-/// Closes the innermost open heading: into the one around it, or among `done`.
-fn close(open: &mut Vec<OpenHeading>, done: &mut Vec<DocumentSymbol>) {
-    let Some(OpenHeading { symbol, .. }) = open.pop() else {
-        return;
-    };
+/// Closes `closed`, the innermost heading: into the one around it among `open`, or among `done`.
+fn close(closed: OpenHeading, open: &mut [OpenHeading], done: &mut Vec<DocumentSymbol>) {
+    let OpenHeading { symbol, .. } = closed;
     match open.last_mut() {
         Some(parent) => add(&mut parent.symbol, vec![symbol]),
         None => done.push(symbol),

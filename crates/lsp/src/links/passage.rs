@@ -133,6 +133,12 @@ mod tests {
         );
         assert_eq!(found(":~:text=price,dawn", TEXT), None);
         assert_eq!(
+            found(":~:text=then%20the-,price", TEXT).as_deref(),
+            Some("price"),
+            "past a match its prefix doesn't come before"
+        );
+        assert_eq!(found(":~:text=dawn-,price", TEXT), None);
+        assert_eq!(
             found(":~:x=1&text=noon", TEXT).as_deref(),
             Some("noon"),
             "among other directives"

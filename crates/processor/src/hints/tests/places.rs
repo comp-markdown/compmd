@@ -4,6 +4,28 @@
 use super::*;
 
 #[test]
+fn a_plain_markdown_file_has_no_hint_and_no_signature_help() {
+    let text = "::: box {padding=(md.number(1, ))}\n::: /box\n";
+    let context = RenderContext {
+        now: 0,
+        tz: "UTC".into(),
+        time: Rc::new(()),
+        inputs: serde_json::Map::default(),
+    };
+    let plain = Processor::new("notes.md", text)
+        .parse(&ParseOptions {
+            plain_markdown: true,
+            ..ParseOptions::default()
+        })
+        .resolve((), (), &Ambient::default())
+        .validate(&[])
+        .load(context, (), ())
+        .expand(&Options::default());
+    assert!(plain.hint_at(5).is_none());
+    assert!(plain.signature_at(31).is_none());
+}
+
+#[test]
 fn leaves_inline_components_and_continuation_lines() {
     let leaf = hint(&format!("{CARD}:: card[Sum{CARET}mary] {{title=x}}\n"));
     assert_eq!(leaf, Value::Null, "the fallback is text");

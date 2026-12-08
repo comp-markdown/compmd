@@ -143,6 +143,11 @@ mod tests {
         );
         assert_eq!(files.file("tide.csv").as_deref(), Some("level\n2\n"));
         assert_eq!(files.file("none.csv"), None);
+        assert_eq!(
+            files.has_file("tide.csv"),
+            None,
+            "the map's answer, passed on"
+        );
         let release: LoadedRelease = serde_json::from_value(json!({
             "version": "1.0.0", "integrity": "sha512-abc",
             "files": { "package.json": "{}", "index.comp.md": "# Notes", "unread.md": "x" }

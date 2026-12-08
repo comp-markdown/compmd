@@ -141,14 +141,9 @@ mod tests {
         events.files(&["songs/tune.gp".to_owned()]);
         let change = "event: change\ndata: {\"text\":\"# AB\",\"line\":1}\n\n";
         let files = "event: files\ndata: {\"paths\":[\"songs/tune.gp\"]}\n\n";
+        let tail = format!("{change}event: reload\ndata: {{}}\n\n{files}");
         assert!(first.text().starts_with(HEAD));
-        assert!(
-            first
-                .text()
-                .ends_with(&format!("{change}event: reload\ndata: {{}}\n\n{files}")),
-            "{}",
-            first.text()
-        );
+        assert!(first.text().ends_with(&tail), "{}", first.text());
         assert_eq!(
             late.text(),
             format!("{HEAD}{change}event: reload\ndata: {{}}\n\n{files}")

@@ -60,6 +60,14 @@ fn a_heading_that_says_nothing_yet_is_named_by_its_markers() {
 }
 
 #[test]
+fn a_heading_is_named_by_its_text_inside_its_marks() {
+    assert_eq!(
+        outline("# A *quiet* [harbour](harbour.md)\n"),
+        ["A quiet harbour (String)"]
+    );
+}
+
+#[test]
 fn definitions_hold_their_body_and_a_heading_runs_to_the_last_it_holds() {
     let text = "```compmd component=note\n---\n## Body\n```\n\n```js component=chart\nexport default () => null;\n```\n\n```compmd component=chart signature\n---\n```\n\n> - :: leaf[In a quote]\n";
     assert_eq!(

@@ -90,10 +90,9 @@ mod tests {
             (found[0].name.as_str(), found[0].container_name.as_deref()),
             ("Tides", Some("posts/harbour.md"))
         );
-        let OneOf::Left(location) = &found[0].location else {
-            panic!("a location");
-        };
-        assert_eq!(location.range.start.line, 2);
+        assert!(
+            matches!(&found[0].location, OneOf::Left(location) if location.range.start.line == 2)
+        );
         assert_eq!(workspace_symbols("", [index.as_ref()]).len(), 2);
     }
 
@@ -110,5 +109,13 @@ mod tests {
             .map(|symbol| symbol.name)
             .collect();
         assert_eq!(names, ["Tides"]);
+    }
+
+    #[test]
+    fn a_file_without_a_uri_is_left_out() {
+        let index = ProjectIndex::new(PathBuf::from("site"));
+        let file = PathBuf::from("site/notes.md");
+        index.set(file.clone(), IndexedFile::read(&file, "# Tides\n", false));
+        assert_eq!(workspace_symbols("", [index.as_ref()]), []);
     }
 }

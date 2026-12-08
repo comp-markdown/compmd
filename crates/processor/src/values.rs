@@ -510,12 +510,29 @@ mod tests {
         );
         assert!(Kind::SPACES.accepts_text("s 2rem") && !Kind::SPACES.accepts_text("s m l"));
         assert!(!Kind::SPACE.accepts_text("s l"), "one space only");
+        assert!(
+            Kind::NUMBER.accepts(&ParamValue::Class("wide".into())),
+            "a class or an id is checked as one"
+        );
+    }
+
+    #[test]
+    fn a_kind_written_as_the_constants_are_takes_one_quoted_value_and_lends_its_tokens() {
+        let kind = kind(&["a"], &[], &[]);
+        assert_eq!((kind.up_to, kind.flag, kind.quoted), (1, false, true));
+        let owned = Kind {
+            tokens: Cow::Owned(vec!["b"]),
+            ..kind
+        };
+        assert_eq!(owned.lent().tokens.as_ref(), ["b"]);
     }
 
     #[test]
     fn every_type_name_has_its_kind() {
         assert_eq!(TypeName::Space.kind(), Kind::SPACE);
         assert_eq!(TypeName::Areas.kind(), Kind::AREAS);
+        assert_eq!(TypeName::Shadow.kind(), Kind::SHADOW);
+        assert_eq!(TypeName::Angle.kind(), Kind::ANGLE);
         let members = DeclaredType::Enum {
             members: vec!["a".into(), "b".into()],
         };

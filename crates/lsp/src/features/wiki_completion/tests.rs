@@ -63,3 +63,17 @@ fn after_a_hash_the_pages_headings_or_the_documents_by_their_text() {
 fn a_document_without_wiki_links_completes_none() {
     assert_eq!(completed("wiki-none", "", "See [[ti|"), None);
 }
+
+#[test]
+fn a_document_in_no_project_has_no_pages_to_offer() {
+    let text = format!("{WIKI}See [[ti\n");
+    let processor = crate::features::testing::processed(&text);
+    let position = Position {
+        line: 4,
+        character: 8,
+    };
+    let items = crate::features::testing::asking(&text, &processor, &[], |asked| {
+        link_completions(position, asked)
+    });
+    assert_eq!(items, Some(Vec::new()));
+}

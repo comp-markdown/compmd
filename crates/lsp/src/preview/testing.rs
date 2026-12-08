@@ -1,10 +1,31 @@
-//! A browser's requests to a preview, for the tests: plain HTTP over `127.0.0.1`, with the `Host` a test chooses.
+//! A browser's requests to a preview, for the tests: plain HTTP over `127.0.0.1`, with the `Host` a test chooses; and
+//! the looks at the files served, when a test says.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
-use std::time::Duration;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
+
+use super::LookSchedule;
+
+/// The looks at the files served, each at the time the test sends; none more once the test's sender is gone.
+pub(crate) struct ScriptedLooks(Receiver<Instant>);
+
+impl ScriptedLooks {
+    /// The looks, and what sends each one's time.
+    pub(crate) fn new() -> (Self, Sender<Instant>) {
+        let (send, looks) = channel();
+        (Self(looks), send)
+    }
+}
+
+impl LookSchedule for ScriptedLooks {
+    fn next_look(&mut self) -> Option<Instant> {
+        self.0.recv().ok()
+    }
+}
 
 /// The page's port and the path under its token, from a preview's address `url`.
 pub(crate) fn page_of(url: &str) -> (u16, String) {
