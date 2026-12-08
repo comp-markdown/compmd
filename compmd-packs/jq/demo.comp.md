@@ -9,7 +9,7 @@ Each example of `jq` shows its source, then what it outputs.
 
 # A path into nested data
 
-jq's paths: `.key` steps into an object, `[]` into every item of a list. Here the input is shaped as a search API answers, a page of results each with its book and author, and the path finds every author's name.
+jq's paths: `.key` steps into an object, `[]` into every item of a list. Here the input is shaped as a search API answers, a page of results each with its book and author, and the path finds every author's name. `render=both` shows the query above what it outputs.
 
 ````compmd {render=both}
 ---
@@ -31,7 +31,7 @@ response:
   page: 1
 ---
 
-```jq {input=(md.doc.response) raw alt="The name of each result's author"}
+```jq {input=(md.doc.response) raw render=both alt="The name of each result's author"}
 .data[].result.author.name
 ```
 ````
