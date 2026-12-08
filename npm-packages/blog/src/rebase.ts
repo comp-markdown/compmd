@@ -16,9 +16,17 @@ const HOLDS_URL = new Set(["image", "link", "definition"]);
 /** Whether `record` is a font's file, as a root's `fonts` list them (spec §12.3). */
 const isFontFile = (record: Record<string, unknown>): boolean => "weight" in record && "style" in record;
 
+/** `param` with `up` before its value when it is a destination of the document (spec §7.3), not the pack's. */
+const rebasedParam = (param: unknown, up: string): unknown => {
+  const record = param as Record<string, unknown>;
+  if (record.destination === undefined || record.pack === true || typeof record.value !== "string") return param;
+  return { ...record, value: rebased(record.value, up) };
+};
+
 /**
- * `tree` with `up` before each relative URL of its images, links, link definitions and fonts' files, in its examples
- * too; a pack's file (`pack: true`) is the pack's, not the document's, and stays, and so do params, which are data.
+ * `tree` with `up` before each relative URL of its images, links, link definitions, fonts' files and `file` and `url`
+ * params, in its examples too; a pack's file (`pack: true`) is the pack's, not the document's, and stays, and so do
+ * other params, which are data.
  */
 export function rebasedTree(tree: ExpandedRoot, up: string): ExpandedRoot {
   if (up === "") return tree;
@@ -26,7 +34,7 @@ export function rebasedTree(tree: ExpandedRoot, up: string): ExpandedRoot {
     if (Array.isArray(value)) return value.map(walk);
     if (value === null || typeof value !== "object") return value;
     const record = value as Record<string, unknown>;
-    const copy = Object.fromEntries(Object.entries(record).map(([key, field]) => [key, key === "params" ? field : walk(field)]));
+    const copy = Object.fromEntries(Object.entries(record).map(([key, field]) => [key, key === "params" && Array.isArray(field) ? field.map((param) => rebasedParam(param, up)) : key === "params" ? field : walk(field)]));
     const own = typeof record.url === "string" && record.pack !== true && (HOLDS_URL.has(String(record.type)) || isFontFile(record));
     if (own) copy.url = rebased(record.url as string, up);
     return copy;

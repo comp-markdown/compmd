@@ -26535,7 +26535,7 @@
         "compmd-index/"
       ],
       "created_at": "2026-12-08T03:45:17Z",
-      "updated_at": "2026-12-08T03:45:21Z",
+      "updated_at": "2026-12-08T03:50:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26547,7 +26547,8 @@
       "sprint": "Packs 4: music",
       "number": 639,
       "started_at": "2026-12-08T03:45:21Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "671e630229ce5b18069e790ff7a2b6d0e8fef9a2"
     }
   ]
 }

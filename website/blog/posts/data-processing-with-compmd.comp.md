@@ -148,7 +148,7 @@ favorite editor using CompMD's editor integrations (see the Author's Guide for
 [Helix](https://compmd.dev/guides/authors/writing-in-helix/)), and let us know what you think: if there's a kind of data you'd like to show that these don't cover,
 tell us in the comments below, or in [an issue on GitHub](https://github.com/comp-markdown/compmd/issues).
 
-Tomorrow: CompMD for musicians, with sheet music, chord diagrams and more.
+Tomorrow: CompMD for music, with chords, guitar tabs and sheet music.
 
 Until next time...
 

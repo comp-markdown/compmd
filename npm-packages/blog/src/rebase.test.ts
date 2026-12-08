@@ -43,6 +43,18 @@ describe("rebasedTree", () => {
     expect(rebasedTree(tree, "../")).toEqual(tree);
   });
 
+  it("rebases a use's file and url params, which are the document's destinations, but not a pack's file", () => {
+    const leaf = (params: unknown[]) => ({ type: "componentLeaf", name: "guitar-tab", params }) as unknown as ExpandedRoot["children"][number];
+    const tree: ExpandedRoot = {
+      type: "root",
+      children: [leaf([{ key: "src", breakpoint: null, value: "./songs/a.gp", destination: "file" }, { key: "font", breakpoint: null, value: "fonts/b.woff2", destination: "file", pack: true }, { key: "page", breakpoint: null, value: "https://example.org/", destination: "url" }])],
+    };
+    expect(rebasedTree(tree, "../")).toEqual({
+      type: "root",
+      children: [leaf([{ key: "src", breakpoint: null, value: "../songs/a.gp", destination: "file" }, { key: "font", breakpoint: null, value: "fonts/b.woff2", destination: "file", pack: true }, { key: "page", breakpoint: null, value: "https://example.org/", destination: "url" }])],
+    });
+  });
+
   it("is the tree itself with nothing to put before its URLs", () => {
     const tree: ExpandedRoot = { type: "root", children: [paragraph(image("a.png"))] };
     expect(rebasedTree(tree, "")).toBe(tree);
