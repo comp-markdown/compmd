@@ -8445,9 +8445,9 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-08T04:18:58Z",
+      "updated_at": "2026-12-08T04:37:08Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 4: music",
@@ -8468,11 +8468,17 @@
           "kind": "review",
           "text": "CR-399: Blog: CompMD for musicians, the draft",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T04:37:08Z",
+          "kind": "rejection",
+          "text": "CR-399 round 3: 5 open comments",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-08T03:06:07Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "87945561f8cb0eabd4d4faf7f04257193d9060e0",
+      "commit": "55b50638b1d0c8e9dd000e25d791ca6ded53e971",
       "code_reviews": [
         {
           "id": "01a253a6-7c06-7483-9463-64195c0ad1e1",
@@ -8480,7 +8486,8 @@
         }
       ],
       "review_requested_at": "2026-12-08T03:15:49Z",
-      "review_state": "waiting"
+      "review_state": "changes_requested",
+      "reviewed_at": "2026-12-08T04:37:08Z"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef8351ab5e4",

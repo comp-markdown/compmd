@@ -232,8 +232,9 @@ publishing on GitHub Pages for instance,
 [this](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) should be
 helpful.)
 
-The songbook is a blog made with [`@compmd/blog`](https://www.npmjs.com/package/@compmd/blog), whose command is
-`cblo`, a song a post. Make the blog and install the music packs:
+Let's set up a folder for our songbook using [`cblo`](https://www.npmjs.com/package/@compmd/blog), CompMD's
+lightweight blogging tool (fun fact: even this blog you are reading right now is created using `cblo`), and install
+the music packs in it:
 
 ```sh
 npm create @compmd/blog songbook
@@ -241,8 +242,14 @@ cd songbook
 npm install @comp-markdown/chord @comp-markdown/chord-sheet @comp-markdown/guitar-tab @comp-markdown/music-abc
 ```
 
-`npx cblo new "Silent Night"` writes `posts/silent-night.comp.md`, a draft with its frontmatter filled in. Put the
-song in it, its chord shapes over it, and tags saying what kind of song it is:
+Now that we have the initial setup for our songbook, let's create the first song page in our songbook:
+
+```sh
+npx cblo new "Silent Night"
+```
+
+It writes `posts/silent-night.comp.md`. Now open the file in your favorite text editor and paste the following over
+what it holds, to get started:
 
 ````text
 ---
@@ -269,16 +276,32 @@ md:
 {key: Bb}
 
 [Bb]Silent night, holy night,
-…
+[F7]All is calm, [Bb]all is bright
+[Eb]Round yon virgin [Bb]mother and child,
+[Eb]Holy infant so [Bb]tender and mild,
+[F7]Sleep in heavenly [Bb]peace,
+[Bb]Sleep in [F7]heavenly [Bb]peace.
 ```
 ````
 
-`npm run dev` shows the songbook at `http://localhost:4321/`, each page following as you save. The blog lists the
-songs, and each tag has its page, so the carols are on one page and the folk songs on another. A song's Guitar Pro
-files go in its own folder, `posts/silent-night/`, next to it.
+Great! As you save that file, you just created the first song page in your songbook. Now let's check how this looks:
 
-When you want to publish it, `npm run build` writes the songbook as a static website, in `dist/`. And each song
-still opens in any Markdown viewer as its words and chords.
+```sh
+npm run build
+```
+
+It writes the songbook as a static website, in `dist/`, ready to publish. Or if you want to see the changes live as
+you are working on a new song, use
+
+```sh
+npm run dev
+```
+
+and open `http://localhost:4321/`: the page follows each save. The songbook lists the songs, and each tag has its page,
+so the carols are on one page and the folk songs on another.
+
+Hope you liked the exercise. Now repeat the song creation steps and add more songs. (A song's Guitar Pro files go in
+its own folder, `posts/silent-night/`, next to it.)
 
 ## Conclusion
 
