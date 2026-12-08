@@ -8433,7 +8433,7 @@
       "description": "A post in `website/blog/posts/`, dated **2026-12-11**, the last of four a day apart (diagramming 8 December, QR codes 9, data processing 10): CompMD for Musicians, an overview of the music components.\n\nSheet music from ABC notation that plays in the page (`music-abc`), chord diagrams for guitar and ukulele (`chord`), lyrics with chords that transpose (`chord-sheet`), guitar tabs (`guitar-tab`), and a songbook as a blog made with `@compmd/blog`, one song a post. Its examples live in the post, and a plain renderer still shows their text.\n\nWaits for the music packs on npm. Drafted and reviewed with the user before it goes out; publishing (the push) needs the user's go.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d6ed6e5247",
         "01a1f870-9ad9-761a-afe5-57d77c0c0013",
@@ -8445,7 +8445,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-08T00:05:40Z",
+      "updated_at": "2026-12-08T03:06:07Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -8463,7 +8463,9 @@
           "text": "Needs a social image like the earlier posts: social.png in the post folder (1200x630, the CompMD card with the title, a line and a screenshot of a drawn example on the right) and socialImage in the frontmatter.",
           "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "started_at": "2026-12-08T03:06:07Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef8351ab5e4",
@@ -26382,7 +26384,7 @@
       "description": "The waiting packs' versions on npm, as [RELEASING.md](RELEASING.md) says (*The release task*). A later pack task with a new version adds its pack to this name and itself to the dependencies.\n\n- [ ] placeholders for the new packs: `cargo make pack-placeholders` (guitar-tab)\n- [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs`\n- [ ] `cargo make approve-packs`\n- [ ] the new packs in the index's `listing.json`, the index pushed, the submodule moved here and their names taken out of `compmd-packs/unreleased.json`\n- [ ] `cargo make deprecate-placeholders`\n\nDone once npm has every version and the index lists the new packs.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d9a242182b"
       ],
@@ -26391,7 +26393,7 @@
         "compmd-index"
       ],
       "created_at": "2026-12-07T21:26:08Z",
-      "updated_at": "2026-12-08T00:18:13Z",
+      "updated_at": "2026-12-08T03:06:04Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26404,7 +26406,44 @@
       "with": "user",
       "number": 636,
       "started_at": "2026-12-08T00:18:13Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "d3371af4919de5ccd92208216b68aeb3426ac314",
+      "code_reviews": [
+        {
+          "id": "01a2539d-260a-764c-82cf-fc507da66f8c",
+          "ref": "CR-398"
+        }
+      ],
+      "review_requested_at": "2026-12-08T03:05:37Z",
+      "notes": [
+        {
+          "at": "2026-12-08T03:05:37Z",
+          "kind": "review",
+          "text": "CR-398: Release guitar-tab 0.1.0",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T03:06:00Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-08T03:06:04Z",
+          "kind": "outcome",
+          "text": "guitar-tab 0.1.0 is on npm and the index lists it (7c78948f); CR-398 approved. The placeholder was not deprecated, by the maintainer’s choice.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-08T03:05:37Z",
+          "to": "2026-12-08T03:06:00Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-08T03:06:04Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25266-58d8-7010-b690-f74d56e110d9",

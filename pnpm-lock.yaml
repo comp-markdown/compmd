@@ -1817,6 +1817,12 @@ importers:
       '@comp-markdown/chart':
         specifier: workspace:*
         version: link:../../compmd-packs/chart
+      '@comp-markdown/chord':
+        specifier: workspace:*
+        version: link:../../compmd-packs/chord
+      '@comp-markdown/chord-sheet':
+        specifier: workspace:*
+        version: link:../../compmd-packs/chord-sheet
       '@comp-markdown/columns':
         specifier: workspace:*
         version: link:../../compmd-packs/columns
@@ -1832,6 +1838,9 @@ importers:
       '@comp-markdown/graphviz':
         specifier: workspace:*
         version: link:../../compmd-packs/graphviz
+      '@comp-markdown/guitar-tab':
+        specifier: workspace:*
+        version: link:../../compmd-packs/guitar-tab
       '@comp-markdown/jq':
         specifier: workspace:*
         version: link:../../compmd-packs/jq
@@ -1841,6 +1850,9 @@ importers:
       '@comp-markdown/mermaid':
         specifier: workspace:*
         version: link:../../compmd-packs/mermaid
+      '@comp-markdown/music-abc':
+        specifier: workspace:*
+        version: link:../../compmd-packs/music-abc
       '@comp-markdown/qr-code':
         specifier: workspace:*
         version: link:../../compmd-packs/qr-code

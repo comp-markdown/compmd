@@ -1,0 +1,271 @@
+---
+title: "CompMD for musicians: sheet music, chords, lyrics and tabs"
+date: 2026-12-11
+summary: A tune in ABC that plays in the page, chord diagrams for guitar and ukulele, lyrics with chords that transpose, and guitar tabs, each written as text in a Markdown file. And a songbook made of them.
+tags: [packs, music]
+socialImage: { url: "compmd-for-musicians/social.png", alt: "CompMD for musicians: the score of Üsküdar'a Gider İken, a Turkish folk song, with its chords over the staff." }
+---
+
+Musicians write a lot down: the tune for Thursday's session, the chords for a song, the words with the chords over
+them, the tab of a riff. Most of it is already text: ABC notation for tunes, ChordPro for songs, chord names over the
+words. CompMD's music packs draw that text: you write it in a Markdown file, and the page draws the score, the
+diagrams or the chord sheet. A plain Markdown viewer still shows the text, and a musician can read it there too.
+
+## Sheet music that plays, with music-abc
+
+ABC notation writes a tune as letters: `T:` is its title, `M:` its metre, `L:` the length of a plain note and `K:` its
+key, then the notes, with `|` between bars. A chord in quotes is written over its note. A `music-abc` code block
+draws the score with [abcjs](https://www.abcjs.net/), and its play button plays it, the chords under the tune:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/music-abc@0"
+      names: [music-abc]
+---
+
+```music-abc {alt="Üsküdar'a Gider İken, a Turkish folk song from Istanbul, in E minor, with its chords"}
+X:1
+T:Üsküdar'a Gider İken
+C:Turkish folk song
+M:2/4
+L:1/16
+Q:1/4=80
+K:Em
+"Em"E3B B2B2|"Am"(cB)(cd) "Em"B2B2|"Am"A2AA G2A2|"B"B4 z4:|
+|:"Em"E3F G2A2|BcBA GF E2|[1"Am"AGGF FE^DE|"B"F4 z4:|[2"Am"AGGF FEE^D|"Em"E4 z4|]
+```
+````
+
+`alt` is what a screen reader reads, and what a viewer without the pack shows. `:|` repeats, and `[1` and `[2` are
+the two endings.
+
+A piano piece works too, with its grace notes and staccato dots: the opening of Mozart's Rondo alla Turca.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/music-abc@0"
+      names: [music-abc]
+---
+
+```music-abc {alt="The opening of Mozart's Rondo alla Turca, in A minor"}
+X:2
+T:Rondo alla Turca
+C:W. A. Mozart, K. 331
+M:2/4
+L:1/16
+Q:1/4=126
+K:Am
+BA^GA|.c2 z2 dcBc|.e2 z2 fe^de|ba^ga ba^ga|c'4 .a2.c'2|
+{ga}.b2.a2.g2.a2|{ga}.b2.a2.g2.a2|{ga}.b2.a2.g2.^f2|e4|]
+```
+````
+
+## Chord diagrams, with chord
+
+A chord's name, as you'd write it over the words, draws its diagram. The fallback in `[…]` gives its frets, from the
+lowest string, for a viewer without the pack:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord@0"
+      names: [chord]
+---
+
+::: row {gap=m}
+:: chord[G: 320003] {name=G}
+:: chord[E minor: 022000] {name=Em}
+:: chord[C: x32010] {name=C}
+:: chord[D: xx0232] {name=D}
+::: /row
+````
+
+`instrument=ukulele` draws a ukulele's, `voicing` picks another place on the neck, `transpose` moves the chord, and
+`frets` draws your own fingering:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord@0"
+      names: [chord]
+---
+
+::: row {gap=m}
+:: chord[C on a ukulele: 0003] {name=C instrument=ukulele}
+:: chord[F on a ukulele: 2010] {name=F instrument=ukulele}
+:: chord[A minor seventh at the fifth fret] {name=Am7 voicing=2}
+:: chord[G with the third on top: 320033] {name=G frets=320033}
+::: /row
+````
+
+## Lyrics with chords, with chord-sheet
+
+ChordPro writes a song as its words, with each chord in brackets before the word it is played on. A `chordpro` code
+block draws it as a chord sheet, the chords over the words. `{x_strum: …}` draws the strumming pattern as arrows:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {alt="Amazing Grace, its first verse in G, with its chords"}
+{title: Amazing Grace}
+{subtitle: John Newton, 1779}
+{key: G}
+{tempo: 3/4}
+{x_strum: >D - D U D U}
+
+A[G]mazing [G7]grace, how [C]sweet the [G]sound
+That saved a wretch like [D]me;
+I [G]once was [G7]lost, but [C]now am [G]found,
+Was [Em]blind, but [D]now I [G]see.
+```
+````
+
+The menu over the sheet chooses the chords to play: with a capo, or the easy ones. Silent Night in B♭ needs barre
+chords; choose *Easy*, and it is the capo on the first fret, with A, D and E7. The song sounds the same:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {alt="Silent Night, its first verse in B flat, with its chords"}
+{title: Silent Night}
+{subtitle: Joseph Mohr and Franz Xaver Gruber, 1818}
+{key: Bb}
+
+[Bb]Silent night, holy night,
+[F7]All is calm, [Bb]all is bright
+[Eb]Round yon virgin [Bb]mother and child,
+[Eb]Holy infant so [Bb]tender and mild,
+[F7]Sleep in heavenly [Bb]peace,
+[Bb]Sleep in [F7]heavenly [Bb]peace.
+```
+````
+
+For a singer whose voice is lower, `transpose` moves every chord and the key, here two semitones down, from E minor to
+D minor. The verse and the chorus are set off, and `{chorus}` sings it again:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {transpose=-2 alt="Oh! Susanna, a verse and its chorus, two semitones down in B flat, with its chords"}
+{title: Oh! Susanna}
+{artist: Stephen Foster, 1848}
+{key: C}
+
+{start_of_verse}
+I [C]come from Alabama with my [G7]banjo on my knee,
+I'm [C]going to Louisi[G7]ana, my true love for to [C]see.
+{end_of_verse}
+
+{start_of_chorus}
+[F]Oh! Su[C]sanna, oh [G7]don't you cry for me,
+For I [C]come from Alabama with my [G7]banjo on my [C]knee.
+{end_of_chorus}
+
+{chorus}
+```
+````
+
+## Guitar tabs, with guitar-tab
+
+alphaTex writes a tab as text, which [alphaTab](https://alphatab.net/) draws as a tab with the staff over it. After
+the `.`, each note is a fret and a string: `0.6` is the open low E string, `3.1` the third fret of the high E. `.4`
+after a note makes it a quarter, `.8` an eighth, and it holds for the notes after it. A chord is its notes in
+brackets:
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/guitar-tab@0"
+      names: [alphatex]
+---
+
+```alphatex {alt="An open E minor chord, then the six open strings, low E to high E"}
+\title "Warm-up"
+.
+(0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
+```
+````
+
+The pack's `guitar-tab` component draws a file next to the document too: a Guitar Pro file (versions 3 to 8) or
+MusicXML, as `:: guitar-tab[Greensleeves, the first phrase] {src=./greensleeves.gp}`. Its fallback is what
+a screen reader reads.
+
+## A songbook, as a blog
+
+The songs a group plays together are a songbook, and a blog made with [`@compmd/blog`](https://www.npmjs.com/package/@compmd/blog)
+can be one, a song a post:
+
+```sh
+npm create @compmd/blog songbook
+cd songbook
+npm install @comp-markdown/chord @comp-markdown/chord-sheet @comp-markdown/music-abc
+npm run dev
+```
+
+A song is a file in `posts/`, its tags saying what kind of song it is, and the blog lists the songs and gives each tag
+its page, so the carols are on one page and the folk songs on another:
+
+````text
+posts/silent-night.comp.md
+---
+title: Silent Night
+date: 2026-12-11
+summary: The carol, in B♭, with the chords for a capo.
+tags: [carols]
+md:
+  import:
+    - from: "@comp-markdown/chord@0"
+      names: [chord]
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+::: row {gap=m}
+:: chord[B flat: x13331] {name=Bb}
+:: chord[E flat: xx5343] {name=Eb}
+:: chord[F7: 131211] {name=F7}
+::: /row
+
+```chordpro {alt="Silent Night, in B flat, with its chords"}
+{title: Silent Night}
+{key: Bb}
+
+[Bb]Silent night, holy night,
+…
+```
+````
+
+`npm run build` writes it as a static site, which any web host serves. Each song still opens in any Markdown viewer
+as its words and chords.
+
+## Conclusion
+
+Feel free to copy and try the examples in the [playground](https://compmd.dev/playground/) or in your favorite editor
+([the Author's Guide](https://compmd.dev/guides/authors/)). And please let me know if you see any issues or have any feedback, in the comments below or in
+[an issue on GitHub](https://github.com/comp-markdown/compmd/issues).
+
+Until next time...
+
+Hakan Serce
