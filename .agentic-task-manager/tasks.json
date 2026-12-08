@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 644,
+    "next_number": 645,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -26757,7 +26757,7 @@
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T05:11:08Z",
+      "updated_at": "2026-12-08T05:22:44Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -26770,7 +26770,8 @@
       "with": "user",
       "number": 642,
       "started_at": "2026-12-08T05:11:08Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "1726f0b41a8299818b4709ed24d34069c20cf448"
     },
     {
       "id": "01a2540c-3000-770e-bd84-57406272f9e9",
@@ -26801,6 +26802,35 @@
       "sprint": "Packs 4: music",
       "with": "user",
       "number": 643
+    },
+    {
+      "id": "01a25434-3d97-740d-906a-5e39c88b0bac",
+      "name": "mermaid's page test: a zoom checked by the frame's width and ratio, not every resize",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "The test *zooms a diagram wider than its column … its frame told nothing* ([page.test.ts](compmd-packs/mermaid/test/page.test.ts#L133-L163)) counts every `resize` event in the frame and expects none across the zoom. It failed in Chrome in `cargo make linux` on 2026-12-08 (CMD-642): `resizes: 1`, with the frame's width (2088) and pixel ratio (1) unchanged, so the zoom told the frame nothing; the resize was the frame's own layout (its height) arriving late.\n\n## Why it keeps coming back\n- The test waits for `data-compmd-settled` before counting (added in d3371af4), but settling stops waiting for a frame after `BUSY_MS`, 10 s ([busy.ts](npm-packages/render/src/busy.ts#L5)).\n- `cargo make linux` runs x86-64 emulated on an Arm Mac, beside every package's browser tests: mermaid's first test took 17 s, the file 250 s. The frame took longer than `BUSY_MS`, settled came early, and the frame's late resize fell inside the zoom's check.\n- Earlier failures of this page were the same kind of race (WebKit's *Frame has been detached* while screenshots ran at the same time; CMD-248).\n\n## Change\nCount only what a zoom would change: a resize where the frame's `innerWidth` or `devicePixelRatio` differs from before (decision 4 of [box controls](docs/box-controls.md): the frame is scaled from outside, its document told nothing). A height change from the drawing's own layout doesn't count. Keep the settled wait. Look for the same pattern (a count of every resize after settled) in the other packs' page tests that check zoom (graphviz and others with framed drawings) and fix them the same way.\n\n## Tests\nThe mermaid page test passes in Chrome and WebKit, locally and in `cargo make linux package compmd-packs/mermaid` and in a full `cargo make linux`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/mermaid/test/page.test.ts"
+      ],
+      "created_at": "2026-12-08T05:50:39Z",
+      "updated_at": "2026-12-08T05:50:39Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-08T05:50:39Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 644
     }
   ]
 }

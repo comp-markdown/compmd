@@ -26,7 +26,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 - `cargo make ci`: every check CI runs: fmt, clippy (warnings are errors), coverage (99% of lines), doctests, API docs, the WebAssembly build, cargo-deny, the TypeScript packages and the scripts.
 - While developing: `cargo fmt --all`, `cargo make clippy`, `cargo make test`; for the packages, `pnpm --dir <package> lint` and `pnpm --dir <package> test`.
 - `cargo make site`: the website's build and check. Not part of `ci`: run it after a change to the website, the guides or the spec.
-- `cargo make linux …`: a check in a container like CI's Linux runner (WebKit and fonts differ from macOS). A check that fails only on CI is reproduced there first.
+- Linux is checked on CI only, never locally before a push. `cargo make linux …` (a container like CI's runner) is for a failure on CI that its log doesn't explain.
 - `cargo make tauri-check`: the Tauri plugin and its example app.
 
 ## How to work
