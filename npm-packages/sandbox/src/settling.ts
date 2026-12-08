@@ -1,6 +1,6 @@
 // When a window's page has settled (docs/sandbox-protocol.md, Settled): what it renders drawn, the drawings its
-// components gave `busy` settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then its
-// layout with nothing moving. Each change starts it again, so it settles after the latest.
+// components gave `busy` settled, its own frames settled and sized, its images, stylesheets and fonts loaded, then a
+// layout done at once in which nothing changed. Each change starts it again, so it settles after the latest.
 
 /** What a window waits for before it is settled. */
 export interface SettlingParts {
@@ -10,9 +10,24 @@ export interface SettlingParts {
   frames(): Iterable<{ settled(): Promise<void> }>;
   /** Where its images are. */
   root(): ParentNode | undefined;
-  /** What came before laid out, as the window lays out: `nextFrame` for the page a reader sees, `forcedLayout` for a frame. */
-  laidOut(): Promise<void>;
+  /**
+   * Lays the window out now, doing what its drawings would do later in an animation frame (`@compmd/render`'s
+   * `measureZoomViews`), and says whether that changed anything. Never waiting for an animation frame: a browser runs
+   * none in a frame it doesn't draw (off screen), nor in a tab in the background.
+   */
+  layOut(): boolean;
+  /**
+   * For the host's page only: the browser's next rendering step, whose observers (a frame's placement over its box)
+   * restart the settling when they change anything. A frame waits for none: one the browser doesn't draw has none.
+   */
+  rendered?(): Promise<void>;
 }
+
+/**
+ * Resolves after the browser's next rendering step: a task queued in an animation frame runs after that step's resize
+ * observers, which the browser runs after its animation frames.
+ */
+export const nextRendering = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
 /** Resolves once every image under `root` has loaded or failed. */
 function imagesLoaded(root: ParentNode | undefined): Promise<unknown> {
@@ -39,24 +54,6 @@ export function stylesheetsLoaded(document: Document): Promise<unknown> {
     link.addEventListener("error", resolve, { once: true });
   })));
 }
-
-/**
- * The next animation frame, once the browser has laid out what came before it: for the page a reader sees, whose
- * layout work waits for the browser to draw (a box's view measures its drawing in an animation frame).
- */
-export const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-
-/**
- * A task, then the layout forced: for a frame, which Chrome doesn't draw while it is off screen, so an animation frame
- * would never come. What a frame reports (its size) it measures itself, laying itself out.
- */
-export const forcedLayout = () =>
-  new Promise<void>((resolve) =>
-    setTimeout(() => {
-      document.documentElement.getBoundingClientRect();
-      resolve();
-    }, 0),
-  );
 
 /** A window's settling, which `changed` starts again, and `onSettled` hears each time it is done. */
 export class Settling {
@@ -103,8 +100,9 @@ export class Settling {
         await imagesLoaded(this.#parts.root());
         await stylesheetsLoaded(document);
         await document.fonts.ready;
-        await this.#parts.laidOut();
-        if (version === this.#version) break;
+        const moved = this.#parts.layOut();
+        await this.#parts.rendered?.();
+        if (version === this.#version && !moved) break;
       }
     } finally {
       this.#running = false;

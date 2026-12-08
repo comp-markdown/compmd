@@ -24313,7 +24313,7 @@
         "npm-packages/sandbox/src/settling.test.ts"
       ],
       "created_at": "2026-12-08T18:43:16Z",
-      "updated_at": "2026-12-08T18:43:23Z",
+      "updated_at": "2026-12-08T19:01:25Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24325,7 +24325,8 @@
       "sprint": "Packs 4: music",
       "number": 647,
       "started_at": "2026-12-08T18:43:23Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "25c3b47058b8758270e47983e570d1a3065d32a1"
     }
   ]
 }

@@ -50,7 +50,7 @@ describe("the parent's end (connectChild)", () => {
     expect(types(got)).toEqual(["level", "code"]);
   });
 
-  it("tells the frame its box changed, as `box` with its width, and doesn't count it as a change the frame settles after", async () => {
+  it("tells the frame its box changed, as `box` with its width, and counts it: the frame settles after its answer", async () => {
     const { parent, frame, got } = parentChannel();
     const child = connectChild(parent, { level: "strict", binds: () => false });
     frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
@@ -58,7 +58,13 @@ describe("the parent's end (connectChild)", () => {
     child.box(464);
     await settle();
     expect(got.slice(1)).toEqual([{ type: "box", width: 464 }]);
-    await expect(child.settled()).resolves.toBeUndefined();
+    let settled = false;
+    void child.settled().then(() => (settled = true));
+    await settle();
+    expect(settled).toBe(false);
+    frame.postMessage({ type: "settled", seen: 1 });
+    await settle();
+    expect(settled).toBe(true);
   });
 
   it("counts the frame settled only after everything it sent, render's messages too, and when it is closed", async () => {

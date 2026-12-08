@@ -55,6 +55,11 @@ export interface UseFrameOptions {
   on: { [T in keyof ChildEvents]?: (event: ChildEvents[T]) => void };
   /** The observer of the window the frame is made in, which records the frame and the messages on its port. */
   observer?: Observer;
+  /**
+   * The frame took a new size from its box, which the window's observer of the box gives in a rendering step: the
+   * window settles again, waiting for the frame's answer to its new width.
+   */
+  moved?: () => void;
 }
 
 export interface UseFrame {
@@ -268,6 +273,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   // below the fold has its size before it is scrolled to.
   const placement = placeFrame(iframe, sizer, (width) => {
     child?.box(width);
+    options.moved?.();
   });
   const loads = followLoads(iframe, options.url, {
     started: connect,

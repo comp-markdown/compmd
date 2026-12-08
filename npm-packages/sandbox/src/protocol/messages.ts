@@ -253,7 +253,7 @@ export type FromFrame =
   | { type: "open"; param: FileParam }
   /**
    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
-   * own frames settled and sized, its images and fonts loaded, then a frame with nothing moving.
+   * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
    */
   | { type: "settled"; seen: number };
 
@@ -268,7 +268,7 @@ export const HIGHLIGHT_MS = 5000;
  * The messages that change what a frame shows, the sandbox's and `@compmd/render`'s: a parent counts those it sends, and
  * a frame those it takes, in the order the port keeps, so `settled` says for which it settled.
  */
-export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme"];
+export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box"];
 
 /** Whether `data` is a message that changes what a frame shows. */
 export const isChange = (data: unknown): boolean => typeof data === "object" && data !== null && CHANGES.includes(String((data as { type?: unknown }).type));

@@ -139,6 +139,8 @@ export interface HostEvents {
    * its pack a sandbox level, rather than loosening the page. Each refusal comes once, as the browser reports it.
    */
   refusedStyle?(refused: RefusedStyle): void;
+  /** A use's frame took a new size from its box (the page's observer of it): the page settles again. */
+  moved?(): void;
 }
 
 /** The trusted components, each with its box watched for refused inline styles. */
@@ -553,6 +555,7 @@ export class HostRuntime {
       allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
       ...(this.#options.observer ? { observer: this.#options.observer } : {}),
+      moved: () => this.#events.moved?.(),
       on: {
         // A use in an example sets the example's input, never the document's of the same name (spec §7.8).
         set: ({ input, value }) => {

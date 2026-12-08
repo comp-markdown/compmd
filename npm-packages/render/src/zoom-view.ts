@@ -5,6 +5,7 @@
 // scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
 import type { ZoomStart } from "./control-params.ts";
 import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
+import { forgetZoomView, registerZoomView } from "./live-zoom-views.ts";
 
 /** The largest scale, 4 times the natural size. */
 export const MAX_SCALE = 4;
@@ -142,6 +143,7 @@ export class ZoomView {
     }
     this.#observe();
     view.addEventListener("keydown", this.#onKey);
+    registerZoomView(this);
   }
 
   /** The view's scale: 1 is the drawing's natural size. */
@@ -166,16 +168,18 @@ export class ZoomView {
   }
 
   /**
-   * Measures the drawing again and sizes the inside for it. The view keeps where it was scrolled to, which measuring
-   * at the column's width would clamp.
+   * Measures the drawing again and sizes the inside for it, and says whether the inside's size or scale changed. The
+   * view keeps where it was scrolled to, which measuring at the column's width would clamp.
    */
-  measure(): void {
+  measure(): boolean {
+    const shown = this.#inside.style.cssText;
     const { scrollLeft, scrollTop } = this.#view;
     this.#natural = naturalSizeOf(this.#inside);
     if (this.#fitting) this.#scale = this.fitScale;
     this.#apply();
     this.#view.scrollLeft = scrollLeft;
     this.#view.scrollTop = scrollTop;
+    return this.#inside.style.cssText !== shown;
   }
 
   zoomIn(): void {
@@ -208,7 +212,13 @@ export class ZoomView {
     this.measure();
   }
 
+  /** The document the view is in, whose window measures it before it settles. */
+  get document(): Document {
+    return this.#view.ownerDocument;
+  }
+
   destroy(): void {
+    forgetZoomView(this);
     this.#resizes?.disconnect();
     this.#mutations?.disconnect();
     if (this.#frame !== undefined) this.#view.ownerDocument.defaultView?.cancelAnimationFrame(this.#frame);

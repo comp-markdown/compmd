@@ -68,6 +68,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
     await page.goto(`http://localhost:${String(PORT)}/`);
     for (const label of LABELS) await frameWith(page, score(label), log);
+    // Then settled: every frame sized, so nothing moves under a click. The render took the marker off before any tune
+    // drew, so this is the settle after it.
+    await page.locator("[data-compmd-settled]").first().waitFor({ state: "attached" });
   });
 
   afterAll(async () => {

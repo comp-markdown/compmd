@@ -4,7 +4,7 @@
 // on the same port) or one use with its slots.
 // A component of a lower level gets a nested strict frame; one of a higher level shows its fallback.
 
-import { createRegion, fallbackMessage, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
+import { createRegion, fallbackMessage, measureZoomViews, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
 import { serveFrame, type Port as RenderPort } from "@compmd/render/frame";
 import { packFileOf, type PackFile } from "../found.ts";
 import { hostClient, type HostClient } from "../host-api.ts";
@@ -13,7 +13,7 @@ import { batches, Observer } from "../observer.ts";
 import { serveParent, type FrameEnd } from "../protocol/frame-end.ts";
 import { failureText } from "../protocol/parent-end.ts";
 import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
-import { forcedLayout, Settling } from "../settling.ts";
+import { Settling } from "../settling.ts";
 import { frameUse } from "../use.ts";
 import { compile } from "./compile.ts";
 import { Components } from "./components.ts";
@@ -234,7 +234,7 @@ function start(port: MessagePort): void {
       drawn: () => Promise.all([loading, region?.drawn(), page?.drawn()]),
       frames: () => mounts.frames(),
       root: () => document.body,
-      laidOut: forcedLayout,
+      layOut: () => measureZoomViews(document),
     },
     () => {
       sizeNow();
@@ -285,6 +285,7 @@ function start(port: MessagePort): void {
         },
         ping: { every: 1000, timeout: 5000 },
         observer,
+        moved,
         on: {
           set: ({ input, value }) => {
             parent.set(input, value);

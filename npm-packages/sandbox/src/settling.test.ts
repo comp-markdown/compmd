@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forcedLayout, Settling, stylesheetsLoaded } from "./settling.ts";
+import { Settling, stylesheetsLoaded, type SettlingParts } from "./settling.ts";
 
 /** A stylesheet link in `document`'s head, still loading: happy-dom loads none. */
 function loading(document: Document, rel = "stylesheet"): HTMLLinkElement {
@@ -24,19 +24,43 @@ afterEach(() => {
 });
 
 describe("Settling", () => {
-  it("settles a frame the browser doesn't draw, whose animation frames never come, by forcing its layout", async () => {
-    // A cross-origin frame off screen in Chrome.
-    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0);
+  /** A window with nothing to wait for, whose layout changes on the first `moves` passes. */
+  const windowParts = (moves: number): SettlingParts & { passes: number } => {
+    const parts = {
+      passes: 0,
+      drawn: () => Promise.resolve(),
+      frames: () => [],
+      root: () => document.body,
+      layOut: () => {
+        parts.passes += 1;
+        return parts.passes <= moves;
+      },
+    };
+    return parts;
+  };
+
+  it("settles a window the browser doesn't draw, whose animation frames never come", async () => {
+    // A cross-origin frame off screen in Chrome, a tab in the background.
+    const frame = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(() => 0);
     // happy-dom has no font loading: its fonts are loaded.
     Object.defineProperty(document, "fonts", { configurable: true, value: { ready: Promise.resolve() } });
     const heard = vi.fn();
-    const settling = new Settling(
-      { drawn: () => Promise.resolve(), frames: () => [], root: () => document.body, laidOut: forcedLayout },
-      heard,
-    );
+    const settling = new Settling(windowParts(0), heard);
     settling.changed();
     await settling.whenSettled();
     expect(settling.settled).toBe(true);
+    expect(heard).toHaveBeenCalledOnce();
+    expect(frame).not.toHaveBeenCalled();
+  });
+
+  it("lays out again while its layout changes what it shows, and settles after a pass that changes nothing", async () => {
+    Object.defineProperty(document, "fonts", { configurable: true, value: { ready: Promise.resolve() } });
+    const parts = windowParts(2);
+    const heard = vi.fn();
+    const settling = new Settling(parts, heard);
+    settling.changed();
+    await settling.whenSettled();
+    expect(parts.passes).toBe(3);
     expect(heard).toHaveBeenCalledOnce();
   });
 });

@@ -4,7 +4,7 @@
 // trees and gets `set`, links and errors, and never writes a frame or a policy itself.
 
 import type { HostComponent } from "@compmd/processor";
-import { schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
+import { measureZoomViews, schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
 import type { SpliceOptions } from "@compmd/render/frame";
 import { DocumentFolder, type DocumentFolderOptions } from "./document-folder.ts";
 import { found, type Where } from "./found.ts";
@@ -15,7 +15,7 @@ import { errorEvent, framePage, hostPage } from "./pages.ts";
 import { printLight } from "./print.ts";
 import type { ErrorReason, SandboxDiagnostic, Scheme } from "./protocol/messages.ts";
 import type { RefusedStyle } from "./refused-styles.ts";
-import { nextFrame, Settling } from "./settling.ts";
+import { nextRendering, Settling } from "./settling.ts";
 
 /**
  * A sandbox's options. Where its frames and built modules are comes from the page's own build (`virtual:compmd`'s
@@ -189,7 +189,8 @@ export interface View {
    * Resolves the next time the page has settled, at once when it has: after the latest render or splice, every use in
    * the host's page and in every frame at any depth mounted or showing its fallback, every drawing a component gave
    * `busy` settled (spec §7.4), every frame settled with its last size applied, the page's images loaded or failed and
-   * its fonts loaded, then an animation frame in which nothing moved (a frame off screen too, which forces its layout instead). The container has `data-compmd-settled` while it
+   * its fonts loaded, then a layout done at once, every box's view measured, and the page's next rendering step, in which
+   * nothing changed (a frame waits for no rendering step, which one off screen never gets). The container has `data-compmd-settled` while it
    * is settled, and `settled` comes each time it settles again. A frame that hangs is stopped and counts as settled; a
    * drawing or a frame that never says it is done holds it up for `BUSY_MS` at most.
    *
@@ -311,6 +312,9 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           refusedStyle: (refused) => {
             emit("refusedStyle", refused);
           },
+          moved: () => {
+            changed();
+          },
         },
       );
       const page = options.page === "host" ? hostPage(container, runtime, options, folder, observer, emit) : framePage(container, runtime, options, folder, observer, emit);
@@ -349,7 +353,8 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           drawn: () => ready.then(() => page.drawn()),
           frames: () => page.frames(),
           root: () => container,
-          laidOut: nextFrame,
+          layOut: () => measureZoomViews(document),
+          rendered: nextRendering,
         },
         () => {
           container.dataset.compmdSettled = "";
