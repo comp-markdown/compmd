@@ -1,14 +1,15 @@
 // `cargo make release-packs` (docs/releases.md, decision 8): releases every pack whose version in
 // `compmd-packs/versions.json` npm doesn't have. It writes the versions into the packs' files when they differ (then
 // stops, for a commit), shows the releases, and on the author's yes tags each `<pack>-v<version>`, pushes the tags and
-// starts one run of `release-packs.yml`, which stages them all. With `--dry-run` it says what it would do, and does
-// nothing.
+// starts one run of `release-packs.yml`, which stages them all. Before that, it refuses a pack the latest CompMD on npm
+// can't process (`released-compmd.ts`). With `--dry-run` it says what it would do, and changes nothing.
 //
 //   node tools/packs/release-packs.ts [--dry-run]
 
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { checkWithReleased, onlyReleasedProblems, type CompatibilityReport } from "./released-compmd.ts";
 import { versionsOf } from "./registry.ts";
 import { unreleased, type Release } from "./unreleased.ts";
 import { differing, errors, PACKS, readPacks, VERSIONS, withVersion, writePack, type Pack, type Versions } from "./versions.ts";
@@ -23,6 +24,8 @@ export interface Steps {
   read(): { versions: Versions; packs: Pack[] };
   write(pack: Pack): void;
   has(name: string, version: string): Promise<boolean>;
+  /** Builds the packs, by their folders' names, and checks each with the pack tool on npm and with this repository's. */
+  checkWithReleased(packs: readonly string[]): Promise<CompatibilityReport>;
   git: {
     /** The commit of a revision, `HEAD` or `origin/main`. */
     commitOf(revision: string): string;
@@ -70,6 +73,14 @@ export async function releasePacks(options: { dryRun: boolean }, steps: Steps): 
   }
   steps.log(`to release, ${String(releases.length)}:`);
   for (const release of releases) steps.log(`  ${describe(release)}`);
+  // A pack the latest CompMD on npm can't process waits for CompMD's release (RELEASING.md, *The packs*).
+  const report = await steps.checkWithReleased(releases.map((release) => release.pack));
+  const waiting = onlyReleasedProblems(report.released, report.current);
+  if (waiting.size > 0) {
+    for (const [pack, problems] of waiting) steps.log(`${pack} needs what CompMD ${report.version}, the latest on npm, doesn't have: ${problems.join("; ")}`);
+    steps.log(`release CompMD first (RELEASING.md, The implementation), then run this again`);
+    return 1;
+  }
   if (options.dryRun) {
     steps.log(`would tag each at ${BRANCH}'s commit, push the tags, and run ${WORKFLOW} once, which stages them on npm for you to approve`);
     return 0;
@@ -104,6 +115,7 @@ function realSteps(root: string): Steps {
       writePack(root, pack);
     },
     has: async (name, version) => (await versionsOf(name)).includes(version),
+    checkWithReleased: (packs) => checkWithReleased(root, packs),
     git: {
       commitOf: (revision) => git("rev-parse", `${revision}^{commit}`),
       uncommitted: () => git("status", "--porcelain", "--", PACKS) !== "",

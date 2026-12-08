@@ -27,7 +27,8 @@ A release publishes only packages that npm and this repository's workflow alread
 
 - The [prerequisites](#prerequisites-once-per-package) hold for every package the release publishes.
 - `cargo make ci` is green on `main`.
-- No pack waits: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have. The tag doesn't publish the packs, which have versions of their own; release any it lists first ([The packs](#the-packs)). Seven packs waited so through 0.17.0, the index and the website without them.
+- No pack waits: `cargo make release-packs --dry-run` lists no pack whose version npm doesn't have. The tag doesn't publish the packs, which have versions of their own; release any it lists first ([The packs](#the-packs)). Seven packs waited so through 0.17.0, the index and the website without them. A pack it refuses because the latest CompMD can't process it waits for this release, and is released right after it.
+- `cargo make release-status` lists what the release ships ([What waits for a release](#what-waits-for-a-release)).
 - Each package's README says what changed, until the implementation has a changelog of its own.
 - The code implements the spec as it is on `main`, and `SPEC_VERSION` in `crates/processor/src/lib.rs` is the spec header's revision (`**Version 1.0-draft.N.**`), with `npm-packages/wasm/src/index.ts` and the READMEs the same (their tests say so). The workflow refuses a release otherwise.
 - The version, in one commit: `npm-packages/render/package.json`, `npm-packages/wasm/package.json`, `npm-packages/sandbox/package.json`, `npm-packages/registry/package.json`, `npm-packages/devtools/package.json`, `npm-packages/host-js/package.json`, `npm-packages/vite/package.json`, `npm-packages/pack/package.json`, `npm-packages/create-pack/package.json`, `npm-packages/blog/package.json`, `npm-packages/create-blog/package.json`, `npm-packages/lsp/package.json` (its platform packages take its version when the release writes them), `crates/processor/Cargo.toml`, `crates/pack-types/Cargo.toml`, `crates/macros/Cargo.toml`, `crates/host/Cargo.toml`, `crates/project/Cargo.toml`, `crates/components/Cargo.toml`, `crates/lsp/Cargo.toml` and `crates/tauri/Cargo.toml`, with the crates' dependencies on each other (`version = …` beside each `path`); and in `editors/vscode/package.json`, `compmdLsp` the new version and the extension's own version its next (`cargo make editor-versions`, in `ci`, fails otherwise), for [its release](#the-vs-code-extension) after this one.
@@ -148,6 +149,16 @@ A pack's new version is released by a task of its own, one for each batch of ver
   5. `cargo make deprecate-placeholders`.
 - **Done** once npm has every version and the index lists the new packs.
 
+**Every artifact released by a tag has one the same way** (decided 2026-12-08, CMD-640): CompMD (the npm packages and the crates), the grammars and the VS Code extension. A task that changes what one of them ships creates its release task, "Release: CompMD 0.18.0", "Release: the grammars 0.6.0" or "Release: the VS Code extension 0.1.3", or adds itself to the open one as a dependency. It has the label `release`, is done with the maintainer (`with: user`), and its checklist is the artifact's steps above (*The implementation*, *The VS Code extension*, the grammars' README). A CompMD release task also has the VS Code extension's release task depend on it, since the extension ships the language server.
+
+## What waits for a release
+
+```sh
+cargo make release-status
+```
+
+It lists, for CompMD, the grammars and the VS Code extension, the commits since each one's last tag that touch what it ships, and for the packs, the versions in `compmd-packs/versions.json` that npm doesn't have. Each artifact it lists has an open release task; one without is a release forgotten, and its task is created then. Run it when a sprint closes.
+
 ## The packs
 
 Each pack in `compmd-packs/` (`@comp-markdown/mermaid`, `@comp-markdown/wireframe`, and the first components) has a version of its own, written in one place, `compmd-packs/versions.json` ([releases](docs/releases.md), decision 8). Its `package.json` and its document's `export.version` follow it: `cargo make ci` fails when they don't (`cargo make pack-versions`).
@@ -159,7 +170,7 @@ Each pack in `compmd-packs/` (`@comp-markdown/mermaid`, `@comp-markdown/wirefram
    cargo make release-packs
    ```
 
-   When a pack's files don't have its version yet, it writes them and stops: commit them, push, and run it again. It then lists every pack whose version npm doesn't have, and on your yes tags each `<pack>-v<version>` at `main`'s commit, which must be pushed and match yours, pushes the tags, and runs `release-packs.yml` once (`gh workflow run`). The workflow runs `cargo make ci` once, then packs and stages every pack tagged at its commit whose version npm doesn't have, with trusted publishing, for you to approve (step 2). A run that stopped halfway can run again: a tag already at the commit is kept, and a version npm has is skipped.
+   When a pack's files don't have its version yet, it writes them and stops: commit them, push, and run it again. It then lists every pack whose version npm doesn't have, and checks that the latest CompMD on npm can process each (decided 2026-12-08, CMD-640): it builds the pack and runs `checkPack`, which processes its document and its demo, with the latest `@compmd/pack` on npm, installed in a temporary folder, and with this repository's. A problem only the released tool finds means the pack needs what no CompMD release has yet (guitar-tab 0.1.0's `file` param needed 0.18.0, and CompMD 0.17.0 reports F037 on it), so nothing is tagged: release CompMD first, then the pack. A dry run checks too. Then, on your yes, it tags each `<pack>-v<version>` at `main`'s commit, which must be pushed and match yours, pushes the tags, and runs `release-packs.yml` once (`gh workflow run`). The workflow runs `cargo make ci` once, then packs and stages every pack tagged at its commit whose version npm doesn't have, with trusted publishing, for you to approve (step 2). A run that stopped halfway can run again: a tag already at the commit is kept, and a version npm has is skipped.
 2. **Approve them**, once the workflow is green:
 
    ```sh

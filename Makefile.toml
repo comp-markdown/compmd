@@ -274,10 +274,16 @@ command = "node"
 args = ["tools/packs/versions.ts"]
 
 [tasks.release-packs]
-description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
+description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, refuses a pack the latest CompMD on npm can't process, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
 clear = true
 command = "node"
 args = ["tools/packs/release-packs.ts", "${@}"]
+
+[tasks.release-status]
+description = "What waits for a release (RELEASING.md, What waits for a release): for CompMD, the grammars and the VS Code extension, the commits since each one's last tag that touch its files; for the packs, the versions in compmd-packs/versions.json npm doesn't have. Run when a sprint closes"
+clear = true
+command = "node"
+args = ["tools/packs/release-status.ts"]
 
 [tasks.approve-packs]
 description = "Approve what npm has staged of the packs (docs/releases.md, decision 8): checkboxes, every version waiting for you chosen; Enter approves the chosen ones in the order they were staged, with one one-time code. With `--dry-run`, lists them and approves nothing"

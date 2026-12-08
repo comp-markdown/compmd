@@ -45,6 +45,7 @@ Tasks and code reviews go through atm, the agentic task manager (`atm docs` list
 - A task is committed, then reviewed as an atm code review (`atm review create --task <key> --range <base>..HEAD`), and done once the review is approved.
 - A task whose scope isn't finished (only a design, follow-ups missing) is blocked, not in review.
 - A task that adds a pack or changes a pack's version is done once its review is approved. Its release to npm is a task of its own, one for each batch of versions: the first pack task with a new version creates it, or adds itself to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*). Nothing waits blocked on a release.
+- The same for CompMD (the npm packages and the crates), the grammars and the VS Code extension: a task that changes what one of them ships creates its release task, or adds itself to the open one as a dependency. `cargo make release-status` lists what waits for each release; run it when a sprint closes.
 - Blocked is for a decision only: a question the maintainer must answer before the work can go on.
 - Task text, notes and review comments are public: write them as the rest of the repository is written.
 

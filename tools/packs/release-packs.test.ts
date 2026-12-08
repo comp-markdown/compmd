@@ -5,7 +5,7 @@ import { packAt } from "./testing.ts";
 import type { Pack, Versions } from "./versions.ts";
 
 /** Steps over `versions` and `packs`, npm having `published` (`name@version`), recording what they were asked. */
-function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string> } = {}) {
+function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string>; releasedProblems?: Record<string, string[]> } = {}) {
   const done: string[] = [];
   const log: string[] = [];
   const tags = { ...options.tags };
@@ -15,6 +15,11 @@ function stubs(versions: Versions, packs: Pack[], published: readonly string[], 
       done.push(`write ${pack.name}`);
     },
     has: (name, version) => Promise.resolve(published.includes(`${name}@${version}`)),
+    checkWithReleased: (checked) => {
+      done.push(`check ${checked.join(" ")}`);
+      const released = new Map(checked.map((pack) => [pack, options.releasedProblems?.[pack] ?? []]));
+      return Promise.resolve({ version: "0.17.0", released, current: new Map(checked.map((pack) => [pack, []])) });
+    },
     git: {
       commitOf: (revision) => (revision === "HEAD" ? (options.head ?? "abc") : (options.main ?? "abc")),
       uncommitted: () => options.uncommitted ?? false,
@@ -49,14 +54,24 @@ describe("cargo make release-packs", () => {
   it("tags each pack whose version npm doesn't have, pushes the tags, and runs the workflow once", async () => {
     const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED);
     assert.equal(await releasePacks({ dryRun: false }, steps), 0);
-    assert.deepEqual(done, ["asked", "tag card-v0.2.0", "push card-v0.2.0", "run release-packs.yml"]);
+    assert.deepEqual(done, ["check card", "asked", "tag card-v0.2.0", "push card-v0.2.0", "run release-packs.yml"]);
     assert.deepEqual(log.slice(0, 2), ["to release, 1:", "  @comp-markdown/card 0.2.0 (card-v0.2.0)"]);
+  });
+
+  it("refuses a pack the latest CompMD on npm can't process, before tagging anything, in a dry run too", async () => {
+    for (const dryRun of [false, true]) {
+      const problem = "index.comp.md:25:11: F037 `file` isn't a type, so `src` takes any value";
+      const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED, { releasedProblems: { card: [problem] } });
+      assert.equal(await releasePacks({ dryRun }, steps), 1);
+      assert.deepEqual(done, ["check card"]);
+      assert.deepEqual(log.slice(-2), [`card needs what CompMD 0.17.0, the latest on npm, doesn't have: ${problem}`, "release CompMD first (RELEASING.md, The implementation), then run this again"]);
+    }
   });
 
   it("with --dry-run, shows what it would release and does nothing", async () => {
     const { steps, done, log } = stubs({ ...VERSIONS, wireframe: "0.2.0" }, [packAt("card", "0.2.0"), packAt("mermaid", "0.1.2"), packAt("wireframe", "0.2.0")], PUBLISHED);
     assert.equal(await releasePacks({ dryRun: true }, steps), 0);
-    assert.deepEqual(done, []);
+    assert.deepEqual(done, ["check card wireframe"]);
     assert.deepEqual(log, [
       "to release, 2:",
       "  @comp-markdown/card 0.2.0 (card-v0.2.0)",
@@ -82,7 +97,7 @@ describe("cargo make release-packs", () => {
   it("with --dry-run, says it would write them, and goes on to what it would release", async () => {
     const { steps, done, log } = stubs({ ...VERSIONS, card: "0.3.0" }, PACKS, PUBLISHED);
     assert.equal(await releasePacks({ dryRun: true }, steps), 0);
-    assert.deepEqual(done, []);
+    assert.deepEqual(done, ["check card"]);
     assert.deepEqual(log.slice(0, 3), ["compmd-packs/card: 0.2.0 and 0.2.0 → 0.3.0", "would write these into the packs' package.json and index.comp.md, to be committed before the release", "to release, 1:"]);
   });
 
@@ -97,7 +112,7 @@ describe("cargo make release-packs", () => {
     for (const options of [{ head: "abc", main: "def" }, { uncommitted: true }]) {
       const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED, options);
       assert.equal(await releasePacks({ dryRun: false }, steps), 1);
-      assert.deepEqual(done, []);
+      assert.deepEqual(done, ["check card"]);
       assert.match(log.at(-1) ?? "", /commit and push everything first/);
     }
   });
@@ -105,16 +120,16 @@ describe("cargo make release-packs", () => {
   it("refuses a tag at another commit, and keeps one already at this commit (a run that stopped halfway)", async () => {
     const other = stubs(VERSIONS, PACKS, PUBLISHED, { tags: { "card-v0.2.0": "old" } });
     assert.equal(await releasePacks({ dryRun: false }, other.steps), 1);
-    assert.deepEqual(other.done, []);
+    assert.deepEqual(other.done, ["check card"]);
     assert.match(other.log.at(-1) ?? "", /already tagged at another commit: card-v0.2.0/);
     const again = stubs(VERSIONS, PACKS, PUBLISHED, { tags: { "card-v0.2.0": "abc" } });
     assert.equal(await releasePacks({ dryRun: false }, again.steps), 0);
-    assert.deepEqual(again.done, ["asked", "push card-v0.2.0", "run release-packs.yml"]);
+    assert.deepEqual(again.done, ["check card", "asked", "push card-v0.2.0", "run release-packs.yml"]);
   });
 
   it("does nothing when the author says no", async () => {
     const { steps, done } = stubs(VERSIONS, PACKS, PUBLISHED, { answer: false });
     assert.equal(await releasePacks({ dryRun: false }, steps), 1);
-    assert.deepEqual(done, ["asked"]);
+    assert.deepEqual(done, ["check card", "asked"]);
   });
 });
