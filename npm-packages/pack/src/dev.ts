@@ -17,7 +17,7 @@ import { messageOf } from "./message-of.ts";
 import { readWrap } from "./wrap/config.ts";
 import type { Pack } from "./pack.ts";
 
-/** The document the test page renders, in the pack's folder. */
+/** The document the test page renders, in the pack's folder, unless `servePack` is given another. */
 export const DEMO = "demo.comp.md";
 
 const PAGE = "/@compmd-pack/page.ts";
@@ -54,11 +54,12 @@ export function pageHtml(title: string): string {
 }
 
 /**
- * The test page's script: the preview, on the routes beside it, with the request a host gives the demo. The pack's
- * folder is the demo's root folder: its data files and the documents it imports are there, as a host's are (spec §8.6).
- * The preview is in an element of its own, not the body, where the sandbox puts its dialog asking about an origin.
+ * The test page's script: the preview, on the routes beside it, with the request a host gives `document`, a path in
+ * the pack's folder. The pack's folder is the document's root folder: its data files and the documents it imports are
+ * there, as a host's are (spec §8.6). The preview is in an element of its own, not the body, where the sandbox puts its
+ * dialog asking about an origin.
  */
-export const PAGE_SCRIPT = `import { mountPreview } from "@compmd/devtools";
+export const pageScript = (document: string): string => `import { mountPreview } from "@compmd/devtools";
 import { request, sandbox } from "virtual:compmd";
 
 mountPreview(document.getElementById("preview"), {
@@ -69,7 +70,7 @@ mountPreview(document.getElementById("preview"), {
   request: async () => {
     const response = await fetch("${FILES}");
     if (!response.ok) throw new Error(\`${FILES}: \${String(response.status)} \${response.statusText}\`);
-    return { ...request, path: "${DEMO}", files: await response.json(), now: new Date().toISOString() };
+    return { ...request, path: ${JSON.stringify(document)}, files: await response.json(), now: new Date().toISOString() };
   },
 });
 `;
@@ -110,13 +111,14 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
 }
 
 /**
- * The test page: its HTML at `/`, its script, whose imports of `@compmd/devtools` resolve from this package, which
- * depends on it, rather than from the pack, which doesn't; and the preview's routes: the events, a `change` with the
- * demo's text when a page opens and each time it is saved, a `reload` when a file it reads is saved; and its files.
+ * The test page of `document`, a path in the pack's folder: its HTML at `/`, its script, whose imports of
+ * `@compmd/devtools` resolve from this package, which depends on it, rather than from the pack, which doesn't; and the
+ * preview's routes: the events, a `change` with the document's text when a page opens and each time it is saved, a
+ * `reload` when a file it reads is saved; and its files.
  */
-function testPage(pack: Pack): Plugin {
+function testPage(pack: Pack, document: string): Plugin {
   const here = fileURLToPath(import.meta.url);
-  const demo = join(pack.dir, DEMO);
+  const demo = join(pack.dir, document);
   const listening = new Set<ServerResponse>();
   let text = "";
   return {
@@ -127,13 +129,13 @@ function testPage(pack: Pack): Plugin {
       return undefined;
     },
     load(id) {
-      return id === RESOLVED_PAGE ? PAGE_SCRIPT : undefined;
+      return id === RESOLVED_PAGE ? pageScript(document) : undefined;
     },
     async configureServer(server) {
       text = await readFile(demo, "utf8");
       server.watcher.on("change", (file) => {
         const path = pathIn(pack.dir, file);
-        if (path === DEMO) {
+        if (path === document) {
           void readFile(demo, "utf8").then((saved) => {
             const line = changedLine(text, saved);
             text = saved;
@@ -203,15 +205,19 @@ function rebuild(pack: Pack): Plugin {
 }
 
 /**
- * Builds `pack`'s modules, then serves its test page on `port` (Vite's default without one).
+ * Builds `pack`'s modules, then serves its test page on `port` (Vite's default without one), rendering `document`, a
+ * `/`-separated path in the pack's folder: `demo.comp.md` without one, or another page a test renders, such as one
+ * that times how fast a few uses settle.
  *
- * @throws when `demo.comp.md` isn't in the pack's folder.
+ * @throws when `document` isn't in the pack's folder.
  * @example
  * const server = await servePack(await readPack("."), { port: 4200 });
  * server.printUrls();
+ * const timed = await servePack(await readPack("."), { port: 4201, document: "test/two-diagrams.comp.md" });
  */
-export async function servePack(pack: Pack, options: { port?: number } = {}): Promise<ViteDevServer> {
-  if (!existsSync(join(pack.dir, DEMO))) throw new Error(`${DEMO} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
+export async function servePack(pack: Pack, options: { port?: number; document?: string } = {}): Promise<ViteDevServer> {
+  const document = options.document ?? DEMO;
+  if (!existsSync(join(pack.dir, document))) throw new Error(`${document} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
   for (const note of await buildModules(pack)) console.log(note);
   const server = await createServer({
     configFile: false,
@@ -222,7 +228,7 @@ export async function servePack(pack: Pack, options: { port?: number } = {}): Pr
     // The tools' workers are files beside their code, which Vite builds only from the package as it is.
     optimizeDeps: { exclude: ["@compmd/devtools"] },
     worker: { format: "es" },
-    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack), hostStyles(HOST_STYLES), rebuild(pack)],
+    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack, document), hostStyles(HOST_STYLES), rebuild(pack)],
   });
   await server.listen();
   return server;

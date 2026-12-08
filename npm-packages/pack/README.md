@@ -139,6 +139,8 @@ await page.getByLabel("Host style").selectOption("magazine");   // HOST_STYLES' 
 await page.getByLabel("Show boxes").check();
 ```
 
+The page renders `demo.comp.md`. A test that needs another page of the pack, such as a smaller one it times, names it: `servePack(pack, { port: 4301, document: "test/two-diagrams.comp.md" })`.
+
 ## Commands
 
 ```sh

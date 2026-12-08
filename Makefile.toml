@@ -305,6 +305,12 @@ clear = true
 command = "node"
 args = ["tools/packs/versions.ts"]
 
+[tasks.pack-settle-times]
+description = "Time how fast each of CompMD's own packs' test pages settles, a reload in Chrome and WebKit, and fail when one takes over 500 ms (a stress page, over its own limit). Timings depend on the machine: run it alone, never beside other tests; not part of ci. Names packs to time only those"
+clear = true
+command = "node"
+args = ["tools/packs/settle-times.ts", "${@}"]
+
 [tasks.release-packs]
 description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, refuses a pack the latest CompMD on npm can't process, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
 clear = true

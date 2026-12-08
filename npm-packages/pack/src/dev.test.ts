@@ -2,9 +2,10 @@
 // preview's routes. The page itself is tested where `@compmd/create-pack` writes packs and opens them, in Chrome and
 // WebKit, and in each of CompMD's own packs.
 import { rm } from "node:fs/promises";
+import type { ViteDevServer } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { documentOf, folder, write } from "../test/folders.ts";
-import { changedLine, demoFiles, pageConfig, pageHtml, servePack } from "./dev.ts";
+import { changedLine, demoFiles, pageConfig, pageHtml, pageScript, servePack } from "./dev.ts";
 import { readPack } from "./pack.ts";
 
 let dir: string;
@@ -17,6 +18,16 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
+
+/**
+ * Where `server` listens on `port`, at the address it bound: `localhost` is IPv4 on one machine and IPv6 on another,
+ * and `fetch` may resolve it to the other one.
+ */
+function serverUrl(server: ViteDevServer, port: number): string {
+  const bound = server.httpServer?.address();
+  const host = typeof bound === "object" && bound !== null ? (bound.family === "IPv6" ? `[${bound.address}]` : bound.address) : "localhost";
+  return `http://${host}:${String(port)}/`;
+}
 
 describe("the test page", () => {
   it("has the pack as a folder pack, with what the pack's own configuration adds", async () => {
@@ -41,11 +52,7 @@ describe("the test page", () => {
   it("serves the preview: the demo's text as the first change, and its files", async () => {
     await write(dir, { "demo.comp.md": "# Demo\n", "walks.yaml": "[]\n" });
     const server = await servePack(await readPack(dir), { port: 4196 });
-    // Where the server listens, the address it bound: `localhost` is IPv4 on one machine and IPv6 on another, and
-    // `fetch` may resolve it to the other one.
-    const bound = server.httpServer?.address();
-    const host = typeof bound === "object" && bound !== null ? (bound.family === "IPv6" ? `[${bound.address}]` : bound.address) : "localhost";
-    const at = `http://${host}:4196/`;
+    const at = serverUrl(server, 4196);
     try {
       const events = await fetch(new URL("@compmd-pack/events", at));
       const reader = events.body?.getReader();
@@ -58,6 +65,24 @@ describe("the test page", () => {
     } finally {
       await server.close();
     }
+  });
+
+  it("serves another document when given one, and refuses one that isn't in the pack's folder", async () => {
+    await write(dir, { "demo.comp.md": "# Demo\n", "test/two.comp.md": "# Two\n" });
+    const server = await servePack(await readPack(dir), { port: 4197, document: "test/two.comp.md" });
+    try {
+      const events = await fetch(new URL("@compmd-pack/events", serverUrl(server, 4197)));
+      const reader = events.body?.getReader();
+      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain(JSON.stringify({ text: "# Two\n", line: 1 }));
+      await reader?.cancel();
+    } finally {
+      await server.close();
+    }
+    await expect(servePack(await readPack(dir), { document: "test/none.comp.md" })).rejects.toThrow("test/none.comp.md isn't in");
+  });
+
+  it("asks the host for the document it renders, by its path", () => {
+    expect(pageScript("test/two.comp.md")).toContain('path: "test/two.comp.md"');
   });
 
   it("is titled by the pack, escaped", () => {

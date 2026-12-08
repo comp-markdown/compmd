@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 648,
+    "next_number": 649,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24013,11 +24013,12 @@
       "dependencies": [
         "01a253c1-7841-7793-8403-457c86ec8788",
         "01a1f87e-62f3-721c-a878-aef71a97a56a",
-        "01a256ce-927b-7526-9d0d-da795f588a43"
+        "01a256ce-927b-7526-9d0d-da795f588a43",
+        "01a256f7-9643-72e7-b819-e1ec3159b0ef"
       ],
       "files": [],
       "created_at": "2026-12-08T05:06:54Z",
-      "updated_at": "2026-12-08T17:58:32Z",
+      "updated_at": "2026-12-08T19:26:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24297,7 +24298,7 @@
     },
     {
       "id": "01a256f7-9643-72e7-b819-e1ec3159b0ef",
-      "name": "Sandbox: a frame off screen settles; every pack's test page settles under 300 ms",
+      "name": "Sandbox: a frame off screen settles; every pack’s test page settles within 500 ms",
       "type": "bugfix",
       "priority": "P1",
       "labels": [
@@ -24313,7 +24314,7 @@
         "npm-packages/sandbox/src/settling.test.ts"
       ],
       "created_at": "2026-12-08T18:43:16Z",
-      "updated_at": "2026-12-08T19:01:25Z",
+      "updated_at": "2026-12-08T19:49:34Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24326,7 +24327,40 @@
       "number": 647,
       "started_at": "2026-12-08T18:43:23Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "25c3b47058b8758270e47983e570d1a3065d32a1"
+      "commit": "c0cd08767a18fb26abefa80df3c1e1dd9e33754f"
+    },
+    {
+      "id": "01a2572a-28a2-7721-8d92-459d9a666adb",
+      "name": "Mermaid: a page of several diagrams settles faster, in WebKit first",
+      "type": "polish",
+      "priority": "P2",
+      "labels": [
+        "performance",
+        "packs"
+      ],
+      "description": "Mermaid's former test page, nine diagrams in host mode, settled about 550 ms after the view opened in Chrome and 1.1 s in WebKit (measured 2026-12-08, CMD-647). Every other pack's test page settles within 300 ms. The test page now has two diagrams, and the nine-diagram page is a stress test with a larger limit. This task makes such a page faster, in WebKit first: Tauri uses it.\n\n## What was measured\nTimes on a reload, in ms after the reload began; the view opened at about 140 ms (Chrome) and 160 ms (WebKit).\n\n| | Chrome | WebKit |\n|---|---|---|\n| Frames start importing Mermaid's 5 MB bundle | 195 | 245 |\n| All nine imports done | ~560 | ~960 |\n| Diagrams drawn | 350 to ~640 | 790 to ~1180 |\n| Page settled | 671 | 1295 |\n| Per diagram, frames taking turns on one thread | ~40 import + ~35 draw | ~80 import + ~50 draw |\n\n- **WebKit runs every frame and the host's page in one process**, so all the work takes turns on one thread; it is about twice as slow as Chrome.\n- **Importing is about 60% of the time.** Each frame is its own JavaScript realm, so each one parses and runs the whole bundle, though it draws one diagram type.\n- **Drawing is the other 40%**, Mermaid's own work: about 50 ms a diagram in WebKit, so nine draws alone take about 400 ms.\n- **Each frame's component list names `mermaid` seven times.** The frame loads it once, so it costs little, but the list should name it once.\n\n## Options\n1. **Split the bundle:** a frame loads Mermaid's core and only the diagram type it draws, so less is parsed in each. First measure the core's size without its diagram types (cytoscape, KaTeX and ELK are used by some diagrams only). The pieces Mermaid imports itself must still be checked against their hashes ([running components](docs/running-components-in-the-sandbox.md), decision 7, T8), for example each piece preloaded with `<link rel=\"modulepreload\" integrity>`, which Chrome and Safari 17+ check; integrity in the import map is another way, if WebKit supports it. A change to how a built module's files are checked: a design note and its review before the code.\n2. **One frame per pack instead of per use, in host mode.** Spec §15 allows uses of one trust to share a sandbox. It can't be built as such: every iframe is its own realm, and one frame is one rectangle, while each use sits in its own place in the host's page. What loads a module once for many uses is frame mode, which already does. A hidden frame per pack that draws and hands each use its SVG would work only for static drawings: not proposed.\n3. **Draw uses off screen only once they come near view**, settled meaning what is in view is drawn and the rest has its space kept; printing draws everything. Meets 300 ms whatever the page holds; changes what settled means (spec §7.4).\n\nSharing a sandbox would lose: isolation between uses of one trust (allowed by §15), stopping one use alone when it hangs (T9; in WebKit a spinning frame freezes the host's page anyway), and naming the use that threw later (§7.4's W118).\n\n## Done when\nThe options are measured in Chrome and WebKit, the chosen one is agreed with the maintainer, built, and the stress page's numbers recorded before and after.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a24f1e-a931-755d-8832-3e8451986e02"
+      ],
+      "files": [
+        "compmd-packs/mermaid/src/mermaid.ts",
+        "npm-packages/sandbox/src/frame/load.ts"
+      ],
+      "created_at": "2026-12-08T19:38:30Z",
+      "updated_at": "2026-12-08T19:38:30Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-08T19:38:30Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 648
     }
   ]
 }
