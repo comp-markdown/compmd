@@ -16,7 +16,7 @@ vi.mock("abcjs", () => ({
   },
 }));
 
-const { accentOf, CURSOR_CLASSES, follow, ScoreCursor } = await import("./cursor.ts");
+const { accentOf, colourOf, CURSOR_CLASSES, follow, ScoreCursor } = await import("./cursor.ts");
 
 /** A score with an SVG and two notes, as abcjs draws one, and a cursor in it. */
 function score() {
@@ -34,6 +34,17 @@ const playing = (element: Element) => element.classList.contains(CURSOR_CLASSES.
 describe("accentOf", () => {
   it("is a blue that stands out from each scheme's ink", () => {
     expect([accentOf("light"), accentOf("dark")]).toEqual(["#0969da", "#4493f8"]);
+  });
+});
+
+describe("colourOf", () => {
+  it("is the colour the document gave, or the scheme's blue for none or one the browser can't read", () => {
+    vi.stubGlobal("CSS", { supports: (_property: string, value: string) => value === "#d1242f" });
+    try {
+      expect([colourOf("#d1242f", "light"), colourOf(undefined, "dark"), colourOf("tomatoe", "light")]).toEqual(["#d1242f", "#4493f8", "#0969da"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

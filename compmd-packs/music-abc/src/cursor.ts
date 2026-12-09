@@ -7,12 +7,24 @@ import type { Scheme } from "@compmd/pack/component";
 /** The classes the pack's stylesheet styles: the line, and a note being played. */
 export const CURSOR_CLASSES = { line: "music-abc-cursor", playing: "music-abc-playing" } as const;
 
-/** The custom property the accent colour is set in, on the drawing, for the stylesheet's rule on playing notes. */
-export const ACCENT_PROPERTY = "--music-abc-accent";
+/** The custom property the playing notes' colour is set in, on the drawing, for the stylesheet's rule on them. */
+export const HIGHLIGHT_PROPERTY = "--music-abc-highlight";
 
-/** The cursor's and the playing notes' colour in `scheme`: a blue that stands out from the ink. */
+/** The cursor's and the playing notes' colour in `scheme` when the document gives none: a blue that stands out from the ink. */
 export function accentOf(scheme: Scheme): string {
   return scheme === "dark" ? "#4493f8" : "#0969da";
+}
+
+/**
+ * The colour the document gave, `given`, when the browser reads it as one (`#d1242f`, `rebeccapurple`), or else the
+ * accent in `scheme`: a typo leaves the cursor its default rather than none.
+ *
+ * @example
+ * colourOf("tomato", "light"); // "tomato"
+ * colourOf("tomatoe", "light"); // "#0969da"
+ */
+export function colourOf(given: string | undefined, scheme: Scheme): string {
+  return given !== undefined && CSS.supports("color", given) ? given : accentOf(scheme);
 }
 
 const SVG = "http://www.w3.org/2000/svg";

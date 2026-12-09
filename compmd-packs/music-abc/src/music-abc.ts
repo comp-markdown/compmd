@@ -3,13 +3,17 @@
 // the pack sees the ABC.
 import { renderAbc, type TuneObject } from "abcjs";
 import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
-import { ACCENT_PROPERTY, accentOf, CURSOR_CLASSES, follow, ScoreCursor } from "./cursor.ts";
+import { colourOf, CURSOR_CLASSES, follow, HIGHLIGHT_PROPERTY, ScoreCursor } from "./cursor.ts";
 import { play, type Performance } from "./player.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
 export interface Params {
   /** The tune in ABC notation: the code block's text, or the leaf's param. */
   code: string;
+  /** The line's colour as the tune plays, a CSS colour; a blue for the scheme without one. */
+  cursor?: string;
+  /** The playing notes' colour, a CSS colour; a blue for the scheme without one. */
+  highlight?: string;
 }
 
 /** The notes' and staves' colour in `scheme`: the page's text colour, close to it, rather than abcjs's black. */
@@ -21,10 +25,10 @@ export function inkOf(scheme: Scheme): string {
 const PLAY = "music-abc-play";
 
 /**
- * The pack's stylesheet: the playing notes in the accent colour on the screen; on paper, no button and no cursor; and
- * for a reader who prefers reduced motion, the notes marked without a moving line.
+ * The pack's stylesheet: the playing notes in the highlight colour on the screen; on paper, no button and no cursor;
+ * and for a reader who prefers reduced motion, the notes marked without a moving line.
  */
-const CSS = `@media screen { .${CURSOR_CLASSES.playing}, .${CURSOR_CLASSES.playing} * { fill: var(${ACCENT_PROPERTY}); } }
+const CSS = `@media screen { .${CURSOR_CLASSES.playing}, .${CURSOR_CLASSES.playing} * { fill: var(${HIGHLIGHT_PROPERTY}); } }
 @media print { .${PLAY}, .${CURSOR_CLASSES.line} { display: none; } }
 @media (prefers-reduced-motion: reduce) { .${CURSOR_CLASSES.line} { display: none; } }`;
 
@@ -87,7 +91,7 @@ function playButton(tune: TuneObject, cursor: ScoreCursor, signal: AbortSignal):
 let sheet: DrawingSheet | undefined;
 
 export default draw<Params>(
-  ({ code }, { scheme, fallback, signal }) => {
+  ({ code, cursor, highlight }, { scheme, fallback, signal }) => {
     const document = globalThis.document;
     const drawing = document.createElement("div");
     drawing.className = "music-abc";
@@ -95,9 +99,8 @@ export default draw<Params>(
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", fallback);
     const tune = engrave(score, code, inkOf(scheme));
-    const accent = accentOf(scheme);
-    drawing.style.setProperty(ACCENT_PROPERTY, accent);
-    drawing.append(playButton(tune, new ScoreCursor(score, accent), signal));
+    drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(highlight, scheme));
+    drawing.append(playButton(tune, new ScoreCursor(score, colourOf(cursor, scheme)), signal));
     if (sheet === undefined) {
       sheet = new DrawingSheet(document.documentElement);
       sheet.replace(CSS, document.head);

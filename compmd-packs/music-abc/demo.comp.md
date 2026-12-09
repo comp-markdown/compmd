@@ -34,7 +34,7 @@ K:Em
 
 # A piano piece
 
-Grace notes in braces before a note, and staccato dots: the opening of Mozart's Rondo alla Turca, its first eight bars.
+Grace notes in braces before a note, and staccato dots: the opening of Mozart's Rondo alla Turca, its first eight bars. `cursor` and `highlight` colour the line that follows it as it plays and the notes being played, here in red.
 
 ````compmd {render=both}
 ---
@@ -44,7 +44,7 @@ md:
       names: [music-abc]
 ---
 
-```music-abc {alt="The opening of Mozart's Rondo alla Turca, in A minor"}
+```music-abc {alt="The opening of Mozart's Rondo alla Turca, in A minor" cursor="#d1242f" highlight="#d1242f"}
 X:2
 T:Rondo alla Turca
 C:W. A. Mozart, K. 331

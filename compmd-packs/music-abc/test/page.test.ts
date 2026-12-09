@@ -26,6 +26,9 @@ const INK = { light: "#1f2328", dark: "#e6edf3" };
 /** `accentOf("light")` in `src/cursor.ts`, as the browser computes it: the playing notes' colour. */
 const ACCENT_LIGHT = "rgb(9, 105, 218)";
 
+/** The Rondo's `cursor` and `highlight` in `demo.comp.md`, `#d1242f`, as the browser computes it. */
+const RED = "rgb(209, 36, 47)";
+
 let server: ViteDevServer;
 
 beforeAll(async () => {
@@ -140,6 +143,21 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       expect(problems).toEqual([]);
     } finally {
       // Stopped, whatever the test saw: the button back to Play, as the page started.
+      if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
+      await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    }
+  });
+
+  it("colours the line and the playing notes as the block's `cursor` and `highlight` say", async () => {
+    const frame = await frameWith(page, score(LABELS[1] ?? ""));
+    const button = frame.locator(".music-abc-play").first();
+    try {
+      await button.click();
+      await expect.poll(() => frame.locator(".music-abc-playing").count(), { timeout: 4_000 }).toBeGreaterThan(0);
+      expect(await frame.locator(".music-abc-playing path").first().evaluate((path) => getComputedStyle(path).fill)).toBe(RED);
+      await expect.poll(() => frame.locator(".music-abc-cursor").count(), { timeout: 4_000 }).toBe(1);
+      expect(await frame.locator(".music-abc-cursor").evaluate((line) => getComputedStyle(line).fill)).toBe(RED);
+    } finally {
       if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
       await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
     }

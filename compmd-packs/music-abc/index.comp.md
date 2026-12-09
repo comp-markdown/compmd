@@ -21,6 +21,13 @@ doc: |
   Draws every ` ```music-abc ` block of the document, a tune in ABC notation, as sheet music, with a button that plays it offline; a reader without
   it sees the ABC. Written as a leaf, its `code` is a param, for a tune made from data.
 renders: [music-abc]
+params:
+  cursor:
+    type: string?
+    doc: The colour of the line that follows the tune as it plays, a CSS colour (`#d1242f`, `rebeccapurple`); a blue without it, or for one the browser can't read.
+  highlight:
+    type: string?
+    doc: The colour of the notes being played, a CSS colour; a blue without it, or for one the browser can't read.
 examples:
   - |
     ```music-abc {alt="A scale of C major, up one octave"}
