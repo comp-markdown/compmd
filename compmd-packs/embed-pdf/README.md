@@ -19,6 +19,7 @@ md:
 - **Its fallback** is what a reader without the pack gets: write it as a link to the PDF, as above, so they can still open it. Its text titles the card (the file's name when it has none) and labels the pages for a screen reader.
 - **The preview** is 320 pixels tall and scrolls; it shows the first five pages, each drawn as it comes into view, as wide as the card and sharp on the screen's pixels. A longer PDF ends with a note of how many pages are left.
 - **Expand** makes the preview as tall as a whole page; **Collapse** puts it back.
+- **The buttons** are icons, named on hover and for a screen reader.
 - **Open** shows the PDF in the browser's own viewer, in a new tab, and **Download** saves it. The host does both, from where the PDF is (`open`, spec §7.4); a PDF on another site goes through the host's link handling.
 - **A PDF that can't be had** shows the fallback, the link, and the host reports it; one pdf.js can't read shows the fallback too, and the host reports why.
 - **On paper** the card prints with its first page, without the buttons.

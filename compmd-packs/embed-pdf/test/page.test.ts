@@ -118,7 +118,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("opens the PDF at its own address in a new tab on Open", async () => {
     await page.evaluate(() => {
       const opened: string[] = [];
-      Object.assign(window, { opened, openBefore: window.open });
+      Object.assign(window, { opened, openBefore: window.open.bind(window) });
       window.open = (url) => {
         opened.push(String(url));
         return null;

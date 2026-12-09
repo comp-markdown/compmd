@@ -69,7 +69,7 @@ async function card(fallback = "The regatta's programme") {
   } as unknown as MountContext;
   const mounted = component(target, context) as MountedDrawing;
   await mounted[SETTLED]();
-  const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.textContent === name);
+  const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.getAttribute("aria-label")?.startsWith(name));
   return { target, opened, buttons, mounted };
 }
 
@@ -134,9 +134,18 @@ describe("embed-pdf", () => {
     expect(buttons("Expand")?.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("has icon buttons, each named for a screen reader and on hover", async () => {
+    const { target } = await card();
+    const named = Array.from(target.querySelectorAll("button"), (button) => [button.getAttribute("aria-label"), button.title, button.textContent, button.querySelector("svg") !== null]);
+    expect(named).toEqual([
+      ["Expand the preview", "Expand the preview", "", true],
+      ["Open programme.pdf", "Open programme.pdf", "", true],
+      ["Download programme.pdf", "Download programme.pdf", "", true],
+    ]);
+  });
+
   it("asks the host to show the PDF in the browser's viewer on Open, and to save it on Download", async () => {
     const { opened, buttons } = await card();
-    expect(buttons("Open")?.getAttribute("aria-label")).toBe("Open programme.pdf");
     buttons("Open")?.click();
     buttons("Download")?.click();
     expect(opened).toEqual([

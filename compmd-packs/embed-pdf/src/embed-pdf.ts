@@ -39,8 +39,12 @@ const AHEAD = 200;
 /** The widest a page is drawn, in CSS pixels, when the frame doesn't say its width. */
 const DEFAULT_WIDTH = 720;
 
-/** The pack's stylesheet: on paper, the head and the first page whole, with no buttons, scroll or further pages. */
-const CSS = `@media print {
+/**
+ * The pack's stylesheet: a button shaded under the pointer or the keyboard's focus; on paper, the head and the first
+ * page whole, with no buttons, scroll or further pages.
+ */
+const CSS = `.${CLASSES.buttons} button:hover, .${CLASSES.buttons} button:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent) !important; }
+@media print {
   .${CLASSES.buttons}, .${CLASSES.more} { display: none !important; }
   .${CLASSES.preview} { height: auto !important; overflow: visible !important; }
   .${CLASSES.page} ~ .${CLASSES.page} { display: none !important; }
@@ -112,18 +116,40 @@ class PreviewPage {
   }
 }
 
-/** A button of the card's head. */
-function button(document: Document, text: string, label: string, onClick: () => void): HTMLButtonElement {
+const SVG = "http://www.w3.org/2000/svg";
+
+/** The buttons' icons, as strokes on a 24-unit square: arrows out and in, a box with an arrow leaving it, an arrow down to a tray. */
+const ICONS = {
+  expand: "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+  collapse: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",
+  open: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+} as const;
+
+/** Shows `icon` on `element`, `label` its name for a screen reader and its hover text. */
+function showIcon(element: HTMLButtonElement, icon: keyof typeof ICONS, label: string): void {
+  const document = element.ownerDocument;
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.cssText = "display: block; width: 1.25em; height: 1.25em;";
+  const path = svg.appendChild(document.createElementNS(SVG, "path"));
+  path.setAttribute("d", ICONS[icon]);
+  path.setAttribute("style", "fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;");
+  element.replaceChildren(svg);
+  element.setAttribute("aria-label", label);
+  element.title = label;
+}
+
+/** An icon button of the card's head, named by `label` for a screen reader and on hover. */
+function button(document: Document, icon: keyof typeof ICONS, label: string, onClick: () => void): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
-  element.textContent = text;
-  element.setAttribute("aria-label", label);
-  element.style.cssText = "font: inherit; font-size: 0.9em; color: inherit; background: none; border: 1px solid currentColor; border-radius: 999px; padding: 0.2em 0.9em; cursor: pointer;";
+  showIcon(element, icon, label);
+  element.style.cssText = "font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.3em; cursor: pointer; line-height: 0;";
   element.addEventListener("click", onClick);
   return element;
 }
-
-const SVG = "http://www.w3.org/2000/svg";
 
 /** A page with its corner folded and "PDF" on it, in the text colour: drawn, as an emoji may show as a blank. */
 function pdfIcon(document: Document): SVGSVGElement {
@@ -219,17 +245,16 @@ export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", ope
   // Expanded, the preview is as tall as the first page drawn at the preview's width, so a whole page shows at once.
   const firstRatio = pages[0]?.ratio ?? 1;
   let expanded = false;
-  const expand = button(document, "Expand", "Expand the preview", () => {
+  const expand = button(document, "expand", "Expand the preview", () => {
     expanded = !expanded;
     const page = Math.ceil((preview.clientWidth - 2 * PREVIEW_PADDING) / firstRatio);
     preview.style.height = `${String(expanded ? page + 2 * PREVIEW_PADDING : PREVIEW_HEIGHT)}px`;
-    expand.textContent = expanded ? "Collapse" : "Expand";
-    expand.setAttribute("aria-label", expanded ? "Collapse the preview" : "Expand the preview");
+    showIcon(expand, expanded ? "collapse" : "expand", expanded ? "Collapse the preview" : "Expand the preview");
     expand.setAttribute("aria-expanded", String(expanded));
   });
   expand.setAttribute("aria-expanded", "false");
-  const opener = button(document, "Open", `Open ${src.name}`, () => { open?.("src", "view"); });
-  const download = button(document, "Download", `Download ${src.name}`, () => { open?.("src", "save"); });
+  const opener = button(document, "open", `Open ${src.name}`, () => { open?.("src", "view"); });
+  const download = button(document, "download", `Download ${src.name}`, () => { open?.("src", "save"); });
 
   card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [expand, opener, download]), preview);
   await pages[0]?.draw();

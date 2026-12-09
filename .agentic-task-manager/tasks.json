@@ -23374,14 +23374,14 @@
       "description": "While a tune plays from its button, a cursor shows where it is in the score: a line at the current beat and the notes being played highlighted, as the abcjs editor at https://editor.drawthedots.com/ does. It stops and clears when the tune ends or is stopped.\n\n## How\nabcjs times a tune's events as it plays (`TimingCallbacks`, or the `cursorControl` its synth controller takes): each event gives the notes' elements and the beat's place in the drawing. The score is drawn with `add_classes`, so the playing notes take a class, and the cursor is a line drawn in the score's SVG. Colours from the page's scheme, as the ink is (`inkOf`).\n\n## Checks\n- Nothing new reaches the network: the strict frame refuses it, as for the piano.\n- On paper, no cursor (the print stylesheet hides it, as it hides the button).\n- A reader who prefers reduced motion gets the highlighted notes without a moving line.\n\n## Tests\nUnit tests of the cursor's steps with a mock of abcjs's timing; the page test in Chrome and WebKit: playing the scale moves the cursor and highlights a note, stopping clears both.\n\nA new version of music-abc (`compmd-packs/versions.json`, the README's releases): its release joins the open pack release task, or creates one.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/music-abc/src/music-abc.ts",
         "compmd-packs/music-abc/src/player.ts"
       ],
       "created_at": "2026-12-08T22:49:32Z",
-      "updated_at": "2026-12-09T00:48:44Z",
+      "updated_at": "2026-12-09T08:52:28Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23394,7 +23394,7 @@
       "number": 649,
       "started_at": "2026-12-09T00:44:49Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "2413250277136a5e6fced974d9e7c31cac7641ba",
+      "commit": "0e44dc448a70b0402e1b74b1f9a266fc38312c59",
       "code_reviews": [
         {
           "id": "01a25846-2f51-7546-82a9-2320f5edcfeb",
@@ -23402,15 +23402,35 @@
         }
       ],
       "review_requested_at": "2026-12-09T00:48:44Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-09T00:48:44Z",
           "kind": "review",
           "text": "CR-412: music-abc: a cursor follows the tune while it plays",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-09T08:52:21Z",
+          "kind": "note",
+          "text": "Approved: in CR-412 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-09T08:52:28Z",
+          "kind": "outcome",
+          "text": "music-abc 0.2.0: a cursor follows the tune while it plays, its colours set by `cursor` and `highlight`; CR-412 approved. Released with CMD-651.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-09T00:48:44Z",
+          "to": "2026-12-09T08:52:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-09T08:52:28Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a257e8-fff0-76b0-be1a-04237f6d3c99",
@@ -23423,7 +23443,7 @@
       "description": "Every music component plays, as music-abc does: a play button, offline, that the reader presses, and while it plays a cursor shows where the playback is (CMD-649 adds it to music-abc).\n\n- **chord:** the chord, strummed once; the diagram's dots light as each string sounds.\n- **chord-sheet:** the progression, in time with the lyrics: the current chord and its line highlighted, the cursor moving through the sheet.\n- **guitar-tab:** the tab, note by note: the cursor at the current beat, the frets played highlighted, the score's notes too when the tab shows one.\n\n## First, a design doc (decided 2026-12-08)\nBefore the code, a design doc in `docs/` settles how the packs play, reviewed with the maintainer. It weighs the decisions below against CMD-621's plan for chord-sheet (a Karplus-Strong guitar synth in the Web Audio API, a few KB and no sound font), and takes CMD-621's points on timing: the tempo from `{tempo}`, the bar from `{time}`, the strokes from `{x_strum}`, and that ChordPro places a chord on a syllable, not a beat. It decides CMD-621's fate too: done by this task, or skipped.\n\n## Decided (2026-12-08, with the maintainer)\n- **All playing goes through abcjs, behind the scenes:** each component writes what it plays as ABC (its notes, chords and timing) and plays it with abcjs's synth, as music-abc does, with abcjs's timing for the cursor. Verify while building that abcjs can say each one (a strum, a tab's frets, a sheet's chords in time with its lyrics); where it can't, ask before going another way.\n- **The instrument:** start with the easier one, music-abc's piano, already in its note cache. Check whether it is good enough for chords and tabs, then decide with the maintainer whether a guitar's sounds are needed.\n- **The tempo:** a default when the component gives none.\n- Still open, a size question: music-abc's player and piano shared as a library pack, or a copy in each pack. Each frame loads what it uses, so sharing changes the packs' size, not their speed.\n\n## Checks, for each\nNothing reaches the network (the strict frame refuses it); no button and no cursor on paper; reduced motion keeps the highlights without a moving line; the colours from the page's scheme.\n\n## Tests\nUnit tests of each piece of ABC a component writes and of each cursor's steps, with a mock of abcjs's timing; each pack's page test in Chrome and WebKit: playing moves the cursor and highlights what sounds, stopping clears it.\n\nA new version of each pack (`compmd-packs/versions.json`, each README's releases): their release joins the open pack release task, or creates one.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a257d9-0c88-754d-a516-899e5b10906b"
       ],
@@ -23435,7 +23455,7 @@
         "docs"
       ],
       "created_at": "2026-12-08T23:06:57Z",
-      "updated_at": "2026-12-08T23:52:00Z",
+      "updated_at": "2026-12-09T08:52:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23445,7 +23465,9 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 650
+      "number": 650,
+      "started_at": "2026-12-09T08:52:31Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25838-4298-7356-bc09-49015da61c3c",
