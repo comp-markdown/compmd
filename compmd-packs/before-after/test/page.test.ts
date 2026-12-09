@@ -95,6 +95,42 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     }
   });
 
+  it("drags the divider from anywhere on the picture to its edge, with its grip showing", async () => {
+    const frame = await frameWith(page, comparison(LABELS.halfway));
+    const picture = frame.locator(comparison(LABELS.halfway));
+    const handle = frame.locator(`${comparison(LABELS.halfway)} input[type=range]`);
+    try {
+      expect(await frame.locator(`${comparison(LABELS.halfway)} .before-after-grip`).isVisible()).toBe(true);
+      const box = await picture.boundingBox();
+      if (box === null) throw new Error("the picture isn't laid out");
+      const y = box.y + box.height / 2;
+      // Where the divider is, in percent: within a pixel of where the pointer is, which the page rounds.
+      const divider = async () => Number(/([\d.]+)%\)$/.exec(await clipOf(LABELS.halfway))?.[1]);
+      // Chrome passes input to a frame of another origin on, so each check waits for the last move to land.
+      const near = (percent: number) => async () => Math.abs((await divider()) - percent) < 0.5;
+      await page.mouse.move(box.x + box.width * 0.1, y);
+      await page.mouse.down();
+      await expect.poll(near(10)).toBe(true);
+      await page.mouse.move(box.x + box.width * 0.4, y, { steps: 4 });
+      await expect.poll(near(40)).toBe(true);
+      // To the right edge, still pressed. (Past it the pointer leaves the frame, which Chrome stops telling of moves, so
+      // the divider stays where the pointer left, as near the edge as the reader's last move inside.)
+      // Two pixels in: Chrome rounds a pointer to whole pixels, and the frame's last one is its edge.
+      await page.mouse.move(box.x + box.width - 2, y, { steps: 4 });
+      await expect.poll(async () => (await divider()) > 99.5).toBe(true);
+      await page.mouse.up();
+      // Released, the pointer no longer moves it. The range has the focus from the press: a key after the move takes the
+      // divider one step left of where the move left it (the range's value, whole percent): 99 if it stayed, 49 had the
+      // move taken it.
+      await page.mouse.move(box.x + box.width * 0.5, y, { steps: 2 });
+      await page.keyboard.press("ArrowLeft");
+      await expect.poll(near(99)).toBe(true);
+    } finally {
+      await handle.fill("50");
+      await handle.dispatchEvent("input");
+    }
+  });
+
   it("shows the fallback, in the page, for the file that isn't there", async () => {
     // A use whose files can't all be had never mounts: its fallback stays in the page, with no frame.
     await expect.poll(() => page.getByText("The pier, before and after", { exact: true }).isVisible(), { timeout: 4_000 }).toBe(true);

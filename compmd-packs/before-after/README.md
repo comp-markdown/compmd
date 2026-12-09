@@ -16,7 +16,7 @@ md:
 ```
 
 - **`before` and `after`** are image files, written as a link's address: in the document's folder, or on another site, which loads only once the reader allows it, as an image does. The before image gives the box its shape; the after image is drawn over it at the same size, so the two should be of one scene and shape.
-- **The divider** starts halfway, or where `start` says, in percent of the width from the left (`start=20`). A reader drags it, clicks where it should go, or focuses it and presses the arrow keys.
+- **The divider** starts halfway, or where `start` says, in percent of the width from the left (`start=20`). A reader drags it from anywhere on the picture, clicks where it should go, or focuses it and presses the arrow keys. A round grip with two small arrows on the divider says it slides.
 - **Its fallback** is what a screen reader reads and what a reader without the pack gets: say what changed.
 - **A file that can't be had** (missing, or not an image) shows the fallback, and the host reports it.
 - **On paper** the two images print side by side, without the divider.
