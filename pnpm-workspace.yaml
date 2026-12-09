@@ -23,6 +23,7 @@ packages:
   - compmd-packs/columns
   - compmd-packs/data-table
   - compmd-packs/embed-file
+  - compmd-packs/embed-pdf
   - compmd-packs/figure
   - compmd-packs/gallery
   - compmd-packs/graphviz
