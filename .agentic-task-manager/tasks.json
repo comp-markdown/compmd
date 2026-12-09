@@ -4901,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-09T10:09:03Z",
+      "updated_at": "2026-12-09T10:27:35Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "with": "user",
@@ -4923,7 +4923,24 @@
       ],
       "sprint": "Packs 5: embeds",
       "started_at": "2026-12-09T10:09:03Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "5a6e46cfe5365b360fc314cf39cf444c17b61a29",
+      "code_reviews": [
+        {
+          "id": "01a25a58-2484-7696-bb81-41797f094c2b",
+          "ref": "CR-415"
+        }
+      ],
+      "review_requested_at": "2026-12-09T10:27:35Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-09T10:27:35Z",
+          "kind": "review",
+          "text": "CR-415: Embeds: the host frames the player on the reader’s click (design)",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",

@@ -1,6 +1,6 @@
 # Embeds: a provider's player in a document
 
-**Status: proposed (2026-12-09), for review with the maintainer (CMD-332); checked in Chrome and WebKit the same day ([What was checked](#what-was-checked)).** How the embeds of [the first components](first-components.md#embeds) (YouTube, Spotify, Vimeo, SoundCloud, a Bluesky or X post, CodePen) show a provider's player without leaving the sandbox's threat model: the facade the reader clicks, who makes the player's frame, what a pack is given for it, and what the providers' terms say. It closes G2 of that design.
+**Status: proposed (2026-12-09), for review with the maintainer (CMD-332); checked in Chrome and WebKit the same day ([What was checked](#what-was-checked)); its two questions settled with the maintainer the same day (CR-415: no autoplay, the terms' risk accepted).** How the embeds of [the first components](first-components.md#embeds) (YouTube, Spotify, Vimeo, SoundCloud, a Bluesky or X post, CodePen) show a provider's player without leaving the sandbox's threat model: the facade the reader clicks, who makes the player's frame, what a pack is given for it, and what the providers' terms say. It closes G2 of that design.
 
 ## Decisions (proposed)
 
@@ -9,9 +9,9 @@
    - **the use is permissive** (or trusted): a strict frame's ask is refused;
    - **the address's origin is one the configuration lists for the pack**, in its `network`, as for the pack's requests (spec §15): a frame is the network to that origin. No new configuration key;
    - **the reader has just clicked**: the host's page reads `navigator.userActivation.isActive` when the ask arrives. A click in the component's frame activates its parent too; an ask made without one finds it `false` (checked in both browsers). So no provider hears of a reader before the reader clicks, whatever the pack's code does.
-3. **The player's frame is the provider's page, with its own origin and little else:** `sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"`, `referrerpolicy="strict-origin-when-cross-origin"`, and `allow` from the component's ask, kept to the features a player uses (`autoplay`, `encrypted-media`, `fullscreen`, `picture-in-picture`, `clipboard-write`, `web-share`, `accelerometer`, `gyroscope`) and dropping the rest. `allow-same-origin` gives a provider's page its own origin, as any embed in a web page has, and nothing of the host's, which is another origin. It can't navigate the host's page (no `allow-top-navigation`), submit forms or open dialogs; it can open a window on the reader's click in it ("Watch on YouTube").
-4. **Nothing plays before the reader clicks; one click plays where the browser allows it.** The facade's button is the reader's click (decision 2). The component then asks for the player with the provider's own autoplay parameter (`autoplay=1`, `auto_play=true`), and the host's page passes on `autoplay`. In Chrome the video then plays on that one click; in WebKit the player opens ready and plays on a click on its own button, since Safari doesn't let a click in one frame start sound in a frame made after it. With no click, both browsers refuse to play (`NotAllowedError`), the autoplay parameter and `autoplay` notwithstanding. (Question 1.)
-5. **The facade shows what the author wrote, and nothing of the provider's.** The label, the provider's name, and a button. No title, thumbnail or artwork is fetched before the click, since fetching it would tell the provider of the reader. The facade doesn't imitate the provider's own play button or logo, and once the player opens nothing covers it. (The providers' terms, below, and question 2.)
+3. **The player's frame is the provider's page, with its own origin and little else:** `sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"`, `referrerpolicy="strict-origin-when-cross-origin"`, and `allow` from the component's ask, kept to the features a player uses (`encrypted-media`, `fullscreen`, `picture-in-picture`, `clipboard-write`, `web-share`, `accelerometer`, `gyroscope`) and dropping the rest, `autoplay` always (decision 4). `allow-same-origin` gives a provider's page its own origin, as any embed in a web page has, and nothing of the host's, which is another origin. It can't navigate the host's page (no `allow-top-navigation`), submit forms or open dialogs; it can open a window on the reader's click in it ("Watch on YouTube").
+4. **No autoplay: the player plays when the reader presses its own play button** (settled with the maintainer, CR-415 c1). The facade's click opens the player, ready; a press on the player's button plays it, as the music packs play on their button. The host's page never delegates `autoplay`, so the browser itself refuses a player that tries to start on its own (`NotAllowedError`, checked in both browsers, the provider's `autoplay=1` included), and the component passes no autoplay parameter. The player's own button plays without it, in both browsers.
+5. **The facade shows what the author wrote, and nothing of the provider's.** The label, the provider's name, and a button. No title, thumbnail or artwork is fetched before the click, since fetching it would tell the provider of the reader. The facade doesn't imitate the provider's own play button or logo, and once the player opens nothing covers it. The terms' risk (below) is accepted, and dealt with if a provider objects (settled with the maintainer, CR-415 c2).
 6. **In frame mode an embed shows its fallback, the link,** as every permissive use does there ([running components](running-components-in-the-sandbox.md), decision 4): the page's frame is strict, and a strict frame can't ask for a player.
 7. **The embeds share one library pack,** `@comp-markdown/embed`: the facade, the ask, and each provider's share-URL parsing, as decision 10 of the first components has it. Each provider is a pack of its own, listed permissive with its origin.
 
@@ -39,6 +39,7 @@ What the sandbox's [threat model](running-components-in-the-sandbox.md#threat-mo
 | T15 | Strict code asks for a frame | the host's page refuses an ask from a strict use; a permissive frame never passes one on from its strict children, which ask their parent, the permissive frame, and it has no `frame` to give |
 | T16 | The provider's page reaches the host's page: navigates it, reads it, opens windows on its own | its own origin, another than the host's; no `allow-top-navigation`; a window only on the reader's click in it (`allow-popups`) |
 | T17 | A pack puts data in the player's address | accepted: a pack given an origin can send that origin what it has, as with its requests (spec §15). Its params are all it has. |
+| T18 | A player starts on its own, or a pack asks for one with the provider's autoplay parameter | the host's page never delegates `autoplay`, so the browser refuses it |
 
 Not changed: a permissive frame still nests `strict.html` only (T6), its policy is the same, and a pack's code never runs outside its frame.
 
@@ -53,20 +54,21 @@ A harness like the sandbox's frames: a host's page on one origin, a frame on ano
 | Spotify | works | works |
 | CodePen | WebKit works; Chrome refuses it everywhere | the same |
 | Played with no click | — | refused in both (`NotAllowedError`) |
-| One click (facade, with the autoplay parameter) | — | Chrome plays YouTube and SoundCloud; WebKit refuses, and plays on the player's own button |
-| Two clicks (facade, then the player's button) | — | plays in both, every media provider |
+| One click (facade, with the autoplay parameter), `autoplay` delegated | — | Chrome plays YouTube and SoundCloud; WebKit refuses |
+| The same, `autoplay` not delegated (decision 4) | — | refused in both |
+| Two clicks (facade, then the player's button), `autoplay` not delegated | — | plays in both, every media provider |
 | The reader's click seen by the host's page | — | `true` after the facade's click, `false` without one, in both |
 
 Vimeo in headless Chrome shows "Rights issue" in every configuration, the unsandboxed one too, as CodePen refuses headless Chrome: both are the test browser's, not the sandbox's. Spotify has no autoplay parameter, so it always takes the player's own button.
 
-## Questions for the maintainer
+## Settled with the maintainer (CR-415)
 
-1. **One click, or always two?** The proposal (decision 4) plays on the facade's click where the browser allows it (Chrome), and needs the player's own button in Safari. Or never pass the autoplay parameter: the facade opens the player, and the reader always presses its play button, the same in every browser.
-2. **The facade and the terms.** Spotify's "without alteration" and "obfuscate" and Vimeo's "obscure" don't speak of a placeholder before the player, and could be read against one. The proposal is a facade that doesn't look like their player (decision 5). Is that an accepted risk, or should those two packs show the player only after a plain "Load the Spotify player" link, or should we ask Spotify and Vimeo first?
+1. **No autoplay** (c1): the facade opens the player, and the reader presses its play button, in every browser (decision 4).
+2. **The terms' risk is accepted** (c2): a facade that doesn't look like the provider's player, dealt with if a provider objects (decision 5).
 
 ## What changes
 
 - **Spec:** §7.4, `frame(url, allow)` in the host contract, for permissive and trusted components; §15, a permissive pack's origins framed on the reader's action. With a changelog entry. (Conformance cases test what a processor writes, and this is a browser's behaviour; the sandbox's browser tests cover it.)
-- **`npm-packages/sandbox`:** the `frame` message from a permissive frame (protocol version 7, still unreleased), the host's page checking and opening it, the browser tests T13 to T17; [the protocol](sandbox-protocol.md) and [running components](running-components-in-the-sandbox.md) updated.
+- **`npm-packages/sandbox`:** the `frame` message from a permissive frame (protocol version 7, still unreleased), the host's page checking and opening it, the browser tests T13 to T18; [the protocol](sandbox-protocol.md) and [running components](running-components-in-the-sandbox.md) updated.
 - **`compmd-packs/embed`:** the library pack, with the facade, the ask and the URL parsers; then each provider's pack, a task of its own (CMD-333 to CMD-339).
 - [The first components](first-components.md), G2 closed with a pointer here.
