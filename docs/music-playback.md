@@ -1,16 +1,16 @@
 # Playing the music packs
 
-**Status: proposed (2026-12-09), for review with the maintainer (CMD-650).** How `chord`, `chord-sheet` and `guitar-tab` play, as `music-abc` does: a play button the reader presses, offline, and while it plays a cursor where the playback is. Settled with the maintainer on 2026-12-08: everything plays through abcjs, on music-abc's piano first, with a default tempo. This document says how each component writes what it plays as ABC, how its cursor follows, and what is still to decide. It also settles CMD-621, a guitar synth for chord-sheet.
+**Status: proposed (2026-12-09), for review with the maintainer (CMD-650); its questions settled and each decision checked on examples in Chrome and WebKit the same day ([Feasibility](#feasibility)).** How `chord`, `chord-sheet` and `guitar-tab` play, as `music-abc` does: a play button the reader presses, offline, and while it plays a cursor where the playback is. Settled with the maintainer on 2026-12-08: everything plays through abcjs, on music-abc's piano first, with a default tempo. This document says how each component writes what it plays as ABC, how its cursor follows, and what is still to decide. It also settles CMD-621, a guitar synth for chord-sheet.
 
 ## Proposed decisions
 
-1. **Each component writes ABC and plays it with abcjs, as music-abc does.** It writes a tune in ABC text from its own model: notes, chords, tempo, metre. abcjs reads that text without drawing it (`renderAbc("*", …)`), and its synth plays it on the piano music-abc ships, from the note cache, so nothing is fetched. The reader's click starts it, as browsers require. Nothing new reaches the network or the strict frame's policy.
+1. **Each component writes ABC and plays it with abcjs, as music-abc does.** It writes a tune in ABC text from its own model: notes, chords, tempo, metre. abcjs reads that text without drawing it (`renderAbc("*", …)`), and its synth plays it on the piano or the guitar the library pack ships (settled 1 and 2), from the note cache, so nothing is fetched. The reader's click starts it, as browsers require. Nothing new reaches the network or the strict frame's policy.
 
 2. **The cursor follows abcjs's timing, mapped back through the ABC.** abcjs's `TimingCallbacks` gives each event with `startChar` and `endChar`, its place in the ABC text. While writing the ABC, a component records which of its own parts each stretch of text came from: a string of a chord, a chord of the sheet, a beat of the tab. The cursor marks the part an event names. So the cursor keeps abcjs's time exactly, with no second clock.
 
-3. **`chord`: one strum, each string a voice.** The chord's notes come from its voicing: the string's open pitch (E A D G B E, or G C E A for a ukulele) plus the fret, with `-1` strings left out. Each string is a voice of its own (`V:1` to `V:6`), starting after a rest of one 128th note per string below it. That is a down-strum of about 20 ms a string at the default tempo, the notes ringing together. Each voice's event lights its string's dot on the diagram, low to high, and the diagram clears at the end. abcjs has no rolled chord in its synth, so the voices do the strum. To verify while building: that a 128th-note offset sounds like a strum, not a chord.
+3. **`chord`: one strum, each string a voice.** The chord's notes come from its voicing: the string's open pitch (E A D G B E, or G C E A for a ukulele) plus the fret, with `-1` strings left out. Each string is a voice of its own (`V:1` to `V:6`), with `L:1/128`, starting after a rest of one 128th note per string below it (`z2 =D,126`). That is a down-strum of 18.75 ms a string at the default tempo, the notes ringing together. Each voice's event lights its string's dot on the diagram, low to high, and the diagram clears at the end. abcjs has no rolled chord in its synth, so the voices do the strum. abcjs warns that lengths such as 127/128 can't be drawn as one note; the tune is never drawn, so the pack ignores the warnings of the ABC it writes. Still to hear: that it sounds like a strum, not a chord.
 
-4. **`chord-sheet`: the chords as chord symbols, abcjs's accompaniment playing them.** Each chord is a chord symbol over an invisible rest (`"G"x4 |`), a bar each. abcjs's accompaniment plays them: it reads the chord's name (`G7`, `C/E`) and voices it, with a bass note and the chord, in the metre's pattern (boom-chick). `{x_strum}` becomes a `%%MIDI gchord` pattern, the strokes on the beats it marks. The chords are named as the sheet shows them, so `transpose` and the reader's capo choice play what they draw. The pack needs no voicing tables, so it stays small apart from the player.
+4. **`chord-sheet`: the chords as chord symbols, abcjs's accompaniment playing them.** Each chord is a chord symbol over an invisible rest (`"G"x4 |`), a bar each. abcjs's accompaniment plays them: it reads the chord's name (`G7`, `C/E`) and voices it, with a bass note and the chord, in the metre's pattern (boom-chick). `{x_strum}` becomes a `%%MIDI gchord` pattern, the strokes on the beats it marks, one character an eighth of the bar (`fzczfzcz` in 4/4). A `%%MIDI gchord` line before a part's first bar changes the pattern from there on, so each part plays its own. The chords are named as the sheet shows them, so `transpose` and the reader's capo choice play what they draw. The pack needs no voicing tables, so it stays small apart from the player.
    - **Timing:** ChordPro places a chord on a syllable, not a beat (CMD-621's point). So each chord lasts one bar of `{time}` (4/4 without it), at `{tempo}`. A `{start_of_grid}` part counts its own bars. The README says it is for practising the changes, not a recording.
    - **The cursor:** the chord playing and its lyric line marked, the sheet scrolled to keep the line in view.
 
@@ -23,21 +23,26 @@
 
 8. **CMD-621 is done by this task, and skipped.** Its guitar synth (Karplus-Strong) would sound more like a guitar and add only a few KB, but it is a second way to play, which decision 1 rules out. Its timing points are decision 4's.
 
-## Questions for the maintainer
+## Settled with the maintainer (CR-413)
 
-1. **One copy of the player in each pack, or a library pack?** The player is abcjs (about 540 KB) and the piano (876 KB of base64 MP3s), about 1.4 MB, 1 MB gzipped. A pack is one file, so it loads with the pack whether the reader plays or not.
-   - **A copy in each:** simple, works today. `chord-sheet` grows from 12 KB to about 1.4 MB, `chord` from 0.5 to 1.9 MB, `guitar-tab` from 1.7 to 3.1 MB.
-   - **A library pack**, `@comp-markdown/abc-player`, which `music-abc` and the three import ([sharing library packs](sharing-library-packs.md), accepted, implemented): a document with several music packs loads it once per frame level. It's the first library pack, so its publishing and index listing are new work too.
+1. **A library pack, `@comp-markdown/abc-player`**, which `music-abc` and the three import ([sharing library packs](sharing-library-packs.md), accepted, implemented). The player is abcjs (about 540 KB) and its sounds; a pack is one file, so a copy in each would load with every music pack whether the reader plays or not. A document with several music packs loads the library once per frame level. It's the first library pack, so its publishing and index listing are new work too.
+2. **Both sounds, the author chooses.** A `sound` param on each of the four, `piano` (the default) or `guitar`. The guitar is the same source's `acoustic_guitar_steel`, about 900 KB more in the library pack, put in the synth's note cache as the piano is and played with `%%MIDI program 25`.
+3. **`chord-sheet` plays abcjs's accompaniment:** block chords in the metre's pattern, not up and down strums, which would need voicings (chords-db's 480 KB that `chord` has) and decision 3's voices per stroke.
 
-   My recommendation: the library pack. A song with its chords and a tab would load the player three times otherwise.
+## Feasibility
 
-2. **The piano for chords and strums, or a guitar's sound?** abcjs's guitar sound fonts (`acoustic_guitar_steel`) would be another ~900 KB shipped. My recommendation: the piano first, as agreed, and listen once it plays. A guitar can be a later version.
+Checked on 2026-12-09 in Chrome and WebKit (CR-413 c1), with a page that wrote each component's ABC as decisions 3 to 5 say, read it with abcjs without drawing, mapped abcjs's timing events back, listed the notes abcjs's synth schedules (`setUpAudio`), and rendered each tune to audio from music-abc's piano. Both browsers gave the same results, with no errors and nothing fetched after the page loaded (the one request was alphaTab's font, a `blob:` URL).
 
-3. **`chord-sheet`'s strums:** abcjs's accompaniment plays block chords in the metre's pattern, not up and down strums. Real strums would need voicings, chords-db's 480 KB that `chord` has, and decision 3's voices per stroke. My recommendation: the accompaniment now, strums later if wanted.
+| Example | What it showed |
+|---|---|
+| `chord`: G (320003), D (xx0232), a ukulele's C (0003) | One event a string, 18.75 ms apart, each mapped to its string; muted strings left out; the ukulele's re-entrant G first, as strummed. Notes scheduled at 0, 1/128, 2/128 … of a whole note. Rendered to audio (peak 0.75 for G). |
+| `chord-sheet`: two parts, 12 chords, two patterns | An event for each chord's invisible rest, mapped to its chord: the cursor needs nothing more. Every chord voiced right, `C/E` with E in the bass, `F#m7b5`, `Bb`, `Dsus4`, `Cadd9`, `A7sus4`, `G6` and `E7#9` too. The second part's `%%MIDI gchord` line changed the pattern from its first bar. |
+| `guitar-tab`: Greensleeves (Guitar Pro), a pentatonic run (MusicXML), alphaTex with a two-note chord and a rest | Each file read by alphaTab's `ScoreLoader` and written as ABC from beats' `playbackDuration` (dotted notes and the chord included). Every note's event mapped to its beat; rests have events and no part, so the cursor waits on the last beat. alphaTab drew the Greensleeves score, and `boundsLookup.findBeat` gave the place of all 18 beats written. |
+
+Two things the examples settled for the writers: abcjs may start a note's text at the space before it, so a component maps an event to the part whose text starts there or just after; and the chord's lengths warn, as decision 3 says. Not checked: ties and grace notes (none in these files), repeats, and how any of it sounds; those are for the packs' own tests and an ear.
 
 ## Gaps
 
-- abcjs's `gchord` patterns are per tune, not per part: a song whose verses and chorus have different `{x_strum}` patterns gets one per part only if each part starts a new ABC section. To check while building.
 - A tab's bends, slides and hammer-ons play as plain notes: ABC has no way to say them.
 - `chord`'s strum and a tab's grace notes depend on abcjs's timing of very short notes, to verify by ear.
 
@@ -47,6 +52,7 @@ Unit tests, with abcjs's timing mocked: the ABC each component writes (a chord's
 
 ## What changes
 
-- `compmd-packs/music-abc`: the player (and the piano) moved to the library pack, or shared as a module the others copy.
-- `compmd-packs/chord`, `chord-sheet`, `guitar-tab`: an ABC writer, a cursor and a play button each, a new minor version each, their READMEs and signatures.
+- `compmd-packs/abc-player`: the new library pack, with abcjs, the piano and the guitar, and its publishing and index listing.
+- `compmd-packs/music-abc`: the player moved to the library pack, and the `sound` param.
+- `compmd-packs/chord`, `chord-sheet`, `guitar-tab`: an ABC writer, a cursor, a play button and the `sound` param each, a new minor version each, their READMEs and signatures.
 - CMD-621: skipped, pointing to this task.
