@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 651,
+    "next_number": 652,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -3496,18 +3496,19 @@
         "packs",
         "security"
       ],
-      "description": "A strict frame's policy loads images only from `data:` and `blob:` (spec §15, rule 2), so a component written in code can't show an image the document links: a zoom, a lightbox or a before-and-after slider ([the first components](docs/first-components.md), G1). `compmd` definitions (`figure`, the card gallery) need none of this: their images are the document's own.\n\n## Questions\n- **How the images reach the frame:** the host hands them in already loaded (as `blob:` URLs, or the slot's items' elements), or the frame's policy allows the document's own origin for images, or the pack's.\n- **What each way gives a component:** can it read a document's image it wasn't given (another post's, a private one)? Remote images stay the reader's to allow (§15, *Privacy*); how that answer carries into the frame.\n- **Both page modes** (frame and host), and what the renderer already does for remote images ([remote images](docs/remote-images.md)).\n\n## Do\nA design note, decisions first, with a spec change if one is needed, reviewed with the user; then the zoom or the slider built on it, with tests in Chrome and WebKit. Found while testing the first image components (CMD-11).",
+      "description": "A strict frame's policy loads images only from `data:` and `blob:` (spec §15, rule 2), so a component written in code can't show an image the document links: a zoom, a lightbox or a before-and-after slider ([the first components](docs/first-components.md), G1). `compmd` definitions (`figure`, the card gallery) need none of this: their images are the document's own.\n\n## Decided (2026-12-08, with the maintainer)\nNo new design: a code component's images are `file` params ([a component's files](docs/component-files.md)), delivered to its strict frame under the images' rules (the document's folder, the pack's files, the host's schemes, the reader's consent for remote sites), in both page modes. Handing a slot's own images to the frame is left out.\n\n## Do\n- A short section in `docs/component-files.md`: images reach a code component as `file` params with `accept: [image/*]`, read as a `blob:` URL in the frame; what that gives and doesn't (no image it wasn't given).\n- The first component, a before-and-after slider pack: params `before` and `after` (`file`, `accept: [image/*]`), the slot's text as the caption and the fallback (both images, one after the other). Keyboard and pointer move the divider; on paper, both images side by side. A demo, tests in Chrome and WebKit, its picture for the index.\n- The zoom and the lightbox stay for later tasks.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
-        "docs/first-components.md"
+        "docs/first-components.md",
+        "docs/component-files.md"
       ],
       "created_at": "2026-11-19T19:04:03Z",
-      "updated_at": "2026-11-20T10:26:04Z",
+      "updated_at": "2026-12-09T00:28:36Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "sprint_history": [
         {
           "sprint": "Packs & Blog",
@@ -3520,7 +3521,9 @@
         }
       ],
       "number": 266,
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "started_at": "2026-12-09T00:28:36Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f7b7-53d9-7730-bb1c-8cd7c96932d9",
@@ -23352,11 +23355,12 @@
       "status": "todo",
       "dependencies": [
         "01a25198-6033-71b1-b6f2-3444a3fd50dd",
-        "01a251a6-c3e1-7510-a646-ff7d0929479c"
+        "01a251a6-c3e1-7510-a646-ff7d0929479c",
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-07T17:57:08Z",
+      "updated_at": "2026-12-09T00:25:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24686,6 +24690,37 @@
       ],
       "sprint": "Packs 5: embeds",
       "number": 650
+    },
+    {
+      "id": "01a25838-4298-7356-bc09-49015da61c3c",
+      "name": "Release: before-after 0.1.0",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "packs"
+      ],
+      "description": "The packs' release (RELEASING.md, *The release task*): `before-after` 0.1.0, a new pack.\n\n- [ ] the placeholder for the new pack: `cargo make pack-placeholders before-after` (the maintainer)\n- [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n- [ ] `cargo make approve-packs` (the maintainer)\n- [ ] the new pack in the index's `listing.json`, the index pushed, the submodule moved here and its name taken out of `compmd-packs/unreleased.json`\n- [ ] `cargo make deprecate-placeholders`",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1f531-c90d-709d-8f34-b9e20b74ceb8"
+      ],
+      "files": [],
+      "created_at": "2026-12-09T00:33:31Z",
+      "updated_at": "2026-12-09T00:33:31Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-09T00:33:31Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "with": "user",
+      "number": 651
     }
   ]
 }

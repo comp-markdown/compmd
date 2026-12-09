@@ -278,7 +278,9 @@ does both. Vimeo's, Spotify's and SoundCloud's terms on facades are to read befo
 ## Gaps
 
 - **G1. A component and the document's images.** A strict frame loads images only from `data:` and `blob:`, so a
-  component written in code can't show an image the document links. CMD-266 designs how the host hands them in.
+  component written in code can't show an image the document links. *Closed (2026-12-08, CMD-266):* an image is a
+  file param with `accept: [image/*]`, shown from a `blob:` URL ([a component's files](component-files.md), *Images
+  in a component written in code*); `@comp-markdown/before-after` is the first component built on it.
 - **G2. Embeds in a permissive frame.** A permissive frame's second policy allows frames from `strict.html` only
   (`npm-packages/sandbox/src/frame/narrow.ts`), so the embeds pack needs it to add the pack's configured origins to
   `frame-src`; and the host's frame for the pack has to delegate the players' features (`allow="autoplay;

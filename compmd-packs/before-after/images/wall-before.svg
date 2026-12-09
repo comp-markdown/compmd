@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <rect width="800" height="450" fill="#b9d7ea"/>
+  <circle cx="660" cy="90" r="42" fill="#f5e6a8"/>
+  <rect y="300" width="800" height="150" fill="#4f7d96"/>
+  <path d="M0 330 Q100 315 200 330 T400 330 T600 330 T800 330 V450 H0Z" fill="#3f6c85"/>
+  <g fill="#8c8273" stroke="#5f584e" stroke-width="3">
+    <rect x="60" y="180" width="110" height="60"/><rect x="170" y="180" width="110" height="60"/>
+    <rect x="280" y="190" width="110" height="50"/><rect x="390" y="205" width="90" height="35"/>
+    <rect x="560" y="180" width="110" height="60"/><rect x="670" y="180" width="110" height="60"/>
+    <rect x="60" y="240" width="160" height="65"/><rect x="220" y="240" width="160" height="65"/>
+    <rect x="380" y="250" width="70" height="55"/><rect x="520" y="240" width="100" height="65"/>
+    <rect x="620" y="240" width="160" height="65"/>
+  </g>
+  <g fill="#9a9080" stroke="#5f584e" stroke-width="3">
+    <polygon points="470,300 500,282 540,296 528,310 482,312"/>
+    <polygon points="430,312 455,298 470,315 445,322"/>
+  </g>
+  <path d="M300 182 L318 214 L306 240 L330 272 L322 304" fill="none" stroke="#2f2b26" stroke-width="4"/>
+  <path d="M650 238 L640 262 L658 284" fill="none" stroke="#2f2b26" stroke-width="3"/>
+</svg>

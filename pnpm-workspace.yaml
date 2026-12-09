@@ -14,6 +14,7 @@ packages:
   - npm-packages/lsp
   - npm-packages/wasm
   - compmd-packs/badge
+  - compmd-packs/before-after
   - compmd-packs/calendar
   - compmd-packs/card
   - compmd-packs/chord

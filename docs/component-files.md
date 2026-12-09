@@ -115,6 +115,22 @@ the frame its file, under the reader's consent for a remote site. This note give
 | `embed-pdf` (CMD-629) | `src: file`, `accept: [application/pdf]` | `arrayBuffer()` into pdf.js, drawn in its strict frame |
 | `embed-file` (CMD-628) | `src: {type: file, read: false}` | its details; `open("src")` from its button |
 | `embed-page` (CMD-630) | `src: url` | the address, in CMD-332's frame |
+| `before-after` (CMD-266) | `before: file`, `after: file`, `accept: [image/*]` | each as a `blob:` URL in an `img` |
+
+### Images in a component written in code
+
+Decided 2026-12-08 (CMD-266), with the maintainer: a component written in code gets an image as a file param with
+`accept: [image/*]`, with no rule of its own. A strict frame's policy loads images from `blob:` (spec §15, rule 2), so
+the component makes the `File` a `blob:` URL (`URL.createObjectURL`) and shows it in an `img`, revoking the URL when
+the drawing goes. What that gives:
+
+- **The images the writer named, and no others.** The frame gets the use's files only (decision 5): a component can't
+  read another image of the document, another post's, or one it guesses the address of.
+- **The images' rules, unchanged.** The document's folder, the pack's files and the host's schemes, and a remote
+  image only once the reader allows its site (§15, *Privacy*); until then the use shows its fallback with the way to
+  allow it, as an image does. Both page modes deliver the file the same way.
+- **Not a slot's images.** A `compmd` definition (`figure`, the card gallery) draws the document's own images, in the
+  page; a component in a frame gets only its params' files. Handing a slot's images to the frame is left out.
 
 ## Gaps, listed up front
 

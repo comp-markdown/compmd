@@ -1,0 +1,40 @@
+{
+  "name": "@comp-markdown/before-after",
+  "version": "0.1.0",
+  "description": "A CompMD pack: before-after, two images of one scene compared with a divider the reader drags, in the host's strict sandbox; side by side on paper.",
+  "keywords": ["compmd", "compmd-pack", "before-after", "compare", "image", "slider"],
+  "homepage": "https://compmd.dev/",
+  "bugs": "https://github.com/comp-markdown/compmd/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comp-markdown/compmd.git",
+    "directory": "compmd-packs/before-after"
+  },
+  "author": "Hakan Serce",
+  "license": "Apache-2.0",
+  "type": "module",
+  "compmd": {
+    "document": "./index.comp.md",
+    "category": "media",
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png"
+  },
+  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "images"],
+  "scripts": {
+    "build": "compmd-pack build",
+    "dev": "compmd-pack dev",
+    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
+    "lint": "eslint . && tsc --noEmit",
+    "prepublishOnly": "compmd-pack build && compmd-pack test"
+  },
+  "devDependencies": {
+    "@compmd/pack": "workspace:*",
+    "@compmd/processor": "workspace:*",
+    "@types/node": "26.6.5",
+    "happy-dom": "21.0.3",
+    "playwright": "1.64.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}
