@@ -10,9 +10,27 @@
 
 3. **`chord`: one strum, each string a voice.** The chord's notes come from its voicing: the string's open pitch (E A D G B E, or G C E A for a ukulele) plus the fret, with `-1` strings left out. Each string is a voice of its own (`V:1` to `V:6`), with `L:1/128`, starting after a rest of one 128th note per string below it (`z2 =D,126`). That is a down-strum of 18.75 ms a string at the default tempo, the notes ringing together. Each voice's event lights its string's dot on the diagram, low to high, and the diagram clears at the end. abcjs has no rolled chord in its synth, so the voices do the strum. abcjs warns that lengths such as 127/128 can't be drawn as one note; the tune is never drawn, so the pack ignores the warnings of the ABC it writes. Still to hear: that it sounds like a strum, not a chord.
 
-4. **`chord-sheet`: the chords as chord symbols, abcjs's accompaniment playing them.** Each chord is a chord symbol over an invisible rest (`"G"x4 |`), a bar each. abcjs's accompaniment plays them: it reads the chord's name (`G7`, `C/E`) and voices it, with a bass note and the chord, in the metre's pattern (boom-chick). `{x_strum}` becomes a `%%MIDI gchord` pattern, the strokes on the beats it marks, one character an eighth of the bar (`fzczfzcz` in 4/4). A `%%MIDI gchord` line before a part's first bar changes the pattern from there on, so each part plays its own. The chords are named as the sheet shows them, so `transpose` and the reader's capo choice play what they draw. The pack needs no voicing tables, so it stays small apart from the player.
+4. **`chord-sheet`: the chords as chord symbols, abcjs's accompaniment playing them.** Each chord is a chord symbol over an invisible rest (`"G"x4 |`), a bar each. abcjs's accompaniment plays them: it reads the chord's name (`G7`, `C/E`) and voices it, with a bass note and the chord, in the metre's pattern (boom-chick). `{x_strum}` becomes a `%%MIDI gchord` pattern (*Strums*, below). The chords are named as the sheet shows them, so `transpose` and the reader's capo choice play what they draw. The pack needs no voicing tables, so it stays small apart from the player.
    - **Timing:** ChordPro places a chord on a syllable, not a beat (CMD-621's point). So each chord lasts one bar of `{time}` (4/4 without it), at `{tempo}`. A `{start_of_grid}` part counts its own bars. The README says it is for practising the changes, not a recording.
    - **The cursor:** the chord playing and its lyric line marked, the sheet scrolled to keep the line in view.
+   - **Strums.** abcjs plays a `gchord` pattern one character an eighth of the bar: a bar has 8 × beats ÷ beat's note eighths (8 in 4/4, 6 in 3/4 and 6/8), a character past them is dropped, and each chord sounds for half a beat (abcjs 6.7.3's `chord-track.js`, and the examples below). A `{x_strum}` of *n* strokes, spaces ignored, becomes a pattern as follows:
+     - **The strokes fit the bar's eighths** (*n* divides them): each stroke takes eighths ÷ *n* of them, its character first and `z` for the rest. `D` and `U` are both `c` (the chord), except that the bar's first stroke is `b` (the bass with the chord), as abcjs's own patterns start on a bass; `-` and `.` are `z`. abcjs strikes every chord the same way, so up and down sound alike, and an accent (`>`) is drawn but not heard.
+     - **They don't** (*n* doesn't divide the eighths, or there are more strokes than eighths, as with 16ths): one strum per chord, `b` and the bar's other eighths `z`. The README says so.
+     - **No `{x_strum}`:** abcjs's own pattern for the metre (`fzczfzcz` in 4/4).
+     - **Where it applies:** the pattern under the heading plays for every part, and a part's own pattern (at its top) for that part. The pack writes a `%%MIDI gchord` line before each part's first bar: the part's, else the heading's, else abcjs's own for the metre written out (`fzczfzcz`), since a pattern lasts until the next and abcjs skips a line with no characters. A song with no pattern anywhere writes no line.
+
+     | `{x_strum}` | Metre | Eighths | Pattern | |
+     |---|---|---|---|---|
+     | `D - D U` | 4/4 | 8 | `bzzzczcz` | 4 strokes, 2 eighths each |
+     | `D D U U D U D U` | 4/4 | 8 | `bccccccc` | 8 strokes, one eighth each |
+     | `>D - D U D U` (the demo's) | 3/4 | 6 | `bzcccc` | 6 strokes; the accent drawn only |
+     | `D DU` | 3/4 | 6 | `bzczcz` | 3 strokes, 2 eighths each |
+     | `D DU` | 4/4 | 8 | `bzzzzzzz` | 3 don't divide 8: one strum per chord |
+     | `D - U D - U` | 6/8 | 6 | `bzcczc` | 6 strokes, one eighth each |
+     | `dudu.` | 4/4 | 8 | `bzzzzzzz` | 5 don't divide 8: one strum per chord |
+     | 16 strokes | 4/4 | 8 | `bzzzzzzz` | more strokes than eighths |
+     | a verse with `D - D U`, a chorus with `D D U U D U D U` | 4/4 | 8 | `bzzzczcz`, then `bccccccc` | a line before each part's first bar |
+     | none | 4/4 | 8 | abcjs's `fzczfzcz` | no line written |
 
 5. **`guitar-tab`: alphaTab's score written as ABC.** alphaTab reads the Guitar Pro, MusicXML or alphaTex file as it does now, and the pack writes the score it read as ABC: each bar's beats with their notes (a string's open pitch plus the fret), their durations (dots and tuplets included), the tempo and the metre. The first track plays, as drawn; repeats are written out. alphaTab's own player is left off: it needs a SoundFont of its own and a worker, which the strict frame refuses, and the decision is abcjs.
    - **The cursor:** alphaTab's layout gives each beat's place (`boundsLookup.findBeat`). A line is drawn over the score at the beat playing, and a mark on each fret number sounding, in an overlay the pack owns, so alphaTab's drawing isn't touched.
@@ -55,4 +73,5 @@ Unit tests, with abcjs's timing mocked: the ABC each component writes (a chord's
 - `compmd-packs/abc-player`: the new library pack, with abcjs, the piano and the guitar, and its publishing and index listing.
 - `compmd-packs/music-abc`: the player moved to the library pack, and the `sound` param.
 - `compmd-packs/chord`, `chord-sheet`, `guitar-tab`: an ABC writer, a cursor, a play button and the `sound` param each, a new minor version each, their READMEs and signatures.
+- `chord-sheet` reads `{time}` too, which it skips now; its demo's `{tempo: 3/4}` becomes `{time: 3/4}`, the metre it means.
 - CMD-621: skipped, pointing to this task.
