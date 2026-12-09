@@ -26,7 +26,8 @@ CDEF|GABc|]
 - **A leaf** takes the tune as its `code` param, for a tune made from data or inputs: a code block is never interpolated.
 - **Its play button** plays the tune, its chords under it, on a piano: every part, whatever instrument the ABC asks for. Pressing it again stops it. The reader starts it: a browser lets audio start only from the reader's click.
 - **Colours and size** follow the page: notes and staves in the page's text colour, in light and dark, the score as wide as its box.
-- **On paper** the score prints and its play button doesn't.
+- **While it plays**, a cursor follows the tune: a line just before the notes being played, and those notes in a blue that stands out from the ink, as abcjs times them. It clears when the tune ends or is stopped. A reader who prefers reduced motion gets the notes marked without the moving line.
+- **On paper** the score prints and its play button and cursor don't.
 - **A block abcjs can't read** (it finds no tune, or warns about the ABC) shows its ABC, and the host reports abcjs's first warning as W118 (an editor shows it on the block); the score draws again once the ABC is fixed.
 
 ## Playing offline
@@ -57,5 +58,6 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **0.2.0:** a cursor follows the tune while it plays.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

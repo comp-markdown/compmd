@@ -3,6 +3,7 @@
 // the pack sees the ABC.
 import { renderAbc, type TuneObject } from "abcjs";
 import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
+import { ACCENT_PROPERTY, accentOf, CURSOR_CLASSES, follow, ScoreCursor } from "./cursor.ts";
 import { play, type Performance } from "./player.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
@@ -19,8 +20,13 @@ export function inkOf(scheme: Scheme): string {
 /** The play button's class, which paper hides: a score prints, its button doesn't. */
 const PLAY = "music-abc-play";
 
-/** The pack's stylesheet: the button hidden on paper. */
-const CSS = `@media print { .${PLAY} { display: none; } }`;
+/**
+ * The pack's stylesheet: the playing notes in the accent colour on the screen; on paper, no button and no cursor; and
+ * for a reader who prefers reduced motion, the notes marked without a moving line.
+ */
+const CSS = `@media screen { .${CURSOR_CLASSES.playing}, .${CURSOR_CLASSES.playing} * { fill: var(${ACCENT_PROPERTY}); } }
+@media print { .${PLAY}, .${CURSOR_CLASSES.line} { display: none; } }
+@media (prefers-reduced-motion: reduce) { .${CURSOR_CLASSES.line} { display: none; } }`;
 
 /**
  * The tune `code` drawn as abcjs draws it, in `ink`, sized to its box's width, in `target`.
@@ -38,8 +44,8 @@ export function engrave(target: HTMLElement, code: string, ink: string): TuneObj
   return tune;
 }
 
-/** The play button for `tune`: Play, then Stop while it plays, back to Play at its end. */
-function playButton(tune: TuneObject, signal: AbortSignal): HTMLButtonElement {
+/** The play button for `tune`: Play, then Stop while it plays, `cursor` following it, back to Play at its end. */
+function playButton(tune: TuneObject, cursor: ScoreCursor, signal: AbortSignal): HTMLButtonElement {
   const button = globalThis.document.createElement("button");
   button.type = "button";
   button.className = PLAY;
@@ -61,7 +67,9 @@ function playButton(tune: TuneObject, signal: AbortSignal): HTMLButtonElement {
       (performance) => {
         playing = performance;
         show("Stop");
+        const following = follow(tune, cursor);
         void performance.ended.then(() => {
+          following.stop();
           playing = undefined;
           show("Play");
         });
@@ -87,7 +95,9 @@ export default draw<Params>(
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", fallback);
     const tune = engrave(score, code, inkOf(scheme));
-    drawing.append(playButton(tune, signal));
+    const accent = accentOf(scheme);
+    drawing.style.setProperty(ACCENT_PROPERTY, accent);
+    drawing.append(playButton(tune, new ScoreCursor(score, accent), signal));
     if (sheet === undefined) {
       sheet = new DrawingSheet(document.documentElement);
       sheet.replace(CSS, document.head);

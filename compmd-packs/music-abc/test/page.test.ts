@@ -23,6 +23,9 @@ const LABELS = ["Üsküdar'a Gider İken, a Turkish folk song from Istanbul, in 
 /** `inkOf` in `src/music-abc.ts`: the notes' colour in each scheme. */
 const INK = { light: "#1f2328", dark: "#e6edf3" };
 
+/** `accentOf("light")` in `src/cursor.ts`, as the browser computes it: the playing notes' colour. */
+const ACCENT_LIGHT = "rgb(9, 105, 218)";
+
 let server: ViteDevServer;
 
 beforeAll(async () => {
@@ -125,13 +128,35 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
         .catch(async (error: unknown) => {
           throw new Error(`${String(error)}\nAfter: ${await buttonState(frame)}`, { cause: error });
         });
+      // The cursor follows: a line in the score, and a note in the accent colour.
+      await expect.poll(() => frame.locator(".music-abc-cursor").count(), { timeout: 4_000 }).toBe(1);
+      expect(await frame.locator(".music-abc-cursor").isVisible()).toBe(true);
+      await expect.poll(() => frame.locator(".music-abc-playing").count()).toBeGreaterThan(0);
+      expect(await frame.locator(".music-abc-playing path").first().evaluate((path) => getComputedStyle(path).fill)).toBe(ACCENT_LIGHT);
       await button.click();
       await expect.poll(() => button.textContent()).toContain("Play");
+      // Stopped, the cursor goes.
+      expect(await frame.locator(".music-abc-cursor, .music-abc-playing").count()).toBe(0);
       expect(problems).toEqual([]);
     } finally {
       // Stopped, whatever the test saw: the button back to Play, as the page started.
       if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
       await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    }
+  });
+
+  it("marks the playing notes without a moving line for a reader who prefers reduced motion", async () => {
+    const frame = await frameWith(page, score(LABELS[2] ?? ""));
+    const button = frame.locator(".music-abc-play").first();
+    try {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await button.click();
+      await expect.poll(() => frame.locator(".music-abc-playing").count(), { timeout: 4_000 }).toBeGreaterThan(0);
+      expect(await frame.locator(".music-abc-cursor").isVisible()).toBe(false);
+    } finally {
+      if ((await button.getAttribute("aria-pressed")) === "true") await button.click();
+      await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
     }
   });
 
