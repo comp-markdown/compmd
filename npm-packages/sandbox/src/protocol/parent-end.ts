@@ -1,7 +1,7 @@
 // The parent's end of the protocol, one per frame it made: it waits for the frame's `ready`, gives it its level first,
 // checks what the frame sends against the part it gave it, and stops a frame that stops answering.
 
-import { BUSY_MS, safeUrl, type CodeLines, type FileAnswer, type FileParam, type TypeStyle } from "@compmd/render";
+import { BUSY_MS, offerIn, safeUrl, type CodeLines, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
 import { afterAwake } from "./awake.ts";
 import { fileParamIn } from "./file-param-in.ts";
 import { ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
@@ -50,9 +50,9 @@ export interface ChildOptions {
   file?(param: FileParam): Promise<FileAnswer>;
   /**
    * The frame's component offers the reader a file param's file (spec §7.4). Strict code may have asked, at any time,
-   * so the parent acts only for a file param of what it sent the frame, and only on a reader's click.
+   * so the parent acts only for a file param of what it sent the frame, and only on a reader's click; `how` is checked.
    */
-  open?(param: FileParam): void;
+  open?(param: FileParam, how?: FileOffer): void;
 }
 
 /**
@@ -364,7 +364,7 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
       case "open": {
         // Strict code may have sent it, at any time: whether it may is checked where it is offered.
         const param = fileParamIn((data as { param: unknown }).param);
-        if (param) options.open?.(param);
+        if (param) options.open?.(param, offerIn((data as { how?: unknown }).how));
         break;
       }
       case "settled":

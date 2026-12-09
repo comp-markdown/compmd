@@ -1,13 +1,13 @@
 // `@compmd/pack/component` (docs/writing-a-pack.md, decision 6): what a component that draws asynchronously would
 // otherwise write itself, bundled into its module. A component that draws synchronously writes plain `mount`.
 
-import type { Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+import type { FileOffer, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
 import { messageOf } from "./message-of.ts";
 import { CONTAIN, fitBox } from "./fit.ts";
 import { DrawingSheet, parseMarkup } from "./markup.ts";
 
 /** The host contract's types (spec §7.4). */
-export type { Fallback, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
+export type { Fallback, FileOffer, Fit, Mount, MountContext, MountedComponent, Params, Scheme, Slots, TypeStyle } from "@compmd/render";
 export { fillBox, fitBox } from "./fit.ts";
 export { DrawingSheet } from "./markup.ts";
 
@@ -50,6 +50,11 @@ export interface DrawContext {
   type?: TypeStyle;
   /** The box's language (spec §7.4), a BCP 47 tag, to write dates and numbers in; absent from a renderer before it. */
   lang?: string;
+  /**
+   * Offers the reader the file of a `file` param (spec §7.4), from a button the reader clicks: `"save"` downloads it,
+   * `"view"` opens it in the browser's viewer, the host's choice without `how`. Absent from a renderer before it.
+   */
+  open?: (param: string, how?: FileOffer) => void;
   /** Aborted when a newer draw overtakes this one, or the component goes. */
   signal: AbortSignal;
 }
@@ -110,8 +115,8 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
       const job = async () => {
         // A draw waiting its turn may be overtaken before it starts.
         own.signal.throwIfAborted();
-        const { type, lang } = context as Partial<MountContext>;
-        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), signal: own.signal });
+        const { type, lang, open } = context as Partial<MountContext>;
+        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), ...(open ? { open } : {}), signal: own.signal });
         if (own.signal.aborted) return;
         if (options.role !== undefined) drawing.setAttribute("aria-label", context.fallback.text);
         if (typeof drawn === "string") {

@@ -1,7 +1,7 @@
 // The region layer: any list of expanded nodes rendered into a target and updated in place by key, with
 // components through the component layer. A page is the region at the root; an editor can put regions in its widgets.
 import { Busy } from "./busy.ts";
-import type { ComponentError, ComponentRecovered, Mount, RenderError } from "./contract.ts";
+import type { ComponentError, ComponentRecovered, FileOffer, Mount, RenderError } from "./contract.ts";
 import type { DestinationKind } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import type { FileParam, FileSource } from "./file-params.ts";
@@ -96,9 +96,10 @@ export interface SurfaceOptions {
   files?: FileSource;
   /**
    * Offers the reader the file of a use's `file` param, from the component's `open` (spec §7.4): only from a reader's
-   * click in its box, which the host checks, and never from the component's copy. Without it, `open` does nothing.
+   * click in its box, which the host checks, and never from the component's copy; saved or viewed as `how` asks, the
+   * host's choice without it. Without `openFile`, `open` does nothing.
    */
-  openFile?(param: FileParam): void;
+  openFile?(param: FileParam, how?: FileOffer): void;
   /**
    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.

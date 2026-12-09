@@ -1,6 +1,7 @@
 // The component layer: one host-language component node in its outer box, run through the host contract
 // (spec §7.4). Its caller renders the slots and the fallback, so a region and an editor's widget can both use it.
-import type { ComponentError, ComponentRecovered, Fallback, Mount, MountedComponent, MountContext, Scheme, Slots } from "./contract.ts";
+import type { ComponentError, ComponentRecovered, Fallback, FileOffer, Mount, MountedComponent, MountContext, Scheme, Slots } from "./contract.ts";
+import { offerIn } from "./file-offer.ts";
 import { applyBox } from "./box.ts";
 import { fitOf, isRtl, sameFit } from "./fit.ts";
 import { sameType, typeStyleOf } from "./type-style.ts";
@@ -62,8 +63,8 @@ export interface ComponentOptions {
   refused?: RefusedImages | undefined;
   /** The page's views that read files: the use asks for its files again when the host says one of them changed. */
   readers?: FileReaders | undefined;
-  /** Offers the reader the file of a `file` param of the use (`context.open`); without it, `open` does nothing. */
-  open?: ((param: FileParam) => void) | undefined;
+  /** Offers the reader the file of a `file` param of the use (`context.open`), as `how` asks; without it, `open` does nothing. */
+  open?: ((param: FileParam, how?: FileOffer) => void) | undefined;
 }
 
 /** The next use's id in this window. */
@@ -204,9 +205,9 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     busy: (work) => {
       if (!destroyed) options.onBusy?.(work);
     },
-    open: (param) => {
+    open: (param, how) => {
       const file = fileParamsOf(current.params).find((asked) => asked.key === param && asked.destination === "file");
-      if (file && !destroyed) options.open?.(file);
+      if (file && !destroyed) options.open?.(file, offerIn(how));
     },
     ...(options.host === undefined ? {} : { host: options.host }),
   };

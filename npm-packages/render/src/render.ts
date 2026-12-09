@@ -5,7 +5,7 @@
 import type { Busy } from "./busy.ts";
 import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
 import { lookup } from "./lookup.ts";
-import type { ComponentError, ComponentRecovered, Mount } from "./contract.ts";
+import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./contract.ts";
 import type { DestinationResolver } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import { ExampleView } from "./example-view.ts";
@@ -98,7 +98,7 @@ export interface Surface {
   /** Where the uses' file params' files come from (`SurfaceOptions.files`). */
   files?: FileSource | undefined;
   /** Offers the reader a use's file (`SurfaceOptions.openFile`). */
-  openFile?: ((param: FileParam) => void) | undefined;
+  openFile?: ((param: FileParam, how?: FileOffer) => void) | undefined;
   /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
   refused: RefusedImages;
   /** The images shown and the uses with files, which read their files again when the host says they changed. */

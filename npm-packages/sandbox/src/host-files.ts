@@ -126,6 +126,23 @@ export class HostFiles {
     }
   }
 
+  /**
+   * The file param's file to show the reader in the browser's own viewer (spec §7.4, `"view"`), from where it is: the
+   * address of one the host's page's origin serves, or of a remote one, as a link to it opens; a fresh `File` of one the
+   * host gives. `undefined` when it can't be had.
+   */
+  async viewed(param: FileParam): Promise<File | URL | undefined> {
+    const address = this.address(param);
+    const name = fileNameOf(param.url);
+    try {
+      const local = await this.#local(param, address);
+      if (local) return asFile(local, name, fileTypeOf(local.type, name));
+      return isOwn(param.url, this.#own.schemes) ? undefined : new URL(address, this.#base);
+    } catch {
+      return undefined;
+    }
+  }
+
   async #page(param: FileParam): Promise<FileAnswer> {
     const address = this.address(param);
     if (isOwn(param.url, this.#own.schemes)) return address;

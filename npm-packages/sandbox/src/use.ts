@@ -2,7 +2,7 @@
 // gives it, and the frame over a sizer of its component's natural size, which it reports. The host's page frames strict and permissive uses this way,
 // and a permissive frame its strict ones (docs/running-components-in-the-sandbox.md, decision 1).
 
-import { BUSY_MS, fileSources, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileParam, type TypeStyle } from "@compmd/render";
+import { BUSY_MS, fileSources, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
 import { fontFilesOf, namesFonts } from "./box-fonts.ts";
 import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
@@ -46,7 +46,7 @@ export interface UseFrameOptions {
    */
   files?: (params: readonly FileParam[]) => Promise<Record<string, FileAnswer>>;
   /** The frame's component offers the reader a file param's file (`open`): passed on only for a file param of its node. */
-  open?: (param: FileParam) => void;
+  open?: (param: FileParam, how?: FileOffer) => void;
   /**
    * The button beside a use refused its file asks for the reader to be asked about `origin`: passed on only for an
    * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
@@ -209,8 +209,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       ...(options.ping ? { ping: options.ping } : {}),
       ...(options.open
         ? {
-            open: (param: FileParam) => {
-              if (files.has(fileKeyOf(param))) options.open?.(param);
+            open: (param: FileParam, how?: FileOffer) => {
+              if (files.has(fileKeyOf(param))) options.open?.(param, how);
             },
           }
         : {}),

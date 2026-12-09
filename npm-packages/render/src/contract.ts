@@ -32,6 +32,9 @@ export interface Fallback {
 /** A colour scheme a component is shown in. */
 export type Scheme = "light" | "dark";
 
+/** How the reader asked for an offered file (spec §7.4, `open`): saved, or shown in the browser's own viewer. */
+export type FileOffer = "save" | "view";
+
 /**
  * How a component fits a drawing with an aspect ratio of its own in its box (spec §7.4): `contain` (as large as
  * fits), `cover` (the box filled, the rest cropped) or `fill` (stretched); and where it sits, as fractions of the free
@@ -94,11 +97,15 @@ export interface MountContext {
    */
   busy: (work: Promise<unknown>) => void;
   /**
-   * Offers the reader the file of the `file` param `param` (spec §7.4): to save it, or to show it in the browser's
-   * viewer. Only from a reader's click in the component's box, and only for a `file` param of this use; any other call
-   * is ignored.
+   * Offers the reader the file of the `file` param `param` (spec §7.4), as `how` says: `"save"`, a download under its
+   * name; `"view"`, opened as a link to it would be, in the browser's viewer for a PDF or an image; without it, as the
+   * host chooses. Only from a reader's click in the component's box, and only for a `file` param of this use; any other
+   * call is ignored.
+   *
+   * @example
+   * download.addEventListener("click", () => context.open("src", "save"));
    */
-  open: (param: string) => void;
+  open: (param: string, how?: FileOffer) => void;
   /** What the host gives components it trusts; absent otherwise. */
   host?: unknown;
 }

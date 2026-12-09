@@ -125,7 +125,7 @@ export default component<Params>((target, context) => {
   button.textContent = "Download";
   button.style.cssText = BUTTON;
   button.addEventListener("click", () => {
-    context.open("src");
+    context.open("src", "save");
   });
   if (sheet === undefined) {
     sheet = new DrawingSheet(document.documentElement);

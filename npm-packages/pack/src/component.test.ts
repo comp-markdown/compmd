@@ -142,6 +142,23 @@ describe("draw", () => {
     two.destroy();
   });
 
+  it("gives a drawing the host's `open`, to offer a file param's file from its buttons", async () => {
+    const opened: [string, string | undefined][] = [];
+    let offer: ((param: string, how?: "save" | "view") => void) | undefined;
+    const mount = draw((_params, { open }) => {
+      offer = open;
+      return "drawn";
+    });
+    const target = document.createElement("div");
+    const fallback = { text: "", element: document.createElement("span") };
+    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]) });
+    await vi.waitFor(() => {
+      expect(target.textContent).toBe("drawn");
+    });
+    offer?.("src", "view");
+    expect(opened).toEqual([["src", "view"]]);
+  });
+
   it("tells the page it is drawing, until the drawing shows or a newer draw overtakes it (`busy`)", async () => {
     const slow = later<string>();
     const busy: Promise<unknown>[] = [];

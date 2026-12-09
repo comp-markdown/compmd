@@ -26,6 +26,7 @@ export { imageSources, type ImageSource, type RefusedImage } from "./images.ts";
 export { fallbackMessage } from "./fallback-message.ts";
 export { fileParamsOf, fileSources, isFileDetails, type FileAnswer, type FileDetails, type FileParam, type FileProblem, type FileSource, type UnavailableFile } from "./file-params.ts";
 export type { FileChanges } from "./file-readers.ts";
+export { offerIn } from "./file-offer.ts";
 export { resolveDestination, type DestinationKind, type DestinationResolver } from "./destination.ts";
 export { fontFacesIn, fontSources, type FontFaceFile, type FontSource } from "./fonts.ts";
 export { ownSchemes, safeUrl, urlScheme } from "./html.ts";

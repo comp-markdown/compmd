@@ -304,11 +304,13 @@ describe("the frame's end (serveParent)", () => {
     const first = end.file(tabs);
     const second = end.file({ ...tabs, url: "./gone.gp5" });
     end.open(tabs);
+    end.open(tabs, "view");
     await settle();
     expect(got.slice(1)).toEqual([
       { type: "file", id: 1, param: tabs },
       { type: "file", id: 2, param: { ...tabs, url: "./gone.gp5" } },
       { type: "open", param: tabs },
+      { type: "open", param: tabs, how: "view" },
     ]);
     parent.postMessage({ type: "file-given", id: 2, answer: { unavailable: "missing" } });
     parent.postMessage({ type: "file-given", id: 1, answer: { refused: "https://tabs.example.org" } });

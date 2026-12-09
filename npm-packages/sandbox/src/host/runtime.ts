@@ -4,7 +4,7 @@
 // components and to permissive frames of packs given it, sends them the host's events, and stops a frame that stops answering.
 
 import type { HostComponent, Trust } from "@compmd/processor";
-import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileParam, type Mount } from "@compmd/render";
+import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type Mount } from "@compmd/render";
 import type { DocumentFolder } from "../document-folder.ts";
 import { offerFile, type OpenFile } from "../file-offer.ts";
 import { followLoads, sandboxedFrame } from "../frame-loads.ts";
@@ -288,8 +288,8 @@ export class HostRuntime {
    * Offers the reader `param`'s file (`open`, spec §7.4), when the host's page has a reader's click now. The caller has
    * checked that `param` is a file param of what it sent the component's window.
    */
-  offer(param: FileParam): void {
-    void offerFile(window, this.files, param, this.#options.openFile, (url) => {
+  offer(param: FileParam, how?: FileOffer): void {
+    void offerFile(window, this.files, param, how, this.#options.openFile, (url) => {
       this.#events.link(url);
     });
   }
@@ -319,8 +319,8 @@ export class HostRuntime {
       ...(this.#options.packs === undefined ? {} : { packFile: packFileOf(this.#options.packs) }),
       printsFallback: (name) => this.printsFallback(name),
       files: (param) => this.files.answer(param),
-      openFile: (param) => {
-        this.offer(param);
+      openFile: (param, how) => {
+        this.offer(param, how);
       },
       ...(this.#local ? { host: this.#local.client } : {}),
     });
@@ -549,8 +549,8 @@ export class HostRuntime {
       ...(this.#options.packs === undefined ? {} : { packs: this.#options.packs }),
       highlight: this.framesHighlight,
       files: (params) => this.#answers(params),
-      open: (param) => {
-        this.offer(param);
+      open: (param, how) => {
+        this.offer(param, how);
       },
       allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },

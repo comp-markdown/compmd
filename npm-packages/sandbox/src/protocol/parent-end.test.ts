@@ -494,4 +494,14 @@ describe("the parent's end (connectChild)", () => {
     await settle();
     expect(opened).toEqual([MINUTES]);
   });
+
+  it("passes on how the reader asked for the file, and leaves anything else to the host", async () => {
+    const { parent, frame } = parentChannel();
+    const asked: unknown[] = [];
+    connectChild(parent, { level: "strict", binds: () => false, open: (_param, how) => asked.push(how) });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    for (const how of ["save", "view", "print", undefined]) frame.postMessage({ type: "open", param: MINUTES, how });
+    await settle();
+    expect(asked).toEqual(["save", "view", undefined, undefined]);
+  });
 });

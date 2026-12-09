@@ -1,7 +1,7 @@
 // The frame's end of the protocol: it believes its port, which its parent gave it, and keeps the order the protocol
 // asks for. The level comes first and once: before it, the frame acts on nothing, since its policy isn't narrowed yet.
 
-import type { CodeLines, FileAnswer, FileParam, TypeStyle } from "@compmd/render";
+import type { CodeLines, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
 import { messageOf } from "../message-of.ts";
 import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import type { ObserverEntry } from "./observed.ts";
@@ -80,8 +80,8 @@ export interface FrameEnd {
   highlight(code: string, language: string): Promise<CodeLines | undefined>;
   /** Asks for a file param's file of the page frame's page (spec §7.4): a `FileSource` for its renderer. */
   file(param: FileParam): Promise<FileAnswer>;
-  /** A component offers the reader a file param's file (`open`): the parent decides whether it may. */
-  open(param: FileParam): void;
+  /** A component offers the reader a file param's file (`open`), as `how` asks: the parent decides whether it may. */
+  open(param: FileParam, how?: FileOffer): void;
   /** How many messages that change what the frame shows it has taken. */
   readonly seen: number;
   /** The frame has settled after the first `seen` of them. */
@@ -272,8 +272,8 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
         files.set(id, resolve);
         post({ type: "file", id, param });
       }),
-    open: (param) => {
-      post({ type: "open", param });
+    open: (param, how) => {
+      post({ type: "open", param, ...(how === undefined ? {} : { how }) });
     },
     get seen() {
       return seen;

@@ -1,7 +1,7 @@
 // The sandbox's frame protocol (docs/sandbox-protocol.md): the messages between a frame and its parent, the window
 // that made it. They travel on the port `@compmd/render`'s frame protocol uses too, beside its own.
 
-import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileParam, TypeStyle } from "@compmd/render";
+import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
 
 /**
  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
@@ -248,9 +248,10 @@ export type FromFrame =
   | { type: "file"; id: number; param: FileParam }
   /**
    * A use's component offers the reader a file param's file (`open`, spec §7.4): the parent acts only for a file param
-   * of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9).
+   * of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9),
+   * saving or viewing it as `how` asks, the host's choice without it.
    */
-  | { type: "open"; param: FileParam }
+  | { type: "open"; param: FileParam; how?: FileOffer }
   /**
    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
    * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.

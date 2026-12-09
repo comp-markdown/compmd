@@ -1,107 +1,156 @@
-// The component in happy-dom, with pdf.js stood in for: happy-dom has no canvas to draw on. What is tested here is the
-// component's own: the page it opens at, Previous and Next, the page's number, a one-page PDF without the bar, and a
-// file pdf.js can't read. The browser tests draw real pages with pdf.js, in the strict sandbox.
+// The component in happy-dom, with pdf.js stood in for (happy-dom has no canvas to draw on) and the preview's scrolling
+// too: what is tested here is the component's own. The card's head and details, the preview's first pages, drawn as
+// they come into view, the note for the rest, Expand, Open and Download asking the host as the reader asked, and a file
+// pdf.js can't read. The browser tests draw real pages with pdf.js, in the strict sandbox.
+import { SETTLED, type MountContext, type MountedDrawing } from "@compmd/pack/component";
 import { mountForTest } from "@compmd/pack/testing";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const drawn: number[] = [];
-const pdf = { numPages: 3, getPage: vi.fn() };
-const loading = { promise: Promise.resolve(pdf), destroy: vi.fn(async () => {}) };
+const pdf = { numPages: 2, getPage: vi.fn() };
+const loading = { promise: Promise.resolve(pdf), destroy: vi.fn(() => Promise.resolve()) };
 
-vi.mock("pdfjs-dist", () => ({ getDocument: vi.fn(() => loading), RenderingCancelledException: class extends Error {} }));
+vi.mock("pdfjs-dist", () => ({ getDocument: vi.fn(() => loading) }));
 vi.mock("pdfjs-dist/build/pdf.worker.min.mjs", () => ({ WorkerMessageHandler: {} }));
 
-const { default: component, CLASSES, countText, pageIn } = await import("./embed-pdf.ts");
+const { default: component, CLASSES, detailsOf, moreText, PREVIEW_HEIGHT, PREVIEW_PAGES, sizeText } = await import("./embed-pdf.ts");
 
-pdf.getPage.mockImplementation((number: number) => Promise.resolve({
-  getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 420 * scale }),
-  render: () => {
-    drawn.push(number);
-    return { promise: Promise.resolve(), cancel: () => {} };
-  },
-}));
+pdf.getPage.mockImplementation((number: number) =>
+  Promise.resolve({
+    getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
+    render: () => {
+      drawn.push(number);
+      return { promise: Promise.resolve() };
+    },
+  }),
+);
 
-const programme = new File(["%PDF-1.4"], "programme.pdf", { type: "application/pdf" });
+/** The pages the stood-in observer has been asked to watch, which a test brings into view. */
+let watched: Element[] = [];
+let seen: (entries: { target: Element; isIntersecting: boolean }[]) => void = () => undefined;
 
-/** The component showing the programme, opened at `page`. */
-const drawing = (page = 1) => mountForTest(component, { params: { src: programme, page }, fallback: "The regatta's programme" });
-
-/** The bar's buttons and the page's number. */
-function bar(target: HTMLElement) {
-  const [previous, next] = Array.from(target.querySelectorAll<HTMLButtonElement>("button"));
-  return { previous, next, count: target.querySelector(`.${CLASSES.count}`)?.textContent };
-}
+beforeEach(() => {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: typeof seen) {
+        seen = callback;
+      }
+      observe(element: Element) {
+        watched.push(element);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
 
 afterEach(() => {
   drawn.length = 0;
-  pdf.numPages = 3;
+  watched = [];
+  pdf.numPages = 2;
+  vi.unstubAllGlobals();
 });
 
-describe("pageIn and countText", () => {
-  it("holds a page to the document's, the first for one that isn't a number", () => {
-    expect([pageIn(0, 3), pageIn(2, 3), pageIn(9, 3), pageIn(2.4, 3), pageIn(Number.NaN, 3)]).toEqual([1, 2, 3, 2, 1]);
-  });
+const programme = new File(["%PDF-1.4"], "programme.pdf", { type: "application/pdf" });
 
-  it("writes the page's number and the count", () => {
-    expect(countText(2, 5)).toBe("Page 2 of 5");
+/** The component showing the programme, mounted with a context of the test's own, which records `open`. */
+async function card(fallback = "The regatta's programme") {
+  const target = document.body.appendChild(document.createElement("div"));
+  const opened: [string, string | undefined][] = [];
+  const context = {
+    params: { src: programme },
+    fallback: { text: fallback, element: document.createElement("span") },
+    scheme: "light",
+    lang: "en",
+    fail: () => undefined,
+    busy: () => undefined,
+    open: (param: string, how?: string) => opened.push([param, how]),
+  } as unknown as MountContext;
+  const mounted = component(target, context) as MountedDrawing;
+  await mounted[SETTLED]();
+  const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.textContent === name);
+  return { target, opened, buttons, mounted };
+}
+
+describe("sizeText, detailsOf and moreText", () => {
+  it("writes the size in the largest unit, the pages counted, and the note for the rest", () => {
+    expect([sizeText(512, "en"), sizeText(1_500, "en"), sizeText(2_400_000, "de")]).toEqual(["512 bytes", "1.5 kB", "2,4 MB"]);
+    expect(detailsOf(programme, 2, "en")).toBe("programme.pdf · PDF · 2 pages · 8 bytes");
+    expect(detailsOf(programme, 1, "en")).toBe("programme.pdf · PDF · 1 page · 8 bytes");
+    expect([moreText(1), moreText(7)]).toEqual(["1 more page: open the PDF to see it", "7 more pages: open the PDF to see them"]);
   });
 });
 
 describe("embed-pdf", () => {
-  it("draws the first page, labelled by the fallback, with Previous disabled", async () => {
-    const shown = drawing();
-    await shown.settled();
+  it("shows what the PDF is, its details, and its first page drawn in the preview", async () => {
+    const { target } = await card();
+    expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("The regatta's programme");
+    expect(target.querySelector(`.${CLASSES.details}`)?.textContent).toBe("programme.pdf · PDF · 2 pages · 8 bytes");
+    expect(target.querySelector<HTMLElement>(`.${CLASSES.preview}`)?.style.height).toBe(`${String(PREVIEW_HEIGHT)}px`);
+    const pages = target.querySelectorAll(`.${CLASSES.page}`);
+    expect(Array.from(pages, (page) => page.getAttribute("aria-label"))).toEqual(["The regatta's programme, page 1 of 2", "The regatta's programme, page 2 of 2"]);
     expect(drawn).toEqual([1]);
-    expect(shown.target.querySelector(`.${CLASSES.root}`)?.getAttribute("aria-label")).toBe("The regatta's programme");
-    expect(shown.target.querySelector(`.${CLASSES.page}`)?.getAttribute("aria-label")).toBe("The regatta's programme, page 1 of 3");
-    const { previous, next, count } = bar(shown.target);
-    expect([previous?.disabled, next?.disabled, count]).toEqual([true, false, "Page 1 of 3"]);
-    shown.destroy();
   });
 
-  it("turns the pages with Next and Previous, Next disabled on the last", async () => {
-    const shown = drawing(2);
-    await shown.settled();
-    bar(shown.target).next?.click();
-    await vi.waitFor(() => { expect(drawn).toEqual([2, 3]); });
-    expect([bar(shown.target).next?.disabled, bar(shown.target).count]).toEqual([true, "Page 3 of 3"]);
-    bar(shown.target).previous?.click();
-    await vi.waitFor(() => { expect(drawn).toEqual([2, 3, 2]); });
-    expect(bar(shown.target).count).toBe("Page 2 of 3");
-    shown.destroy();
+  it("titles the card with the file's name when the fallback has no text", async () => {
+    const { target } = await card("");
+    expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("programme.pdf");
   });
 
-  it("draws only the last page asked for when the reader clicks faster than pages come", async () => {
-    const shown = drawing();
-    await shown.settled();
-    bar(shown.target).next?.click();
-    bar(shown.target).next?.click();
-    await vi.waitFor(() => { expect(bar(shown.target).count).toBe("Page 3 of 3"); });
-    await vi.waitFor(() => { expect(drawn).toEqual([1, 3]); });
-    shown.destroy();
+  it("draws a later page once it comes into view, and only once", async () => {
+    await card();
+    expect(watched).toHaveLength(1);
+    const page = watched[0] as Element;
+    seen([{ target: page, isIntersecting: false }]);
+    expect(drawn).toEqual([1]);
+    seen([{ target: page, isIntersecting: true }]);
+    seen([{ target: page, isIntersecting: true }]);
+    await vi.waitFor(() => { expect(drawn).toEqual([1, 2]); });
   });
 
-  it("opens at the last page for a page past the end", async () => {
-    const shown = drawing(7);
-    await shown.settled();
-    expect(drawn).toEqual([3]);
-    shown.destroy();
+  it("previews the first pages of a long PDF, with a note for the rest", async () => {
+    pdf.numPages = 12;
+    const { target } = await card();
+    expect(target.querySelectorAll(`.${CLASSES.page}`)).toHaveLength(PREVIEW_PAGES);
+    expect(target.querySelector(`.${CLASSES.more}`)?.textContent).toBe("7 more pages: open the PDF to see them");
   });
 
-  it("shows a one-page PDF without the bar", async () => {
-    pdf.numPages = 1;
-    const shown = drawing();
-    await shown.settled();
-    expect(shown.target.querySelector<HTMLElement>(`.${CLASSES.bar}`)?.hidden).toBe(true);
-    shown.destroy();
+  it("has no note when the preview shows every page", async () => {
+    const { target } = await card();
+    expect(target.querySelector(`.${CLASSES.more}`)).toBeNull();
+  });
+
+  it("expands the preview to a whole page, and collapses it again", async () => {
+    const { target, buttons } = await card();
+    const preview = target.querySelector<HTMLElement>(`.${CLASSES.preview}`);
+    // A page 595 wide inside the preview's padding, 8 each side: as tall as the page, 842, and the padding.
+    Object.defineProperty(preview, "clientWidth", { value: 595 + 16 });
+    buttons("Expand")?.click();
+    expect(preview?.style.height).toBe(`${String(842 + 16)}px`);
+    expect(buttons("Collapse")?.getAttribute("aria-expanded")).toBe("true");
+    buttons("Collapse")?.click();
+    expect(preview?.style.height).toBe(`${String(PREVIEW_HEIGHT)}px`);
+    expect(buttons("Expand")?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("asks the host to show the PDF in the browser's viewer on Open, and to save it on Download", async () => {
+    const { opened, buttons } = await card();
+    expect(buttons("Open")?.getAttribute("aria-label")).toBe("Open programme.pdf");
+    buttons("Open")?.click();
+    buttons("Download")?.click();
+    expect(opened).toEqual([
+      ["src", "view"],
+      ["src", "save"],
+    ]);
   });
 
   it("fails on a file pdf.js can't read, naming it, and shows the fallback", async () => {
     const unreadable = Promise.reject(new Error("Invalid PDF structure"));
-    unreadable.catch(() => {});
+    unreadable.catch(() => undefined);
     const { getDocument } = await import("pdfjs-dist");
     vi.mocked(getDocument).mockReturnValueOnce({ ...loading, promise: unreadable } as unknown as ReturnType<typeof getDocument>);
-    const shown = drawing();
+    const shown = mountForTest(component, { params: { src: programme }, fallback: "The regatta's programme" });
     await shown.settled();
     expect(shown.failures).toEqual(["programme.pdf isn't a PDF pdf.js can read"]);
     expect(shown.target.textContent).toBe("The regatta's programme");
@@ -109,9 +158,8 @@ describe("embed-pdf", () => {
   });
 
   it("stops pdf.js when the drawing goes", async () => {
-    const shown = drawing();
-    await shown.settled();
-    shown.destroy();
+    const { mounted } = await card();
+    mounted.destroy?.();
     expect(loading.destroy).toHaveBeenCalled();
   });
 });

@@ -38,7 +38,7 @@ const stored: DocumentFileSource = (url) => Promise.resolve(url === resolve("sto
 
 /**
  * `reader`, a strict component that sets its result to what its `src` is (a `File` by its name, type and text, or the
- * value as it is) and draws "Open", which offers its file when clicked.
+ * value as it is) and draws "Open", which offers its file when clicked, and "View", which asks for it to be viewed.
  */
 const reader: HostComponent = {
   name: "reader",
@@ -49,8 +49,8 @@ const reader: HostComponent = {
     const src = params.src;
     context.set("result", JSON.stringify(src instanceof File ? { name: src.name, type: src.type, text: await src.text() } : src));
   };
-  target.textContent = "Open";
-  target.addEventListener("click", () => context.open("src"));
+  target.innerHTML = '<span>Open</span> <span data-how="view">View</span>';
+  target.addEventListener("click", (event) => context.open("src", event.target.dataset.how));
   void report(context.params);
   return { update: (next) => void report(next) };
 }`,
@@ -151,13 +151,15 @@ describe("a use's files", () => {
   }
 
   for (const mode of MODES) {
-    it(`offers the file through the host's openFile on a reader's click (${mode} mode)`, async () => {
-      const opened: [string, string][] = [];
-      const { view, values, frame } = open(mode, { openFile: (url, name) => opened.push([url, name]) });
+    it(`offers the file through the host's openFile on a reader's click, with how they asked for it (${mode} mode)`, async () => {
+      const opened: [string, string, string | undefined][] = [];
+      const { view, values, frame } = open(mode, { openFile: (url, name, how) => opened.push([url, name, how]) });
       view.render(doc(reading("stored/tab.gp5", { read: false })));
       await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
       await frame().getByText("Open").click();
-      await expect.poll(() => opened, { timeout: 5000 }).toEqual([[resolve("stored/tab.gp5"), "tab.gp5"]]);
+      await expect.poll(() => opened, { timeout: 5000 }).toEqual([[resolve("stored/tab.gp5"), "tab.gp5", undefined]]);
+      await frame().getByText("View").click();
+      await expect.poll(() => opened.at(-1), { timeout: 5000 }).toEqual([resolve("stored/tab.gp5"), "tab.gp5", "view"]);
     });
   }
 
@@ -199,5 +201,20 @@ describe("a use's files", () => {
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
     await frame().getByText("Open").click();
     await expect.poll(() => downloads, { timeout: 5000 }).toEqual([{ name: "tab.gp5", blob: true }]);
+  });
+
+  it("views a file the host gives in a new tab, without openFile, rather than downloading it (host mode)", async () => {
+    const tabs: string[] = [];
+    vi.spyOn(window, "open").mockImplementation((url) => {
+      tabs.push(String(url));
+      return null;
+    });
+    const downloads = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const { view, values, frame } = open("host");
+    view.render(doc(reading("stored/tab.gp5", { read: false })));
+    await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
+    await frame().getByText("View").click();
+    await expect.poll(() => tabs, { timeout: 5000 }).toEqual([expect.stringMatching(/^blob:/)]);
+    expect(downloads).not.toHaveBeenCalled();
   });
 });

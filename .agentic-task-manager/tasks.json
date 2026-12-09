@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 652,
+    "next_number": 653,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23306,14 +23306,14 @@
       "description": "Asked for by the maintainer on 2026-12-07. A file the document links, shown as an attachment: its name, type and size, and a way to download it. A plain link to the file stays the fallback.\n\nHow a component gets a file it names is being settled with CMD-330's question (Guitar Pro files), together with PDF and web page embeds: one model for all of them. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a25198-6033-71b1-b6f2-3444a3fd50dd",
         "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-09T00:37:33Z",
+      "updated_at": "2026-12-09T08:18:53Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23334,15 +23334,35 @@
         }
       ],
       "review_requested_at": "2026-12-09T00:37:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-09T00:37:33Z",
           "kind": "review",
           "text": "CR-410: embed-file: a file attached, with a Download button",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-09T08:18:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-410 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-09T08:18:53Z",
+          "kind": "outcome",
+          "text": "embed-file 0.1.0: a card with the file’s name, kind and size, and Download through `open`. Approved in CR-410; its release is CMD-651.",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-09T00:37:33Z",
+          "to": "2026-12-09T08:18:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-09T08:18:53Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
@@ -24692,14 +24712,14 @@
       "description": "While a tune plays from its button, a cursor shows where it is in the score: a line at the current beat and the notes being played highlighted, as the abcjs editor at https://editor.drawthedots.com/ does. It stops and clears when the tune ends or is stopped.\n\n## How\nabcjs times a tune's events as it plays (`TimingCallbacks`, or the `cursorControl` its synth controller takes): each event gives the notes' elements and the beat's place in the drawing. The score is drawn with `add_classes`, so the playing notes take a class, and the cursor is a line drawn in the score's SVG. Colours from the page's scheme, as the ink is (`inkOf`).\n\n## Checks\n- Nothing new reaches the network: the strict frame refuses it, as for the piano.\n- On paper, no cursor (the print stylesheet hides it, as it hides the button).\n- A reader who prefers reduced motion gets the highlighted notes without a moving line.\n\n## Tests\nUnit tests of the cursor's steps with a mock of abcjs's timing; the page test in Chrome and WebKit: playing the scale moves the cursor and highlights a note, stopping clears both.\n\nA new version of music-abc (`compmd-packs/versions.json`, the README's releases): its release joins the open pack release task, or creates one.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/music-abc/src/music-abc.ts",
         "compmd-packs/music-abc/src/player.ts"
       ],
       "created_at": "2026-12-08T22:49:32Z",
-      "updated_at": "2026-12-09T00:44:49Z",
+      "updated_at": "2026-12-09T00:48:44Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24711,7 +24731,24 @@
       "sprint": "Packs 5: embeds",
       "number": 649,
       "started_at": "2026-12-09T00:44:49Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "2413250277136a5e6fced974d9e7c31cac7641ba",
+      "code_reviews": [
+        {
+          "id": "01a25846-2f51-7546-82a9-2320f5edcfeb",
+          "ref": "CR-412"
+        }
+      ],
+      "review_requested_at": "2026-12-09T00:48:44Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-09T00:48:44Z",
+          "kind": "review",
+          "text": "CR-412: music-abc: a cursor follows the tune while it plays",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a257e8-fff0-76b0-be1a-04237f6d3c99",
@@ -24765,11 +24802,12 @@
         "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
         "01a25195-7b7a-700e-a27a-b949858ea09f",
         "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
-        "01a257d9-0c88-754d-a516-899e5b10906b"
+        "01a257d9-0c88-754d-a516-899e5b10906b",
+        "01a259ec-d528-70c8-8682-053992fa049e"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-09T00:48:31Z",
+      "updated_at": "2026-12-09T08:30:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -24781,6 +24819,36 @@
       "sprint": "Packs 5: embeds",
       "with": "user",
       "number": 651
+    },
+    {
+      "id": "01a259ec-d528-70c8-8682-053992fa049e",
+      "name": "Release: CompMD 0.19.0",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release"
+      ],
+      "description": "Release CompMD (the npm packages and the crates) with what waits since v0.18.0: `open(param, how)` (spec §7.4, CMD-629) in `@compmd/render`, `@compmd/sandbox` and `@compmd/pack` (`FileOffer`, and `open` in `draw`'s context).\n\nThe packs' release (CMD-651) depends on it: embed-file and embed-pdf call `open(\"src\", \"save\" | \"view\")`.\n\n## Checklist\n- [ ] Prepare ([RELEASING.md](RELEASING.md), *The implementation*, step 1): the version, the changelogs, `cargo make release-status`\n- [ ] Tag; the workflow stages on npm; the maintainer approves (step 2)\n- [ ] The crates: the maintainer approves, the workflow publishes (step 3)\n\nDone once npm and crates.io have 0.19.0.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a25195-7b7a-700e-a27a-b94ac48f9ec7"
+      ],
+      "files": [],
+      "created_at": "2026-12-09T08:30:23Z",
+      "updated_at": "2026-12-09T08:30:23Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-09T08:30:23Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "with": "user",
+      "number": 652
     }
   ]
 }

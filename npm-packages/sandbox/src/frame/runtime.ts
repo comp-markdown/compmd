@@ -280,8 +280,8 @@ function start(port: MessagePort): void {
         highlight,
         // A permissive use's part came with its strict children's files too.
         files: (params) => Promise.resolve(Object.fromEntries(params.map((param) => [fileKeyOf(param), givenFile(param)]))),
-        open: (param) => {
-          parent.open(param);
+        open: (param, how) => {
+          parent.open(param, how);
         },
         ping: { every: 1000, timeout: 5000 },
         observer,
@@ -377,8 +377,8 @@ function start(port: MessagePort): void {
       allowOrigin: (origin) => {
         parent.allowOrigin(origin);
       },
-      openFile: (param) => {
-        parent.open(param);
+      openFile: (param, how) => {
+        parent.open(param, how);
       },
       ...packs,
       ...(host ? { host } : {}),
@@ -395,8 +395,8 @@ function start(port: MessagePort): void {
       const images = imagesFrom(parent);
       if (container) page = serveFrame(recordingFallbacks(port, observer), { container, components: mounts.mounts, examples: mounts.examples, math, highlight, images, fonts: fontsFrom(images), allowOrigin: (origin) => {
             parent.allowOrigin(origin);
-          }, files: (param) => parent.file(param), openFile: (param) => {
-            parent.open(param);
+          }, files: (param) => parent.file(param), openFile: (param, how) => {
+            parent.open(param, how);
           }, onLayout: moved, ownSchemes: schemes, ...packs, printsFallback }).page;
     },
     code: async (next) => {

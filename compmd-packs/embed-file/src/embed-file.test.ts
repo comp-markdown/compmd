@@ -10,12 +10,12 @@ const BUDGET: FileDetails = { name: "budget.csv", type: "text/csv", size: 2_400_
 /** The component showing `file` in a box of `lang`, labelled `fallback`, and the params it asked the host to open. */
 function mounted(file: FileDetails, fallback = "The club's budget", lang = "en") {
   const target = document.body.appendChild(document.createElement("div"));
-  const opened: string[] = [];
+  const opened: [string, string | undefined][] = [];
   const context = {
     params: { src: file },
     fallback: { text: fallback, element: document.createElement("span") },
     lang,
-    open: (param: string) => opened.push(param),
+    open: (param: string, how?: string) => opened.push([param, how]),
   } as unknown as MountContext;
   const shown = component(target, context) as MountedComponent;
   return { target, opened, shown };
@@ -60,7 +60,7 @@ describe("embed-file", () => {
     const button = target.querySelector<HTMLButtonElement>(`.${CLASSES.download}`);
     expect(button?.getAttribute("aria-label")).toBe("Download budget.csv");
     button?.click();
-    expect(opened).toEqual(["src"]);
+    expect(opened).toEqual([["src", "save"]]);
   });
 
   it("shows a new file on update", () => {

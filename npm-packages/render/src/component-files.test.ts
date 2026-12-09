@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ComponentError, ComponentRecovered, Mount, Params } from "./contract.ts";
+import type { ComponentError, ComponentRecovered, FileOffer, Mount, Params } from "./contract.ts";
 import type { FileAnswer, FileParam, FileSource } from "./file-params.ts";
 import { createPage, type PageOptions } from "./page.ts";
 import type { ExpandedComponent, ExpandedParam, ExpandedRoot } from "./tree.ts";
@@ -21,7 +21,7 @@ function page(options: PageOptions = {}) {
   const drawn: Params[] = [];
   const errors: ComponentError[] = [];
   const recovered: ComponentRecovered[] = [];
-  let open: (param: string) => void = () => undefined;
+  let open: (param: string, how?: FileOffer) => void = () => undefined;
   const tab: Mount = (target, context) => {
     drawn.push(context.params);
     target.textContent = "drawn";
@@ -47,8 +47,8 @@ function page(options: PageOptions = {}) {
     drawn,
     errors,
     recovered,
-    open: (param: string) => {
-      open(param);
+    open: (param: string, how?: unknown) => {
+      open(param, how as FileOffer);
     },
   };
 }
@@ -180,5 +180,18 @@ describe("open", () => {
     open("title");
     open("other");
     expect(offered.map((param) => param.key)).toEqual(["src"]);
+  });
+
+  it("gives the host how the reader asked for it, and leaves it to the host for anything else", async () => {
+    const offered: (FileOffer | undefined)[] = [];
+    const { files } = source({ "./programme.pdf": { name: "programme.pdf", type: "application/pdf", size: 1, modified: null } });
+    const { shown, open } = page({ files, openFile: (_param, how) => offered.push(how) });
+    shown.render(tree(use(file("src", "./programme.pdf", { read: false }))));
+    await shown.drawn();
+    open("src", "save");
+    open("src", "view");
+    open("src");
+    open("src", "print");
+    expect(offered).toEqual(["save", "view", undefined, undefined]);
   });
 });

@@ -82,8 +82,8 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     allowOrigin: (origin) => void runtime.gate.allow(origin),
     // The uses' files as images come, under the same gate; a trusted component's `open` after a reader's click (spec §7.4).
     files: (param) => runtime.files.answer(param),
-    openFile: (param) => {
-      runtime.offer(param);
+    openFile: (param, how) => {
+      runtime.offer(param, how);
     },
     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
     ...(runtime.host ? { host: runtime.host } : {}),
@@ -209,8 +209,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
     allowOrigin: (origin) => void images.allowOrigin(origin),
     highlight: forSent(blocks, runtime.framesHighlight),
     file: (param) => (files.has(fileKeyOf(param)) ? runtime.files.answer(param) : Promise.resolve({ unavailable: "missing" })),
-    open: (param) => {
-      if (files.has(fileKeyOf(param))) runtime.offer(param);
+    open: (param, how) => {
+      if (files.has(fileKeyOf(param))) runtime.offer(param, how);
     },
   });
   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
