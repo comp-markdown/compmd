@@ -55,6 +55,18 @@ export interface DrawContext {
    * `"view"` opens it in the browser's viewer, the host's choice without `how`. Absent from a renderer before it.
    */
   open?: (param: string, how?: FileOffer) => void;
+  /**
+   * Shows the box over the whole window, or back in its place (spec §7.4), from a button the reader clicks. Absent from
+   * a renderer before it.
+   */
+  expand?: (on: boolean) => void;
+  /** Whether the box shows over the window as this draw runs: then it has the window's size, nothing scaled. */
+  expanded?: boolean;
+  /**
+   * Calls `listener` each time the box goes over the window or back, until a newer draw overtakes this one. The drawing
+   * isn't drawn again for it, so what the reader is doing in it (the focus, a scroll) stays: it lays itself out anew.
+   */
+  onExpanded?: (listener: (expanded: boolean) => void) => void;
   /** Aborted when a newer draw overtakes this one, or the component goes. */
   signal: AbortSignal;
 }
@@ -88,7 +100,8 @@ let queue: Promise<unknown> = Promise.resolve();
  * A component that draws with `render`, which may take its time: the newest params win, a draw that a newer one
  * overtakes is dropped, the drawing replaces the last one only once it is ready, and a draw that throws calls
  * `context.fail` with its message (spec §7.4), so the fallback shows until the next update. `render` runs again
- * when the scheme, the fit, the box's type or its language changes. A drawing that is one SVG, `img` or `canvas` is fitted in the box by the box's
+ * when the scheme, the fit, the box's type or its language changes; when the box goes over the window or back, the
+ * drawing is told instead (`onExpanded`). A drawing that is one SVG, `img` or `canvas` is fitted in the box by the box's
  * `fit` (`fitBox`); anything else flows in it.
  *
  * @example
@@ -108,15 +121,29 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
     let current: AbortController | undefined;
     let settled: Promise<void> = Promise.resolve();
     const sheet = new DrawingSheet(target);
+    /** Whether the box was over the window at the last update, which a renderer before `expand` never says. */
+    let expanded = (context as Partial<MountContext>).expanded;
+    /** What the newest draw follows the box's expansion with (`onExpanded`). */
+    let followers: ((expanded: boolean) => void)[] = [];
+    /** The expansion as the newest draw is told it: `expand`, `expanded` and `onExpanded`. */
+    const expansionOf = (signal: AbortSignal): Partial<DrawContext> => {
+      const { expand } = context as Partial<MountContext>;
+      if (!expand) return {};
+      const onExpanded = (follower: (expanded: boolean) => void) => {
+        if (!signal.aborted) followers.push(follower);
+      };
+      return { expand, expanded: expanded === true, onExpanded };
+    };
     const run = (params: Params) => {
       current?.abort();
       const own = new AbortController();
       current = own;
+      followers = [];
       const job = async () => {
         // A draw waiting its turn may be overtaken before it starts.
         own.signal.throwIfAborted();
         const { type, lang, open } = context as Partial<MountContext>;
-        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), ...(open ? { open } : {}), signal: own.signal });
+        const drawn = await render(params as P, { scheme: context.scheme, fit: fitNow(), fallback: context.fallback.text, ...(type ? { type } : {}), ...(lang ? { lang } : {}), ...(open ? { open } : {}), ...expansionOf(own.signal), signal: own.signal });
         if (own.signal.aborted) return;
         if (options.role !== undefined) drawing.setAttribute("aria-label", context.fallback.text);
         if (typeof drawn === "string") {
@@ -154,6 +181,13 @@ export function draw<P = Params>(render: (params: P, context: DrawContext) => Dr
     run(context.params);
     return {
       update: (params) => {
+        // The renderer updates for the box going over the window or back alone (spec §7.4): the drawing follows it.
+        const now = (context as Partial<MountContext>).expanded;
+        if (now !== expanded) {
+          expanded = now;
+          for (const follower of followers) follower(now === true);
+          return;
+        }
         run(params);
       },
       destroy: () => {

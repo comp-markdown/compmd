@@ -1,7 +1,7 @@
 // `@compmd/pack/testing` (docs/writing-a-pack.md, decision 7): a component run through the host contract as the
 // renderer runs it, in a DOM (happy-dom, as `compmd-pack test` gives), with no stubs for the frame's document.
 
-import { mountComponent, Stylesheet, type ExpandedComponent, type Fit, type Mount, type MountedComponent, type Params, type Scheme, type Slots } from "@compmd/render";
+import { mountComponent, Stylesheet, type ExpandedComponent, type ExpansionHost, type Fit, type Mount, type MountedComponent, type Params, type Scheme, type Slots } from "@compmd/render";
 import { messageOf } from "./message-of.ts";
 import { SETTLED, type MountedDrawing } from "./component.ts";
 
@@ -43,6 +43,10 @@ export interface TestMount {
   readonly sets: { param: string; value: unknown }[];
   /** The messages it failed with (`fail`, or a throw in `update`), in order. */
   readonly failures: string[];
+  /** What it asked of `expand`, in order: each done at once, as on a reader's click (spec §7.4). */
+  readonly expansions: boolean[];
+  /** The reader put the expanded box back in its place, by Escape or the back gesture: the component is told. */
+  collapse(): void;
   destroy(): void;
 }
 
@@ -96,7 +100,21 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
   const fallback = Object.assign(document.createElement("span"), { textContent: options.fallback ?? "Fallback" });
   let params = options.params ?? {};
   let fit = options.fit;
+  const expansions: boolean[] = [];
+  /** What tells the component its box went over the window or back, once it asked. */
+  let tell: ((expanded: boolean) => void) | undefined;
+  const expansion: ExpansionHost = {
+    ask: (on, told) => {
+      expansions.push(on);
+      tell = told;
+      told(on);
+    },
+    forget: (told) => {
+      if (tell === told) tell = undefined;
+    },
+  };
   const handle = mountComponent(holder, leafOf(params, inputs, fit), {
+    expansion,
     mount: watched,
     slots,
     fallback: { text: fallback.textContent, element: fallback },
@@ -130,6 +148,10 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
     },
     sets,
     failures,
+    expansions,
+    collapse() {
+      tell?.(false);
+    },
     destroy() {
       handle.destroy();
       holder.remove();

@@ -22038,14 +22038,14 @@
       "description": "Asked for by the maintainer on 2026-12-07. A PDF the document links, its pages drawn in place, with a link to open it whole as the fallback.\n\nHow a component gets a file's bytes is being settled with CMD-330's question (Guitar Pro files), together with file and web page embeds: one model for all of them. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a25198-6033-71b1-b6f2-3444a3fd50dd",
         "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-09T09:01:29Z",
+      "updated_at": "2026-12-09T09:26:03Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22056,7 +22056,7 @@
       ],
       "sprint": "Packs 5: embeds",
       "number": 629,
-      "started_at": "2026-12-09T00:37:34Z",
+      "started_at": "2026-12-09T09:26:03Z",
       "started_by": "claude:b9a31f8c",
       "commit": "0c79ef243d819f7c0957e5ae8d0dd735266b1dc4",
       "code_reviews": [
@@ -22065,14 +22065,25 @@
           "ref": "CR-411"
         }
       ],
-      "review_requested_at": "2026-12-09T00:44:48Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-09T00:44:48Z",
           "kind": "review",
           "text": "CR-411: embed-pdf: a PDF drawn a page at a time with pdf.js",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-09T09:25:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-411 (round 3)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-09T00:44:48Z",
+          "to": "2026-12-09T09:25:55Z",
+          "outcome": "approved"
         }
       ]
     },
@@ -23443,7 +23454,7 @@
       "description": "Every music component plays, as music-abc does: a play button, offline, that the reader presses, and while it plays a cursor shows where the playback is (CMD-649 adds it to music-abc).\n\n- **chord:** the chord, strummed once; the diagram's dots light as each string sounds.\n- **chord-sheet:** the progression, in time with the lyrics: the current chord and its line highlighted, the cursor moving through the sheet.\n- **guitar-tab:** the tab, note by note: the cursor at the current beat, the frets played highlighted, the score's notes too when the tab shows one.\n\n## First, a design doc (decided 2026-12-08)\nBefore the code, a design doc in `docs/` settles how the packs play, reviewed with the maintainer. It weighs the decisions below against CMD-621's plan for chord-sheet (a Karplus-Strong guitar synth in the Web Audio API, a few KB and no sound font), and takes CMD-621's points on timing: the tempo from `{tempo}`, the bar from `{time}`, the strokes from `{x_strum}`, and that ChordPro places a chord on a syllable, not a beat. It decides CMD-621's fate too: done by this task, or skipped.\n\n## Decided (2026-12-08, with the maintainer)\n- **All playing goes through abcjs, behind the scenes:** each component writes what it plays as ABC (its notes, chords and timing) and plays it with abcjs's synth, as music-abc does, with abcjs's timing for the cursor. Verify while building that abcjs can say each one (a strum, a tab's frets, a sheet's chords in time with its lyrics); where it can't, ask before going another way.\n- **The instrument:** start with the easier one, music-abc's piano, already in its note cache. Check whether it is good enough for chords and tabs, then decide with the maintainer whether a guitar's sounds are needed.\n- **The tempo:** a default when the component gives none.\n- Still open, a size question: music-abc's player and piano shared as a library pack, or a copy in each pack. Each frame loads what it uses, so sharing changes the packs' size, not their speed.\n\n## Checks, for each\nNothing reaches the network (the strict frame refuses it); no button and no cursor on paper; reduced motion keeps the highlights without a moving line; the colours from the page's scheme.\n\n## Tests\nUnit tests of each piece of ABC a component writes and of each cursor's steps, with a mock of abcjs's timing; each pack's page test in Chrome and WebKit: playing moves the cursor and highlights what sounds, stopping clears it.\n\nA new version of each pack (`compmd-packs/versions.json`, each README's releases): their release joins the open pack release task, or creates one.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a257d9-0c88-754d-a516-899e5b10906b"
       ],
@@ -23455,7 +23466,7 @@
         "docs"
       ],
       "created_at": "2026-12-08T23:06:57Z",
-      "updated_at": "2026-12-09T08:52:31Z",
+      "updated_at": "2026-12-09T09:02:24Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -23467,7 +23478,24 @@
       "sprint": "Packs 5: embeds",
       "number": 650,
       "started_at": "2026-12-09T08:52:31Z",
-      "started_by": "claude:b9a31f8c"
+      "started_by": "claude:b9a31f8c",
+      "commit": "298e01da75ffb2558c953573233e9d2c1f3b8d7d",
+      "code_reviews": [
+        {
+          "id": "01a25a0a-2569-7017-89fb-96c44fb73fa0",
+          "ref": "CR-413"
+        }
+      ],
+      "review_requested_at": "2026-12-09T09:02:24Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-09T09:02:24Z",
+          "kind": "review",
+          "text": "CR-413: Design: playing the music packs through abcjs",
+          "by": "claude:b9a31f8c"
+        }
+      ]
     },
     {
       "id": "01a25838-4298-7356-bc09-49015da61c3c",
@@ -23512,7 +23540,7 @@
       "labels": [
         "release"
       ],
-      "description": "Release CompMD (the npm packages and the crates) with what waits since v0.18.0: `open(param, how)` (spec §7.4, CMD-629) in `@compmd/render`, `@compmd/sandbox` and `@compmd/pack` (`FileOffer`, and `open` in `draw`'s context).\n\nThe packs' release (CMD-651) depends on it: embed-file and embed-pdf call `open(\"src\", \"save\" | \"view\")`.\n\n## Checklist\n- [ ] Prepare ([RELEASING.md](RELEASING.md), *The implementation*, step 1): the version, the changelogs, `cargo make release-status`\n- [ ] Tag; the workflow stages on npm; the maintainer approves (step 2)\n- [ ] The crates: the maintainer approves, the workflow publishes (step 3)\n\nDone once npm and crates.io have 0.19.0.",
+      "description": "Release CompMD (the npm packages and the crates) with what waits since v0.18.0, all for CMD-629:\n\n- `open(param, how)` (spec §7.4) in `@compmd/render`, `@compmd/sandbox` and `@compmd/pack` (`FileOffer`, and `open` in `draw`'s context).\n- `expand(on)` and `expanded` (spec §7.4): a component shows its own box over the window. `@compmd/render`: `ComponentExpansion`, `ExpansionHost` (`SurfaceOptions.expansion`), `hasReaderClick` (moved from `@compmd/sandbox`), the mount that renders its slots gets the context on each update. `@compmd/sandbox`: the `expand` and `expanded` messages (protocol version unchanged: an older frame ignores them), a use frame's components expand the host's box for the use; a trusted use's context stays the renderer's (`scheme` and `expanded` kept up to date). `@compmd/pack`: `expand`, `expanded` and `onExpanded` in `draw`'s context, which isn't drawn again for it; the testing kit's `expansions` and `collapse()`.\n\nBreaking, for TypeScript code that builds a `MountContext`: it has `expand` and `expanded`.\n\nThe packs' release (CMD-651) depends on it: embed-file and embed-pdf call `open(\"src\", \"save\" | \"view\")`, and embed-pdf's Expand calls `expand`.\n\n## Checklist\n- [ ] Prepare ([RELEASING.md](RELEASING.md), *The implementation*, step 1): the version, the changelogs, `cargo make release-status`\n- [ ] Tag; the workflow stages on npm; the maintainer approves (step 2)\n- [ ] The crates: the maintainer approves, the workflow publishes (step 3)\n\nDone once npm and crates.io have 0.19.0.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -23521,7 +23549,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-09T08:30:23Z",
+      "updated_at": "2026-12-09T09:22:09Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [

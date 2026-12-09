@@ -54,10 +54,14 @@ afterEach(() => {
 
 const programme = new File(["%PDF-1.4"], "programme.pdf", { type: "application/pdf" });
 
-/** The component showing the programme, mounted with a context of the test's own, which records `open`. */
-async function card(fallback = "The regatta's programme") {
+/**
+ * The component showing the programme, mounted with a context of the test's own, which records `open` and `expand`;
+ * `expandOver` tells it the box went over the window, or back, as the renderer does.
+ */
+async function card(fallback = "The regatta's programme", expandable = true) {
   const target = document.body.appendChild(document.createElement("div"));
   const opened: [string, string | undefined][] = [];
+  const expansions: boolean[] = [];
   const context = {
     params: { src: programme },
     fallback: { text: fallback, element: document.createElement("span") },
@@ -66,11 +70,16 @@ async function card(fallback = "The regatta's programme") {
     fail: () => undefined,
     busy: () => undefined,
     open: (param: string, how?: string) => opened.push([param, how]),
+    ...(expandable ? { expand: (on: boolean) => expansions.push(on), expanded: false } : {}),
   } as unknown as MountContext;
   const mounted = component(target, context) as MountedDrawing;
   await mounted[SETTLED]();
   const buttons = (name: string) => Array.from(target.querySelectorAll("button")).find((button) => button.getAttribute("aria-label")?.startsWith(name));
-  return { target, opened, buttons, mounted };
+  const expandOver = (on: boolean) => {
+    context.expanded = on;
+    mounted.update?.(context.params, {});
+  };
+  return { target, opened, expansions, expandOver, buttons, mounted };
 }
 
 describe("sizeText, detailsOf and moreText", () => {
@@ -121,17 +130,34 @@ describe("embed-pdf", () => {
     expect(target.querySelector(`.${CLASSES.more}`)).toBeNull();
   });
 
-  it("expands the preview to a whole page, and collapses it again", async () => {
-    const { target, buttons } = await card();
+  it("asks for the card over the window on Expand, fills the window with the preview there, and asks it back", async () => {
+    const { target, buttons, expansions, expandOver } = await card();
+    const card_ = target.querySelector<HTMLElement>(`.${CLASSES.card}`);
     const preview = target.querySelector<HTMLElement>(`.${CLASSES.preview}`);
-    // A page 595 wide inside the preview's padding, 8 each side: as tall as the page, 842, and the padding.
-    Object.defineProperty(preview, "clientWidth", { value: 595 + 16 });
     buttons("Expand")?.click();
-    expect(preview?.style.height).toBe(`${String(842 + 16)}px`);
+    expandOver(true);
+    expect([card_?.style.position, card_?.style.inset, preview?.style.height, preview?.style.flex]).toEqual(["fixed", "0", "auto", "1 1 auto"]);
     expect(buttons("Collapse")?.getAttribute("aria-expanded")).toBe("true");
     buttons("Collapse")?.click();
-    expect(preview?.style.height).toBe(`${String(PREVIEW_HEIGHT)}px`);
+    expandOver(false);
+    expect([card_?.style.position, preview?.style.height]).toEqual(["", `${String(PREVIEW_HEIGHT)}px`]);
     expect(buttons("Expand")?.getAttribute("aria-expanded")).toBe("false");
+    expect(expansions).toEqual([true, false]);
+    // The card stays as it was drawn: the reader's focus and scroll stay with it.
+    expect(target.querySelector(`.${CLASSES.card}`)).toBe(card_);
+  });
+
+  it("draws a page again, sharper, when it shows wider over the window than it was drawn", async () => {
+    const { target, expandOver } = await card();
+    const first = target.querySelector<HTMLElement>(`.${CLASSES.page}`);
+    Object.defineProperty(first, "clientWidth", { value: 4000 });
+    expandOver(true);
+    await vi.waitFor(() => { expect(drawn).toEqual([1, 1]); });
+  });
+
+  it("has no Expand where the renderer can't show the card over the window", async () => {
+    const { buttons } = await card("The regatta's programme", false);
+    expect(buttons("Expand")).toBeUndefined();
   });
 
   it("has icon buttons, each named for a screen reader and on hover", async () => {

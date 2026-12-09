@@ -24,7 +24,8 @@
         { "$ref": "#/$defs/filesChanged" },
         { "$ref": "#/$defs/fileGiven" },
         { "$ref": "#/$defs/highlighted" },
-        { "$ref": "#/$defs/box" }
+        { "$ref": "#/$defs/box" },
+        { "$ref": "#/$defs/expanded" }
       ]
     },
     "fromFrame": {
@@ -48,6 +49,7 @@
         { "$ref": "#/$defs/highlight" },
         { "$ref": "#/$defs/file" },
         { "$ref": "#/$defs/open" },
+        { "$ref": "#/$defs/expand" },
         { "$ref": "#/$defs/settled" }
       ]
     },
@@ -466,8 +468,26 @@
     "open": {
       "description": "A use's component offers the reader a file param's file (spec §7.4, `open`). Code of the frame's level may have sent it, at any time: the parent acts only for a file param of what it sent the frame, and only while its own window has a reader's click (docs/files-in-the-sandbox.md, decision 9).",
       "type": "object",
-      "properties": { "type": { "const": "open" }, "param": { "$ref": "#/$defs/fileParam" } },
+      "properties": {
+        "type": { "const": "open" },
+        "param": { "$ref": "#/$defs/fileParam" },
+        "how": { "description": "How the reader asked for it: saved, or shown in the browser's own viewer; the host's choice without it.", "enum": ["save", "view"] }
+      },
       "required": ["type", "param"],
+      "additionalProperties": false
+    },
+    "expand": {
+      "description": "A use's component asks for the use's box to show over the window (`on`), or back (spec §7.4, `expand`). Code of the frame's level may have sent it, at any time: the parent acts only while its own window has a reader's click, and answers with `expanded`.",
+      "type": "object",
+      "properties": { "type": { "const": "expand" }, "on": { "type": "boolean" } },
+      "required": ["type", "on"],
+      "additionalProperties": false
+    },
+    "expanded": {
+      "description": "The use's box shows over the page's window (`on`), or is back in its place, after the frame's `expand` or the reader's Escape: the component that asked is told, in `context.expanded` (spec §7.4).",
+      "type": "object",
+      "properties": { "type": { "const": "expanded" }, "on": { "type": "boolean" } },
+      "required": ["type", "on"],
       "additionalProperties": false
     },
     "highlight": {

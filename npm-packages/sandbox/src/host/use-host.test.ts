@@ -44,6 +44,18 @@ describe("a trusted use's own host", () => {
     expect(released).toEqual(made);
   });
 
+  it("gives the mount the use's own context, which the renderer keeps up to date", () => {
+    const { hostFor } = hosts();
+    const live = { params: {}, scheme: "light", expanded: false } as unknown as MountContext;
+    let seen: MountContext | undefined;
+    withUseHost((_target, given) => {
+      seen = given;
+    }, hostFor)(box("c"), live);
+    live.scheme = "dark";
+    live.expanded = true;
+    expect([seen?.scheme, seen?.expanded, seen?.host !== undefined]).toEqual(["dark", true, true]);
+  });
+
   it("goes when the mount throws", () => {
     const { released, hostFor } = hosts();
     const failing: Mount = () => {

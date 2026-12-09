@@ -13,9 +13,12 @@ export interface NodesContext extends MountContext {
   inputs: Readonly<Record<string, ExpandedInput>>;
 }
 
-/** A mounted component that renders its slots: it gets the use's node again on each update. */
+/**
+ * A mounted component that renders its slots: it gets the use's node again on each update, with the context as it is
+ * now (its `expanded`, which the frame's component is told).
+ */
 export interface MountedNodes {
-  update?(node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>): void;
+  update?(node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, context: MountContext): void;
   destroy?(): void;
 }
 
@@ -60,7 +63,7 @@ export function runnable(mount: Mount | undefined, current: () => { node: Expand
     return {
       update: () => {
         const { node, inputs } = current();
-        mounted.update?.(node, inputs);
+        mounted.update?.(node, inputs, context);
       },
       destroy: () => mounted.destroy?.(),
     };

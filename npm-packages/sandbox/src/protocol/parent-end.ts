@@ -53,6 +53,11 @@ export interface ChildOptions {
    * so the parent acts only for a file param of what it sent the frame, and only on a reader's click; `how` is checked.
    */
   open?(param: FileParam, how?: FileOffer): void;
+  /**
+   * The frame's component asks for its use's box over the window, or back (spec §7.4, `expand`). Strict code may have
+   * asked, at any time, so the parent acts only on a reader's click.
+   */
+  expand?(on: boolean): void;
 }
 
 /**
@@ -149,6 +154,8 @@ export interface ChildEnd {
   filesChanged(files: readonly string[], images: readonly string[]): void;
   /** Tells a use frame its box changed size, with its inside's `width`: it reports its component's natural size again (`size`). */
   box(width: number): void;
+  /** Tells a use frame its box shows over the window, or is back in its place (spec §7.4, `expanded`). */
+  expanded(on: boolean): void;
   /**
    * Resolves once the frame has settled after everything sent it so far (`settled` with that count), once it is
    * closed or stopped, or after `BUSY_MS`: a frame's code may never say it.
@@ -367,6 +374,10 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
         if (param) options.open?.(param, offerIn((data as { how?: unknown }).how));
         break;
       }
+      case "expand":
+        // Strict code may have sent it, at any time: whether it may is checked where the box expands.
+        options.expand?.((data as { on: unknown }).on === true);
+        break;
       case "settled":
         // For an older change, the frame isn't settled yet: it will say so again for the latest.
         if (data.seen === changes) {
@@ -440,6 +451,9 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
     },
     box: (width) => {
       post({ type: "box", width } satisfies ToFrame);
+    },
+    expanded: (on) => {
+      post({ type: "expanded", on } satisfies ToFrame);
     },
     settled: () => {
       // Messages waiting for `ready` count once sent: until then the frame isn't settled.

@@ -47,6 +47,8 @@ export interface UseFrameOptions {
   files?: (params: readonly FileParam[]) => Promise<Record<string, FileAnswer>>;
   /** The frame's component offers the reader a file param's file (`open`): passed on only for a file param of its node. */
   open?: (param: FileParam, how?: FileOffer) => void;
+  /** The frame's component asks for the use's box over the window, or back (`expand`), which `expanded` answers. */
+  expand?: (on: boolean) => void;
   /**
    * The button beside a use refused its file asks for the reader to be asked about `origin`: passed on only for an
    * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
@@ -86,6 +88,8 @@ export interface UseFrame {
    * with its files answered anew, and the frame's uses that read them ask again (`files-changed`).
    */
   filesChanged(changed: (param: FileParam) => boolean): void;
+  /** The use's box shows over the window, or is back in its place: the frame's component that asked is told. */
+  expanded(on: boolean): void;
   destroy(): void;
 }
 
@@ -214,6 +218,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
             },
           }
         : {}),
+      ...(options.expand ? { expand: options.expand } : {}),
       ...(options.allowOrigin
         ? {
             allowOrigin: (origin: string) => {
@@ -348,6 +353,9 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       void partSent.then(() => {
         end.filesChanged(keys, []);
       });
+    },
+    expanded: (on) => {
+      child?.expanded(on);
     },
     destroy: () => {
       loads.stop();

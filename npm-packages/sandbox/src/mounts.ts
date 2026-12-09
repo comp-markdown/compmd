@@ -17,6 +17,8 @@ const RANK: Record<ComponentCode["level"] | Here, number> = { strict: 0, permiss
 /** A use in its frame, as the renderer updates it, with the document's code when it changes. */
 export interface FramedUse extends MountedNodes {
   code(components: readonly ComponentCode[]): void;
+  /** The use's box shows over the window, or is back in its place: the frame's component that asked is told. */
+  expanded(on: boolean): void;
   /** The page's theme tokens (spec §9.4), which a frame's document doesn't inherit. */
   theme(tokens: Readonly<Record<string, string>>): void;
   /** The host's stylesheets, in place of those the frame had. */
@@ -38,8 +40,11 @@ export interface MountsOptions {
   here: Here;
   /** The mounts of components of this level: their loaded code, or the host's trusted components. */
   inline: MountSet;
-  /** Frames a use of a lower level in `target`, which shows `fallback` until the frame's component has mounted. */
-  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element): FramedUse;
+  /**
+   * Frames a use of a lower level in `target`, which shows `fallback` until the frame's component has mounted. The
+   * frame's component asks for the box over the window, or back, by `expand`, the use's own (spec §7.4).
+   */
+  frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element, expand: (on: boolean) => void): FramedUse;
   /**
    * A component shows its fallback: it can't run here (`not-here`), its frame stopped answering (`threw`), or its frame
    * never loaded its runtime (`failed`).
@@ -175,8 +180,10 @@ export class Mounts {
   }
 
   #framed(component: ComponentCode): Mount {
-    return rendersSlots((target, { node, inputs, fallback }) => {
-      const frame = this.#options.frame(target, node, inputs, component, fallback.element);
+    return rendersSlots((target, { node, inputs, fallback, expand, expanded }) => {
+      const frame = this.#options.frame(target, node, inputs, component, fallback.element, expand);
+      /** Whether the frame was last told its box is over the window. */
+      let told = expanded;
       this.#frames.add(frame);
       if (Object.keys(this.#tokens).length > 0) frame.theme(this.#tokens);
       if (this.#scheme) frame.scheme(this.#scheme);
@@ -187,7 +194,15 @@ export class Mounts {
         this.#options.report(component.name, reason, message);
       });
       return {
-        update: (next, nextInputs) => frame.update?.(next, nextInputs),
+        // An update for the box over the window or back changes nothing else: the frame is told, its part not sent again.
+        update: (next, nextInputs, context) => {
+          if (context.expanded === told) {
+            frame.update?.(next, nextInputs, context);
+            return;
+          }
+          told = context.expanded;
+          frame.expanded(told);
+        },
         destroy: () => {
           this.#frames.delete(frame);
           frame.destroy?.();

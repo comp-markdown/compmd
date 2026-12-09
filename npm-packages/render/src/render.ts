@@ -9,6 +9,7 @@ import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./con
 import type { DestinationResolver } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import { ExampleView } from "./example-view.ts";
+import type { ExpansionHost } from "./expansion-host.ts";
 import type { FileParam, FileSource } from "./file-params.ts";
 import type { FileReaders } from "./file-readers.ts";
 import type { FontSource } from "./fonts.ts";
@@ -99,6 +100,8 @@ export interface Surface {
   files?: FileSource | undefined;
   /** Offers the reader a use's file (`SurfaceOptions.openFile`). */
   openFile?: ((param: FileParam, how?: FileOffer) => void) | undefined;
+  /** What expands a use's box when its component asks (`SurfaceOptions.expansion`). */
+  expansion?: ExpansionHost | undefined;
   /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
   refused: RefusedImages;
   /** The images shown and the uses with files, which read their files again when the host says they changed. */

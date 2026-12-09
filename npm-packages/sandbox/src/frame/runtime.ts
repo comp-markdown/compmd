@@ -25,6 +25,7 @@ import { withSource } from "./source.ts";
 import { SizeReports } from "./size-reports.ts";
 import { reportUncaught } from "./uncaught.ts";
 import { naturalSize, USE_FRAME } from "./use-layout.ts";
+import { ParentExpansion } from "./parent-expansion.ts";
 
 /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
 const own: Level = document.documentElement.dataset.compmdFrame === "permissive" ? "permissive" : "strict";
@@ -264,7 +265,7 @@ function start(port: MessagePort): void {
   const mounts = new Mounts({
     here: own,
     inline: loaded.mounts,
-    frame: (target, node, inputs, component, fallback) => {
+    frame: (target, node, inputs, component, fallback, expand) => {
       let failed: (message: string, reason: "threw" | "failed") => void = () => undefined;
       const frame = frameUse(target, {
         url: strictUrl,
@@ -283,6 +284,7 @@ function start(port: MessagePort): void {
         open: (param, how) => {
           parent.open(param, how);
         },
+        expand,
         ping: { every: 1000, timeout: 5000 },
         observer,
         moved,
@@ -326,6 +328,9 @@ function start(port: MessagePort): void {
         restyle: () => {
           frame.restyle();
         },
+        expanded: (on) => {
+          frame.expanded(on);
+        },
         failed: (listener) => {
           failed = listener;
         },
@@ -352,6 +357,10 @@ function start(port: MessagePort): void {
   const givenFile = (param: FileParam): FileAnswer => partFiles[fileKeyOf(param)] ?? { unavailable: "missing" };
   /** Whether a component's uses print their fallback, as the code the parent sent says (spec §7.3, §14). */
   const printsFallback = (name: string) => components.some((component) => component.name === name && component.print === "fallback");
+  /** A part's components expand the use's box, which is the parent's (spec §7.4). */
+  const expansion = new ParentExpansion((on) => {
+    parent.expand(on);
+  });
   /** The region a part renders in: with the components of the example its use is in, if it is in one (spec §7.8). */
   const regionFor = (target: HTMLElement, example: number | undefined): Region =>
     createRegion(target, {
@@ -380,6 +389,7 @@ function start(port: MessagePort): void {
       openFile: (param, how) => {
         parent.open(param, how);
       },
+      expansion,
       ...packs,
       ...(host ? { host } : {}),
     });
@@ -489,6 +499,9 @@ function start(port: MessagePort): void {
     },
     box: (width) => {
       sizeNow(width);
+    },
+    expanded: (on) => {
+      expansion.expanded(on);
     },
     changed: moved,
   });

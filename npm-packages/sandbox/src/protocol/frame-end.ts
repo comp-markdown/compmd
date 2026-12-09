@@ -45,6 +45,8 @@ export interface FrameHandlers {
    * height at `width`, the box's inside.
    */
   box?(width: number): void;
+  /** The use's box shows over the page's window, or is back in its place (spec §7.4, `expanded`). */
+  expanded?(on: boolean): void;
   /**
    * A message that changes what the frame shows came (`CHANGES`), the sandbox's or `@compmd/render`'s, after its own
    * handler: the frame settles again.
@@ -82,6 +84,8 @@ export interface FrameEnd {
   file(param: FileParam): Promise<FileAnswer>;
   /** A component offers the reader a file param's file (`open`), as `how` asks: the parent decides whether it may. */
   open(param: FileParam, how?: FileOffer): void;
+  /** A use's component asks for the use's box over the window, or back (`expand`): the parent decides whether it may. */
+  expand(on: boolean): void;
   /** How many messages that change what the frame shows it has taken. */
   readonly seen: number;
   /** The frame has settled after the first `seen` of them. */
@@ -203,6 +207,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
       case "box":
         if (typeof data.width === "number" && data.width >= 0) handlers.box?.(data.width);
         break;
+      case "expanded":
+        handlers.expanded?.((data as { on: unknown }).on === true);
+        break;
       case "highlighted": {
         const answered = blocks.get(data.id);
         blocks.delete(data.id);
@@ -274,6 +281,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
       }),
     open: (param, how) => {
       post({ type: "open", param, ...(how === undefined ? {} : { how }) });
+    },
+    expand: (on) => {
+      post({ type: "expand", on });
     },
     get seen() {
       return seen;

@@ -504,4 +504,17 @@ describe("the parent's end (connectChild)", () => {
     await settle();
     expect(asked).toEqual(["save", "view", undefined, undefined]);
   });
+
+  it("passes on a frame's `expand` as a boolean, and tells the frame its box's answer (spec §7.4)", async () => {
+    const { parent, frame, got } = parentChannel();
+    const asked: boolean[] = [];
+    const child = connectChild(parent, { level: "strict", binds: () => false, expand: (on) => asked.push(on) });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "expand", on: true });
+    frame.postMessage({ type: "expand", on: 1 });
+    child.expanded(true);
+    await settle();
+    expect(asked).toEqual([true, false]);
+    expect(got.at(-1)).toEqual({ type: "expanded", on: true });
+  });
 });

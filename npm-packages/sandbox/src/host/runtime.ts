@@ -229,7 +229,7 @@ export class HostRuntime {
     this.#mounts = new Mounts({
       here: "host",
       inline: MountSet.of(watched(trusted, new RefusedStyles((refused) => this.#events.refusedStyle?.(refused)))),
-      frame: (target, node, inputs, component, fallback) => this.#frame(target, node, inputs, component, fallback),
+      frame: (target, node, inputs, component, fallback, expand) => this.#frame(target, node, inputs, component, fallback, expand),
       report: (component, reason, message) => {
         this.#fallback(component, reason, message);
       },
@@ -505,7 +505,7 @@ export class HostRuntime {
     return compiler;
   }
 
-  #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element) {
+  #frame(target: Element, node: ExpandedUse, inputs: Readonly<Record<string, ExpandedInput>>, component: ComponentCode, fallback: Element, expand: (on: boolean) => void) {
     const level = component.level === "permissive" ? "permissive" : "strict";
     const trust = this.#trust.get(entryOf(component));
     const permissive = trust?.level === "permissive" ? trust : undefined;
@@ -552,6 +552,8 @@ export class HostRuntime {
       open: (param, how) => {
         this.offer(param, how);
       },
+      // The use's box in this page expands, on the reader's click there (spec §7.4).
+      expand,
       allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
       ...(this.#options.observer ? { observer: this.#options.observer } : {}),
@@ -612,6 +614,9 @@ export class HostRuntime {
       },
       restyle: () => {
         frame.restyle();
+      },
+      expanded: (on: boolean) => {
+        frame.expanded(on);
       },
       failed: (listener: (message: string, reason: "threw" | "failed") => void) => {
         failed = listener;

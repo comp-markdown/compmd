@@ -317,4 +317,18 @@ describe("the frame's end (serveParent)", () => {
     expect(await first).toEqual({ refused: "https://tabs.example.org" });
     expect(await second).toEqual({ unavailable: "missing" });
   });
+
+  it("asks its parent for the use's box over the window, and takes the answer as a boolean (spec §7.4)", async () => {
+    const { parent, frame, got } = frameChannel();
+    const told: boolean[] = [];
+    const end = serveParent(frame, { level: () => undefined, expanded: (on) => told.push(on) });
+    parent.postMessage({ type: "level", level: "strict" });
+    await settle();
+    end.expand(true);
+    parent.postMessage({ type: "expanded", on: true });
+    parent.postMessage({ type: "expanded", on: "yes" });
+    await settle();
+    expect(got.slice(1)).toEqual([{ type: "expand", on: true }]);
+    expect(told).toEqual([true, false]);
+  });
 });

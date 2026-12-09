@@ -69,6 +69,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "file-given", id: 4, answer: { unavailable: "too-large" } },
   { type: "highlighted", id: 3, lines: [[{ text: "let ", color: { light: "#d73a49", dark: "#f97583" } }, { text: "a", italic: true }]] },
   { type: "box", width: 464 },
+  { type: "expanded", on: true },
   { type: "ready", sandbox: 3 },
   { type: "loaded" },
   { type: "set", input: "region", value: "eu" },
@@ -101,7 +102,8 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "allow-origin", origin: "https://photos.example.com" },
   { type: "highlight", id: 3, code: "let a", language: "ts" },
   { type: "file", id: 4, param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: true, accept: ["application/pdf"] } },
-  { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false } },
+  { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false }, how: "view" },
+  { type: "expand", on: true },
   { type: "settled", seen: 3 },
 ];
 

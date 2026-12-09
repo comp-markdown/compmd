@@ -3,6 +3,7 @@
 import { Busy } from "./busy.ts";
 import type { ComponentError, ComponentRecovered, FileOffer, Mount, RenderError } from "./contract.ts";
 import type { DestinationKind } from "./destination.ts";
+import type { ExpansionHost } from "./expansion-host.ts";
 import type { LinkDefinition } from "./document.ts";
 import type { FileParam, FileSource } from "./file-params.ts";
 import type { FontSource } from "./fonts.ts";
@@ -101,6 +102,11 @@ export interface SurfaceOptions {
    */
   openFile?(param: FileParam, how?: FileOffer): void;
   /**
+   * What expands a use's box when its component asks (`expand`, spec §7.4), in place of the renderer's own popover over
+   * the window the page is in: a sandbox's frame of one use asks the page around it.
+   */
+  expansion?: ExpansionHost;
+  /**
    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.
    */
@@ -189,6 +195,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
     allowOrigin: options.allowOrigin?.bind(options),
     files: options.files,
     openFile: options.openFile?.bind(options),
+    expansion: options.expansion,
     refused: new RefusedImages(),
     readers: new FileReaders(),
     drawn: new Drawn(),

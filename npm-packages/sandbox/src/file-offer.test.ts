@@ -1,6 +1,6 @@
 import type { FileOffer, FileParam } from "@compmd/render";
 import { describe, expect, it } from "vitest";
-import { hasReaderClick, offerFile } from "./file-offer.ts";
+import { offerFile } from "./file-offer.ts";
 import { HostFiles } from "./host-files.ts";
 
 const BUDGET: FileParam = { key: "src", url: "./budget.xlsx", destination: "file", pack: false, read: false };
@@ -13,14 +13,6 @@ const windowWith = (isActive: boolean | undefined): Window => {
 };
 
 const files = () => new HostFiles(() => Promise.resolve(new Response("xlsx")), "https://docs.example.com/notes/");
-
-describe("hasReaderClick", () => {
-  it("is the window's transient user activation, and false where the browser can't say", () => {
-    expect(hasReaderClick(windowWith(true))).toBe(true);
-    expect(hasReaderClick(windowWith(false))).toBe(false);
-    expect(hasReaderClick(windowWith(undefined))).toBe(false);
-  });
-});
 
 // The download a file of the page's origin becomes is test/files.test.ts's, in a page.
 describe("offerFile", () => {

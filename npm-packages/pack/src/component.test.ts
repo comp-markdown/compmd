@@ -151,12 +151,36 @@ describe("draw", () => {
     });
     const target = document.createElement("div");
     const fallback = { text: "", element: document.createElement("span") };
-    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]) });
+    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]), expand: () => undefined, expanded: false });
     await vi.waitFor(() => {
       expect(target.textContent).toBe("drawn");
     });
     offer?.("src", "view");
     expect(opened).toEqual([["src", "view"]]);
+  });
+
+  it("gives a drawing `expand`, and tells it when the box goes over the window or back, without drawing it again", async () => {
+    let draws = 0;
+    const followed: boolean[] = [];
+    const mounted = mountForTest(
+      draw((_params, { expand, expanded, onExpanded }) => {
+        draws += 1;
+        onExpanded?.((now) => followed.push(now));
+        const button = Object.assign(document.createElement("button"), { textContent: String(expanded) });
+        button.addEventListener("click", () => expand?.(true));
+        return button;
+      }),
+    );
+    await mounted.settled();
+    expect(mounted.target.textContent).toBe("false");
+    mounted.target.querySelector("button")?.click();
+    mounted.collapse();
+    await mounted.settled();
+    expect([mounted.expansions, followed, draws]).toEqual([[true], [true, false], 1]);
+    mounted.update({ n: 2 });
+    await mounted.settled();
+    expect(draws).toBe(2);
+    mounted.destroy();
   });
 
   it("tells the page it is drawing, until the drawing shows or a newer draw overtakes it (`busy`)", async () => {
@@ -165,7 +189,7 @@ describe("draw", () => {
     const mount = draw(() => slow.promise);
     const target = document.createElement("div");
     const fallback = { text: "", element: document.createElement("span") };
-    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work), open: () => undefined });
+    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work), open: () => undefined, expand: () => undefined, expanded: false });
     const ended: number[] = [];
     void busy[0]?.then(() => ended.push(1));
     mounted?.update?.({ n: 2 }, {});

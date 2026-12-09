@@ -16,6 +16,8 @@ import type { RefusedImages } from "./refused-images.ts";
 import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
 import { filesKey, useFiles, type UseFiles } from "./use-files.ts";
 import type { ExpandedComponent } from "./tree.ts";
+import { ComponentExpansion } from "./component-expansion.ts";
+import type { ExpansionHost } from "./expansion-host.ts";
 
 export interface ComponentOptions {
   /** The component; without one it shows its fallback, as a component not available here. */
@@ -65,6 +67,11 @@ export interface ComponentOptions {
   readers?: FileReaders | undefined;
   /** Offers the reader the file of a `file` param of the use (`context.open`), as `how` asks; without it, `open` does nothing. */
   open?: ((param: FileParam, how?: FileOffer) => void) | undefined;
+  /**
+   * What expands the box when its component asks (`context.expand`): the page around a sandbox's frame. Without it,
+   * the box shows over its own window, on a reader's click.
+   */
+  expansion?: ExpansionHost | undefined;
 }
 
 /** The next use's id in this window. */
@@ -189,6 +196,14 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     if (input === undefined) throw new Error(`${current.name}: ${param} isn't bound to an input`);
     options.onSet(input, value);
   };
+  /** The box over its own window, once its component first asked for it. */
+  let expansion: ComponentExpansion | undefined;
+  /** The box showed over the window or went back: the component gets `expanded`, and an update. */
+  const tell = (on: boolean) => {
+    if (destroyed || context.expanded === on) return;
+    context.expanded = on;
+    runUpdate();
+  };
   const context: MountContext = {
     params: ownParams(current.params),
     slots,
@@ -209,6 +224,12 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       const file = fileParamsOf(current.params).find((asked) => asked.key === param && asked.destination === "file");
       if (file && !destroyed) options.open?.(file, offerIn(how));
     },
+    expand: (on) => {
+      if (destroyed) return;
+      if (options.expansion) options.expansion.ask(on, tell);
+      else (expansion ??= new ComponentExpansion(element, tell)).ask(on);
+    },
+    expanded: false,
     ...(options.host === undefined ? {} : { host: options.host }),
   };
   const runUpdate = () => {
@@ -375,6 +396,8 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       destroyed = true;
       options.refused?.remove(retry);
       options.readers?.remove(reader);
+      options.expansion?.forget(tell);
+      expansion?.destroy();
       try {
         mounted?.destroy?.();
       } catch (error) {

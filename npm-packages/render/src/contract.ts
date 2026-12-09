@@ -106,6 +106,20 @@ export interface MountContext {
    * download.addEventListener("click", () => context.open("src", "save"));
    */
   open: (param: string, how?: FileOffer) => void;
+  /**
+   * Shows the component's box over the whole window (`true`), as the box's `expand` control does, or back in its place
+   * (spec §7.4). Only from a reader's click or key press in the box; any other call is ignored. The reader puts it back
+   * with Escape or the back gesture too.
+   *
+   * @example
+   * expandButton.addEventListener("click", () => context.expand(!context.expanded));
+   */
+  expand: (on: boolean) => void;
+  /**
+   * Whether the box shows over the window: then it has the window's size, nothing scaled; when it changes, the renderer
+   * sets it and calls `update`.
+   */
+  expanded: boolean;
   /** What the host gives components it trusts; absent otherwise. */
   host?: unknown;
 }

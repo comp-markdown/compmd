@@ -2,7 +2,7 @@
 // only while its window has a reader's click, which a click in a frame gives its ancestors and a frame's code can't
 // make up; from where the file is, never from a component's copy.
 
-import type { FileOffer, FileParam } from "@compmd/render";
+import { hasReaderClick, type FileOffer, type FileParam } from "@compmd/render";
 import { fileNameOf } from "./file-types.ts";
 import type { HostFiles } from "./host-files.ts";
 
@@ -12,11 +12,6 @@ import type { HostFiles } from "./host-files.ts";
  * saved, rather than opened as a link, gives it.
  */
 export type OpenFile = (url: string, name: string, how?: FileOffer) => void;
-
-/** Whether `window` has a reader's click now (its transient user activation); `false` where the browser can't say. */
-export function hasReaderClick(window: Window): boolean {
-  return (window.navigator as { userActivation?: { isActive: boolean } }).userActivation?.isActive === true;
-}
 
 /**
  * Offers the reader `param`'s file, when `window` has a reader's click, as `how` asks: by `open` when the host gives

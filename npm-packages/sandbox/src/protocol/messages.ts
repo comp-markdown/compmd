@@ -175,7 +175,12 @@ export type ToFrame =
    * component's natural height at that width, and its natural width, and reports them. A browser pauses a frame's own
    * observers while it is off screen, and may not give it its new size then, never its messages.
    */
-  | { type: "box"; width: number };
+  | { type: "box"; width: number }
+  /**
+   * The use's box shows over the page's window (`on`), or is back in its place, after the frame's `expand` or the
+   * reader's Escape (spec §7.4): the component that asked is told, in `context.expanded`.
+   */
+  | { type: "expanded"; on: boolean };
 
 /**
  * Why a component shows its fallback: `@compmd/render`'s reasons (its file can't be had among them), code that didn't
@@ -253,14 +258,19 @@ export type FromFrame =
    */
   | { type: "open"; param: FileParam; how?: FileOffer }
   /**
+   * A use's component asks for the use's box to show over the window, or back (`expand`, spec §7.4): the parent acts
+   * only while its own window has a reader's click, and answers with `expanded`.
+   */
+  | { type: "expand"; on: boolean }
+  /**
    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
    * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
    */
   | { type: "settled"; seen: number };
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box"];
-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "settled"];
+export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box", "expanded"];
+export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "settled"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
 export const HIGHLIGHT_MS = 5000;
@@ -269,7 +279,7 @@ export const HIGHLIGHT_MS = 5000;
  * The messages that change what a frame shows, the sandbox's and `@compmd/render`'s: a parent counts those it sends, and
  * a frame those it takes, in the order the port keeps, so `settled` says for which it settled.
  */
-export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box"];
+export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box", "expanded"];
 
 /** Whether `data` is a message that changes what a frame shows. */
 export const isChange = (data: unknown): boolean => typeof data === "object" && data !== null && CHANGES.includes(String((data as { type?: unknown }).type));

@@ -40,12 +40,21 @@ export const GRABBING = "compmd-grabbing";
 export const STATUS = "compmd-status";
 /** What takes an expanded box's place in the page. */
 export const PLACEHOLDER = "compmd-placeholder";
+/**
+ * On a component's box its component expanded (`context.expand`, spec §7.4), while it is over the window: the box has
+ * the window's size, and what is in it is scaled by nothing.
+ */
+export const COMPONENT_EXPANDED = "compmd-component-expanded";
+
+/** An expanded box over the window, whatever its own size params say. */
+const OVER_WINDOW = "position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText;";
 
 const ACCENT = "var(--compmd-accent, #0969da)";
 
 /**
  * The base rules of the controls. An expanded box (a popover) takes the window, whatever its own size params say, so
- * those are overridden there; everything else at one class or none, so a host's own rules win. Each rule with
+ * those are overridden there; everything else at one class or none, so a host's own rules win. A box its component
+ * expanded loses the browser's popover border and padding, its own `padding` and `border` kept. Each rule with
  * `:popover-open` stands alone, so a browser without it drops that rule only.
  */
 export const CONTROL_RULES = `
@@ -71,7 +80,9 @@ export const CONTROL_RULES = `
 .${HAND} { position: absolute; inset: 0; z-index: 1; cursor: grab; touch-action: none; }
 .${HAND}.${GRABBING} { cursor: grabbing; }
 .${STATUS} { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(100%); white-space: nowrap; }
-.${HAS_CONTROLS}:popover-open { position: fixed !important; inset: 0 !important; margin: 0 !important; inline-size: auto !important; block-size: auto !important; min-inline-size: 0 !important; max-inline-size: none !important; min-block-size: 0 !important; max-block-size: none !important; aspect-ratio: auto !important; rotate: none !important; background: Canvas; color: CanvasText; }
+.${HAS_CONTROLS}:popover-open { ${OVER_WINDOW} }
+.${COMPONENT_EXPANDED}:popover-open { ${OVER_WINDOW} overflow: auto; overscroll-behavior: contain; }
+:where(.${COMPONENT_EXPANDED}:popover-open) { padding: 0; border: 0; }
 .${HAS_CONTROLS}:popover-open > .${VIEW} { overscroll-behavior: contain; }
 @media print {
   .${TOOLBAR}, .${TOOLTIP}, .${HAND}, .${STATUS}, .${PLACEHOLDER} { display: none !important; }

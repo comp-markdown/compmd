@@ -53,5 +53,6 @@ function hosted<T extends Handle>(host: UseHost, run: (client: HostClient) => T 
 export function withUseHost(mount: Mount, hostFor: (box: Element) => UseHost): Mount {
   const nodes = nodesMountOf(mount);
   if (nodes) return rendersSlots((target, context) => hosted(hostFor(target), (host) => nodes(target, { ...context, host })));
-  return (target, context) => hosted(hostFor(target), (host) => mount(target, { ...context, host }));
+  // The use's own context, which the renderer keeps up to date (`scheme`, `expanded`, …): a copy would keep it as it was.
+  return (target, context) => hosted(hostFor(target), (host) => mount(target, Object.assign(context, { host })));
 }

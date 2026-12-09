@@ -1,5 +1,6 @@
 // `embed-pdf`: a PDF the document links, as a card: what it is, its name, pages and size, and a preview of its first
-// pages that scrolls inside the card, drawn with pdf.js, with Expand, Open and Download. The PDF is a file param, read
+// pages that scrolls inside the card, drawn with pdf.js, with Expand (the card over the window, spec §7.4), Open and
+// Download. The PDF is a file param, read
 // in the strict frame (docs/component-files.md); Open and Download ask the host (`open`, spec §7.4), which opens or
 // saves the file from where it is. pdf.js parses in a worker when it can; a strict frame allows no worker, so its parser
 // runs in the page, handed to it as `pdfjsWorker`. On paper, the card's head and the first page, without the buttons.
@@ -27,11 +28,14 @@ export const CLASSES = {
 /** The pages the preview shows, at most: the rest are the PDF's own, opened whole. */
 export const PREVIEW_PAGES = 5;
 
-/** The preview's height, in CSS pixels, until the reader expands it. */
+/** The preview's height, in CSS pixels, until the reader expands the card over the window. */
 export const PREVIEW_HEIGHT = 320;
 
 /** The space around the preview's pages, inside its height, in CSS pixels. */
 const PREVIEW_PADDING = 8;
+
+/** The widest a page shows while the card is over the window, so a page wide as a screen isn't a screen tall. */
+const EXPANDED_PAGE = "60rem";
 
 /** How far below the preview's visible part a page is drawn ahead of the reader, in CSS pixels. */
 const AHEAD = 200;
@@ -46,6 +50,7 @@ const DEFAULT_WIDTH = 720;
 const CSS = `.${CLASSES.buttons} button:hover, .${CLASSES.buttons} button:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent) !important; }
 @media print {
   .${CLASSES.buttons}, .${CLASSES.more} { display: none !important; }
+  .${CLASSES.card} { position: static !important; }
   .${CLASSES.preview} { height: auto !important; overflow: visible !important; }
   .${CLASSES.page} ~ .${CLASSES.page} { display: none !important; }
 }`;
@@ -87,17 +92,22 @@ async function documentOf(file: File, signal: AbortSignal): Promise<PDFDocumentP
   }
 }
 
-/** A page of the preview: its canvas, shaped as the page from the start, drawn once, when asked. */
+/**
+ * A page of the preview: its canvas, shaped as the page from the start, drawn when asked: once, and again only when it
+ * is shown wider than it was drawn.
+ */
 class PreviewPage {
   readonly canvas: HTMLCanvasElement;
   #drawn: Promise<void> | undefined;
+  #width: number;
 
-  constructor(document: Document, readonly pdf: PDFDocumentProxy, readonly number: number, readonly width: number, readonly ratio: number, label: string) {
+  constructor(document: Document, readonly pdf: PDFDocumentProxy, readonly number: number, width: number, readonly ratio: number, label: string) {
+    this.#width = width;
     this.canvas = document.createElement("canvas");
     this.canvas.className = CLASSES.page;
     this.canvas.setAttribute("role", "img");
     this.canvas.setAttribute("aria-label", label);
-    this.canvas.style.cssText = `display: block; width: 100%; height: auto; aspect-ratio: ${String(ratio)}; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);`;
+    this.canvas.style.cssText = `display: block; width: 100%; height: auto; margin-inline: auto; aspect-ratio: ${String(ratio)}; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);`;
   }
 
   /** Draws the page as wide as the preview, sharp on the screen's pixels; once, however often it is asked. */
@@ -106,10 +116,18 @@ class PreviewPage {
     return this.#drawn;
   }
 
+  /** The page shows `width` wide: drawn again at that width if it was drawn narrower, else drawn at it when asked. */
+  widen(width: number): void {
+    if (width <= this.#width) return;
+    this.#width = width;
+    // A page that can't be drawn again keeps what it showed.
+    if (this.#drawn) this.#drawn = this.#drawn.then(() => this.#render()).catch(() => undefined);
+  }
+
   async #render(): Promise<void> {
     const page = await this.pdf.getPage(this.number);
     const natural = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: (this.width / natural.width) * (globalThis.devicePixelRatio || 1) });
+    const viewport = page.getViewport({ scale: (this.#width / natural.width) * (globalThis.devicePixelRatio || 1) });
     this.canvas.width = Math.ceil(viewport.width);
     this.canvas.height = Math.ceil(viewport.height);
     await page.render({ canvas: this.canvas, viewport }).promise;
@@ -210,7 +228,7 @@ function drawAsSeen(preview: HTMLElement, pages: readonly PreviewPage[], signal:
 /** The pack's stylesheet, adopted by the frame once. */
 let sheet: DrawingSheet | undefined;
 
-export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", open }) => {
+export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", open, expand, expanded = false, onExpanded }) => {
   const document = globalThis.document;
   const pdf = await documentOf(src, signal);
   const count = pdf.numPages;
@@ -219,7 +237,7 @@ export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", ope
   const card = document.createElement("figure");
   card.className = CLASSES.card;
   card.setAttribute("aria-label", fallback);
-  card.style.cssText = "margin: 0; padding: 0.75em; display: flex; flex-direction: column; gap: 0.75em; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px;";
+  card.style.cssText = "box-sizing: border-box; margin: 0; padding: 0.75em; display: flex; flex-direction: column; gap: 0.75em; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px;";
 
   const preview = document.createElement("div");
   preview.className = CLASSES.preview;
@@ -242,21 +260,30 @@ export default draw<Params>(async ({ src }, { fallback, signal, lang = "en", ope
     more.style.cssText = "margin: 0; text-align: center; font-size: 0.85em; opacity: 0.75;";
   }
 
-  // Expanded, the preview is as tall as the first page drawn at the preview's width, so a whole page shows at once.
-  const firstRatio = pages[0]?.ratio ?? 1;
-  let expanded = false;
-  const expand = button(document, "expand", "Expand the preview", () => {
-    expanded = !expanded;
-    const page = Math.ceil((preview.clientWidth - 2 * PREVIEW_PADDING) / firstRatio);
-    preview.style.height = `${String(expanded ? page + 2 * PREVIEW_PADDING : PREVIEW_HEIGHT)}px`;
-    showIcon(expand, expanded ? "collapse" : "expand", expanded ? "Collapse the preview" : "Expand the preview");
-    expand.setAttribute("aria-expanded", String(expanded));
-  });
-  expand.setAttribute("aria-expanded", "false");
   const opener = button(document, "open", `Open ${src.name}`, () => { open?.("src", "view"); });
   const download = button(document, "download", `Download ${src.name}`, () => { open?.("src", "save"); });
+  // Expand shows the card over the window (spec §7.4), the preview filling it; a renderer before `expand` has none.
+  let overWindow = expanded;
+  const expander = button(document, "expand", "Expand the preview", () => { expand?.(!overWindow); });
+  const layOut = (over: boolean) => {
+    overWindow = over;
+    showIcon(expander, over ? "collapse" : "expand", over ? "Collapse the preview" : "Expand the preview");
+    expander.setAttribute("aria-expanded", String(over));
+    // Over the window, the card fills the box, which has the window's size; out of the flow, so its size is never the
+    // natural size its frame reports for the box in the page.
+    card.style.position = over ? "fixed" : "";
+    card.style.inset = over ? "0" : "";
+    card.style.borderRadius = over ? "0" : "8px";
+    preview.style.height = over ? "auto" : `${String(PREVIEW_HEIGHT)}px`;
+    preview.style.flex = over ? "1 1 auto" : "";
+    for (const page of pages) page.canvas.style.maxWidth = over ? EXPANDED_PAGE : "";
+    // Once laid out, the pages are drawn again as wide as they now show.
+    if (over) requestAnimationFrame(() => { for (const page of pages) page.widen(page.canvas.clientWidth); });
+  };
+  layOut(overWindow);
+  onExpanded?.(layOut);
 
-  card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [expand, opener, download]), preview);
+  card.append(head(document, fallback || src.name, detailsOf(src, count, lang), [...(expand ? [expander] : []), opener, download]), preview);
   await pages[0]?.draw();
   drawAsSeen(preview, pages.slice(1), signal);
 

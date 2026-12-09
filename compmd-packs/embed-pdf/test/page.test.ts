@@ -1,7 +1,7 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The card shows the PDF's details
 // and pdf.js draws its first page in the preview, its parser in the page as the frame allows no worker, with nothing
-// refused; Expand shows a whole page; Open opens the PDF at its own address in a new tab, and Download saves it, both
+// refused; Expand shows the card over the window, the host's page's box for the use; Open opens the PDF at its own address in a new tab, and Download saves it, both
 // by the host's page; the missing PDF shows the fallback, the link, and is reported as W133; and on paper the card
 // prints with its first page, without the buttons.
 import { join } from "node:path";
@@ -99,17 +99,32 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await expect.poll(() => inked(programme, second), { timeout: 4_000 }).toBeGreaterThan(20);
   });
 
-  it("expands the preview to a whole page, and collapses it", async () => {
+  it("shows the card over the window on Expand, its text the same size and its preview filling the window, and back", async () => {
     const height = () => preview().evaluate((element) => element.getBoundingClientRect().height);
+    const nameHeight = () => programme.locator(`${card(PROGRAMME)} .embed-pdf-name`).evaluate((element) => element.getBoundingClientRect().height);
+    /** The size of the frame the card is in, in the host's page. */
+    const frameSize = () => page.locator("iframe").first().evaluate((element) => [Math.round(element.getBoundingClientRect().width), Math.round(element.getBoundingClientRect().height)]);
+    const window = page.viewportSize() ?? { width: 0, height: 0 };
+    const name = await nameHeight();
+    // The card as drawn, marked: over the window it is the same card, not drawn again, so the reader's focus stays.
+    await programme.locator(card(PROGRAMME)).evaluate((element) => {
+      element.setAttribute("data-seen", "");
+    });
     try {
       await programme.getByRole("button", { name: "Expand the preview" }).click();
-      await expect.poll(height).toBeGreaterThan(PREVIEW_HEIGHT + 100);
-      const page = await programme.locator(`${card(PROGRAMME)} .embed-pdf-page >> nth=0`).boundingBox();
-      expect(await height()).toBeGreaterThanOrEqual(page?.height ?? Infinity);
+      await expect.poll(frameSize).toEqual([window.width, window.height]);
+      await expect.poll(height).toBeGreaterThan(window.height - 200);
+      expect(await nameHeight()).toBe(name);
+      expect(await programme.getByRole("button", { name: "Collapse the preview" }).getAttribute("aria-expanded")).toBe("true");
+      expect(await programme.locator(`${card(PROGRAMME)}[data-seen]`).count()).toBe(1);
     } finally {
       const collapse = programme.getByRole("button", { name: "Collapse the preview" });
+      // Chrome sends a click to a frame by where the host's page last painted it: two of its animation frames, and the
+      // frame's new place is painted.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       if ((await collapse.count()) > 0) await collapse.click();
       await expect.poll(height).toBe(PREVIEW_HEIGHT);
+      await expect.poll(async () => (await frameSize())[1] ?? 0).toBeLessThan(window.height);
     }
   });
 

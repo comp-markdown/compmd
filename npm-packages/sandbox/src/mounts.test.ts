@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // What a part renders where (docs/running-components-in-the-sandbox.md, decisions 1 and 4, Q2): a component of the
 // part's level runs there, one of a lower level gets a frame of its own, one of a higher level shows its fallback.
-import { createRegion, type ExpandedComponent, type ExpandedInput, type Mount } from "@compmd/render";
+import { createRegion, nodesMountOf, type ExpandedComponent, type ExpandedInput, type Mount, type NodesContext } from "@compmd/render";
 import { describe, expect, it } from "vitest";
 import { MountSet } from "./mount-set.ts";
 import { codeFor, Mounts, type FramedUse, type Here } from "./mounts.ts";
@@ -51,6 +51,8 @@ function setup(here: Here, inline: Record<string, Mount> = {}) {
         styles: (urls) => sent.push(`${node.name} styles ${urls.join()}`),
         scheme: (scheme) => sent.push(`${node.name} scheme ${scheme}`),
         restyle: () => sent.push(`${node.name} restyle`),
+        update: () => sent.push(`${node.name} update`),
+        expanded: (on) => sent.push(`${node.name} expanded ${String(on)}`),
         failed: (listener) => failures.set(node.name, listener),
         settled: () => Promise.resolve(),
       };
@@ -205,5 +207,38 @@ describe("Mounts: its frames", () => {
       ["chart", "threw", "its frame stopped answering"],
       ["map", "failed", "its frame didn't load its runtime"],
     ]);
+  });
+
+  it("tells a frame its use's box is over the window, or back, without sending its part again (spec §7.4)", () => {
+    const { mounts, sent } = setup("host");
+    mounts.set([strict]);
+    const node: ExpandedComponent = { type: "componentLeaf", name: "chart", params: [], fallback: [] };
+    const asked: boolean[] = [];
+    const context = { node, inputs: {}, fallback: { text: "", element: document.createElement("p") }, expand: (on: boolean) => asked.push(on), expanded: false } as unknown as NodesContext;
+    const mounted = nodesMountOf(mounts.mounts.chart)?.(document.createElement("div"), context);
+    mounted?.update?.(node, {}, { ...context, expanded: true });
+    mounted?.update?.(node, {}, { ...context, expanded: true });
+    mounted?.update?.(node, {}, { ...context, expanded: false });
+    expect(sent).toEqual(["chart expanded true", "chart update", "chart expanded false"]);
+  });
+
+  it("gives a frame its use's own expand, which the frame's component asks by", () => {
+    const expands: ((on: boolean) => void)[] = [];
+    const mounts = new Mounts({
+      here: "host",
+      inline: MountSet.of({}),
+      frame: (_target, _node, _inputs, _component, _fallback, expand) => {
+        expands.push(expand);
+        return { code: () => undefined, theme: () => undefined, styles: () => undefined, scheme: () => undefined, restyle: () => undefined, expanded: () => undefined, failed: () => undefined, settled: () => Promise.resolve() };
+      },
+      report: () => undefined,
+    });
+    mounts.set([strict]);
+    const asked: boolean[] = [];
+    const node: ExpandedComponent = { type: "componentLeaf", name: "chart", params: [], fallback: [] };
+    const context = { node, inputs: {}, fallback: { text: "", element: document.createElement("p") }, expand: (on: boolean) => asked.push(on), expanded: false } as unknown as NodesContext;
+    nodesMountOf(mounts.mounts.chart)?.(document.createElement("div"), context);
+    expands[0]?.(true);
+    expect(asked).toEqual([true]);
   });
 });

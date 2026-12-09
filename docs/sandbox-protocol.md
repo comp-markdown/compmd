@@ -56,6 +56,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
 | `file-given {id, answer}` | the answer to `file` with the same `id`: a `File`, a file's details, a page's address, `{refused}` with its origin, or `{unavailable}` with why (W133) | P, from H |
 | `highlighted {id, lines?}` | the answer to `highlight` with the same `id`: each line's tokens, or none for a language the host's highlighter doesn't cover, a block the parent didn't send, or a failure ([the host's code highlighter](host-highlighter.md)) | P, U |
 | `box {width}` | the width of the use's box's inside, when the frame loads and when the box changes size: the frame measures its component's natural size again and reports it (`size`) | U |
+| `expanded {on}` | the use's box shows over the window, or back in place (spec §7.4, *Expanding the box*): the component's `expanded` follows, and its `update` is called; an answer to `expand`, or the reader closing it (Escape, the back gesture) | U |
 
 **A frame to its parent:**
 
@@ -80,6 +81,7 @@ When a frame loads, for a load its parent started (decision 5), its parent posts
 | `allow-origin {origin}` | the reader asks, by the button beside a refused image or file, to see what comes from `origin`: H asks them with its own question, only about an origin of images or file params it sent P, or that the last `part`'s files were refused for (U), and not again within a minute of a refusal (spec §15) | P, U |
 | `file {id, param}` | the page needs a file param's file (spec §7.4), `id` the frame's own count: H gets it only for a file param of the trees and splices it sent P, as the tree marks it, and answers with `file-given` | P |
 | `open {param}` | a component offers the reader its file param's file (`open`, spec §7.4), at any time: H acts only for a file param of what it sent the frame, and only while its own window has a reader's click ([files in the sandbox](files-in-the-sandbox.md), decision 9) | P, U |
+| `expand {on}` | the component asks for its box over the window, or back (`expand`, spec §7.4): the parent acts only while its own window has a reader's click, and says what came of it with `expanded` | U |
 | `highlight {id, code, language}` | a code block's tokens, by its text and fence language, `id` the frame's own count: the frame loads no highlighter. The parent answers with `highlighted` only for a block of the trees, splices or part it sent the frame; a permissive U asks H for its strict children's, as its own. H highlights one block a task, for all its frames together. Without an answer within `timeout`, the block keeps its text | P, U |
 
 A parent passes its children's `set`, `link` and `error` up, each with what it knows of where they came from, so H gets them all.
@@ -225,6 +227,7 @@ sequenceDiagram
 The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
 
 - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
+- **Version 7, later** (2026-12-09, CMD-629) adds `expand` and `expanded` without a new version: a frame that doesn't know them never sends `expand`, and ignores `expanded`.
 - **Version 7** (2026-12-07, CMD-634) adds a use's files ([files in the sandbox](files-in-the-sandbox.md)): `file` and `file-given` for P, `part`'s `files` for U, `open` from both, `allow-origin` and `images-allowed` for U too, `files-changed` (CMD-635), and the error reason `file` (W133).
 - **Version 6** (2026-12-02, CMD-535) adds `uncaught {message}`: a use frame says its component threw after it drew, which was W118 nowhere before but the browser's console (spec §7.4).
 - **Version 5** (2026-11-30, CMD-488) adds `lang {lang}`: the parent says the use's box's language when the frame loads and when it changes, as it says its type, so a component writes dates and numbers in the document's language (spec §7.4).
